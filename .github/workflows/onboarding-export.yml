@@ -1,4 +1,4 @@
-name: Rolling Onboarding Export
+name: Rolling Dungeon Drifters Engine Export
 
 on:
   push:
@@ -25,7 +25,7 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 1
 
-      - name: Build and validate onboarding ZIP
+      - name: Build and validate engine ZIP
         id: archive
         env:
           EXPORT_SHA: ${{ github.sha }}
@@ -119,7 +119,7 @@ jobs:
           echo "publish=true" >> "$GITHUB_OUTPUT"
           echo "generated_at=$generated_at" >> "$GITHUB_OUTPUT"
 
-      - name: Replace the rolling prerelease ZIP
+      - name: Publish the rolling prerelease ZIP
         if: steps.archive.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -128,6 +128,7 @@ jobs:
           GENERATED_AT: ${{ steps.archive.outputs.generated_at }}
           OUTPUT_ARCHIVE: ${{ runner.temp }}/DD-Onboarding.zip
           RELEASE_TAG: dd-onboarding-latest
+          RELEASE_TITLE: Dungeon Drifters Lightweight Engine (Assets Removed)
         run: |
           set -euo pipefail
 
@@ -137,29 +138,63 @@ jobs:
             exit 0
           fi
 
-          release_state="$(gh release view "$RELEASE_TAG" \
-            --repo "$REPOSITORY" \
-            --json tagName,isPrerelease,assets \
-            --jq 'if .tagName == "dd-onboarding-latest" and .isPrerelease and (.assets | length) == 1 and .assets[0].name == "DD-Onboarding.zip" then "valid" else "invalid" end')"
-          if [[ "$release_state" != "valid" ]]; then
-            echo "Refusing to modify a missing or unexpected rolling prerelease." >&2
-            exit 1
-          fi
+          release_notes="$(printf 'Lightweight Dungeon Drifters engine export from the `dungeon` branch.\n\nIncludes committed source code, tests, documentation, and configuration. Non-Markdown files under `root/res/` are omitted to keep the archive lightweight.\n\nSource commit: `%s`\nGenerated (UTC): `%s`\n' \
+            "$EXPORT_SHA" "$GENERATED_AT")"
 
-          gh release upload "$RELEASE_TAG" "$OUTPUT_ARCHIVE" \
+          if release_json="$(gh release view "$RELEASE_TAG" \
             --repo "$REPOSITORY" \
-            --clobber
+            --json tagName,isDraft,isPrerelease,assets 2>&1)"; then
+            release_state="$(printf '%s' "$release_json" | jq -r '
+              if .tagName != "dd-onboarding-latest" or .isDraft or (.isPrerelease != true) then "invalid"
+              elif (.assets | length) == 0 then "empty"
+              elif (.assets | length) == 1 and .assets[0].name == "DD-Onboarding.zip" then "replace"
+              else "invalid"
+              end')"
+            case "$release_state" in
+              replace)
+                gh release upload "$RELEASE_TAG" "$OUTPUT_ARCHIVE" \
+                  --repo "$REPOSITORY" \
+                  --clobber
+                ;;
+              empty)
+                gh release upload "$RELEASE_TAG" "$OUTPUT_ARCHIVE" \
+                  --repo "$REPOSITORY"
+                ;;
+              *)
+                echo "Refusing to modify an unexpected or non-prerelease release." >&2
+                exit 1
+                ;;
+            esac
+
+            gh release edit "$RELEASE_TAG" \
+              --repo "$REPOSITORY" \
+              --title "$RELEASE_TITLE" \
+              --notes "$release_notes"
+          else
+            if [[ "$release_json" != *"release not found"* ]]; then
+              printf '%s\n' "$release_json" >&2
+              exit 1
+            fi
+
+            gh release create "$RELEASE_TAG" "$OUTPUT_ARCHIVE" \
+              --repo "$REPOSITORY" \
+              --target "$EXPORT_SHA" \
+              --title "$RELEASE_TITLE" \
+              --notes "$release_notes" \
+              --prerelease \
+              --latest=false
+          fi
 
           final_state="$(gh release view "$RELEASE_TAG" \
             --repo "$REPOSITORY" \
-            --json tagName,isPrerelease,assets \
-            --jq 'if .tagName == "dd-onboarding-latest" and .isPrerelease and (.assets | length) == 1 and .assets[0].name == "DD-Onboarding.zip" then "valid" else "invalid" end')"
+            --json tagName,name,isDraft,isPrerelease,assets \
+            --jq 'if .tagName == "dd-onboarding-latest" and .name == "Dungeon Drifters Lightweight Engine (Assets Removed)" and (.isDraft | not) and .isPrerelease and (.assets | length) == 1 and .assets[0].name == "DD-Onboarding.zip" then "valid" else "invalid" end')"
           if [[ "$final_state" != "valid" ]]; then
-            echo "Rolling prerelease no longer has exactly the expected ZIP asset." >&2
+            echo "Rolling prerelease does not match the expected title and single ZIP asset." >&2
             exit 1
           fi
 
-          printf '### Rolling onboarding export\n\n' >> "$GITHUB_STEP_SUMMARY"
+          printf '### Dungeon Drifters Lightweight Engine\n\n' >> "$GITHUB_STEP_SUMMARY"
           printf -- '- Source: `dungeon` at `%s`\n' "$EXPORT_SHA" >> "$GITHUB_STEP_SUMMARY"
           printf -- '- Generated (UTC): `%s`\n' "$GENERATED_AT" >> "$GITHUB_STEP_SUMMARY"
           printf -- '- Download: [DD-Onboarding.zip](https://github.com/%s/releases/download/%s/DD-Onboarding.zip)\n' \
