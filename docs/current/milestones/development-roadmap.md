@@ -236,19 +236,19 @@ M1 owns the roster architecture that makes this staged growth possible. It does 
 
 ## M8 - Finish The Region, Story, And Content Loop
 
-**Depends on:** M1-M6; integrate M7 if it is accepted into the release.
+**Depends on:** M1-M7 and sealed M6.5. M7 and M6.5 are present in the current `dungeon` tree and are regression-protected inputs to M8; M8 does not make their inclusion optional.
 
-1. Agree a finite content manifest: floors/regions, enemies, encounters, bosses, recruitment beats, required pairings, expeditions, equipment, techniques, discoveries, and narrative events. The future docs do not specify enough content to claim an entire campaign is finished.
-2. Add dungeon selection, known/rumored information, free-choice/required-character/locked-pair restrictions, and discoveries from scouting, NPCs, documents, and prior attempts.
-3. Author pair dialogue/relationship outcomes and selected synergy/combination mechanics. Do not require every listed possible mechanic on every pair or boss.
+1. Implement the approved finite Floors IV-V/Region 2 manifest in [the M8 master plan](m8-region-content-loop.md); do not add destinations, encounters, reward sources, or mechanics beyond that manifest.
+2. Add the approved destination selection and Unknown/Rumored/Confirmed knowledge flow. Preserve all six ordinary active pairs; only the approved reunion requires all four Drifters. Use only the manifest's authored discovery/reveal sources.
+3. Author the approved optional pair dialogue and Azhvielle archive scene. No relationship meter, pair lock, combo attack, or combat synergy is approved.
 4. Reuse the four-Drifter combat capability first proven by the Floor 3 boss for later major dungeon/region reunion bosses, with explicit targets/resources/initiative, party-wide effects where authored, and no simultaneous expedition assignment. Preserve the existing two-person Floor I boss unless changed by design.
-5. Connect later boss conditions, story progress, new destinations, trader stock, expedition/story unlocks, and return to normal two-plus-two play after reunion encounters.
-6. Complete later floors incrementally: author their material sources and weapon components when the floor is playable; prove earlier floors cannot bypass progression gates. Add selected hazards, treasure/search locations, permanent discoveries, and quest-item protections.
+5. Connect the approved boss conditions, story progress, destinations and expedition/story report consumers, then return to normal two-plus-two play after the reunion encounter.
+6. Deliver only the approved routes, materials, weapon components, discoveries, and reward sources as their owning M8 packages make them playable; prove earlier floors cannot bypass progression gates. Do not add hazards or portable story-critical items.
 7. Supply enemy visual assets and clear client presentation for the chosen release content. Full graphical combat is a separate scope decision, not an accidental dependency of an enemy portrait.
 
-**Proof:** A complete approved region loop from preparation through dungeon/expedition play, knowledge acquisition, a later four-Drifter reunion boss where authored, next-region unlock, and persisted return to the normal two-plus-two loop. M6 owns the first cumulative all-six-pair expedition qualification after all four recruits exist; M8 adds later required story combinations and resolves outstanding-assignment full-party events.
+**Proof:** The approved region loop from preparation through dungeon/expedition play, knowledge acquisition, the four-Drifter reunion boss, the durable Region 2 unlock, and return to the normal two-plus-two loop. M6 owns the first cumulative all-six-pair expedition qualification; M8 adds optional story scenes and applies the approved assignment restrictions to the reunion encounter.
 
-**Decide at entry:** Release content count, floor versus region boss rules, recruitment/story scripts, hazard selections, relationship mechanics, and quest-item exemptions. Named example dungeons in the design are examples until selected for the manifest.
+**Gate status:** M8 Gate 0 is closed and its finite manifest/D1-D6 decisions remain authoritative. M8.1-M8.10 are CLOSED AND SEALED. Final qualification SHA `745ea4fd91f1affeb5ee2d7c6b11afc1ebfca747` passed exact-SHA hosted CI [46138482393](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46138482393): 2,733 root tests, 97 web tests and 55 profile-service tests, including cumulative browser smoke, PostgreSQL, migration-from-zero and Alembic parity. The fresh pinned MicroPython matrix on unchanged runtime candidate `4eef22af3b87067fe22a48ec3ee58627a7f71f74` passed native/overlay CPython and semantic parity, 1472 KiB stable 3/3 and 1216 KiB expected limit 3/3. Final independent review passed; the owner accepted M8 closure. M9 remains a separate milestone.
 
 ## M9 - Integrated Economy, Optional Services, And Release Closure
 
@@ -308,7 +308,7 @@ These are planning drafts for review, not authorization to implement milestones 
 | M6 | [Expeditions](m6-expeditions.md) | M5 and accepted M4B, including the first four-Drifter boss |
 | M6.5 | [Hub vendor specialization](m6-5-hub-vendors.md) | Sealed v0.7 M1-M6; Gate 0 product contracts complete; review the consolidated readiness package and settle crafted-consumable resale before runtime work; independent of M7-M9 |
 | M7 | [Momentum](m7-momentum.md) | Stable M3/M4 combat contracts; may precede M6 |
-| M8 | [Region and content loop](m8-region-content-loop.md) | M1-M6; M7 only if selected for the release |
+| M8 | [Region and content loop](m8-region-content-loop.md) | CLOSED AND SEALED at `745ea4fd91f1affeb5ee2d7c6b11afc1ebfca747`; exact-SHA CI [46138482393](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46138482393), pinned runtime matrix on `4eef22af3b87067fe22a48ec3ee58627a7f71f74`, and owner acceptance recorded |
 | M9 | [Release qualification](m9-release-qualification.md) | Accepted finite release manifest and preceding playable loops |
 
 **Floor III delivery handoff:** M4A proves enemy systems with a playable Floor II slice and unlocks independent Hub recruitment of D3 and D4 after the Floor II clear. After M5, M4B supplies the bounded Floor III path and first full-party boss proof needed by M6. This is a delivery split of M4, not a new recruitment rule or a dependency on completing all M8 content. M6 uses already-authored, completed floors for expedition destinations; M8 authors the remaining region/floor content and missing reward sources.

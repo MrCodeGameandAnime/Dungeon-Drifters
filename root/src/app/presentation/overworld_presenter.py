@@ -8,6 +8,7 @@ from app.content.catalog import (
     get_enemy_spec,
     get_inspectable_route_node_spec,
     get_permanent_discovery_source,
+    get_permanent_discovery_search_source_at,
     get_route_node_spec,
     get_route_spec,
     get_weapon_spec,
@@ -15,6 +16,7 @@ from app.content.catalog import (
 from app.content.hub_economy import ALCHEMY_RECIPES, SUPPLY_ITEMS, get_supply_item
 from app.content.vendor_catalog import VENDOR_MERCHANDISE
 from app.content.advancement_combat_spec import get_advancement_move
+from app.content.region_progression_spec import M8_KNOWLEDGE_FACT_LABELS
 from app.content.advancement_spec import (
     AdvancementSkillKind,
     get_drifter_advancement_skills,
@@ -32,6 +34,7 @@ from app.content.weapon_progression_spec import (
     DISMANTLE_SPECS,
     MATERIAL_SPECS,
     TIER_V_ATTEMPT_SPEC,
+    component_required_clear_flag,
     derive_weapon_identities,
     get_improvement_recipe,
     get_material_spec,
@@ -39,17 +42,29 @@ from app.content.weapon_progression_spec import (
 )
 from app.game.party_state import DungeonPhase
 from app.game.expedition_state import (
+    ASSIGNMENT_CATEGORIES,
+    FLOOR_FIVE_APPROACH_OUTING_ID,
     category_unavailable_reason,
     EXPEDITION_LAUNCH_COST,
     _now_utc,
     is_expeditions_unlocked,
 )
 from app.game.recruitment import available_recruitment_event
+from app.game.region_progression import (
+    destination_availability,
+    is_drowned_reliquary_briefing_available,
+    is_reunion_boss_eligible,
+    portal_regions,
+    visible_destinations,
+)
+from app.presentation.visual_assets import destination_visual_asset_id
 from app.game.floor_two_boss_helper import (
     floor_two_replay_requires_available_helper,
 )
 from app.content.route_spec import RouteNodeKind
 from app.game.game_state import GameState
+from app.game.character_stories import available_m8_story_scene_ids
+from app.content.m8_story_scenes import get_story_scene
 from app.game.overworld_state import ContextualRoutePhase
 from app.iteration import first_or_none
 from app.items.weapon import Weapon
@@ -66,6 +81,8 @@ from app.presentation.overworld_models import (
     ExpeditionConfirmationView,
     ExpeditionReportView,
     ExpeditionStatusView,
+    DestinationChoiceView,
+    KnowledgeFactView,
     EquipmentActionView,
     EquipmentInstanceView,
     EquipmentModifierView,
@@ -97,6 +114,7 @@ from app.presentation.overworld_models import (
     OverworldScreen,
     OverworldView,
     PartyPairChoiceView,
+    RegionChoiceView,
     SkillMoveView,
     SkillLoadoutSlotView,
     SkillsView,
@@ -281,6 +299,8 @@ class OverworldPresenter:
         equipment_confirmation=None,
         expedition_outing_floor_id=None,
         expedition_pending=None,
+        selected_region_id=None,
+        story_scene_id=None,
         now=None,
     ):
         if not isinstance(game_state, GameState):
@@ -309,6 +329,8 @@ class OverworldPresenter:
                     OverworldScreen.EXPEDITIONS,
                     OverworldScreen.EXPEDITION_SETUP,
                     OverworldScreen.EXPEDITION_CONFIRMATION,
+                    OverworldScreen.REGION_PORTAL,
+                    OverworldScreen.REGION_DESTINATIONS,
                 }
                 else self._default_adventure_text(game_state)
             )
@@ -325,6 +347,7 @@ class OverworldPresenter:
             save_available=save_available,
             load_available=load_available,
             respec_available=respec_available,
+            story_scene_id=story_scene_id,
             now=now,
         )
         contextual_route_option = self._contextual_route_option(
@@ -337,7 +360,13 @@ class OverworldPresenter:
             location_label=(
                 node.display_label
                 if game_state.overworld_state.active_route_id
-                in {"floor_one", "floor_two", "floor_three"}
+                in {
+                    "floor_one",
+                    "floor_two",
+                    "floor_three",
+                    "floor_four",
+                    "floor_five_approach",
+                }
                 and game_state.party_state.phase
                 in {DungeonPhase.OUTING, DungeonPhase.EXTRACTION}
                 else (
@@ -372,6 +401,57 @@ class OverworldPresenter:
                 )
                 if screen is OverworldScreen.EXPEDITION_CONFIRMATION
                 else None
+            ),
+            region_choices=(
+                tuple(
+                    RegionChoiceView(
+                        region_id=choice.region_id,
+                        display_name=choice.display_name,
+                        unlocked=choice.unlocked,
+                        selectable=choice.selectable,
+                        message=choice.message,
+                    )
+                    for choice in portal_regions(game_state)
+                )
+                if screen is OverworldScreen.REGION_PORTAL
+                else ()
+            ),
+            selected_region_id=(
+                selected_region_id
+                if screen is OverworldScreen.REGION_DESTINATIONS
+                else None
+            ),
+            destination_choices=(
+                tuple(
+                    DestinationChoiceView(
+                        destination_id=choice.destination_id,
+                        display_name=choice.display_name,
+                        enabled=choice.enabled,
+                        disabled_reason=choice.reason,
+                        knowledge_status=(
+                            None
+                            if choice.knowledge_status is None
+                            else choice.knowledge_status.value
+                        ),
+                        visual_asset_id=destination_visual_asset_id(
+                            choice.destination_id
+                        ),
+                    )
+                    for choice in visible_destinations(
+                        game_state,
+                        selected_region_id,
+                    )
+                )
+                if screen is OverworldScreen.REGION_DESTINATIONS
+                else ()
+            ),
+            knowledge_facts=(
+                self._knowledge_fact_views(game_state)
+                if screen in {
+                    OverworldScreen.REGION_PORTAL,
+                    OverworldScreen.REGION_DESTINATIONS,
+                }
+                else ()
             ),
             contextual_route_option=contextual_route_option,
             character=(
@@ -562,6 +642,9 @@ class OverworldPresenter:
             "floor_one": "Floor I",
             "floor_two": "Floor II",
             "floor_three": "Floor III",
+            "floor_four": "Floor IV",
+            "floor_five": "Floor V",
+            FLOOR_FIVE_APPROACH_OUTING_ID: "Floor V Approach",
         }.get(floor_id, floor_id.replace("_", " ").title())
 
     @staticmethod
@@ -571,6 +654,9 @@ class OverworldPresenter:
             "material": "Material",
             "equipment": "Equipment",
             "recovery": "Recovery",
+            "scouting": "Scouting",
+            "story": "Story",
+            "elite": "Elite",
         }.get(category, category.replace("_", " ").title())
 
     def _expedition_status(self, game_state, now):
@@ -601,16 +687,19 @@ class OverworldPresenter:
                 ("floor_one", game_state.party_state.floor_one_cleared),
                 ("floor_two", game_state.party_state.floor_two_cleared),
                 ("floor_three", game_state.party_state.floor_three_cleared),
+                ("floor_four", game_state.party_state.floor_four_cleared),
+                ("floor_five", game_state.party_state.floor_five_cleared),
             )
             if completed
         )
         energy = game_state.expedition_state.preview_energy(now)
         choices = []
         for floor_id in eligible:
-            for category in ("training", "material", "equipment", "recovery"):
+            for category in ASSIGNMENT_CATEGORIES:
                 reason = category_unavailable_reason(
                     floor_id,
                     category,
+                    game_state=game_state,
                 )
                 if reason is None and energy < EXPEDITION_LAUNCH_COST:
                     reason = f"Requires {EXPEDITION_LAUNCH_COST} energy to launch."
@@ -638,11 +727,32 @@ class OverworldPresenter:
                     f"{members[drifter_id].character.profile.short_name} +{amount}"
                     for drifter_id, amount in report["experience_awards"].items()
                 )
-            else:
+            elif report["reward_item_id"] is not None:
+                if report["category"] == "recovery":
+                    from app.content.hub_economy import get_supply_item
+
+                    display_name = get_supply_item(
+                        report["reward_item_id"]
+                    ).display_name
+                else:
+                    display_name = get_material_spec(
+                        report["reward_item_id"]
+                    ).display_name
                 summary = (
                     f"{report['reward_quantity']} "
-                    f"{get_material_spec(report['reward_item_id']).display_name}"
+                    f"{display_name}"
                 )
+            elif report["category"] == "equipment":
+                from app.content.equipment_spec import get_equipment_template
+
+                instance = report["frozen_outcome"]["equipment_instance"]
+                summary = "Unique " + get_equipment_template(
+                    instance["definition_id"]
+                ).name
+            elif report["category"] == "scouting":
+                summary = "Confirms the three Drowned Reliquary and Ashen Vault facts"
+            else:
+                summary = "Records the optional Reliquary Echo event"
             reports.append(
                 ExpeditionReportView(
                     report_id=report["report_id"],
@@ -690,10 +800,14 @@ class OverworldPresenter:
 
     @staticmethod
     def _hub_adventure_text(game_state, screen):
+        if screen is OverworldScreen.REGION_PORTAL:
+            return "Choose a region to view its currently known destinations."
+        if screen is OverworldScreen.REGION_DESTINATIONS:
+            return "Choose a destination. Locked or unfinished content cannot be entered."
         if screen is OverworldScreen.EXPEDITIONS:
             return (
-                "Passive assignments run alongside a Floor I or Floor II outing. "
-                "Floor III outings use all four Drifters and cannot run with an assignment."
+                "Passive assignments run alongside compatible two-Drifter outings. "
+                "Floor III and the four-Drifter reunion cannot run with an assignment."
             )
         if screen is OverworldScreen.EXPEDITION_SETUP:
             return "Choose an available assignment and completed-floor destination."
@@ -731,6 +845,21 @@ class OverworldPresenter:
         if game_state.party_state.tutorial_complete:
             return "Your party has returned to the Floor 1 Hub. Prepare for the next outing."
         return "You have reached the Floor 1 Hub. Recruit one companion to continue."
+
+    @staticmethod
+    def _knowledge_fact_views(game_state):
+        values = []
+        for fact_id, label in M8_KNOWLEDGE_FACT_LABELS:
+            status = game_state.story_state.knowledge_status(fact_id)
+            if status.value != "unknown":
+                values.append(
+                    KnowledgeFactView(
+                        fact_id=fact_id,
+                        label=label,
+                        status=status.value,
+                    )
+                )
+        return tuple(values)
 
     @staticmethod
     def _companion_choices(game_state):
@@ -840,6 +969,21 @@ class OverworldPresenter:
             return (
                 "The Floor III boss victory is saved. Finalize the Floor 3 clear "
                 "to return to the Hub."
+            )
+        if game_state.floor_four_boss_settlement_pending:
+            return (
+                "The Tidebound Curator's victory is saved. Finalize the Floor IV "
+                "clear to return to the Hub."
+            )
+        if game_state.floor_five_approach_settlement_pending:
+            return (
+                "The Ashen Vault approach victory is saved. Finalize the "
+                "approach to reveal the arena and return to the Hub."
+            )
+        if game_state.floor_five_reunion_settlement_pending:
+            return (
+                "The Ashen Regent's victory is saved. Finalize the Floor V "
+                "clear and Region 2 unlock to return to the Hub."
             )
         if (
             game_state.overworld_state.active_route_id == "floor_two"
@@ -1263,15 +1407,20 @@ class OverworldPresenter:
                 material_cost=component.recipe_cost,
                 material_quantity=stock_by_id.get(component.recipe_material_id, 0),
                 crafting_award=component.crafting_award,
-                can_craft=(
-                    stock_by_id.get(component.recipe_material_id, 0)
-                    >= component.recipe_cost
-                ),
+                can_craft=blocked_reason is None,
                 effect_summary=OverworldPresenter._component_effect_summary(component),
+                blocked_reason=blocked_reason,
             )
             for component in weapon_spec.progression.components
             if not component.is_starting
             and weapon_state.components[component.slot_id] != component.component_id
+            for blocked_reason in (
+                OverworldPresenter._component_recipe_blocked_reason(
+                    component,
+                    party,
+                    stock_by_id.get(component.recipe_material_id, 0),
+                ),
+            )
         )
         tier_v_materials = tuple(
             MerchantTierVMaterialView(
@@ -1573,6 +1722,18 @@ class OverworldPresenter:
                 f"{component.mystical_identity} identity +{component.mystical_points}"
             )
         return tuple(effects)
+
+    @staticmethod
+    def _component_recipe_blocked_reason(component, party, material_quantity):
+        required_clear_flag = component_required_clear_flag(component)
+        if (
+            required_clear_flag is not None
+            and not getattr(party, required_clear_flag)
+        ):
+            return f"requires_{required_clear_flag}"
+        if material_quantity < component.recipe_cost:
+            return "insufficient_materials"
+        return None
 
     @staticmethod
     def _equipment_view(
@@ -1956,6 +2117,7 @@ class OverworldPresenter:
                 "floor_one",
                 "floor_two",
                 "floor_three",
+                "floor_four",
             }
             else None
         )
@@ -2037,29 +2199,48 @@ class OverworldPresenter:
         load_available=False,
         respec_available=False,
         now=None,
+        story_scene_id=None,
     ):
         enabled = self._enabled_option
         disabled = self._disabled_option
         if screen is OverworldScreen.MAIN:
-            settlement_action = (
-                (
+            if game_state.floor_five_reunion_settlement_pending:
+                return (
+                    enabled(
+                        OverworldAction.FINALIZE_FLOOR_FIVE_REUNION,
+                        "Finalize Ashen Regent Victory",
+                    ),
+                )
+            if game_state.floor_five_approach_settlement_pending:
+                return (
+                    enabled(
+                        OverworldAction.FINALIZE_FLOOR_FIVE_APPROACH,
+                        "Finalize Ashen Vault Approach",
+                    ),
+                )
+            if game_state.floor_four_boss_settlement_pending:
+                settlement_action = (
+                    enabled(
+                        OverworldAction.FINALIZE_FLOOR_FOUR_CLEAR,
+                        "Finalize Floor IV Clear",
+                    ),
+                )
+            elif game_state.floor_three_boss_settlement_pending:
+                settlement_action = (
                     enabled(
                         OverworldAction.FINALIZE_FLOOR_THREE_CLEAR,
                         "Finalize Floor III Clear",
                     ),
                 )
-                if game_state.floor_three_boss_settlement_pending
-                else (
-                    (
-                        enabled(
-                            OverworldAction.FINALIZE_FLOOR_TWO_CLEAR,
-                            "Finalize Floor II Clear",
-                        ),
-                    )
-                    if game_state.floor_two_boss_settlement_pending
-                    else ()
+            elif game_state.floor_two_boss_settlement_pending:
+                settlement_action = (
+                    enabled(
+                        OverworldAction.FINALIZE_FLOOR_TWO_CLEAR,
+                        "Finalize Floor II Clear",
+                    ),
                 )
-            )
+            else:
+                settlement_action = ()
             talisman_option = self._return_talisman_option(game_state)
             return settlement_action + talisman_option + (
                 enabled(OverworldAction.CHARACTER, "Character"),
@@ -2069,6 +2250,25 @@ class OverworldPresenter:
             )
         if screen is OverworldScreen.HUB:
             party_state = game_state.party_state
+            portal_action = (
+                (enabled(OverworldAction.REGION_PORTAL, "Region Portal"),)
+                if party_state.phase in {
+                    DungeonPhase.HUB,
+                    DungeonPhase.PARTY_READY,
+                }
+                else ()
+            )
+            briefing_action = (
+                (
+                    enabled(
+                        OverworldAction.DROWNED_RELIQUARY_BRIEFING,
+                        "Drowned Reliquary Briefing",
+                    ),
+                )
+                if is_drowned_reliquary_briefing_available(game_state)
+                else ()
+            )
+            story_actions = self._story_entry_options(game_state, screen)
             vendor_actions = ()
             inventory_action = ()
             if party_state.phase is DungeonPhase.HUB:
@@ -2128,6 +2328,13 @@ class OverworldPresenter:
                         party_actions += (
                             enabled(OverworldAction.EXPEDITIONS, "Expeditions"),
                         )
+                    if is_reunion_boss_eligible(game_state):
+                        party_actions += (
+                            enabled(
+                                OverworldAction.CHALLENGE_ASHEN_REGENT,
+                                "Challenge Ashen Regent",
+                            ),
+                        )
                 elif (
                     available_recruitment_event(game_state) is not None
                 ):
@@ -2149,11 +2356,19 @@ class OverworldPresenter:
                 )
             else:
                 party_actions = ()
-            return vendor_actions + inventory_action + party_actions + (
-                enabled(OverworldAction.CHARACTER, "Character"),
-                enabled(OverworldAction.ITEMS, "Items"),
-                enabled(OverworldAction.MAP, "Map"),
-                enabled(OverworldAction.OPTIONS, "Options"),
+            return (
+                portal_action
+                + briefing_action
+                + story_actions
+                + vendor_actions
+                + inventory_action
+                + party_actions
+                + (
+                    enabled(OverworldAction.CHARACTER, "Character"),
+                    enabled(OverworldAction.ITEMS, "Items"),
+                    enabled(OverworldAction.MAP, "Map"),
+                    enabled(OverworldAction.OPTIONS, "Options"),
+                )
             )
         if screen is OverworldScreen.VENDORS:
             if game_state.party_state.phase in {
@@ -2191,15 +2406,53 @@ class OverworldPresenter:
                                 OverworldAvailabilityReason.FLOOR_TWO_REPLAY_REQUIRES_AVAILABLE_HELPER,
                             ),
                         )
-                    elif game_state.party_state.floor_one_cleared:
+                    else:
                         actions += (
                             enabled(
                                 OverworldAction.PREPARE_EXPEDITION_FLOOR_TWO,
                                 "Prepare for Floor II",
                             ),
                         )
+                if game_state.party_state.floor_three_cleared:
+                    availability = destination_availability(
+                        game_state,
+                        "drowned_reliquary",
+                    )
+                    if availability.enabled:
+                        actions += (
+                            enabled(
+                                OverworldAction.PREPARE_EXPEDITION_FLOOR_FOUR,
+                                "Prepare for Floor IV",
+                            ),
+                        )
+                if game_state.party_state.floor_four_cleared:
+                    from app.content.catalog import get_route_spec
+
+                    try:
+                        get_route_spec(FLOOR_FIVE_APPROACH_OUTING_ID)
+                        has_approach_starter = callable(
+                            getattr(
+                                game_state.party_state,
+                                "start_floor_five_approach_run",
+                                None,
+                            )
+                        )
+                    except ValueError:
+                        has_approach_starter = False
+                    if has_approach_starter:
+                        actions += (
+                            enabled(
+                                OverworldAction.PREPARE_EXPEDITION_FLOOR_FIVE_APPROACH,
+                                "Prepare for Floor V Approach",
+                            ),
+                        )
             return actions + (enabled(OverworldAction.BACK, "Back"),)
         if screen is OverworldScreen.EXPEDITION_SETUP:
+            return (enabled(OverworldAction.BACK, "Back"),)
+        if screen in {
+            OverworldScreen.REGION_PORTAL,
+            OverworldScreen.REGION_DESTINATIONS,
+        }:
             return (enabled(OverworldAction.BACK, "Back"),)
         if screen is OverworldScreen.EXPEDITION_CONFIRMATION:
             current_energy = game_state.expedition_state.preview_energy(
@@ -2361,14 +2614,38 @@ class OverworldPresenter:
                 enabled(OverworldAction.CONFIRM, "Confirm"),
                 enabled(OverworldAction.CANCEL, "Cancel"),
             )
+        if screen is OverworldScreen.STORY_SCENE:
+            if story_scene_id is None:
+                return (enabled(OverworldAction.BACK, "Back"),)
+            scene = get_story_scene(story_scene_id)
+            if story_scene_id in game_state.story_state.completed_events:
+                return (enabled(OverworldAction.BACK, "Back"),)
+            if scene.choices:
+                choice_actions = tuple(
+                    enabled(
+                        OverworldAction.STORY_CHOICE_ONE
+                        if index == 0
+                        else OverworldAction.STORY_CHOICE_TWO,
+                        choice.label,
+                    )
+                    for index, choice in enumerate(scene.choices)
+                )
+            else:
+                choice_actions = (
+                    enabled(OverworldAction.STORY_CONTINUE, "Finish Scene"),
+                )
+            return choice_actions + (enabled(OverworldAction.CANCEL, "Leave Scene"),)
         if screen is OverworldScreen.REST:
             if game_state.overworld_state.active_route_id in {
                 "floor_one",
                 "floor_two",
                 "floor_three",
+                "floor_four",
+                "floor_five_approach",
             }:
                 discovery_actions = ()
                 helper_action = ()
+                story_actions = self._story_entry_options(game_state, screen)
                 if (
                     game_state.overworld_state.active_route_id == "floor_two"
                     and game_state.overworld_state.current_route_node_id
@@ -2385,7 +2662,15 @@ class OverworldPresenter:
                                 "Choose Boss Helper",
                             ),
                         )
-                    source_id = "ancient_well_floor2_01"
+                source = get_permanent_discovery_search_source_at(
+                    game_state.overworld_state.active_route_id,
+                    game_state.overworld_state.current_route_node_id,
+                )
+                if (
+                    source is not None
+                    and game_state.party_state.phase is DungeonPhase.OUTING
+                ):
+                    source_id = source.source_id
                     world = game_state.world_state
                     if (
                         source_id in world.discovered_permanent_discovery_sources
@@ -2395,10 +2680,11 @@ class OverworldPresenter:
                             enabled(OverworldAction.CLAIM_DISCOVERY, "Claim Discovery"),
                         )
                     elif source_id not in world.discovered_permanent_discovery_sources:
-                        run_id = game_state.party_state.floor_two_run_id
+                        run_id = game_state.party_state.active_run_id
                         already_searched = any(
                             event["run_id"] == run_id
-                            and event["node_id"] == "floor_two_pre_boss_rest"
+                            and event["node_id"]
+                            == game_state.overworld_state.current_route_node_id
                             and event["kind"] == "discovery_search"
                             for event in game_state.party_state.resolved_run_events
                         )
@@ -2408,7 +2694,7 @@ class OverworldPresenter:
                             )
                 return self._return_talisman_option(game_state) + (
                     enabled(OverworldAction.REST, "Recover"),
-                ) + helper_action + discovery_actions + (
+                ) + helper_action + story_actions + discovery_actions + (
                     (
                         enabled(OverworldAction.SAVE, "Save")
                         if save_available
@@ -2438,15 +2724,39 @@ class OverworldPresenter:
             )
         raise ValueError(f"unsupported overworld screen: {screen!r}")
 
+    @staticmethod
+    def _story_entry_options(game_state, screen):
+        actions = []
+        for scene_id in available_m8_story_scene_ids(game_state, screen):
+            if scene_id.startswith("m8_pair_scene_"):
+                action = OverworldAction.OPEN_PAIR_STORY
+                label = "Talk Together"
+            elif scene_id == "m8_azh_archive_memory":
+                action = OverworldAction.OPEN_ARCHIVE_MEMORY
+                label = "Azhvielle's Archive Memory"
+            else:
+                action = OverworldAction.OPEN_RELIQUARY_ECHO
+                label = "Discuss the Reliquary Report"
+            actions.append(OverworldPresenter._enabled_option(action, label))
+        return tuple(actions)
+
     def _return_talisman_option(self, game_state):
         party_state = game_state.party_state
         if (
             game_state.overworld_state.active_route_id
-            in {"floor_one", "floor_two", "floor_three"}
+            in {
+                "floor_one",
+                "floor_two",
+                "floor_three",
+                "floor_four",
+                "floor_five_approach",
+            }
             and party_state.phase is DungeonPhase.OUTING
             and party_state.carried_items.get("return_talisman", 0) > 0
             and not game_state.floor_two_boss_settlement_pending
             and not game_state.floor_three_boss_settlement_pending
+            and not game_state.floor_four_boss_settlement_pending
+            and not game_state.floor_five_approach_settlement_pending
         ):
             return (
                 self._enabled_option(
@@ -2484,6 +2794,8 @@ class OverworldPresenter:
         if (
             game_state.floor_two_boss_settlement_pending
             or game_state.floor_three_boss_settlement_pending
+            or game_state.floor_four_boss_settlement_pending
+            or game_state.floor_five_approach_settlement_pending
         ):
             return None
         phase = game_state.overworld_state.current_contextual_route_phase

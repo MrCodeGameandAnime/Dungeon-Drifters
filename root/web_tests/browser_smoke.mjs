@@ -17,6 +17,8 @@ let floorTwoProfileEnvelope;
 let m5EquipmentFixtures;
 let m6ExpeditionFixtures;
 let m65ProfessionFixtures;
+let m8DiscoveryFixtures;
+let m85ExpeditionFixture;
 for (const pythonExecutable of pythonCandidates) {
   try {
     floorTwoProfileEnvelope = execFileSync(
@@ -39,6 +41,16 @@ for (const pythonExecutable of pythonCandidates) {
       [path.join(repositoryRoot, "web_tests", "m65_profession_browser_fixture.py")],
       { cwd: repositoryRoot, encoding: "utf8", maxBuffer: 1024 * 1024 },
     ));
+    m8DiscoveryFixtures = JSON.parse(execFileSync(
+      pythonExecutable,
+      [path.join(repositoryRoot, "web_tests", "m8_discovery_browser_fixtures.py")],
+      { cwd: repositoryRoot, encoding: "utf8", maxBuffer: 1024 * 1024 },
+    ));
+    m85ExpeditionFixture = JSON.parse(execFileSync(
+      pythonExecutable,
+      [path.join(repositoryRoot, "web_tests", "m85_expedition_browser_fixture.py")],
+      { cwd: repositoryRoot, encoding: "utf8", maxBuffer: 1024 * 1024 },
+    ));
     break;
   } catch (error) {
     if (!new Set(["ENOENT", "EACCES"]).has(error.code)) throw error;
@@ -56,7 +68,16 @@ if (!m6ExpeditionFixtures?.hub) {
 if (!m65ProfessionFixtures?.hub) {
   throw new Error("could not generate the M6.5 profession browser save fixture");
 }
+if (!m8DiscoveryFixtures?.ancient_well || !m8DiscoveryFixtures?.forgotten_altar) {
+  throw new Error("could not generate the M8 discovery browser save fixtures");
+}
+if (!m85ExpeditionFixture?.envelope || !m85ExpeditionFixture?.profile_key) {
+  throw new Error("could not generate the M8.5 expedition browser save fixture");
+}
 const errors = [];
+let expectedM8FallbackActive = false;
+let expectedM8FallbackResponseStatus = null;
+let expectedM8FallbackResourcePath = null;
 const observedMomentumLabels = new Set();
 const pendingRequests = new Map();
 const screenshotDirectory = path.join(os.tmpdir(), "dd-pd-ui3-evidence");
@@ -349,6 +370,8 @@ async function clickVisibleOption(page, containerSelector, label) {
     .getByText(label, { exact: true })
     .locator("xpath=ancestor::button[1]");
   const deadline = Date.now() + 3000;
+  const timeline = [];
+  let previousSnapshot = null;
   while (Date.now() < deadline) {
     try {
       if (await button.count() && await button.isEnabled()) {
@@ -358,6 +381,38 @@ async function clickVisibleOption(page, containerSelector, label) {
     } catch (error) {
       if (error.name !== "TimeoutError") {
         throw error;
+      }
+    }
+    if (label === "Recover") {
+      const snapshot = await page.evaluate(() => {
+        const key = "dungeon-drifters.profile.v1.d4d4d4d4-0000-4000-8000-000000000001";
+        let savedRoute = null;
+        try {
+          const payload = JSON.parse(localStorage.getItem(key)).payload;
+          savedRoute = {
+            phase: payload.party.phase,
+            routeId: payload.overworld.active_route_id,
+            routeNodeId: payload.overworld.current_route_node_id,
+            routePhase: payload.overworld.current_contextual_route_phase,
+            resolvedRestNodeIds: payload.overworld.resolved_rest_node_ids,
+          };
+        } catch (error) {
+          savedRoute = { error: String(error) };
+        }
+        const labels = (selector) => [...document.querySelectorAll(`${selector} button`)]
+          .map((item) => item.querySelector(".choice-label")?.textContent?.trim() || item.textContent.trim());
+        return {
+          badge: document.getElementById("screen-badge")?.textContent?.trim() || "",
+          location: document.getElementById("location-label")?.textContent?.trim() || "",
+          routeActions: labels("#route-actions"),
+          overworldOptions: labels("#overworld-options"),
+          savedRoute,
+        };
+      });
+      const serialized = JSON.stringify(snapshot);
+      if (serialized !== previousSnapshot) {
+        timeline.push({ elapsedMs: Date.now() - (deadline - 3000), ...snapshot });
+        previousSnapshot = serialized;
       }
     }
     await page.waitForTimeout(50);
@@ -388,13 +443,39 @@ async function clickVisibleOption(page, containerSelector, label) {
     return {
       url: location.href,
       badge: document.getElementById("screen-badge")?.textContent?.trim() || "",
+      location: document.getElementById("location-label")?.textContent?.trim() || "",
       notice: document.getElementById("notice")?.textContent?.trim() || "",
       buttons,
+      interactionPhase: document.getElementById("app")?.dataset.interactionPhase || null,
+      screens: Object.fromEntries(["selection-screen", "overworld-screen", "battle-screen"]
+        .map((id) => [id, document.getElementById(id)?.hidden ?? null])),
+      adventure: document.getElementById("adventure-text")?.textContent?.trim() || "",
+      battle: {
+        party: [...document.querySelectorAll("#party-members .party-member")].map((member) => ({
+          id: member.dataset.targetId || null,
+          text: member.innerText.trim(),
+        })),
+        enemies: [...document.querySelectorAll("#enemy-panel .enemy")].map((enemy) => enemy.innerText.trim()),
+        actions: [...document.querySelectorAll("#actions button")].map((button) => button.textContent.trim()),
+      },
+      routeActions: [...document.querySelectorAll("#route-actions button")]
+        .map((button) => button.textContent.trim()),
+      controlsMarkup: [...document.querySelectorAll(`${selector} button`)].map((button) => {
+        const bounds = button.getBoundingClientRect();
+        return {
+          html: button.outerHTML,
+          bounds: { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height },
+          hitTarget: document.elementFromPoint(
+            bounds.x + bounds.width / 2,
+            bounds.y + bounds.height / 2,
+          )?.outerHTML || null,
+        };
+      }),
       save,
     };
   }, { selector: containerSelector });
   throw new Error(
-    `offered control not found: ${label} in ${containerSelector}; state=${JSON.stringify(state)}`,
+    `offered control not found: ${label} in ${containerSelector}; state=${JSON.stringify(state)}; timeline=${JSON.stringify(timeline)}; pageErrors=${JSON.stringify(errors)}; pendingRequests=${JSON.stringify([...pendingRequests.values()])}`,
   );
 }
 
@@ -509,6 +590,7 @@ const hubProjection = {
   options: [
     { action: "vendors", label: "Vendors", enabled: true, disabled_reason: null },
     { action: "hub_inventory", label: "Hub Inventory", enabled: true, disabled_reason: null },
+    { action: "region_portal", label: "Region Portal", enabled: true, disabled_reason: null },
     { action: "recruit_companion", label: "Recruit Companion", enabled: true, disabled_reason: null },
     { action: "character", label: "Character", enabled: true, disabled_reason: null },
     { action: "items", label: "Items", enabled: true, disabled_reason: null },
@@ -541,6 +623,7 @@ const partyReadyProjection = {
   shared_gold: 10,
   options: [
     { action: "ready", label: "Ready / Set Out", enabled: true, disabled_reason: null },
+    { action: "region_portal", label: "Region Portal", enabled: true, disabled_reason: null },
     { action: "back", label: "Back", enabled: true, disabled_reason: null },
   ],
 };
@@ -588,9 +671,41 @@ const securedHubProjection = {
   options: [
     { action: "vendors", label: "Vendors", enabled: true, disabled_reason: null },
     { action: "hub_inventory", label: "Hub Inventory", enabled: true, disabled_reason: null },
-    ...hubProjection.options.slice(3),
+    { action: "region_portal", label: "Region Portal", enabled: true, disabled_reason: null },
+    ...hubProjection.options.slice(4),
     { action: "select_party", label: "Choose Party", enabled: true, disabled_reason: null },
     { action: "start_floor_one", label: "Start Floor 1", enabled: true, disabled_reason: null },
+  ],
+};
+
+const regionPortalProjection = {
+  ...securedHubProjection,
+  screen: "region_portal",
+  adventure_text: "Choose a region to review its available destinations.",
+  options: [{ action: "back", label: "Back", enabled: true, disabled_reason: null }],
+  region_choices: [
+    { region_id: "region_1", display_name: "Region 1", unlocked: true, selectable: true, message: null },
+  ],
+};
+
+const regionDestinationsProjection = {
+  ...regionPortalProjection,
+  screen: "region_destinations",
+  adventure_text: "The Drowned Reliquary remains unknown.",
+  region_choices: [],
+  destination_choices: [
+    { destination_id: "floor_one", display_name: "Floor I", enabled: true, disabled_reason: null, knowledge_status: null },
+    { destination_id: "floor_two", display_name: "Floor II", enabled: false, disabled_reason: "Requires Floor I clear.", knowledge_status: null },
+  ],
+  knowledge_facts: [],
+};
+
+const regionDestinationsClearedProjection = {
+  ...regionDestinationsProjection,
+  adventure_text: "Floor II is available. The Drowned Reliquary remains unknown.",
+  destination_choices: [
+    { destination_id: "floor_one", display_name: "Floor I", enabled: true, disabled_reason: null, knowledge_status: null },
+    { destination_id: "floor_two", display_name: "Floor II", enabled: true, disabled_reason: null, knowledge_status: null },
   ],
 };
 
@@ -934,6 +1049,8 @@ function requireCondition(condition, message) {
   if (!condition) throw new Error(message);
 }
 
+const floorTwoProfileKey =
+  "dungeon-drifters.profile.v1.d4d4d4d4-0000-4000-8000-000000000001";
 const browserOptions = { headless: true };
 if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH) {
   browserOptions.executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
@@ -945,6 +1062,21 @@ try {
   page.on("crash", () => errors.push("browser page crashed"));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
+    const visualAssetSessionKey = "dd-m8-visual-assets-loaded";
+    window.__ddM8LoadedAssetIds = new Set(
+      JSON.parse(sessionStorage.getItem(visualAssetSessionKey) || "[]"),
+    );
+    document.addEventListener("load", (event) => {
+      const image = event.target;
+      if (!(image instanceof HTMLImageElement) || !image.dataset.visualAssetId || !image.naturalWidth) {
+        return;
+      }
+      window.__ddM8LoadedAssetIds.add(image.dataset.visualAssetId);
+      sessionStorage.setItem(
+        visualAssetSessionKey,
+        JSON.stringify([...window.__ddM8LoadedAssetIds]),
+      );
+    }, true);
     window.__fullscreenRequests = 0;
     window.__fullscreenExits = 0;
     window.__fullscreenElement = null;
@@ -988,13 +1120,32 @@ try {
     pendingRequests.delete(request);
     errors.push(`request failed ${request.url()}: ${request.failure()?.errorText || "unknown"}`);
   });
+  page.on("response", (response) => {
+    if (
+      expectedM8FallbackActive &&
+      expectedM8FallbackResourcePath &&
+      response.url().includes(expectedM8FallbackResourcePath)
+    ) expectedM8FallbackResponseStatus = response.status();
+  });
   page.on("console", (message) => {
-    if (message.type() === "error") errors.push(message.text());
+    if (message.type() !== "error") return;
+    const text = message.text();
+    if (expectedM8FallbackActive && text.includes("404 (Not Found)")) return;
+    errors.push(`${text} (${message.location().url || "unknown source"})`);
   });
 
   await page.route("**/favicon.ico", (route) =>
     route.fulfill({ status: 204, body: "" }),
   );
+  // Keep the real combat runtime while making this campaign journey reproducible.
+  await page.route("**/python/boot.py", async (route) => {
+    const response = await route.fetch();
+    const source = await response.text();
+    await route.fulfill({
+      response,
+      body: `${source}\nimport random\nrandom.seed(42)\n`,
+    });
+  });
   await page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" }).catch(async (error) => {
     const navigationState = await page.evaluate(() => ({
       readyState: document.readyState,
@@ -1714,6 +1865,8 @@ try {
   await portraitBack.click();
   await page.locator("#actions").waitFor({ state: "visible" });
   console.log("PD|UI3|VIEWPORT|PORTRAIT_GUIDANCE|PASS");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await waitForViewportSync(page, 1440, 900);
 
   const targetPage = await browser.newPage();
   await targetPage.setViewportSize({ width: 844, height: 390 });
@@ -1786,6 +1939,31 @@ try {
             const command = JSON.parse(window.__fixtureGlobals._browser_command_json);
             window.__fixtureCommands.push(command);
             if (window.__fixtureHubMode) {
+              if (["securedHub", "floorOneClearedHub"].includes(window.__fixtureHubPhase) && command.action === "region_portal") {
+                window.__fixtureRegionPortalReturnPhase = window.__fixtureHubPhase;
+                window.__fixtureHubPhase = "regionPortal";
+                return JSON.stringify(views.regionPortal);
+              }
+              if (window.__fixtureHubPhase === "regionPortal" && command.kind === "region" && command.region_id === "region_1") {
+                window.__fixtureHubPhase = "regionDestinations";
+                return JSON.stringify(
+                  window.__fixtureRegionPortalReturnPhase === "floorOneClearedHub"
+                    ? views.regionDestinationsCleared
+                    : views.regionDestinations,
+                );
+              }
+              if (window.__fixtureHubPhase === "regionDestinations" && command.kind === "destination" && command.destination_id === "floor_one" && window.__fixtureRegionPortalReturnPhase === "securedHub") {
+                window.__fixtureHubPhase = "floorOneWarning";
+                return JSON.stringify(views.floorOneWarning);
+              }
+              if (window.__fixtureHubPhase === "regionDestinations" && command.action === "back") {
+                window.__fixtureHubPhase = "regionPortal";
+                return JSON.stringify(views.regionPortal);
+              }
+              if (window.__fixtureHubPhase === "regionPortal" && command.action === "back") {
+                window.__fixtureHubPhase = window.__fixtureRegionPortalReturnPhase;
+                return JSON.stringify(views[window.__fixtureHubPhase]);
+              }
               if (window.__fixtureHubPhase === "securedHub" && command.action === "items") {
                 window.__fixtureHubPhase = "items";
                 return JSON.stringify(views.items);
@@ -1963,6 +2141,9 @@ try {
     partyBattle: partyBattleProjection,
     extraction: extractionProjection,
     securedHub: securedHubProjection,
+    regionPortal: regionPortalProjection,
+    regionDestinations: regionDestinationsProjection,
+    regionDestinationsCleared: regionDestinationsClearedProjection,
     vendors: vendorsProjection,
     partySelection: partySelectionProjection,
     partyChosen: partyChosenProjection,
@@ -2187,7 +2368,7 @@ try {
   await clickVisibleOption(targetPage, "#overworld-options", "Return to Hub");
   requireCondition(
     (await targetPage.locator("#hub-shared-gold").innerText()) === "Shared gold: 19" &&
-      await targetPage.locator("#overworld-options button").count() === 8 &&
+      await targetPage.locator("#overworld-options button").count() === 9 &&
       !(await targetPage.getByRole("button", { name: "Recruit Companion" }).count()) &&
       !(await targetPage.getByRole("button", { name: "Ready / Set Out" }).count()),
     "returned Hub did not show secured currency or offer Floor 1",
@@ -2355,7 +2536,18 @@ try {
   await targetPage.locator("#items-panel").waitFor({ state: "hidden" });
   console.log("PYD9|BROWSER|SHARED_ITEMS_INSPECT|PASS");
 
-  await clickVisibleOption(targetPage, "#overworld-options", "Start Floor 1");
+  await clickVisibleOption(targetPage, "#overworld-options", "Region Portal");
+  await targetPage.locator("#screen-badge").filter({ hasText: "REGION PORTAL" }).waitFor({ state: "visible" });
+  await targetPage.locator("#region-panel").waitFor({ state: "visible" });
+  await clickVisibleOption(targetPage, "#region-choices", "Region 1");
+  await targetPage.locator("#screen-badge").filter({ hasText: "DESTINATIONS" }).waitFor({ state: "visible" });
+  const floorOneDestination = targetPage.getByRole("button", { name: "Floor I", exact: true });
+  requireCondition(
+    await floorOneDestination.isEnabled() &&
+      await targetPage.locator("#region-choices button").filter({ hasText: "Floor II" }).isDisabled(),
+    "Region Portal did not render authoritative Floor I availability and Floor II prerequisites",
+  );
+  await floorOneDestination.click();
   await targetPage.locator("#screen-badge").filter({ hasText: "FLOOR_ONE_WARNING" }).waitFor({ state: "visible" });
   requireCondition(
     (await targetPage.locator("#adventure-text").innerText()).includes("Death means returning to the Hub") &&
@@ -2403,6 +2595,18 @@ try {
     "Goblin Lord victory did not return the cleared party and secured rewards to the Hub",
   );
   await captureScreenshot(targetPage, "desktop-floor-one-cleared-hub");
+  await clickVisibleOption(targetPage, "#overworld-options", "Region Portal");
+  await clickVisibleOption(targetPage, "#region-choices", "Region 1");
+  const floorTwoAfterFloorOne = targetPage.locator("#region-choices button").filter({ hasText: "Floor II" });
+  requireCondition(
+    await floorTwoAfterFloorOne.isEnabled() &&
+      await targetPage.getByRole("button", { name: "Floor I", exact: true }).isEnabled(),
+    "cleared Floor I did not unlock Floor II while preserving backward access",
+  );
+  await clickVisibleOption(targetPage, "#overworld-options", "Back");
+  await clickVisibleOption(targetPage, "#overworld-options", "Back");
+  await targetPage.locator("#screen-badge").filter({ hasText: "HUB" }).waitFor({ state: "visible" });
+  console.log("M8.1_BROWSER|REGION_PORTAL_FLOOR_I_RETURN_AND_BACKWARD_ACCESS|PASS");
   const firstClearCommands = await targetPage.evaluate(() => window.__fixtureCommands);
   requireCondition(
     firstClearCommands.filter((command) => command.action === "enter_encounter").length === 9 &&
@@ -2438,7 +2642,8 @@ try {
   );
   const fullFloorOneCommands = await targetPage.evaluate(() => window.__fixtureCommands);
   requireCondition(
-    fullFloorOneCommands.filter((command) => command.action === "start_floor_one").length === 2 &&
+    fullFloorOneCommands.filter((command) => command.action === "start_floor_one").length === 1 &&
+      fullFloorOneCommands.filter((command) => command.kind === "destination" && command.destination_id === "floor_one").length === 1 &&
       fullFloorOneCommands.filter((command) => command.action === "extract").length === 1 &&
       fullFloorOneCommands.filter((command) => command.action === "return_to_hub").length === 2,
     `Floor 1 browser replay did not use the expected semantic actions: ${JSON.stringify(fullFloorOneCommands)}`,
@@ -2674,15 +2879,24 @@ try {
     "Blacksmith metal purchases did not provide enough material to craft and improve Branoc's weapon",
   );
 
+  const bladeRecipeTitle = page.getByText(
+    "Reinforced Blade and Guard | Blade / Guard assembly",
+    { exact: true },
+  );
   const bladeRecipe = page.locator("#merchant-component-recipes .merchant-row")
-    .filter({ hasText: "Reinforced Blade and Guard" });
+    .filter({ has: bladeRecipeTitle });
+  requireCondition(
+    await bladeRecipe.count() === 1,
+    "Grade-I Reinforced Blade and Guard recipe was not uniquely available",
+  );
   const craftingBeforeRecipe = await page.locator("#merchant-crafting").innerText();
   const materialsBeforeRecipe = await page.locator("#merchant-materials").innerText();
   await bladeRecipe.getByRole("button", { name: "Craft & Install" }).click();
   await page.waitForFunction(({ crafting, materials }) =>
     document.getElementById("merchant-crafting").innerText !== crafting &&
       document.getElementById("merchant-materials").innerText !== materials &&
-      !document.getElementById("merchant-component-recipes").innerText.includes("Reinforced Blade and Guard"),
+      [...document.querySelectorAll("#merchant-component-recipes strong")]
+        .every((title) => title.textContent.trim() !== "Reinforced Blade and Guard | Blade / Guard assembly"),
   { crafting: craftingBeforeRecipe, materials: materialsBeforeRecipe });
   requireCondition(
     (await page.locator("#merchant-crafting").innerText()) !== craftingBeforeRecipe,
@@ -2845,18 +3059,111 @@ try {
 
   const supplyRow = (name) => page.locator("#merchant-supplies .hub-supply-row")
     .filter({ hasText: name }).first();
+  const supplyActionTrace = [];
+  const supplyDiagnostic = async (name) => {
+    const state = await page.evaluate(({ profileKey, itemName }) => {
+      const rows = [...document.querySelectorAll("#merchant-supplies .hub-supply-row")]
+        .filter((candidate) => candidate.querySelector("strong")?.textContent.trim() === itemName);
+      const row = rows[0];
+      const summary = document.getElementById("merchant-storage-summary")?.innerText || "";
+      const quantities = row?.innerText.match(/Stored\s+(\d+)\s+\|\s+Carried\s+(\d+)/);
+      const capacity = summary.match(/Carried supplies:\s*(\d+)\/(\d+)/);
+      const envelope = JSON.parse(localStorage.getItem(profileKey) || "null");
+      const visible = (element) => Boolean(
+        element && !element.hidden && element.getClientRects().length > 0 &&
+          getComputedStyle(element).display !== "none",
+      );
+      const mutationTrace = window.__DD_SUPPLY_MUTATION_TRACE__;
+      return {
+        screen: document.getElementById("screen-badge")?.innerText.trim(),
+        location: document.getElementById("location-label")?.innerText.trim(),
+        hubEconomyTitle: document.getElementById("hub-economy-title")?.innerText.trim(),
+        interactionPhase: document.getElementById("app")?.dataset.interactionPhase || null,
+        panels: Object.fromEntries([
+          "overworld-screen",
+          "vendors-panel",
+          "hub-economy-panel",
+          "merchant-panel",
+          "party-panel",
+          "route-actions",
+        ].map((id) => [id, visible(document.getElementById(id))])),
+        supplyContainerVisible: visible(document.getElementById("merchant-supplies")),
+        supplyRowCount: rows.length,
+        supplyRowText: row?.innerText || null,
+        storedQuantity: quantities ? Number(quantities[1]) : null,
+        carriedQuantity: quantities ? Number(quantities[2]) : null,
+        actions: row ? [...row.querySelectorAll("button")].map((button) => ({
+          label: button.innerText.trim(),
+          disabled: button.disabled,
+          ariaDisabled: button.getAttribute("aria-disabled"),
+          title: button.title,
+          visible: visible(button),
+        })) : [],
+        storageSummary: summary,
+        carriedUnits: capacity ? Number(capacity[1]) : null,
+        carriedCapacity: capacity ? Number(capacity[2]) : null,
+        persistedTransactionSequence:
+          envelope?.payload?.party?.hub_economy?.transaction_sequence ?? null,
+        notice: document.getElementById("notice")?.innerText.trim(),
+        mutationTrace: mutationTrace ? {
+          mutationCount: mutationTrace.mutationCount,
+          ageSinceLastMutationMs: mutationTrace.lastMutationAtMs === null
+            ? null
+            : performance.now() - mutationTrace.lastMutationAtMs,
+          lastSupplyClick: mutationTrace.lastSupplyClick,
+          recentMutations: mutationTrace.recentMutations,
+        } : null,
+      };
+    }, { profileKey: floorTwoProfileKey, itemName: name });
+    return {
+      ...state,
+      recentSupplyActions: supplyActionTrace.slice(-12),
+      pendingNetworkRequests: [...pendingRequests.values()],
+      pageErrors: errors.slice(),
+    };
+  };
   const updateSupply = async (name, action) => {
     const row = supplyRow(name);
     const previous = await row.innerText();
+    const transaction = {
+      name,
+      action,
+      previous,
+      startingSequence: await page.evaluate((key) => {
+        const envelope = JSON.parse(localStorage.getItem(key) || "null");
+        return envelope?.payload?.party?.hub_economy?.transaction_sequence ?? null;
+      }, floorTwoProfileKey),
+      status: "pending",
+    };
+    supplyActionTrace.push(transaction);
     const button = action === "Sell"
       ? row.getByRole("button", { name: /^Sell \d+g$/ }).first()
       : row.getByRole("button", { name: action, exact: true });
-    await button.click();
-    await page.waitForFunction(({ itemName, oldText }) => {
-      const current = [...document.querySelectorAll("#merchant-supplies .hub-supply-row")]
-        .find((candidate) => candidate.innerText.includes(itemName));
-      return current && current.innerText !== oldText;
-    }, { itemName: name, oldText: previous });
+    transaction.clickAttempts = 1;
+    try {
+      await button.click({ timeout: 500 });
+      transaction.clickStatus = "completed";
+    } catch (error) {
+      if (error.name !== "TimeoutError") throw error;
+      transaction.clickStatus = "timed_out_waiting_for_click";
+    }
+    try {
+      await page.waitForFunction(({ itemName, oldText }) => {
+        const current = [...document.querySelectorAll("#merchant-supplies .hub-supply-row")]
+          .find((candidate) => candidate.innerText.includes(itemName));
+        return current && current.innerText !== oldText;
+      }, { itemName: name, oldText: previous });
+    } catch (error) {
+      const diagnostic = await supplyDiagnostic(name);
+      console.log(`M8.3_BROWSER|SUPPLY_ACTION_TIMEOUT|${JSON.stringify({ name, action, diagnostic })}`);
+      throw new Error(`Supply ${action} for ${name} did not reach a changed authoritative row: ${JSON.stringify(diagnostic)}`, { cause: error });
+    }
+    transaction.updated = await supplyRow(name).innerText();
+    transaction.resultingSequence = await page.evaluate((key) => {
+      const envelope = JSON.parse(localStorage.getItem(key) || "null");
+      return envelope?.payload?.party?.hub_economy?.transaction_sequence ?? null;
+    }, floorTwoProfileKey);
+    transaction.status = "observed";
   };
   const quantityInSupplyRow = async (name, kind) => {
     const text = await supplyRow(name).innerText();
@@ -2892,6 +3199,7 @@ try {
   await clickVisibleOption(page, "#overworld-options", "Vendors");
   await clickVisibleOption(page, "#vendors-options", "Alchemist");
   await page.locator("#hub-economy-panel").waitFor({ state: "visible" });
+  await page.locator("#alchemy-progress").waitFor({ state: "visible" });
   requireCondition(
     (await supplyRow("Charcoal Powder").innerText()).includes("Stock 2 | 3 gold"),
     "Alchemist did not offer the approved two Charcoal Powder units at 3 gold each",
@@ -3336,8 +3644,6 @@ try {
   );
   console.log("M3_BROWSER|RESPEC_SAVE_RELOAD|PASS");
 
-  const floorTwoProfileKey =
-    "dungeon-drifters.profile.v1.d4d4d4d4-0000-4000-8000-000000000001";
   const readFloorTwoDiscoveryBonuses = async () => page.evaluate((key) => {
     const payload = JSON.parse(localStorage.getItem(key)).payload;
     const members = [payload.player, ...payload.party.companions];
@@ -3387,6 +3693,8 @@ try {
   console.log("M4_BROWSER|LOAD_QUALIFYING_SAVE|PASS");
 
   const floorTwoPotionUses = [];
+  let floorFourHealingPotionUsesBeforeRest = 0;
+  let floorFourManaPotionUsesBeforeRest = 0;
   const floorTwoBattleLogs = new Map();
   const readFloorTwoActivePartyResources = async () => {
     await clickVisibleOption(page, "#overworld-options", "Character");
@@ -3467,6 +3775,13 @@ try {
       const targets = page.locator("#targets .target-choice:not([disabled])");
       const labels = await targets.allInnerTexts();
       const priority = (label) => {
+        if (floorLabel === "Floor IV") {
+          if (/Brine Oracle/i.test(label)) return 0;
+          if (/Drowned Stalker/i.test(label)) return 1;
+          if (/Ashbound Hound/i.test(label)) return 2;
+          if (/Reliquary Sentinel/i.test(label)) return 3;
+          if (/Tidebound Curator/i.test(label)) return 4;
+        }
         if (/\bGoblin\b/i.test(label) && !/\b(Lord|Warrior|Shaman)\b/i.test(label)) return 0;
         if (/\bGoblin Warrior\b/i.test(label)) return 1;
         if (/\bGoblin Shaman\b/i.test(label)) return 2;
@@ -3486,10 +3801,38 @@ try {
       await observeMomentum(page);
     };
     const resolveFloorTwoAttackChoice = async () => {
-      await page.waitForFunction(() =>
-        document.querySelector("#moves .move-choice:not([disabled])") !== null ||
-          document.querySelector("#targets .target-choice:not([disabled])") !== null,
-      );
+      try {
+        await page.waitForFunction(() =>
+          document.querySelector("#moves .move-choice:not([disabled])") !== null ||
+            document.querySelector("#targets .target-choice:not([disabled])") !== null,
+        );
+      } catch (error) {
+        const state = await page.evaluate(() => ({
+          badge: document.getElementById("screen-badge")?.textContent.trim(),
+          phase: document.getElementById("app")?.dataset.interactionPhase,
+          party: [...document.querySelectorAll("#party-members .party-member")].map((member) => ({
+            name: member.querySelector("h3")?.textContent.trim(),
+            status: member.querySelector(".party-member-status")?.textContent.trim(),
+          })),
+          enemies: [...document.querySelectorAll("#enemy-panel .enemy")].map((enemy) => enemy.innerText.trim()),
+          actions: [...document.querySelectorAll("#actions button")].map((button) => ({
+            label: button.textContent.trim(),
+            disabled: button.disabled,
+          })),
+          moves: [...document.querySelectorAll("#moves .move-choice")].map((button) => ({
+            label: button.textContent.trim(),
+            disabled: button.disabled,
+          })),
+          targets: [...document.querySelectorAll("#targets .target-choice")].map((button) => ({
+            label: button.textContent.trim(),
+            disabled: button.disabled,
+          })),
+          battleLog: document.getElementById("battle-log")?.innerText,
+        }));
+        throw new Error(
+          `No enabled attack choice for ${floorLabel} Battle ${battleNumber}: ${JSON.stringify(state)}; ${error.message}`,
+        );
+      }
       if (await page.locator("#targets .target-choice:not([disabled])").count()) {
         await chooseFloorTwoEnemy();
         return;
@@ -3509,7 +3852,34 @@ try {
         const button = enabledMoves.filter({ hasText: preferredMove }).first();
         await button.evaluate((node) => { window.__DD_LAST_BATTLE_CHOICE__ = node; });
         await button.click();
-        await page.waitForFunction(() => !window.__DD_LAST_BATTLE_CHOICE__?.isConnected);
+        try {
+          await page.waitForFunction(() => !window.__DD_LAST_BATTLE_CHOICE__?.isConnected);
+        } catch (error) {
+          const state = await page.evaluate(() => ({
+            badge: document.getElementById("screen-badge")?.textContent.trim(),
+            phase: document.getElementById("app")?.dataset.interactionPhase,
+            errorVisible: !document.getElementById("error")?.hidden,
+            errorMessage: document.getElementById("error-message")?.textContent.trim(),
+            notice: document.getElementById("notice")?.textContent.trim(),
+            actor: document.querySelector("#party-members .party-member.is-active h3")?.textContent.trim(),
+            actions: [...document.querySelectorAll("#actions button")].map((item) => ({
+              label: item.textContent.trim(),
+              disabled: item.disabled,
+            })),
+            moves: [...document.querySelectorAll("#moves .move-choice")].map((item) => ({
+              label: item.textContent.trim(),
+              disabled: item.disabled,
+            })),
+            targets: [...document.querySelectorAll("#targets .target-choice")].map((item) => ({
+              label: item.textContent.trim(),
+              disabled: item.disabled,
+            })),
+            battleLog: document.getElementById("battle-log")?.innerText,
+          }));
+          throw new Error(
+            `Selected ${preferredMove} did not advance ${floorLabel} Battle ${battleNumber}: ${JSON.stringify(state)}; ${error.message}`,
+          );
+        }
       } else {
         await clickFirstBattleChoice("#moves .move-choice");
       }
@@ -3518,7 +3888,19 @@ try {
       }
     };
     const attackWithFloorTwoTargeting = async () => {
-      await clickVisibleOption(page, "#actions", "Attack");
+      const phase = await page.locator("#app").getAttribute("data-interaction-phase");
+      if (phase === "actions") {
+        try {
+          await clickVisibleOption(page, "#actions", "Attack");
+        } catch (error) {
+          const resolvedPhase = await page.locator("#app").getAttribute("data-interaction-phase");
+          if (resolvedPhase !== "regular_moves" && resolvedPhase !== "targets") {
+            throw error;
+          }
+        }
+      } else if (phase !== "regular_moves" && phase !== "targets") {
+        throw new Error(`Cannot begin Attack from ${floorLabel} Battle ${battleNumber} phase ${phase}`);
+      }
       await resolveFloorTwoAttackChoice();
     };
 
@@ -3545,7 +3927,16 @@ try {
         });
         const potion = page.locator("#actions button").filter({ hasText: "Healing Potion" });
         const potionOffered = await potion.count() > 0;
-        if (lowestPartyHealth <= 0.5 && potionOffered && await potion.isEnabled()) {
+        const floorFourFirstHalf = floorLabel === "Floor IV" && battleNumber <= 5;
+        const healingAllowed = !floorFourFirstHalf || floorFourHealingPotionUsesBeforeRest < 3;
+        // The midpoint Rest restores HP, so reserve carried healing for later encounters.
+        const healingThreshold = floorLabel === "Floor IV"
+          ? (floorFourFirstHalf ? 0.35 : 0.5)
+          : 0.5;
+        if (
+          lowestPartyHealth <= healingThreshold && healingAllowed &&
+          potionOffered && await potion.isEnabled()
+        ) {
           const healthBeforePotion = await page.locator(
             "#party-members .party-member-status",
           ).allInnerTexts();
@@ -3567,21 +3958,64 @@ try {
           );
           await captureBattleLog();
           floorTwoPotionUses.push({
+            floorLabel,
             battleNumber,
             before: healthBeforePotion,
             after: await page.locator("#party-members .party-member-status").allInnerTexts(),
           });
-        } else if (activePartyHealth <= 0.65) {
-          await defendAndWait();
+          if (floorFourFirstHalf) floorFourHealingPotionUsesBeforeRest += 1;
         } else {
-          const superAction = page.locator("#actions button").filter({ hasText: /^Super$/ });
-          if (await superAction.count() && await superAction.isEnabled()) {
-            await clickVisibleOption(page, "#actions", "Super");
-            await resolveFloorTwoAttackChoice();
+          const lowestPartyMana = await page.locator(
+            "#party-members .party-member-status",
+          ).evaluateAll((statuses) => Math.min(...statuses.map((status) => {
+            const match = status.textContent.match(/Mana\s+(\d+)\/(\d+)/);
+            return match ? Number(match[1]) / Number(match[2]) : 1;
+          })));
+          const manaPotion = page.locator("#actions button").filter({ hasText: "Mana Potion" });
+          const manaThreshold = floorLabel === "Floor IV" ? 0.35 : 0.2;
+          const manaAllowed =
+            floorLabel !== "Floor IV" || battleNumber > 5 ||
+            floorFourManaPotionUsesBeforeRest < 1;
+          if (
+            lowestPartyMana <= manaThreshold && manaAllowed &&
+            await manaPotion.count() > 0 &&
+            await manaPotion.isEnabled()
+          ) {
+            await clickVisibleOption(page, "#actions", "Mana Potion");
+            await page.waitForFunction(
+              () => document.getElementById("app").dataset.interactionPhase === "healing_targets",
+            );
+            const targetIndex = await page.locator("#targets .target-choice:not([disabled])")
+              .evaluateAll((targets) => targets
+                .map((target, index) => {
+                  const match = target.textContent.match(/Mana\s+(\d+)\/(\d+)/);
+                  return {
+                    index,
+                    ratio: match ? Number(match[1]) / Number(match[2]) : 1,
+                  };
+                })
+                .sort((first, second) => first.ratio - second.ratio)[0]?.index ?? -1);
+            requireCondition(targetIndex >= 0, `${floorLabel} Mana Potion had no eligible target`);
+            await page.locator("#targets .target-choice:not([disabled])").nth(targetIndex).click();
+            await page.waitForFunction(
+              () => document.getElementById("app").dataset.interactionPhase === "actions",
+            );
+            await captureBattleLog();
+            if (floorLabel === "Floor IV" && battleNumber <= 5) {
+              floorFourManaPotionUsesBeforeRest += 1;
+            }
           } else {
-            await attackWithFloorTwoTargeting();
+            const superAction = page.locator("#actions button").filter({ hasText: /^Super$/ });
+            if (await superAction.count() && await superAction.isEnabled()) {
+              await clickVisibleOption(page, "#actions", "Super");
+              await resolveFloorTwoAttackChoice();
+            } else if (activePartyHealth <= (floorLabel === "Floor IV" ? 0.5 : 0.35)) {
+              await defendAndWait();
+            } else {
+              await attackWithFloorTwoTargeting();
+            }
+            await captureBattleLog();
           }
-          await captureBattleLog();
         }
       } else if (phase === "regular_moves") {
         await resolveFloorTwoAttackChoice();
@@ -3642,12 +4076,26 @@ try {
       potionUses: floorTwoPotionUses,
       battleLog: [...observedBattleLog].join("\n"),
     });
+    const clearMessage = {
+      "Floor II": "Floor 2 is cleared",
+      "Floor III": "Floor 3 is cleared",
+      "Floor IV": "Floor IV is cleared",
+    }[floorLabel];
     const bossVictory = battleNumber === 10
       && outcome.badge === "HUB"
-      && outcome.adventure.includes(floorLabel === "Floor II" ? "Floor 2 is cleared" : "Floor 3 is cleared");
+      && clearMessage !== undefined
+      && outcome.adventure.includes(clearMessage);
+    const floorFiveApproachVictory = floorLabel === "Floor V" &&
+      battleNumber === 6 &&
+      outcome.badge === "HUB" &&
+      outcome.adventure.includes("The Ashen Vault approach is complete.");
+    const floorFiveReunionVictory = floorLabel === "Floor V" &&
+      battleNumber === 10 &&
+      outcome.badge === "HUB" &&
+      outcome.adventure.includes("Floor V clear and Region 2 unlock are secured");
     requireCondition(
       outcome.badge !== "DRIFTER SELECTION"
-        && (outcome.badge !== "HUB" || bossVictory),
+        && (outcome.badge !== "HUB" || bossVictory || floorFiveApproachVictory || floorFiveReunionVictory),
       `${floorLabel} Battle ${battleNumber} did not advance: ${JSON.stringify(outcome)}`,
     );
     floorTwoBattleLogs.set(battleNumber, outcome.battleLog);
@@ -4092,6 +4540,1371 @@ try {
   );
   console.log("M4_BROWSER|FLOOR_THREE_CLEAR_SAVE_RELOAD|PASS");
 
+  await clickVisibleOption(page, "#overworld-options", "Vendors");
+  await clickVisibleOption(page, "#vendors-options", "Alchemist");
+  await page.locator("#hub-economy-panel").waitFor({ state: "visible" });
+  for (const itemName of [
+    "Healing Potion",
+    "Mana Potion",
+    "Medicinal Herb",
+    "Medicinal Herb",
+    "Clean Water",
+    "Clean Water",
+  ]) {
+    await updateSupply(itemName, "Buy");
+  }
+  const craftFloorFourPotion = async (name) => {
+    const row = page.locator("#merchant-alchemy-recipes .merchant-row")
+      .filter({ hasText: name });
+    requireCondition(await row.count() === 1, `Alchemist did not offer the authored ${name} recipe`);
+    const storedBefore = await quantityInSupplyRow(name, "Stored");
+    await row.getByRole("button", { name: "Craft", exact: true }).click();
+    await page.waitForFunction(({ itemName, previousQuantity }) => {
+      const supply = [...document.querySelectorAll("#merchant-supplies .hub-supply-row")]
+        .find((candidate) => candidate.innerText.includes(itemName));
+      const current = Number(supply?.innerText.match(/Stored\s+(\d+)/)?.[1] || 0);
+      return current === previousQuantity + 1;
+    }, { itemName: name, previousQuantity: storedBefore });
+  };
+  await craftFloorFourPotion("Healing Potion");
+  await craftFloorFourPotion("Healing Potion");
+  await clickVisibleOption(page, "#hub-economy-options", "Back");
+  await clickVisibleOption(page, "#vendors-options", "Merchant");
+  await updateSupply("Healing Potion", "Buy");
+  await updateSupply("Medicinal Herb", "Buy");
+  await updateSupply("Clean Water", "Buy");
+  await clickVisibleOption(page, "#hub-economy-options", "Back");
+  await clickVisibleOption(page, "#vendors-options", "Alchemist");
+  await page.locator("#alchemy-progress").waitFor({ state: "visible" });
+  await craftFloorFourPotion("Healing Potion");
+  await clickVisibleOption(page, "#hub-economy-options", "Back");
+  await clickVisibleOption(page, "#vendors-options", "Back");
+  await clickVisibleOption(page, "#overworld-options", "Hub Inventory");
+  await page.waitForFunction(() => {
+    const panel = document.getElementById("hub-economy-panel");
+    const title = document.getElementById("hub-economy-title")?.textContent.trim();
+    const itemNames = [...document.querySelectorAll("#merchant-supplies .hub-supply-row strong")]
+      .map((item) => item.textContent.trim());
+    return panel && !panel.hidden && title === "Hub Inventory" &&
+      itemNames.includes("Healing Potion") && itemNames.includes("Mana Potion");
+  });
+  await page.evaluate(() => {
+    const container = document.getElementById("merchant-supplies");
+    const trace = {
+      mutationCount: 0,
+      lastMutationAtMs: null,
+      lastSupplyClick: null,
+      recentMutations: [],
+    };
+    new MutationObserver((records) => {
+      trace.mutationCount += records.length;
+      trace.lastMutationAtMs = performance.now();
+      for (const record of records) {
+        trace.recentMutations.push({
+          type: record.type,
+          targetId: record.target.parentElement?.closest("[id]")?.id || record.target.id || null,
+          targetClass: typeof record.target.className === "string" ? record.target.className : null,
+          attributeName: record.attributeName,
+          atMs: performance.now(),
+        });
+      }
+      trace.recentMutations = trace.recentMutations.slice(-20);
+    }).observe(container, {
+      attributes: true,
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    document.addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      const row = button?.closest(".hub-supply-row");
+      if (!button || !row || !container.contains(row)) return;
+      trace.lastSupplyClick = {
+        label: button.innerText.trim(),
+        disabled: button.disabled,
+        row: row.innerText,
+        quantity: row.querySelector("input")?.value ?? null,
+        maximum: row.querySelector("input")?.max ?? null,
+        atMs: performance.now(),
+      };
+    }, true);
+    window.__DD_SUPPLY_MUTATION_TRACE__ = trace;
+  });
+  const carriedBeforeFloorFour = await page.locator("#merchant-supplies .hub-supply-row")
+    .evaluateAll((rows) => rows.map((row) => ({
+      name: row.querySelector("strong")?.textContent.trim(),
+      quantity: Number(row.innerText.match(/Carried\s+(\d+)/)?.[1] || 0),
+    })).filter((item) => item.name && item.quantity > 0));
+  for (const item of carriedBeforeFloorFour) {
+    while (await quantityInSupplyRow(item.name, "Carried") > 0) {
+      await updateSupply(item.name, "Unload");
+    }
+  }
+  for (const { itemName, target } of [
+    { itemName: "Healing Potion", target: 5 },
+    { itemName: "Mana Potion", target: 1 },
+  ]) {
+    let stored = await quantityInSupplyRow(itemName, "Stored");
+    while (
+      stored > 0 &&
+      await quantityInSupplyRow(itemName, "Carried") < target
+    ) {
+      if (itemName === "Mana Potion") {
+        console.log(`M8.3_BROWSER|MANA_LOAD_BEFORE|${JSON.stringify(await supplyDiagnostic(itemName))}`);
+      }
+      await updateSupply(itemName, "Load");
+      stored = await quantityInSupplyRow(itemName, "Stored");
+    }
+  }
+  requireCondition(
+    await quantityInSupplyRow("Healing Potion", "Carried") === 5 &&
+      await quantityInSupplyRow("Mana Potion", "Carried") === 1,
+    "the Floor IV browser journey could not prepare its six-unit potion pack from finite Alchemist stock",
+  );
+  await clickVisibleOption(page, "#hub-economy-options", "Back");
+
+  await clickVisibleOption(page, "#overworld-options", "Drowned Reliquary Briefing");
+  await page.waitForFunction(() =>
+    document.getElementById("adventure-text").textContent.includes(
+      "Its location is now rumored.",
+    ),
+  );
+  const drownedBriefingStatus = await page.evaluate((key) => {
+    const envelope = JSON.parse(localStorage.getItem(key));
+    return envelope?.payload?.story?.knowledge_facts?.m8_fact_drowned_reliquary;
+  }, floorTwoProfileKey);
+  requireCondition(
+    drownedBriefingStatus === "rumored",
+    `The Drowned Reliquary briefing did not persist Rumored knowledge: ${drownedBriefingStatus}`,
+  );
+  const drownedAssetUrl = "**/assets/m8/regions/drowned-reliquary.webp";
+  expectedM8FallbackActive = true;
+  expectedM8FallbackResponseStatus = null;
+  expectedM8FallbackResourcePath = "/assets/m8/regions/drowned-reliquary.webp";
+  await page.route(drownedAssetUrl, (route) =>
+    route.fulfill({ status: 404, contentType: "image/webp", body: "" }),
+  );
+  await clickVisibleOption(page, "#overworld-options", "Region Portal");
+  await clickVisibleOption(page, "#region-choices", "Region 1");
+  await page.locator("#screen-badge").filter({ hasText: "DESTINATIONS" }).waitFor({ state: "visible" });
+  const drownedReliquaryChoice = page.locator("#region-choices button")
+    .filter({ hasText: "Drowned Reliquary" });
+  await page.waitForFunction(() => {
+    const choice = [...document.querySelectorAll("#region-choices button")]
+      .find((button) => button.innerText.includes("Drowned Reliquary"));
+    return choice?.dataset.visualAssetFallback === "m8_art_drowned_reliquary";
+  });
+  const missingImageFallback = await drownedReliquaryChoice.evaluate((button) => ({
+    assetId: button.dataset.visualAssetFallback,
+    label: button.querySelector(".choice-label")?.textContent.trim() || button.innerText.trim(),
+    remainingImages: button.querySelectorAll("img").length,
+    disabled: button.disabled,
+  }));
+  requireCondition(
+    missingImageFallback.assetId === "m8_art_drowned_reliquary" &&
+      missingImageFallback.label.includes("Drowned Reliquary") &&
+      missingImageFallback.remainingImages === 0 &&
+      !missingImageFallback.disabled,
+    `Missing region art did not preserve the playable text fallback: ${JSON.stringify(missingImageFallback)}`,
+  );
+  await page.unroute(drownedAssetUrl);
+  expectedM8FallbackActive = false;
+  requireCondition(
+    expectedM8FallbackResponseStatus === 404,
+    `The missing-image fallback test did not receive its controlled 404: ${expectedM8FallbackResponseStatus}`,
+  );
+  expectedM8FallbackResourcePath = null;
+  requireCondition(
+    await drownedReliquaryChoice.isEnabled(),
+    "Floor III completion and the four-member roster did not unlock the Drowned Reliquary",
+  );
+  const oracleAssetUrl = "**/assets/m8/portraits/brine-oracle.webp";
+  expectedM8FallbackActive = true;
+  expectedM8FallbackResponseStatus = null;
+  expectedM8FallbackResourcePath = "/assets/m8/portraits/brine-oracle.webp";
+  await page.route(oracleAssetUrl, (route) =>
+    route.fulfill({ status: 404, contentType: "image/webp", body: "" }),
+  );
+  await drownedReliquaryChoice.click();
+  await page.locator("#party-panel").waitFor({ state: "visible" });
+  requireCondition(
+    await page.locator("#party-members .party-member").count() === 2 &&
+      await page.locator("#enemy-panel .enemy").count() === 2,
+    "Floor IV entry did not deploy the active pair against its authored first encounter",
+  );
+  const floorFourEnemyPortrait = page.locator(
+    "#enemy-panel img[data-visual-asset-id]",
+  ).first();
+  await floorFourEnemyPortrait.waitFor({ state: "visible" });
+  await page.waitForFunction(() => {
+    const image = document.querySelector("#enemy-panel img[data-visual-asset-id]");
+    return image?.complete && image.naturalWidth > 0;
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileEnemyPortrait = await floorFourEnemyPortrait.evaluate((image) => {
+    const rect = image.getBoundingClientRect();
+    return {
+      width: rect.width,
+      height: rect.height,
+      naturalWidth: image.naturalWidth,
+      alt: image.alt,
+      cardText: image.closest(".enemy")?.innerText || "",
+      objectFit: getComputedStyle(image).objectFit,
+    };
+  });
+  requireCondition(
+    mobileEnemyPortrait.naturalWidth > 0 &&
+      mobileEnemyPortrait.width > 0 &&
+      mobileEnemyPortrait.alt.length > 0 &&
+      Math.abs(mobileEnemyPortrait.width / mobileEnemyPortrait.height - 2 / 3) < 0.03 &&
+      mobileEnemyPortrait.objectFit === "cover" &&
+      /HP\s+\d+\/\d+/.test(mobileEnemyPortrait.cardText),
+    `Enemy portrait did not preserve its responsive 2:3 crop: ${JSON.stringify(mobileEnemyPortrait)}`,
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const floorFourEntryEvidence = await page.evaluate((key) => {
+    const envelope = JSON.parse(localStorage.getItem(key));
+    return {
+      floorRun: envelope?.payload?.party?.floor_four_run_id,
+      activeRoute: envelope?.payload?.overworld?.active_route_id,
+      knowledge: envelope?.payload?.story?.knowledge_facts?.m8_fact_drowned_reliquary,
+    };
+  }, floorTwoProfileKey);
+  requireCondition(
+    Boolean(floorFourEntryEvidence.floorRun) &&
+      floorFourEntryEvidence.activeRoute === "floor_four" &&
+      floorFourEntryEvidence.knowledge === "confirmed",
+    `Floor IV entry did not persist its run and confirmed knowledge: ${JSON.stringify(floorFourEntryEvidence)}`,
+  );
+  console.log("M8.3_BROWSER|FLOOR_FOUR_ENTRY_AND_PAIR|PASS");
+
+  for (let battleNumber = 1; battleNumber <= 5; battleNumber += 1) {
+    if (battleNumber > 1) {
+      await clickVisibleOption(page, "#route-actions", "Enter Encounter");
+      await page.locator("#party-panel").waitFor({ state: "visible" });
+    }
+    if (battleNumber === 2) {
+      const missingOracleCard = page.locator(
+        '#enemy-panel .enemy[data-visual-asset-fallback="m8_portrait_brine_oracle"]',
+      );
+      await missingOracleCard.waitFor({ state: "visible" });
+      await page.waitForFunction(() =>
+        document.querySelectorAll("#actions button:not([disabled])").length > 0,
+      );
+      const missingEnemyFallback = await missingOracleCard.evaluate((card) => ({
+        assetId: card.dataset.visualAssetFallback,
+        portraitLayout: card.classList.contains("has-portrait"),
+        imageCount: card.querySelectorAll("img").length,
+        name: card.querySelector(".enemy-head span")?.textContent.trim() || "",
+        hp: card.querySelector(".enemy-head span:nth-child(2)")?.textContent.trim() || "",
+        battleActionsEnabled: [...document.querySelectorAll("#actions button")]
+          .some((button) => !button.disabled),
+      }));
+      requireCondition(
+        missingEnemyFallback.assetId === "m8_portrait_brine_oracle" &&
+          !missingEnemyFallback.portraitLayout &&
+          missingEnemyFallback.imageCount === 0 &&
+          missingEnemyFallback.name.includes("Brine Oracle") &&
+          /HP\s+\d+\/\d+/.test(missingEnemyFallback.hp) &&
+          missingEnemyFallback.battleActionsEnabled,
+        `Missing enemy art did not preserve battle text and usable controls: ${JSON.stringify(missingEnemyFallback)}`,
+      );
+      await page.evaluate(() => {
+        window.__M8_MISSING_PORTRAIT_STATUS__ = null;
+        const observer = new MutationObserver(() => {
+          const card = [...document.querySelectorAll("#enemy-panel .enemy")].find((enemy) =>
+            enemy.dataset.visualAssetFallback === "m8_portrait_brine_oracle" ||
+            enemy.querySelector('img[data-visual-asset-id="m8_portrait_brine_oracle"]'),
+          );
+          const status = card?.querySelector(".enemy-meta");
+          if (status?.textContent.trim() !== "Defeated") return;
+          const imageFailed = card.dataset.visualAssetFallback === "m8_portrait_brine_oracle" &&
+            !card.classList.contains("has-portrait") && card.querySelectorAll("img").length === 0;
+          if (!imageFailed) return;
+          window.__M8_MISSING_PORTRAIT_STATUS__ = {
+            status: status.textContent.trim(),
+            statusVisible: status.getClientRects().length > 0 &&
+              getComputedStyle(status).visibility !== "hidden" &&
+              !document.getElementById("battle-screen")?.hidden,
+            assetFallback: card.dataset.visualAssetFallback,
+            portraitLayout: card.classList.contains("has-portrait"),
+            imageCount: card.querySelectorAll("img").length,
+            name: card.querySelector(".enemy-head span")?.textContent.trim() || "",
+            hp: card.querySelector(".enemy-head span:nth-child(2)")?.textContent.trim() || "",
+          };
+        });
+        observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+        window.__M8_MISSING_PORTRAIT_OBSERVER__ = observer;
+      });
+    }
+    await clearFloorBattle(battleNumber, { floorLabel: "Floor IV" });
+    if (battleNumber === 2) {
+      const missingPortraitStatus = await page.evaluate(() => {
+        window.__M8_MISSING_PORTRAIT_OBSERVER__?.disconnect();
+        return window.__M8_MISSING_PORTRAIT_STATUS__;
+      });
+      requireCondition(
+        missingPortraitStatus?.status === "Defeated" &&
+          missingPortraitStatus.statusVisible &&
+          missingPortraitStatus.assetFallback === "m8_portrait_brine_oracle" &&
+          !missingPortraitStatus.portraitLayout &&
+          missingPortraitStatus.imageCount === 0 &&
+          missingPortraitStatus.name.includes("Brine Oracle") &&
+          /HP\s+\d+\/\d+/.test(missingPortraitStatus.hp),
+        `Missing enemy art hid the status label during the real battle: ${JSON.stringify(missingPortraitStatus)}`,
+      );
+      await page.unroute(oracleAssetUrl);
+      expectedM8FallbackActive = false;
+      requireCondition(
+        expectedM8FallbackResponseStatus === 404,
+        `The missing-enemy-image fallback test did not receive its controlled 404: ${expectedM8FallbackResponseStatus}`,
+      );
+      expectedM8FallbackResourcePath = null;
+      console.log("M8.10_BROWSER|MISSING_ENEMY_PORTRAIT_TEXT_STATUS_ACTIONS|PASS");
+    }
+  }
+  await page.locator("#screen-badge").filter({ hasText: "REST" }).waitFor({ state: "visible" });
+  await clickVisibleOption(page, "#overworld-options", "Save");
+  await page.locator("#notice").filter({ hasText: "Game saved." }).waitFor({ state: "visible" });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => window.__DD_BROWSER_READY__ === true, null, {
+    timeout: 120000,
+  });
+  await continueSavedGameAfterReload(page);
+  const floorFourRestAfterReload = await page.evaluate((key) => {
+    const envelope = JSON.parse(localStorage.getItem(key));
+    return {
+      route: envelope?.payload?.overworld?.active_route_id,
+      node: envelope?.payload?.overworld?.current_route_node_id,
+      runId: envelope?.payload?.party?.floor_four_run_id,
+    };
+  }, floorTwoProfileKey);
+  requireCondition(
+    await page.locator("#screen-badge").innerText() === "REST" &&
+      floorFourRestAfterReload.route === "floor_four" &&
+      floorFourRestAfterReload.node === "floor_four_rest_midpoint" &&
+      Boolean(floorFourRestAfterReload.runId),
+    `Floor IV midpoint checkpoint did not survive reload: ${JSON.stringify(floorFourRestAfterReload)}`,
+  );
+  console.log("M8.3_BROWSER|FLOOR_FOUR_MIDPOINT_SAVE_RELOAD|PASS");
+
+  await clickVisibleOption(page, "#overworld-options", "Talk Together");
+  await page.locator("#screen-badge").filter({ hasText: "STORY" }).waitFor({ state: "visible" });
+  const pairSceneText = await page.locator("#adventure-text").innerText();
+  requireCondition(
+    pairSceneText.includes("The Cost Of A Warning") &&
+      pairSceneText.includes("This inscription is a warning about the record below it"),
+    `Floor IV pair story did not render its authored dialogue: ${pairSceneText}`,
+  );
+  await clickVisibleOption(
+    page,
+    "#overworld-options",
+    "Read only the warning",
+  );
+  await page.waitForFunction((key) => {
+    const envelope = JSON.parse(localStorage.getItem(key) || "null");
+    const story = envelope?.payload?.story;
+    return story?.completed_events?.includes("m8_pair_scene_branoc_azhvielle") &&
+      story?.player_decisions?.m8_story_choice_m8_pair_scene_branoc_azhvielle ===
+        "share_warning";
+  }, floorTwoProfileKey);
+  const pairStoryEvidence = await page.evaluate((key) => {
+    const payload = JSON.parse(localStorage.getItem(key)).payload;
+    return {
+      completed: payload?.story?.completed_events || [],
+      decision: payload?.story?.player_decisions?.m8_story_choice_m8_pair_scene_branoc_azhvielle,
+    };
+  }, floorTwoProfileKey);
+  requireCondition(
+    pairStoryEvidence.completed.includes("m8_pair_scene_branoc_azhvielle") &&
+      pairStoryEvidence.decision === "share_warning",
+    `Floor IV pair story choice was not durably recorded: ${JSON.stringify(pairStoryEvidence)}`,
+  );
+  await clickVisibleOption(page, "#overworld-options", "Back");
+  await page.locator("#screen-badge").filter({ hasText: "REST" }).waitFor({ state: "visible" });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => window.__DD_BROWSER_READY__ === true, null, {
+    timeout: 120000,
+  });
+  await continueSavedGameAfterReload(page);
+  const pairStoryAfterReload = await page.evaluate((key) => {
+    const payload = JSON.parse(localStorage.getItem(key)).payload;
+    return {
+      completed: payload?.story?.completed_events || [],
+      decision: payload?.story?.player_decisions?.m8_story_choice_m8_pair_scene_branoc_azhvielle,
+    };
+  }, floorTwoProfileKey);
+  requireCondition(
+    pairStoryAfterReload.completed.filter(
+      (eventId) => eventId === "m8_pair_scene_branoc_azhvielle",
+    ).length === 1 &&
+      pairStoryAfterReload.decision === "share_warning" &&
+      await page.locator("#screen-badge").innerText() === "REST",
+    `Floor IV pair story did not survive reload exactly once: ${JSON.stringify(pairStoryAfterReload)}`,
+  );
+  console.log("M8.6_BROWSER|PAIR_STORY_CHOICE_RELOAD|PASS");
+
+  await clickVisibleOption(
+    page,
+    "#overworld-options",
+    "Azhvielle's Archive Memory",
+  );
+  await page.locator("#screen-badge").filter({ hasText: "STORY" }).waitFor({ state: "visible" });
+  const archiveMemoryText = await page.locator("#adventure-text").innerText();
+  requireCondition(
+    archiveMemoryText.includes("Azhvielle recognizes a catalog mark") &&
+      archiveMemoryText.includes("Ashen Regent") &&
+      archiveMemoryText.includes("whether I made that choice"),
+    `Archive Memory did not render its authored personal history and reveal: ${archiveMemoryText}`,
+  );
+  await clickVisibleOption(
+    page,
+    "#overworld-options",
+    "Ask what the party should do now",
+  );
+  await page.waitForFunction((key) => {
+    const story = JSON.parse(localStorage.getItem(key) || "null")?.payload?.story;
+    return story?.completed_events?.includes("m8_azh_archive_memory") &&
+      story?.player_decisions?.m8_story_choice_m8_azh_archive_memory ===
+        "ask_party_plan" &&
+      story?.knowledge_facts?.m8_fact_ashen_regent === "confirmed";
+  }, floorTwoProfileKey);
+  const archiveMemoryEvidence = await page.evaluate((key) => {
+    const story = JSON.parse(localStorage.getItem(key)).payload.story;
+    return {
+      completions: story.completed_events.filter(
+        (eventId) => eventId === "m8_azh_archive_memory",
+      ).length,
+      decision: story.player_decisions.m8_story_choice_m8_azh_archive_memory,
+      fact: story.knowledge_facts.m8_fact_ashen_regent,
+    };
+  }, floorTwoProfileKey);
+  requireCondition(
+    archiveMemoryEvidence.completions === 1 &&
+      archiveMemoryEvidence.decision === "ask_party_plan" &&
+      archiveMemoryEvidence.fact === "confirmed",
+    `Archive Memory did not persist its choice and knowledge exactly once: ${JSON.stringify(archiveMemoryEvidence)}`,
+  );
+  await clickVisibleOption(page, "#overworld-options", "Back");
+  await page.locator("#screen-badge").filter({ hasText: "REST" }).waitFor({ state: "visible" });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => window.__DD_BROWSER_READY__ === true, null, {
+    timeout: 120000,
+  });
+  await continueSavedGameAfterReload(page);
+  const archiveAfterReload = await page.evaluate((key) => {
+    const story = JSON.parse(localStorage.getItem(key)).payload.story;
+    return {
+      completions: story.completed_events.filter(
+        (eventId) => eventId === "m8_azh_archive_memory",
+      ).length,
+      decision: story.player_decisions.m8_story_choice_m8_azh_archive_memory,
+      fact: story.knowledge_facts.m8_fact_ashen_regent,
+      actionCount: [...document.querySelectorAll("#overworld-options button")]
+        .filter((button) => button.innerText.includes("Azhvielle's Archive Memory"))
+        .length,
+    };
+  }, floorTwoProfileKey);
+  requireCondition(
+    await page.locator("#screen-badge").innerText() === "REST" &&
+      archiveAfterReload.completions === 1 &&
+      archiveAfterReload.decision === "ask_party_plan" &&
+      archiveAfterReload.fact === "confirmed" &&
+      archiveAfterReload.actionCount === 0,
+    `Archive Memory duplicated or lost its knowledge after reload: ${JSON.stringify(archiveAfterReload)}`,
+  );
+  console.log("M8.6_BROWSER|ARCHIVE_MEMORY_CHOICE_KNOWLEDGE_RELOAD_ONCE|PASS");
+
+  await clickVisibleOption(page, "#overworld-options", "Search Site");
+  await page.locator("#discovery-selection").waitFor({ state: "visible" });
+  const floorFourDiscoveryChoices = page.locator("#discovery-choices button");
+  requireCondition(
+    await floorFourDiscoveryChoices.count() === 2,
+    "Floor IV Ancient Well did not offer exactly the active Drifters as searchers",
+  );
+  const floorFourDiscoveryBefore = await page.evaluate((key) => {
+    const payload = JSON.parse(localStorage.getItem(key)).payload;
+    return { activeIds: payload.party.active_drifter_ids };
+  }, floorTwoProfileKey);
+  const floorFourWellBonusesBefore = await readFloorTwoDiscoveryBonuses();
+  await floorFourDiscoveryChoices.first().click();
+  await page.waitForFunction(() => ["CLAIM DISCOVERY", "REST"].includes(
+    document.getElementById("screen-badge").textContent.trim(),
+  ));
+  const floorFourSearchResult = await page.evaluate((key) => {
+    const envelope = JSON.parse(localStorage.getItem(key));
+    const event = envelope?.payload?.party?.resolved_run_events?.find(
+      (entry) => entry.kind === "discovery_search" &&
+        entry.floor_id === "floor_four" &&
+        entry.node_id === "floor_four_rest_midpoint",
+    );
+    return event ? {
+      sourceId: event.result.source_id,
+      searcherId: event.result.searcher_drifter_id,
+      found: event.result.found,
+      roll: event.result.roll,
+      chance: event.result.effective_chance_bps,
+      activeIds: envelope?.payload?.party?.active_drifter_ids || [],
+    } : null;
+  }, floorTwoProfileKey);
+  requireCondition(
+    floorFourSearchResult?.sourceId === "ancient_well_floor4_01" &&
+      floorFourSearchResult.chance >= 1000 &&
+      floorFourSearchResult.chance <= 10000 &&
+      floorFourSearchResult.roll >= 1 &&
+      floorFourSearchResult.roll <= 10000 &&
+      floorFourSearchResult.activeIds.includes(floorFourSearchResult.searcherId) &&
+      typeof floorFourSearchResult.found === "boolean",
+    `Floor IV search did not persist its authoritative source outcome: ${JSON.stringify(floorFourSearchResult)}`,
+  );
+  let floorFourWellClaimed = false;
+  let floorFourWellTargetId = null;
+  if (floorFourSearchResult.found) {
+    await page.locator("#screen-badge").filter({ hasText: "CLAIM DISCOVERY" }).waitFor({ state: "visible" });
+    const targetChoices = page.locator("#discovery-choices button");
+    requireCondition(
+      await targetChoices.count() === 2,
+      "Floor IV Ancient Well did not restrict claim targets to the active Drifters",
+    );
+    floorFourWellTargetId = floorFourDiscoveryBefore.activeIds[1];
+    await targetChoices.nth(1).click();
+    await page.locator("#screen-badge").filter({ hasText: "CONFIRM DISCOVERY" }).waitFor({ state: "visible" });
+    await clickVisibleOption(page, "#overworld-options", "Confirm");
+    await page.locator("#screen-badge").filter({ hasText: "REST" }).waitFor({ state: "visible" });
+    const floorFourClaim = await page.evaluate((key) => {
+      const envelope = JSON.parse(localStorage.getItem(key));
+      return envelope?.payload?.world?.permanent_discovery_claims || [];
+    }, floorTwoProfileKey);
+    requireCondition(
+      floorFourClaim.includes("ancient_well_floor4_01"),
+      `Floor IV Ancient Well claim was not persisted: ${JSON.stringify(floorFourClaim)}`,
+    );
+    floorFourWellClaimed = true;
+  }
+  await clickVisibleOption(page, "#overworld-options", "Save");
+  await page.locator("#notice").filter({ hasText: "Game saved." }).waitFor({ state: "visible" });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => window.__DD_BROWSER_READY__ === true, null, {
+    timeout: 120000,
+  });
+  await continueSavedGameAfterReload(page);
+  const floorFourDiscoveryAfterReload = await page.evaluate((key) => {
+    const envelope = JSON.parse(localStorage.getItem(key));
+    const event = envelope?.payload?.party?.resolved_run_events?.find(
+      (entry) => entry.kind === "discovery_search" &&
+        entry.floor_id === "floor_four" &&
+        entry.node_id === "floor_four_rest_midpoint",
+    );
+    return {
+      screen: document.getElementById("screen-badge")?.textContent.trim(),
+      sourceId: event?.result?.source_id,
+      found: event?.result?.found,
+      claimed: envelope?.payload?.world?.permanent_discovery_claims?.includes(
+        "ancient_well_floor4_01",
+      ) || false,
+    };
+  }, floorTwoProfileKey);
+  requireCondition(
+    await page.locator("#screen-badge").innerText() === "REST" &&
+      floorFourDiscoveryAfterReload.screen === "REST" &&
+      floorFourDiscoveryAfterReload.sourceId === "ancient_well_floor4_01" &&
+      floorFourDiscoveryAfterReload.claimed === floorFourWellClaimed,
+    `Floor IV discovery outcome did not survive reload: ${JSON.stringify(floorFourDiscoveryAfterReload)}`,
+  );
+  const floorFourWellBonusesAfter = await readFloorTwoDiscoveryBonuses();
+  for (const drifterId of floorFourDiscoveryBefore.activeIds) {
+    const expected = floorFourWellBonusesBefore[drifterId].max_hp + (
+      floorFourWellClaimed && drifterId === floorFourWellTargetId ? 5 : 0
+    );
+    requireCondition(
+      floorFourWellBonusesAfter[drifterId].max_hp === expected,
+      `Floor IV Well did not preserve its one-time target effect for ${drifterId}`,
+    );
+  }
+  console.log(`M8.4_BROWSER|FLOOR_FOUR_DISCOVERY|${floorFourWellClaimed ? "CLAIMED" : "OUTCOME_PERSISTED"}|PASS`);
+
+  await clickVisibleOption(page, "#overworld-options", "Recover");
+  await page.locator("#route-actions").filter({ hasText: "Enter Encounter" }).waitFor({ state: "visible" });
+  let floorFourBattle08Before = null;
+  let floorFourBattle08Evidence = null;
+  for (let battleNumber = 6; battleNumber <= 9; battleNumber += 1) {
+    if (battleNumber === 8) {
+      floorFourBattle08Before = await page.evaluate((key) => {
+        const payload = JSON.parse(localStorage.getItem(key)).payload;
+        return {
+          runId: payload.party.floor_four_run_id,
+          armorCount: payload.party.equipment_instances.filter(
+            (item) => item.source_id === "m8_floor_four_armor_source",
+          ).length,
+          healingPotionCount: payload.party.outing_rewards.items.healing_potion || 0,
+          sharedPotionCount: payload.party.shared_items.healing_potion || 0,
+          carriedPotionCount: payload.party.carried_items.healing_potion || 0,
+        };
+      }, floorTwoProfileKey);
+    }
+    await clickVisibleOption(page, "#route-actions", "Enter Encounter");
+    await page.locator("#party-panel").waitFor({ state: "visible" });
+    await clearFloorBattle(battleNumber, { floorLabel: "Floor IV" });
+    if (battleNumber === 8) {
+      floorFourBattle08Evidence = await page.evaluate(({ key, runId }) => {
+        const payload = JSON.parse(localStorage.getItem(key)).payload;
+        const events = payload.party.resolved_run_events.filter(
+          (event) => event.run_id === runId &&
+            event.floor_id === "floor_four" &&
+            event.node_id === "floor_four_battle_08",
+        );
+        const encounter = events.find((event) => event.kind === "encounter_rewards");
+        const armorEvents = events.filter(
+          (event) => event.kind === "armor_reward" &&
+            event.result.source_id === "m8_floor_four_armor_source",
+        );
+        const recoveryEvents = events.filter(
+          (event) => event.kind === "fixed_item_reward" &&
+            event.result.source_id === "m8_floor_four_recovery_source",
+        );
+        const armorInstances = payload.party.equipment_instances.filter(
+          (item) => item.source_id === "m8_floor_four_armor_source",
+        );
+        return {
+          events,
+          encounterSourceIds: encounter?.result?.reward_source_ids || [],
+          armorEvents,
+          recoveryEvents,
+          armorInstances,
+          healingPotionCount: payload.party.outing_rewards.items.healing_potion || 0,
+          sharedPotionCount: payload.party.shared_items.healing_potion || 0,
+          carriedPotionCount: payload.party.carried_items.healing_potion || 0,
+        };
+      }, { key: floorTwoProfileKey, runId: floorFourBattle08Before.runId });
+      requireCondition(
+        floorFourBattle08Before.armorCount === 0 &&
+          floorFourBattle08Evidence.armorEvents.length === 1 &&
+          floorFourBattle08Evidence.recoveryEvents.length === 1 &&
+          floorFourBattle08Evidence.armorInstances.length === 1 &&
+          floorFourBattle08Evidence.armorInstances[0].instance_id ===
+            floorFourBattle08Evidence.armorEvents[0].result.instance.instance_id &&
+          floorFourBattle08Evidence.armorInstances[0].secured === false &&
+          floorFourBattle08Evidence.armorEvents[0].result.template_id === "field_chest" &&
+          floorFourBattle08Evidence.armorInstances[0].definition_id === "field_chest" &&
+          floorFourBattle08Evidence.armorEvents[0].result.floor === 4 &&
+          floorFourBattle08Evidence.recoveryEvents[0].result.item_id === "healing_potion" &&
+          floorFourBattle08Evidence.recoveryEvents[0].result.quantity === 1 &&
+          floorFourBattle08Evidence.encounterSourceIds.includes("m8_floor_four_armor_source") &&
+          floorFourBattle08Evidence.encounterSourceIds.includes("m8_floor_four_recovery_source") &&
+          floorFourBattle08Evidence.healingPotionCount ===
+            floorFourBattle08Before.healingPotionCount + 1 &&
+          floorFourBattle08Evidence.sharedPotionCount ===
+            floorFourBattle08Before.sharedPotionCount,
+        `Encounter 08 did not commit exactly one unsecured authored armor and Healing Potion: ${JSON.stringify({ floorFourBattle08Before, floorFourBattle08Evidence })}`,
+      );
+      const committedArmorId = floorFourBattle08Evidence.armorInstances[0].instance_id;
+      await clickVisibleOption(page, "#overworld-options", "Options");
+      await page.locator("#screen-badge").filter({ hasText: "OPTIONS" }).waitFor({ state: "visible" });
+      await clickVisibleOption(page, "#overworld-options", "Save");
+      await page.locator("#notice").filter({ hasText: "Game saved." }).waitFor({ state: "visible" });
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.waitForFunction(() => window.__DD_BROWSER_READY__ === true, null, {
+        timeout: 120000,
+      });
+      await continueSavedGameAfterReload(page);
+      const floorFourRewardsAfterReload = await page.evaluate(({ key, runId }) => {
+        const payload = JSON.parse(localStorage.getItem(key)).payload;
+        const events = payload.party.resolved_run_events.filter(
+          (event) => event.run_id === runId &&
+            event.floor_id === "floor_four" &&
+            event.node_id === "floor_four_battle_08",
+        );
+        const armorEvent = events.find(
+          (event) => event.kind === "armor_reward" &&
+            event.result.source_id === "m8_floor_four_armor_source",
+        );
+        const recoveryEvent = events.find(
+          (event) => event.kind === "fixed_item_reward" &&
+            event.result.source_id === "m8_floor_four_recovery_source",
+        );
+        return {
+          badge: document.getElementById("screen-badge")?.textContent.trim(),
+          armor: payload.party.equipment_instances.filter(
+            (item) => item.source_id === "m8_floor_four_armor_source",
+          ),
+          armorEventCount: events.filter((event) => event.kind === "armor_reward").length,
+          recoveryEventCount: events.filter((event) => event.kind === "fixed_item_reward").length,
+          armorEvent,
+          recoveryEvent,
+          potionCount: payload.party.outing_rewards.items.healing_potion || 0,
+          sharedPotionCount: payload.party.shared_items.healing_potion || 0,
+          carriedPotionCount: payload.party.carried_items.healing_potion || 0,
+        };
+      }, { key: floorTwoProfileKey, runId: floorFourBattle08Before.runId });
+      requireCondition(
+        floorFourRewardsAfterReload.badge === "OVERWORLD" &&
+          floorFourRewardsAfterReload.armor.length === 1 &&
+          floorFourRewardsAfterReload.armor[0].instance_id === committedArmorId &&
+          floorFourRewardsAfterReload.armor[0].secured === false &&
+          floorFourRewardsAfterReload.armorEventCount === 1 &&
+          floorFourRewardsAfterReload.armorEvent.result.source_id === "m8_floor_four_armor_source" &&
+          floorFourRewardsAfterReload.armorEvent.result.template_id === "field_chest" &&
+          floorFourRewardsAfterReload.armorEvent.result.instance.instance_id === committedArmorId &&
+          floorFourRewardsAfterReload.recoveryEventCount === 1 &&
+          floorFourRewardsAfterReload.recoveryEvent.result.source_id === "m8_floor_four_recovery_source" &&
+          floorFourRewardsAfterReload.recoveryEvent.result.item_id === "healing_potion" &&
+          floorFourRewardsAfterReload.recoveryEvent.result.quantity === 1 &&
+          floorFourRewardsAfterReload.potionCount ===
+            floorFourBattle08Before.healingPotionCount + 1 &&
+          floorFourRewardsAfterReload.sharedPotionCount ===
+            floorFourBattle08Before.sharedPotionCount &&
+          floorFourRewardsAfterReload.carriedPotionCount ===
+            floorFourBattle08Evidence.carriedPotionCount,
+        `Encounter 08 rewards changed or duplicated after reload: ${JSON.stringify(floorFourRewardsAfterReload)}`,
+      );
+      console.log("M8.4_BROWSER|FLOOR_FOUR_ENCOUNTER_08_REWARDS|UNSECURED_SAVE_RELOAD|PASS");
+    }
+  }
+  await page.locator("#screen-badge").filter({ hasText: "REST" }).waitFor({ state: "visible" });
+  await clickVisibleOption(page, "#overworld-options", "Save");
+  await page.locator("#notice").filter({ hasText: "Game saved." }).waitFor({ state: "visible" });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => window.__DD_BROWSER_READY__ === true, null, {
+    timeout: 120000,
+  });
+  await continueSavedGameAfterReload(page);
+  requireCondition(
+    await page.locator("#screen-badge").innerText() === "REST" &&
+      await page.locator("#location-label").innerText() === "Pre-Boss Rest",
+    "Floor IV pre-boss Rest did not survive save/reload",
+  );
+
+  const floorFourBeforeBossRest = await page.evaluate((key) => {
+    const payload = JSON.parse(localStorage.getItem(key)).payload;
+    return {
+      armor: payload.party.equipment_instances.filter(
+        (item) => item.source_id === "m8_floor_four_armor_source",
+      ),
+      runPotionCount: payload.party.outing_rewards.items.healing_potion || 0,
+      sharedPotionCount: payload.party.shared_items.healing_potion || 0,
+      carriedPotionCount: payload.party.carried_items.healing_potion || 0,
+    };
+  }, floorTwoProfileKey);
+  requireCondition(
+    floorFourBeforeBossRest.armor.length === 1 &&
+      floorFourBeforeBossRest.armor[0].secured === false &&
+      floorFourBeforeBossRest.runPotionCount ===
+        floorFourBattle08Before.healingPotionCount + 1 &&
+      floorFourBeforeBossRest.sharedPotionCount ===
+        floorFourBattle08Before.sharedPotionCount,
+    `Floor IV rewards were not still unsecured before the pre-boss Rest: ${JSON.stringify(floorFourBeforeBossRest)}`,
+  );
+  await clickVisibleOption(page, "#overworld-options", "Recover");
+  await page.locator("#route-actions").filter({ hasText: "Enter Encounter" }).waitFor({ state: "visible" });
+  const floorFourAfterBossRest = await page.evaluate((key) => {
+    const payload = JSON.parse(localStorage.getItem(key)).payload;
+    return {
+      armor: payload.party.equipment_instances.filter(
+        (item) => item.source_id === "m8_floor_four_armor_source",
+      ),
+      runPotionCount: payload.party.outing_rewards.items.healing_potion || 0,
+      sharedPotionCount: payload.party.shared_items.healing_potion || 0,
+      carriedPotionCount: payload.party.carried_items.healing_potion || 0,
+    };
+  }, floorTwoProfileKey);
+  requireCondition(
+    floorFourAfterBossRest.armor.length === 1 &&
+      floorFourAfterBossRest.armor[0].instance_id ===
+        floorFourBattle08Evidence.armorInstances[0].instance_id &&
+      floorFourAfterBossRest.armor[0].secured === true &&
+      floorFourAfterBossRest.runPotionCount === floorFourBeforeBossRest.runPotionCount &&
+      floorFourAfterBossRest.sharedPotionCount === floorFourBeforeBossRest.sharedPotionCount &&
+      floorFourAfterBossRest.carriedPotionCount === floorFourBeforeBossRest.carriedPotionCount,
+    `Pre-boss Rest did not secure only the armor while preserving unsecured Recovery: ${JSON.stringify(floorFourAfterBossRest)}`,
+  );
+  const floorFourExpectedPotionSettlement = await page.evaluate((key) => {
+    const party = JSON.parse(localStorage.getItem(key)).payload.party;
+    return (party.shared_items.healing_potion || 0) +
+      (party.carried_items.healing_potion || 0) +
+      (party.outing_rewards.items.healing_potion || 0);
+  }, floorTwoProfileKey);
+  await clickVisibleOption(page, "#route-actions", "Enter Encounter");
+  await page.locator("#party-panel").waitFor({ state: "visible" });
+  await clearFloorBattle(10, {
+    floorLabel: "Floor IV",
+    bossParty: ["drifter_branoc", "drifter_azhvielle"],
+  });
+  const floorFourClearEvidence = await page.evaluate((key) => {
+    const envelope = JSON.parse(localStorage.getItem(key));
+    const armorInstances = envelope?.payload?.party?.equipment_instances?.filter(
+      (item) => item.source_id === "m8_floor_four_armor_source",
+    ) || [];
+    return {
+      cleared: envelope?.payload?.party?.floor_four_cleared,
+      crystal: envelope?.payload?.party?.shared_items?.grade_iv_magic_crystal,
+      ashenVault: envelope?.payload?.story?.knowledge_facts?.m8_fact_ashen_vault,
+      sharedPotionCount: envelope?.payload?.party?.shared_items?.healing_potion || 0,
+      carriedPotionCount: envelope?.payload?.party?.carried_items?.healing_potion || 0,
+      outingPotionCount: envelope?.payload?.party?.outing_rewards?.items?.healing_potion || 0,
+      armorInstances,
+    };
+  }, floorTwoProfileKey);
+  requireCondition(
+    floorFourClearEvidence.cleared === true &&
+      floorFourClearEvidence.crystal === 1 &&
+      floorFourClearEvidence.ashenVault === "rumored" &&
+      floorFourClearEvidence.armorInstances.length === 1 &&
+      floorFourClearEvidence.armorInstances[0].instance_id ===
+        floorFourBattle08Evidence.armorInstances[0].instance_id &&
+      floorFourClearEvidence.armorInstances[0].secured === true &&
+      floorFourClearEvidence.sharedPotionCount === floorFourExpectedPotionSettlement &&
+      floorFourClearEvidence.carriedPotionCount === 0 &&
+      floorFourClearEvidence.outingPotionCount === 0,
+    `Floor IV boss settlement did not persist clear, one Crystal, and Ashen Vault rumor: ${JSON.stringify(floorFourClearEvidence)}`,
+  );
+  console.log("M8.3_BROWSER|FLOOR_FOUR_BOSS_CLEAR_AND_REWARDS|PASS");
+
+  await clickVisibleOption(page, "#overworld-options", "Region Portal");
+  await clickVisibleOption(page, "#region-choices", "Region 1");
+  await page.locator("#screen-badge").filter({ hasText: "DESTINATIONS" }).waitFor({ state: "visible" });
+  const ashenVaultChoice = page.locator("#region-choices button")
+    .filter({ hasText: "Ashen Vault" });
+  requireCondition(
+    await ashenVaultChoice.count() === 1 && await ashenVaultChoice.isEnabled(),
+    "The Floor IV clear and Ashen Vault rumor did not enable the Floor V approach",
+  );
+  await ashenVaultChoice.click();
+  await page.locator("#party-panel").waitFor({ state: "visible" });
+  requireCondition(
+    await page.locator("#party-members .party-member").count() === 2 &&
+      await page.locator("#enemy-panel .enemy").count() === 2,
+    "Ashen Vault did not begin with its authored two-member first encounter",
+  );
+  const floorFiveEntryEvidence = await page.evaluate((key) => {
+    const payload = JSON.parse(localStorage.getItem(key)).payload;
+    return {
+      activeRoute: payload.overworld.active_route_id,
+      runId: payload.party.floor_five_approach_run_id,
+      knowledge: payload.story.knowledge_facts.m8_fact_ashen_vault,
+      floorFiveCleared: payload.party.floor_five_cleared,
+      regionTwoUnlocked: payload.party.region_two_unlocked,
+    };
+  }, floorTwoProfileKey);
+  requireCondition(
+    floorFiveEntryEvidence.activeRoute === "floor_five_approach" &&
+      Boolean(floorFiveEntryEvidence.runId) &&
+      floorFiveEntryEvidence.knowledge === "confirmed" &&
+      floorFiveEntryEvidence.floorFiveCleared === false &&
+      floorFiveEntryEvidence.regionTwoUnlocked === false,
+    `Ashen Vault entry persisted invalid route or progression evidence: ${JSON.stringify(floorFiveEntryEvidence)}`,
+  );
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => window.__DD_BROWSER_READY__ === true, null, {
+    timeout: 120000,
+  });
+  await continueSavedGameAfterReload(page);
+  await clickVisibleOption(page, "#route-actions", "Enter Encounter");
+  await page.locator("#party-panel").waitFor({ state: "visible" });
+  for (let battleNumber = 1; battleNumber <= 3; battleNumber += 1) {
+    if (battleNumber > 1) {
+      await clickVisibleOption(page, "#route-actions", "Enter Encounter");
+      await page.locator("#party-panel").waitFor({ state: "visible" });
+    }
+    await clearFloorBattle(battleNumber, { floorLabel: "Floor V" });
+  }
+  await page.locator("#screen-badge").filter({ hasText: "REST" }).waitFor({ state: "visible" });
+  await clickVisibleOption(page, "#overworld-options", "Search Site");
+  await page.locator("#discovery-selection").waitFor({ state: "visible" });
+  const floorFiveSearchers = page.locator("#discovery-choices button");
+  requireCondition(
+    await floorFiveSearchers.count() === 2,
+    "Floor V Spirit Relic did not offer exactly the active pair as searchers",
+  );
+  await floorFiveSearchers.first().click();
+  await page.waitForFunction(() => ["CLAIM DISCOVERY", "REST"].includes(
+    document.getElementById("screen-badge").textContent.trim(),
+  ));
+  const floorFiveSearchEvidence = await page.evaluate((key) => {
+    const payload = JSON.parse(localStorage.getItem(key)).payload;
+    const event = payload.party.resolved_run_events.find(
+      (entry) => entry.kind === "discovery_search" &&
+        entry.floor_id === "floor_five" &&
+        entry.node_id === "floor_five_rest_midpoint",
+    );
+    return event ? {
+      sourceId: event.result.source_id,
+      found: event.result.found,
+      searcherId: event.result.searcher_drifter_id,
+      activeIds: payload.party.active_drifter_ids,
+    } : null;
+  }, floorTwoProfileKey);
+  requireCondition(
+    floorFiveSearchEvidence?.sourceId === "spirit_relic_floor5_01" &&
+      typeof floorFiveSearchEvidence.found === "boolean" &&
+      floorFiveSearchEvidence.activeIds.includes(floorFiveSearchEvidence.searcherId),
+    `Floor V search did not persist its authored active-Drifter outcome: ${JSON.stringify(floorFiveSearchEvidence)}`,
+  );
+  let floorFiveRelicClaimed = false;
+  if (floorFiveSearchEvidence.found) {
+    await page.locator("#screen-badge").filter({ hasText: "CLAIM DISCOVERY" }).waitFor({ state: "visible" });
+    const floorFiveTargets = page.locator("#discovery-choices button");
+    requireCondition(
+      await floorFiveTargets.count() === 2,
+      "Floor V Spirit Relic offered a non-active target",
+    );
+    await floorFiveTargets.nth(1).click();
+    await page.locator("#screen-badge").filter({ hasText: "CONFIRM DISCOVERY" }).waitFor({ state: "visible" });
+    await clickVisibleOption(page, "#overworld-options", "Confirm");
+    await page.locator("#screen-badge").filter({ hasText: "REST" }).waitFor({ state: "visible" });
+    const claims = await page.evaluate((key) =>
+      JSON.parse(localStorage.getItem(key)).payload.world.permanent_discovery_claims || [],
+    floorTwoProfileKey);
+    floorFiveRelicClaimed = claims.includes("spirit_relic_floor5_01");
+    requireCondition(
+      floorFiveRelicClaimed,
+      `Floor V Spirit Relic claim was not persisted: ${JSON.stringify(claims)}`,
+    );
+  }
+  await clickVisibleOption(page, "#overworld-options", "Save");
+  await page.locator("#notice").filter({ hasText: "Game saved." }).waitFor({ state: "visible" });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => window.__DD_BROWSER_READY__ === true, null, {
+    timeout: 120000,
+  });
+  await continueSavedGameAfterReload(page);
+  const floorFiveMidpointAfterReload = await page.evaluate((key) => {
+    const payload = JSON.parse(localStorage.getItem(key)).payload;
+    const event = payload.party.resolved_run_events.find(
+      (entry) => entry.kind === "discovery_search" &&
+        entry.floor_id === "floor_five" &&
+        entry.node_id === "floor_five_rest_midpoint",
+    );
+    return {
+      route: payload.overworld.active_route_id,
+      node: payload.overworld.current_route_node_id,
+      sourceId: event?.result?.source_id,
+      claimed: (payload.world.permanent_discovery_claims || []).includes(
+        "spirit_relic_floor5_01",
+      ),
+    };
+  }, floorTwoProfileKey);
+  requireCondition(
+    await page.locator("#screen-badge").innerText() === "REST" &&
+      floorFiveMidpointAfterReload.route === "floor_five_approach" &&
+      floorFiveMidpointAfterReload.node === "floor_five_rest_midpoint" &&
+      floorFiveMidpointAfterReload.sourceId === "spirit_relic_floor5_01" &&
+      floorFiveMidpointAfterReload.claimed === floorFiveRelicClaimed,
+    `Floor V midpoint and Relic evidence did not survive reload: ${JSON.stringify(floorFiveMidpointAfterReload)}`,
+  );
+  await clickVisibleOption(page, "#overworld-options", "Recover");
+  await clickVisibleOption(page, "#route-actions", "Enter Encounter");
+  await page.locator("#party-panel").waitFor({ state: "visible" });
+  for (let battleNumber = 4; battleNumber <= 6; battleNumber += 1) {
+    if (battleNumber > 4) {
+      await clickVisibleOption(page, "#route-actions", "Enter Encounter");
+      await page.locator("#party-panel").waitFor({ state: "visible" });
+    }
+    await clearFloorBattle(battleNumber, { floorLabel: "Floor V" });
+  }
+  const floorFiveBrowserSettlement = await page.evaluate((key) => {
+    const payload = JSON.parse(localStorage.getItem(key)).payload;
+    return {
+      route: payload.overworld.active_route_id,
+      phase: payload.party.phase,
+      arenaRevealed: payload.story.completed_events.includes("m8_ashen_arena_revealed"),
+      approachRunId: payload.party.floor_five_approach_run_id,
+      floorFiveCleared: payload.party.floor_five_cleared,
+      regionTwoUnlocked: payload.party.region_two_unlocked,
+    };
+  }, floorTwoProfileKey);
+  requireCondition(
+    floorFiveBrowserSettlement.route === "surface" &&
+      floorFiveBrowserSettlement.phase === "hub" &&
+      floorFiveBrowserSettlement.arenaRevealed === true &&
+      floorFiveBrowserSettlement.approachRunId === null &&
+      floorFiveBrowserSettlement.floorFiveCleared === false &&
+      floorFiveBrowserSettlement.regionTwoUnlocked === false,
+    `Floor V approach did not atomically return and reveal only its arena: ${JSON.stringify(floorFiveBrowserSettlement)}`,
+  );
+  console.log("M8.7_BROWSER|APPROACH_RELIC_AND_ARENA_REVEAL|PASS");
+
+  const reunionBefore = await page.evaluate((key) => {
+    const payload = JSON.parse(localStorage.getItem(key)).payload;
+    return {
+      route: payload.overworld.active_route_id,
+      floorFiveCleared: payload.party.floor_five_cleared,
+      regionTwoUnlocked: payload.party.region_two_unlocked,
+      activeIds: payload.party.active_drifter_ids,
+      crystalCount: payload.party.shared_items.grade_iv_magic_crystal || 0,
+      coreCount: payload.party.shared_items.grade_iv_cores || 0,
+      activeAssignment: payload.expedition.active_assignment,
+    };
+  }, floorTwoProfileKey);
+  requireCondition(
+    reunionBefore.route === "surface" &&
+      reunionBefore.floorFiveCleared === false &&
+      reunionBefore.regionTwoUnlocked === false &&
+      reunionBefore.activeAssignment === null,
+    `Floor V reunion did not begin from its eligible Hub boundary: ${JSON.stringify(reunionBefore)}`,
+  );
+  await clickVisibleOption(page, "#overworld-options", "Challenge Ashen Regent");
+  await page.locator("#party-panel").waitFor({ state: "visible" });
+  await clearFloorBattle(10, {
+    floorLabel: "Floor V",
+    bossParty: [
+      "drifter_branoc",
+      "drifter_azhvielle",
+      "drifter_zhaivra",
+      "drifter_joruun",
+    ],
+  });
+  const reunionSettlement = await page.evaluate((key) => {
+    const payload = JSON.parse(localStorage.getItem(key)).payload;
+    return {
+      route: payload.overworld.active_route_id,
+      phase: payload.party.phase,
+      floorFiveCleared: payload.party.floor_five_cleared,
+      regionTwoUnlocked: payload.party.region_two_unlocked,
+      activeIds: payload.party.active_drifter_ids,
+      completedEvents: payload.story.completed_events,
+      crystalCount: payload.party.shared_items.grade_iv_magic_crystal || 0,
+      coreCount: payload.party.shared_items.grade_iv_cores || 0,
+      activeAssignment: payload.expedition.active_assignment,
+    };
+  }, floorTwoProfileKey);
+  requireCondition(
+    reunionSettlement.route === "surface" && reunionSettlement.phase === "hub" &&
+      reunionSettlement.floorFiveCleared === true &&
+      reunionSettlement.regionTwoUnlocked === true &&
+      JSON.stringify(reunionSettlement.activeIds) === JSON.stringify(reunionBefore.activeIds) &&
+      reunionSettlement.completedEvents.filter((event) =>
+        event === "m8_ashen_regent_defeated").length === 1 &&
+      reunionSettlement.crystalCount === reunionBefore.crystalCount + 1 &&
+      reunionSettlement.coreCount === reunionBefore.coreCount + 1 &&
+      reunionSettlement.activeAssignment === null,
+    `Four-Drifter victory did not settle the distinct Floor V clear, Region 2 unlock, and authored rewards: ${JSON.stringify(reunionSettlement)}`,
+  );
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => window.__DD_BROWSER_READY__ === true, null, {
+    timeout: 120000,
+  });
+  await continueSavedGameAfterReload(page);
+  const reunionAfterReload = await page.evaluate((key) => {
+    const payload = JSON.parse(localStorage.getItem(key)).payload;
+    return {
+      floorFiveCleared: payload.party.floor_five_cleared,
+      regionTwoUnlocked: payload.party.region_two_unlocked,
+      crystalCount: payload.party.shared_items.grade_iv_magic_crystal || 0,
+      defeatedCount: payload.story.completed_events.filter(
+        (event) => event === "m8_ashen_regent_defeated",
+      ).length,
+    };
+  }, floorTwoProfileKey);
+  requireCondition(
+    reunionAfterReload.floorFiveCleared && reunionAfterReload.regionTwoUnlocked &&
+      reunionAfterReload.crystalCount === reunionBefore.crystalCount + 1 &&
+      reunionAfterReload.defeatedCount === 1,
+    `Floor V clear or first-clear reward changed after browser reload: ${JSON.stringify(reunionAfterReload)}`,
+  );
+
+  await clickVisibleOption(page, "#overworld-options", "Region Portal");
+  await page.locator("#region-choices").waitFor({ state: "visible" });
+  const regionTwoButton = page.locator("#region-choices button")
+    .filter({ hasText: "Region 2" });
+  const regionTwoPortalState = await page.evaluate((key) => ({
+    badge: document.getElementById("screen-badge")?.textContent.trim(),
+    panelText: document.getElementById("region-choices")?.innerText.trim(),
+    buttons: [...document.querySelectorAll("#region-choices button")].map((button) => ({
+      text: button.innerText.trim(),
+      disabled: button.disabled,
+      html: button.outerHTML,
+    })),
+    savedRegionTwoUnlocked: JSON.parse(localStorage.getItem(key)).payload.party.region_two_unlocked,
+  }), floorTwoProfileKey);
+  requireCondition(
+    await regionTwoButton.count() === 1 && !(await regionTwoButton.isEnabled()) &&
+      (await regionTwoButton.innerText()).includes("No playable destinations"),
+    `Unlocked Region 2 was not clearly shown as unavailable without playable content: ${JSON.stringify(regionTwoPortalState)}`,
+  );
+  await clickVisibleOption(page, "#region-choices", "Region 1");
+  await page.locator("#screen-badge").filter({ hasText: "DESTINATIONS" })
+    .waitFor({ state: "visible" });
+  const drownedRegionImage = page.locator(
+    '#region-choices img[data-visual-asset-id="m8_art_drowned_reliquary"]',
+  );
+  await drownedRegionImage.waitFor({ state: "visible" });
+  await page.waitForFunction(() => {
+    const image = document.querySelector(
+      '#region-choices img[data-visual-asset-id="m8_art_drowned_reliquary"]',
+    );
+    return image?.complete && image.naturalWidth > 0;
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileRegionImage = await drownedRegionImage.evaluate((image) => {
+    const rect = image.getBoundingClientRect();
+    const buttonRect = image.closest("button").getBoundingClientRect();
+    return {
+      width: rect.width,
+      height: rect.height,
+      buttonWidth: buttonRect.width,
+      naturalWidth: image.naturalWidth,
+      alt: image.alt,
+      objectFit: getComputedStyle(image).objectFit,
+    };
+  });
+  requireCondition(
+    mobileRegionImage.naturalWidth > 0 &&
+      mobileRegionImage.width > 0 &&
+      mobileRegionImage.width <= mobileRegionImage.buttonWidth &&
+      mobileRegionImage.alt.length > 0 &&
+      Math.abs(mobileRegionImage.width / mobileRegionImage.height - 1.5) < 0.03 &&
+      mobileRegionImage.objectFit === "cover",
+    `Drowned Reliquary art did not remain responsive at a mobile width: ${JSON.stringify(mobileRegionImage)}`,
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const revisitableAshenVault = page.locator("#region-choices button")
+    .filter({ hasText: "Ashen Vault" });
+  requireCondition(
+    await revisitableAshenVault.count() === 1 &&
+      await revisitableAshenVault.isEnabled(),
+    "Region 1 and its completed Ashen Vault destination were not revisitable",
+  );
+  await clickVisibleOption(page, "#overworld-options", "Back");
+  await clickVisibleOption(page, "#overworld-options", "Back");
+
+  await clickVisibleOption(page, "#overworld-options", "Expeditions");
+  await clickVisibleOption(
+    page,
+    "#overworld-options",
+    "Prepare for Floor V Approach",
+  );
+  await page.locator("#expedition-choices").waitFor({ state: "visible" });
+  const floorFiveMaterialChoice = page.locator("#expedition-choices button")
+    .filter({ hasText: "Floor V | Material" });
+  requireCondition(
+    await floorFiveMaterialChoice.count() === 1 &&
+      await floorFiveMaterialChoice.isEnabled(),
+    "The genuine Floor V clear did not enable its authored Material report",
+  );
+  for (const unavailableCategory of ["Equipment", "Recovery", "Scouting", "Story", "Elite"]) {
+    const choice = page.locator("#expedition-choices button")
+      .filter({ hasText: `Floor V | ${unavailableCategory}` });
+    requireCondition(
+      await choice.count() === 0 || !(await choice.isEnabled()),
+      `Floor V ${unavailableCategory} became available outside its approved M8 scope`,
+    );
+  }
+  await floorFiveMaterialChoice.click();
+  await page.locator("#expedition-confirmation-content")
+    .filter({ hasText: "The 20-minute timer starts when confirmed." })
+    .waitFor({ state: "visible" });
+  await clickVisibleOption(page, "#overworld-options", "Confirm Launch");
+  await page.waitForFunction((key) => {
+    const payload = JSON.parse(localStorage.getItem(key))?.payload;
+    const outcome = payload?.expedition?.active_assignment?.frozen_outcome;
+    return payload?.expedition?.energy === 90 &&
+      payload?.expedition?.active_assignment?.category === "material" &&
+      payload?.expedition?.active_assignment?.destination_floor_id === "floor_five" &&
+      payload?.expedition?.active_assignment?.outing_floor_id === "floor_five_approach" &&
+      outcome?.source_id === "m8_ashen_regent_grade_iv_core_01" &&
+      outcome?.reward_item_id === "grade_iv_cores" &&
+      outcome?.reward_quantity === 1 &&
+      payload?.overworld?.active_route_id === "floor_five_approach";
+  }, floorTwoProfileKey);
+  console.log("M8.8_BROWSER|REGENT_CLEAR_REGION2_AND_FLOOR5_MATERIAL_LAUNCH|PASS");
+  const loadedM8VisualAssets = await page.evaluate(() =>
+    [...window.__ddM8LoadedAssetIds].sort(),
+  );
+  const expectedM8VisualAssets = [
+    "m8_art_ashen_vault",
+    "m8_art_drowned_reliquary",
+    "m8_portrait_ashen_regent",
+    "m8_portrait_ashbound_hound",
+    "m8_portrait_brine_oracle",
+    "m8_portrait_drowned_stalker",
+    "m8_portrait_reliquary_sentinel",
+    "m8_portrait_tidebound_curator",
+  ].sort();
+  requireCondition(
+    JSON.stringify(loadedM8VisualAssets) === JSON.stringify(expectedM8VisualAssets),
+    `The campaign journey did not visibly render all eight M8 assets: ${JSON.stringify(loadedM8VisualAssets)}`,
+  );
+  console.log("M8.9_BROWSER|STATIC_ASSET_RENDERING_FALLBACK_RESPONSIVE|PASS");
+
+  const runM8DiscoveryBrowserJourney = async ({
+    fixtureName,
+    sourceId,
+    resourceName,
+    rewardLabel,
+    marker,
+  }) => {
+    const fixture = m8DiscoveryFixtures[fixtureName];
+    const discoveryPage = await browser.newPage();
+    discoveryPage.setDefaultNavigationTimeout(120000);
+    discoveryPage.on("pageerror", (error) => errors.push(error.message));
+    discoveryPage.on("console", (message) => {
+      if (message.type() === "error") errors.push(message.text());
+    });
+    await discoveryPage.route("**/favicon.ico", (route) =>
+      route.fulfill({ status: 204, body: "" }),
+    );
+    await discoveryPage.route("**/python/boot.py", async (route) => {
+      const response = await route.fetch();
+      const source = await response.text();
+      await route.fulfill({
+        response,
+        body: `${source}\nimport random\nrandom.seed(2)\n`,
+      });
+    });
+    await discoveryPage.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
+    await discoveryPage.waitForFunction(() => window.__DD_BROWSER_READY__ === true, null, {
+      timeout: 120000,
+    });
+    await discoveryPage.evaluate(({ key, envelope }) => localStorage.setItem(key, envelope), {
+      key: fixture.profile_key,
+      envelope: fixture.envelope,
+    });
+    await discoveryPage.reload({ waitUntil: "domcontentloaded" });
+    await discoveryPage.waitForFunction(() => window.__DD_BROWSER_READY__ === true, null, {
+      timeout: 120000,
+    });
+    await continueSavedGameAfterReload(discoveryPage);
+    await discoveryPage.locator("#screen-badge").filter({ hasText: "REST" }).waitFor({ state: "visible" });
+
+    const readDiscoveryState = () => discoveryPage.evaluate(({ key, sourceId }) => {
+      const envelope = JSON.parse(localStorage.getItem(key));
+      const payload = envelope.payload;
+      const members = [payload.player, ...payload.party.companions];
+      const drifterIdByChoice = {
+        "1": "branoc",
+        "2": "azhvielle",
+        "3": "zhaivra",
+        "4": "joruun",
+      };
+      const resources = Object.fromEntries(members.map((member) => [
+        drifterIdByChoice[member.identity.profile.choice],
+        {
+          hp: member.resources.health.maximum,
+          mana: member.resources.mana.maximum,
+        },
+      ]));
+      const searches = payload.party.resolved_run_events.filter(
+        (event) => event.kind === "discovery_search" &&
+          event.result.source_id === sourceId,
+      );
+      return {
+        activeIds: payload.party.active_drifter_ids,
+        resources,
+        claims: payload.world.permanent_discovery_claims,
+        searches,
+      };
+    }, { key: fixture.profile_key, sourceId });
+
+    const before = await readDiscoveryState();
+    requireCondition(
+      before.activeIds.length === 2 &&
+        before.resources.branoc && before.resources.azhvielle &&
+        before.resources.zhaivra && before.resources.joruun,
+      `${sourceId} fixture did not contain the active pair and full recruited roster: ${JSON.stringify(before)}`,
+    );
+    await clickVisibleOption(discoveryPage, "#overworld-options", "Search Site");
+    await discoveryPage.locator("#discovery-selection").waitFor({ state: "visible" });
+    const searcherButtons = discoveryPage.locator("#discovery-choices button");
+    const searcherLabels = await searcherButtons.allInnerTexts();
+    requireCondition(
+      searcherLabels.length === 2 && searcherLabels.some((label) => label.includes("Azhvielle")) &&
+        searcherLabels.some((label) => label.includes("Ser Branoc")),
+      `${sourceId} search did not offer exactly the active Drifters: ${JSON.stringify(searcherLabels)}`,
+    );
+    await searcherButtons.filter({ hasText: "Azhvielle" }).click();
+    await discoveryPage.locator("#screen-badge").filter({ hasText: "CLAIM DISCOVERY" }).waitFor({ state: "visible" });
+
+    const searchState = await readDiscoveryState();
+    const searchEvent = searchState.searches[0];
+    requireCondition(
+      searchState.searches.length === 1 &&
+        searchEvent.result.source_id === sourceId &&
+        searchEvent.result.searcher_drifter_id === "azhvielle" &&
+        searchEvent.result.found === true &&
+        searchEvent.result.roll <= searchEvent.result.effective_chance_bps,
+      `${sourceId} seeded browser search did not resolve successfully through Python: ${JSON.stringify(searchState.searches)}`,
+    );
+
+    const targetButtons = discoveryPage.locator("#discovery-choices button");
+    const targetLabels = await targetButtons.allInnerTexts();
+    requireCondition(
+      targetLabels.length === 2 && targetLabels.some((label) => label.includes("Azhvielle")) &&
+        targetLabels.some((label) => label.includes("Ser Branoc")),
+      `${sourceId} reward targeting did not restrict choices to the active pair: ${JSON.stringify(targetLabels)}`,
+    );
+    await targetButtons.filter({ hasText: "Ser Branoc" }).click();
+    await discoveryPage.locator("#screen-badge").filter({ hasText: "CONFIRM DISCOVERY" }).waitFor({ state: "visible" });
+    requireCondition(
+      (await discoveryPage.locator("#adventure-text").innerText()).includes(rewardLabel),
+      `${sourceId} confirmation did not show its exact authored reward`,
+    );
+    await clickVisibleOption(discoveryPage, "#overworld-options", "Confirm");
+    await discoveryPage.locator("#screen-badge").filter({ hasText: "REST" }).waitFor({ state: "visible" });
+    requireCondition(
+      (await discoveryPage.locator("#notice").innerText()).includes(`claimed by Ser Branoc`) &&
+        (await discoveryPage.locator("#notice").innerText()).includes(rewardLabel),
+      `${sourceId} did not report its exact reward and selected active Drifter`,
+    );
+
+    const afterClaim = await readDiscoveryState();
+    requireCondition(
+      afterClaim.claims.filter((claimedId) => claimedId === sourceId).length === 1 &&
+        afterClaim.searches.length === 1,
+      `${sourceId} did not commit exactly one search and claim: ${JSON.stringify(afterClaim)}`,
+    );
+    for (const drifterId of Object.keys(before.resources)) {
+      for (const statName of ["hp", "mana"]) {
+        const expected = before.resources[drifterId][statName] + (
+          drifterId === "branoc" && statName === resourceName ? 5 : 0
+        );
+        requireCondition(
+          afterClaim.resources[drifterId][statName] === expected,
+          `${sourceId} changed ${drifterId}'s ${statName} incorrectly: ${JSON.stringify({ before, afterClaim })}`,
+        );
+      }
+    }
+    const actionsAfterClaim = await discoveryPage.locator("#overworld-options button").allInnerTexts();
+    requireCondition(
+      !actionsAfterClaim.includes("Search Site") && !actionsAfterClaim.includes("Claim Discovery"),
+      `${sourceId} was offered again after its claim: ${JSON.stringify(actionsAfterClaim)}`,
+    );
+
+    await clickVisibleOption(discoveryPage, "#overworld-options", "Save");
+    await discoveryPage.locator("#notice").filter({ hasText: "Game saved." }).waitFor({ state: "visible" });
+    await discoveryPage.reload({ waitUntil: "domcontentloaded" });
+    await discoveryPage.waitForFunction(() => window.__DD_BROWSER_READY__ === true, null, {
+      timeout: 120000,
+    });
+    await continueSavedGameAfterReload(discoveryPage);
+    const afterReload = await readDiscoveryState();
+    requireCondition(
+      afterReload.claims.filter((claimedId) => claimedId === sourceId).length === 1 &&
+        afterReload.searches.length === 1 &&
+        JSON.stringify(afterReload.resources) === JSON.stringify(afterClaim.resources) &&
+        await discoveryPage.locator("#screen-badge").innerText() === "REST" &&
+        !(await discoveryPage.locator("#overworld-options button").allInnerTexts()).includes("Search Site") &&
+        !(await discoveryPage.locator("#overworld-options button").allInnerTexts()).includes("Claim Discovery"),
+      `${sourceId} claim, exact reward, or duplicate guard changed after reload: ${JSON.stringify(afterReload)}`,
+    );
+    console.log(marker);
+    await discoveryPage.close();
+  };
+
+  await runM8DiscoveryBrowserJourney({
+    fixtureName: "ancient_well",
+    sourceId: "ancient_well_floor4_01",
+    resourceName: "hp",
+    rewardLabel: "+5 Max HP",
+    marker: "M8.4_BROWSER|ANCIENT_WELL_ACTIVE_TARGETED_CLAIM|PASS",
+  });
+  await runM8DiscoveryBrowserJourney({
+    fixtureName: "forgotten_altar",
+    sourceId: "forgotten_altar_floor4_01",
+    resourceName: "mana",
+    rewardLabel: "+5 Max Mana",
+    marker: "M8.4_BROWSER|FORGOTTEN_ALTAR_ACTIVE_TARGETED_CLAIM|PASS",
+  });
+
   const m5Page = await browser.newPage();
   m5Page.setDefaultNavigationTimeout(120000);
   m5Page.on("pageerror", (error) => errors.push(error.message));
@@ -4107,8 +5920,10 @@ try {
   });
   await continueSavedGameAfterReload(m5Page);
   await clickVisibleOption(m5Page, "#overworld-options", "Character");
-  await m5Page.locator("#character-options button").filter({ hasText: "Equipment" }).waitFor({ state: "visible" });
-  await clickVisibleOption(m5Page, "#character-options", "Equipment");
+  const m5CharacterEquipmentOption = () =>
+    m5Page.locator("#character-options button").filter({ hasText: "Equipment" });
+  await m5CharacterEquipmentOption().waitFor({ state: "visible" });
+  await m5CharacterEquipmentOption().click();
   await m5Page.locator("#equipment-panel").waitFor({ state: "visible" });
   await clickVisibleOption(m5Page, "#equipment-targets", "Ser Branoc, the Unbroken Crest");
   const m5EquipmentButton = (name) =>
@@ -4159,8 +5974,8 @@ try {
   });
   await continueSavedGameAfterReload(m5Page);
   await clickVisibleOption(m5Page, "#overworld-options", "Character");
-  await m5Page.locator("#character-options button").filter({ hasText: "Equipment" }).waitFor({ state: "visible" });
-  await clickVisibleOption(m5Page, "#character-options", "Equipment");
+  await m5CharacterEquipmentOption().waitFor({ state: "visible" });
+  await m5CharacterEquipmentOption().click();
   await clickVisibleOption(m5Page, "#equipment-targets", "Ser Branoc, the Unbroken Crest");
   await selectM5Equipment("Field Helm");
   requireCondition(
@@ -4210,7 +6025,12 @@ try {
     "cancelling modifier replacement changed installed or loose modifiers",
   );
   await m5ActionButton("Affix Vanguard").click();
-  await clickVisibleOption(m5Page, "#equipment-confirmation-options", "Confirm");
+  await m5Page.locator("#equipment-confirmation-content").waitFor({ state: "visible" });
+  await m5Page
+    .locator("#equipment-confirmation-options")
+    .getByText("Confirm", { exact: true })
+    .locator("xpath=ancestor::button[1]")
+    .click({ timeout: 10000 });
   await m5Page.locator("#notice").filter({ hasText: "Bastion was permanently destroyed." }).waitFor({ state: "visible" });
   requireCondition(
     (await m5Page.locator("#equipment-inspection-modifiers").innerText()).includes("Vanguard") &&
@@ -4305,8 +6125,8 @@ try {
   await clickVisibleOption(m5Page, "#overworld-options", "Return to Hub");
   await m5Page.locator("#screen-badge").filter({ hasText: "HUB" }).waitFor({ state: "visible" });
   await clickVisibleOption(m5Page, "#overworld-options", "Character");
-  await m5Page.locator("#character-options button").filter({ hasText: "Equipment" }).waitFor({ state: "visible" });
-  await clickVisibleOption(m5Page, "#character-options", "Equipment");
+  await m5CharacterEquipmentOption().waitFor({ state: "visible" });
+  await m5CharacterEquipmentOption().click();
   await m5Page.locator("#equipment-panel").waitFor({ state: "visible" });
   requireCondition(
     (await m5Page.locator("#equipment-inventory").innerText()).includes("Secured") &&
@@ -4314,6 +6134,7 @@ try {
     "safe extraction did not secure and retain the generated armor instance",
   );
   console.log("M5_BROWSER|GENERATED_ARMOR_SAFE_RETURN|PASS");
+  await m5Page.close();
 
   const m6Page = await browser.newPage();
   m6Page.setDefaultNavigationTimeout(120000);
@@ -4449,6 +6270,164 @@ try {
     `M6 active assignment did not survive save/reload: ${liveStatusAfterReload}`,
   );
   console.log("M6_BROWSER|PASSIVE_ASSIGNMENT_LAUNCH_RELOAD_STATUS|PASS");
+
+  const m85Page = await browser.newPage();
+  m85Page.setDefaultNavigationTimeout(120000);
+  m85Page.on("pageerror", (error) => errors.push(error.message));
+  await m85Page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
+  await m85Page.evaluate(({ key, envelope }) => localStorage.setItem(key, envelope), {
+    key: m85ExpeditionFixture.profile_key,
+    envelope: m85ExpeditionFixture.envelope,
+  });
+  await m85Page.reload({ waitUntil: "domcontentloaded" });
+  await m85Page.waitForFunction(() => window.__DD_BROWSER_READY__ === true, null, {
+    timeout: 120000,
+  });
+  await continueSavedGameAfterReload(m85Page);
+  await clickVisibleOption(m85Page, "#overworld-options", "Expeditions");
+  await m85Page.locator("#expedition-panel").waitFor({ state: "visible" });
+  const m85CategoryLabels = [
+    "Material", "Equipment", "Recovery", "Scouting", "Story", "Elite",
+  ];
+  for (const category of m85CategoryLabels) {
+    const row = m85Page.locator("#expedition-reports .expedition-report")
+      .filter({ hasText: `Floor IV | ${category}` });
+    await row.waitFor({ state: "visible" });
+    await row.getByRole("button", { name: "Claim report" }).click();
+    await row.getByText("Claimed", { exact: true }).waitFor({ state: "visible" });
+    await m85Page.locator("#notice")
+      .filter({ hasText: "Expedition report claimed." })
+      .waitFor({ state: "visible" });
+  }
+  await m85Page.reload({ waitUntil: "domcontentloaded" });
+  await m85Page.waitForFunction(() => window.__DD_BROWSER_READY__ === true, null, {
+    timeout: 120000,
+  });
+  await continueSavedGameAfterReload(m85Page);
+  await clickVisibleOption(m85Page, "#overworld-options", "Expeditions");
+  const m85ClaimState = await m85Page.evaluate((key) => {
+    const payload = JSON.parse(localStorage.getItem(key))?.payload;
+    const reports = payload?.expedition?.reports || [];
+    const equipmentReport = reports.find((report) => report.category === "equipment");
+    const frozenEquipment = equipmentReport?.frozen_outcome?.equipment_instance;
+    const matchingEquipment = (payload?.party?.equipment_instances || []).filter(
+      (instance) => instance.instance_id === frozenEquipment?.instance_id,
+    );
+    const items = payload?.party?.shared_items || {};
+    const facts = payload?.story?.knowledge_facts || {};
+    const eventIds = payload?.story?.completed_events || [];
+    return {
+      allClaimed: reports.length === 6 && reports.every((report) => report.claimed),
+      material: items.grade_iv_metal || 0,
+      recovery: items.healing_potion || 0,
+      elite: items.grade_iv_cores || 0,
+      equipmentMatches: matchingEquipment.length === 1 &&
+        JSON.stringify(matchingEquipment[0]) === JSON.stringify(frozenEquipment),
+      scoutingFacts: [
+        "m8_fact_reliquary_threats",
+        "m8_fact_ashen_vault",
+        "m8_fact_ashen_regent",
+      ].map((factId) => facts[factId]),
+      storyRecorded: eventIds.includes("m8_story_reliquary_echo"),
+      claimButtons: document.querySelectorAll("#expedition-reports button").length,
+      energy: payload?.expedition?.energy,
+    };
+  }, m85ExpeditionFixture.profile_key);
+  requireCondition(
+    m85ClaimState.allClaimed && m85ClaimState.material === 1 &&
+      m85ClaimState.recovery === 1 && m85ClaimState.elite === 1 &&
+      m85ClaimState.equipmentMatches &&
+      m85ClaimState.scoutingFacts.every((status) => status === "confirmed") &&
+      m85ClaimState.storyRecorded && m85ClaimState.claimButtons === 0 &&
+      m85ClaimState.energy === 100,
+    `M8.5 report claims did not persist exactly once: ${JSON.stringify(m85ClaimState)}`,
+  );
+  console.log("M85_BROWSER|FLOOR_FOUR_REPORTS_CLAIM_RELOAD_ONCE|PASS");
+
+  await clickVisibleOption(m85Page, "#overworld-options", "Back");
+  await m85Page.locator("#screen-badge").filter({ hasText: "HUB" }).waitFor({ state: "visible" });
+  const echoOption = m85Page.locator("#overworld-options button")
+    .filter({ hasText: "Discuss the Reliquary Report" });
+  requireCondition(
+    await echoOption.count() === 1 && await echoOption.isEnabled(),
+    "Claiming the Story report did not unlock the Hub Reliquary Echo scene",
+  );
+  await echoOption.click();
+  await m85Page.locator("#screen-badge").filter({ hasText: "STORY" }).waitFor({ state: "visible" });
+  const echoText = await m85Page.locator("#adventure-text").innerText();
+  requireCondition(
+    echoText.includes("two expedition members") &&
+      echoText.includes("My answer to the report") &&
+      echoText.includes("The report says they were frightened") &&
+      !echoText.includes("I turned toward the passage"),
+    `Reliquary Echo did not discuss the reported account without fixed eyewitnesses: ${echoText}`,
+  );
+  await clickVisibleOption(m85Page, "#overworld-options", "Finish Scene");
+  await m85Page.waitForFunction((key) => {
+    const events = JSON.parse(localStorage.getItem(key) || "null")
+      ?.payload?.story?.completed_events || [];
+    return events.includes("m8_reliquary_echo_scene");
+  }, m85ExpeditionFixture.profile_key);
+  await clickVisibleOption(m85Page, "#overworld-options", "Back");
+  await m85Page.locator("#screen-badge").filter({ hasText: "HUB" }).waitFor({ state: "visible" });
+  await m85Page.reload({ waitUntil: "domcontentloaded" });
+  await m85Page.waitForFunction(() => window.__DD_BROWSER_READY__ === true, null, {
+    timeout: 120000,
+  });
+  await continueSavedGameAfterReload(m85Page);
+  const echoAfterReload = await m85Page.evaluate((key) => {
+    const events = JSON.parse(localStorage.getItem(key)).payload.story.completed_events;
+    return {
+      completions: events.filter(
+        (eventId) => eventId === "m8_reliquary_echo_scene",
+      ).length,
+      actionCount: [...document.querySelectorAll("#overworld-options button")]
+        .filter((button) => button.innerText.includes("Discuss the Reliquary Report"))
+        .length,
+    };
+  }, m85ExpeditionFixture.profile_key);
+  requireCondition(
+    await m85Page.locator("#screen-badge").innerText() === "HUB" &&
+      echoAfterReload.completions === 1 && echoAfterReload.actionCount === 0,
+    `Reliquary Echo completion duplicated or returned after reload: ${JSON.stringify(echoAfterReload)}`,
+  );
+  console.log("M8.6_BROWSER|STORY_REPORT_ECHO_COMPLETION_RELOAD_ONCE|PASS");
+
+  await clickVisibleOption(m85Page, "#overworld-options", "Expeditions");
+  await clickVisibleOption(m85Page, "#overworld-options", "Prepare for Floor IV");
+  await m85Page.locator("#expedition-choices").waitFor({ state: "visible" });
+  for (const category of m85CategoryLabels) {
+    const choice = m85Page.locator("#expedition-choices button")
+      .filter({ hasText: `Floor IV | ${category}` });
+    requireCondition(
+      await choice.count() === 1 && await choice.isEnabled(),
+      `Floor IV ${category} was not available in the browser assignment screen`,
+    );
+  }
+  requireCondition(
+    await m85Page.locator("#expedition-choices button")
+      .filter({ hasText: "Floor V | Material" }).count() === 0,
+    "Floor V Material appeared before a genuine Floor V clear and eligible source",
+  );
+  console.log("M85_BROWSER|FLOOR_FOUR_CATEGORY_AVAILABILITY|PASS");
+  await clickVisibleOption(
+    m85Page,
+    "#expedition-choices",
+    "Floor IV | Scouting",
+  );
+  await m85Page.locator("#expedition-confirmation-content")
+    .filter({ hasText: "The 20-minute timer starts when confirmed." })
+    .waitFor({ state: "visible" });
+  await clickVisibleOption(m85Page, "#overworld-options", "Confirm Launch");
+  await m85Page.waitForFunction((key) => {
+    const payload = JSON.parse(localStorage.getItem(key))?.payload;
+    return payload?.expedition?.energy === 90 &&
+      payload?.expedition?.active_assignment?.category === "scouting" &&
+      payload?.expedition?.active_assignment?.outing_floor_id === "floor_four" &&
+      payload?.overworld?.active_route_id === "floor_four";
+  }, m85ExpeditionFixture.profile_key);
+  console.log("M85_BROWSER|FLOOR_FOUR_LAUNCH_AND_ENERGY|PASS");
+  await m85Page.close();
 
   const m65Page = await browser.newPage();
   m65Page.setDefaultNavigationTimeout(120000);

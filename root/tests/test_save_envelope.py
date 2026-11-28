@@ -19,6 +19,10 @@ from app.persistence.envelope import (
     validate_profile_envelope,
 )
 from app.player.player_state import PlayerState
+from tests.persistence_test_support import (
+    remove_floor_five_run_state,
+    remove_region_progression_state,
+)
 
 
 PROFILE_ID = UUID("00000000-0000-4000-8000-000000000001")
@@ -33,6 +37,7 @@ def _payload():
 
 
 def _remove_m4_state(payload):
+    remove_region_progression_state(payload)
     payload.pop("expedition", None)
     party = payload.get("party")
     if isinstance(party, dict):
@@ -62,6 +67,7 @@ def _remove_m4_state(payload):
 
 
 def _remove_m4b_state(payload):
+    remove_region_progression_state(payload)
     payload.pop("expedition", None)
     party = payload.get("party")
     if isinstance(party, dict):
@@ -131,7 +137,7 @@ def test_profile_envelope_round_trip_is_canonical_and_keeps_payload_digest():
     assert not encoded.startswith(b"\xef\xbb\xbf")
     assert not encoded.endswith(b"\n")
     assert envelope.payload_sha256 == (
-        "02a274234a19fda78e5c080765dd4d57ed70d3f59a7f7b089e4bcd711bafbf27"
+        "ee7aafed60eece422fe7b51038b1ca6d8da8f3c62255c58a3dbf4d122e236d4e"
     )
 
 
@@ -178,6 +184,7 @@ def test_schema20_equipment_history_remains_envelope_immutable():
 def test_schema24_remote_history_remains_envelope_immutable():
     payload = copy.deepcopy(_payload())
     payload["schema_version"] = 24
+    remove_region_progression_state(payload)
     payload["party"].pop("hub_economy")
     original = copy.deepcopy(payload)
     document = profile_envelope_to_document(_envelope())
@@ -351,6 +358,7 @@ def test_schema17_profile_history_keeps_original_payload_and_digest():
 def test_schema22_profile_history_keeps_original_payload_and_digest():
     legacy_payload = copy.deepcopy(_payload())
     legacy_payload["schema_version"] = 22
+    remove_region_progression_state(legacy_payload)
     legacy_payload.pop("expedition")
     _remove_m65_state(legacy_payload)
     for field in (
@@ -360,6 +368,21 @@ def test_schema22_profile_history_keeps_original_payload_and_digest():
         "floor_three_outing_xp_multiplier_percent",
     ):
         legacy_payload["party"].pop(field)
+    envelope_document = profile_envelope_to_document(_envelope())
+    legacy_digest = hashlib.sha256(canonical_json_bytes(legacy_payload)).hexdigest()
+    envelope_document["payload"] = legacy_payload
+    envelope_document["payload_sha256"] = legacy_digest
+
+    restored = validate_profile_envelope(envelope_document)
+
+    assert restored.payload == legacy_payload
+    assert restored.payload_sha256 == legacy_digest
+
+
+def test_schema27_profile_history_keeps_original_payload_and_digest():
+    legacy_payload = copy.deepcopy(_payload())
+    legacy_payload["schema_version"] = 27
+    remove_floor_five_run_state(legacy_payload)
     envelope_document = profile_envelope_to_document(_envelope())
     legacy_digest = hashlib.sha256(canonical_json_bytes(legacy_payload)).hexdigest()
     envelope_document["payload"] = legacy_payload

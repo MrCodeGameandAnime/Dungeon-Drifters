@@ -666,3 +666,88 @@ was hosted-qualified on exact implementation SHA
 43737762509](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/43737762509).
 Both hosted jobs passed, including the cumulative Tests job and the PostgreSQL,
 migration-from-zero, and Alembic parity job.
+
+## M8.1 Region Progression Qualification (2026-11-23)
+
+The M8.1 implementation is committed on `dungeon` as
+`9ef0e6fd05da8a57602372d8b431c1a27b3bb36a`. The pinned matrix was rerun at
+that committed source tree with the recorded MicroPython v1.29.0 Windows
+executable: 488,960 bytes, SHA-256
+`6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`.
+
+```text
+CPython 3.14.6 native              PASS
+CPython 3.14.6 forced overlay      PASS
+MicroPython 1.29.0 default         PASS
+MicroPython semantic parity        PASS
+1280K heap stability               PASS, 3/3
+1152K expected memory limit        PASS, 3/3
+Final marker                       MYP20|RESULT|CLOSURE_COMPLETE
+```
+
+The exact-SHA hosted workflow passed both jobs in [Actions run
+45195824408](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/45195824408):
+the complete Tests job and Profile Service (PostgreSQL), including authored
+content validation, root/web tests, compile, browser build and Chromium smoke,
+PostgreSQL integration, migration-from-zero, and Alembic model parity. Local
+verification also passed 2,521 root tests, 93 web tests, 35 service tests
+(16 database-only tests skipped because the local Docker engine was
+unavailable), content validation, compileall, dataclass-manifest check, browser
+build, full browser smoke, and the pinned matrix above. The browser smoke
+includes `M8.1_BROWSER|REGION_PORTAL_FLOOR_I_RETURN_AND_BACKWARD_ACCESS|PASS`.
+This records implementation and qualification evidence; independent review
+remains pending before formal M8.1 package closure.
+
+## M8.2 Gate B Pinned Probe Profile Calibration (2026-11-23)
+
+The M8.2 Grade-II-IV catalog adds 48 authored component variants. On the
+existing Windows MicroPython v1.29.0 executable (488,960 bytes; SHA-256
+`6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`), the
+M8.1 profile's 1280K point was not stable on the M8.2 worktree: 2/3 full probe
+runs passed and 1/3 reached `MemoryError` during the Floor III probe. The
+recalibrated 1408K point passed 3/3; 1216K produced the expected memory-limit
+classification 3/3. The M8.2 active probe profile at closure was 1408K stable /
+1216K expected memory limit. CPython 3.14.6 native and forced-overlay modes, pinned
+MicroPython v1.29.0, semantic parity, and both heap confirmations passed the
+complete local matrix on this worktree. This profile qualifies this exact
+Windows probe only; it is not a hardware-wide MicroPython compatibility claim
+or a product memory budget. Exact-SHA hosted qualification remains pending.
+
+## M8.8 Pinned Runtime Profile Recalibration (2026-11-26)
+
+The M8.8 candidate was tested with the same pinned MicroPython v1.29.0
+Windows executable recorded above (488,960 bytes; SHA-256
+`6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`). Native
+CPython, forced-overlay CPython, default MicroPython, and semantic parity
+passed. The prior 1408K stable point passed only 2/3 repeated runs; the third
+run raised `MemoryError` while allocating 584 bytes during
+`M4_FLOOR_THREE_PROBE`. At 1472K, all three runs passed. Their lowest-free /
+peak-allocated byte pairs were `273264 / 1199504`, `273488 / 1199280`, and
+`273520 / 1199248`. At 1216K, all three runs produced the expected
+`MemoryError` while allocating 136 bytes during `SESSION_CONSTRUCTION`; the
+lowest-free / peak-allocated pairs were `155232 / 1061408`, `155296 / 1061344`,
+and `155296 / 1061344`.
+
+The proposed M8.8 profile is therefore **1472K stable / 1216K expected memory
+limit**. This is an explicit 64K stable-point increase for the M8.8 worktree;
+the previously qualified M8.2/M8.7 1408K / 1216K results above remain
+historical evidence and are not rewritten. These measurements qualify only
+this exact Windows probe, not hardware-wide MicroPython compatibility or a
+product memory budget.
+
+### M8.8 Final-SHA Qualification (2026-11-27)
+
+The owner approved the 1472K stable / 1216K expected-memory-limit profile.
+The complete runtime matrix was rerun against implementation SHA
+`742a47c9f748b6ee5fec468827f892d09cf7f1dc` using the exact pinned Windows
+MicroPython v1.29.0 executable: 488,960 bytes, SHA-256
+`6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`.
+CPython 3.14.6 native, forced-overlay CPython, default MicroPython, and
+semantic parity passed. The 1472K stable confirmation passed 3/3; 1216K
+produced the expected memory-limit classification 3/3. Final marker:
+`MYP20|RESULT|CLOSURE_COMPLETE`.
+
+This is fresh qualification for the stated implementation SHA and probe
+contract. It does not replace or rewrite the earlier M8.2/M8.7 profile
+evidence, and it is not a hardware-wide compatibility claim or product memory
+budget.

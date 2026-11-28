@@ -92,6 +92,34 @@ def test_headless_smoke_uses_real_browser_and_authoritative_signals():
         '"Recruitment cost: 65"',
         '"120 EXP | 9 gold"',
         "PYD7|BROWSER|HUB_OUTING|PASS",
+        "M8.1_BROWSER|REGION_PORTAL_FLOOR_I_RETURN_AND_BACKWARD_ACCESS|PASS",
+        "M8.3_BROWSER|FLOOR_FOUR_ENTRY_AND_PAIR|PASS",
+        "M8.3_BROWSER|FLOOR_FOUR_MIDPOINT_SAVE_RELOAD|PASS",
+        "M8.6_BROWSER|PAIR_STORY_CHOICE_RELOAD|PASS",
+        "M8.6_BROWSER|ARCHIVE_MEMORY_CHOICE_KNOWLEDGE_RELOAD_ONCE|PASS",
+        "M8.4_BROWSER|ANCIENT_WELL_ACTIVE_TARGETED_CLAIM|PASS",
+        "M8.4_BROWSER|FORGOTTEN_ALTAR_ACTIVE_TARGETED_CLAIM|PASS",
+        "m8_discovery_browser_fixtures.py",
+        "Encounter 08 did not commit exactly one unsecured authored armor and Healing Potion",
+        "Encounter 08 rewards changed or duplicated after reload",
+        "M8.4_BROWSER|FLOOR_FOUR_ENCOUNTER_08_REWARDS|UNSECURED_SAVE_RELOAD|PASS",
+        "Pre-boss Rest did not secure only the armor while preserving unsecured Recovery",
+        "M8.4_BROWSER|FLOOR_FOUR_DISCOVERY|",
+        "M8.3_BROWSER|FLOOR_FOUR_BOSS_CLEAR_AND_REWARDS|PASS",
+        "m85_expedition_browser_fixture.py",
+        "M85_BROWSER|FLOOR_FOUR_REPORTS_CLAIM_RELOAD_ONCE|PASS",
+        "M8.6_BROWSER|STORY_REPORT_ECHO_COMPLETION_RELOAD_ONCE|PASS",
+        "M8.8_BROWSER|REGENT_CLEAR_REGION2_AND_FLOOR5_MATERIAL_LAUNCH|PASS",
+        "__ddM8LoadedAssetIds",
+        "visualAssetFallback",
+        "m8_art_drowned_reliquary",
+        "m8_portrait_ashen_regent",
+        "M8.9_BROWSER|STATIC_ASSET_RENDERING_FALLBACK_RESPONSIVE|PASS",
+        "M8.10_BROWSER|MISSING_ENEMY_PORTRAIT_TEXT_STATUS_ACTIONS|PASS",
+        "m8_portrait_brine_oracle",
+        "M85_BROWSER|FLOOR_FOUR_CATEGORY_AVAILABILITY|PASS",
+        "M85_BROWSER|FLOOR_FOUR_LAUNCH_AND_ENERGY|PASS",
+        "m8_story_reliquary_echo",
         "PYD7|BROWSER|DEFEAT_RESELECT|PASS",
         "PYD7|BROWSER|SAVE_RELOAD|PASS",
         "F1_BROWSER|CONTINUE_REPLACE_CANCEL|PASS",
@@ -224,6 +252,23 @@ def test_browser_smoke_covers_m65_professions_and_mana_potion():
     assert 'craftAlchemy("Smoke Powder")' not in source
 
 
+def test_floor_four_pack_waits_for_hub_inventory_render():
+    source = SMOKE_PATH.read_text()
+    floor_three_clear = source.index("M4_BROWSER|FLOOR_THREE_CLEAR_SAVE_RELOAD|PASS")
+    inventory_click = source.index(
+        'await clickVisibleOption(page, "#overworld-options", "Hub Inventory");',
+        floor_three_clear,
+    )
+    first_inventory_read = source.index("const carriedBeforeFloorFour", inventory_click)
+    inventory_transition = source[inventory_click:first_inventory_read]
+
+    assert "await page.waitForFunction" in inventory_transition
+    assert 'const title = document.getElementById("hub-economy-title")?.textContent.trim()' in inventory_transition
+    assert 'title === "Hub Inventory"' in inventory_transition
+    assert 'document.getElementById("hub-economy-panel")' in inventory_transition
+    assert "!panel.hidden" in inventory_transition
+
+
 def test_browser_skills_panel_exposes_purchase_loadout_and_respec_contracts():
     shell = SHELL_PATH.read_text()
     script = SCRIPT_PATH.read_text()
@@ -279,3 +324,16 @@ def test_browser_momentum_neutral_is_checked_without_racing_opening_attacks():
     assert 'assertMomentumNeutral(page, `${floorLabel} Battle ${battleNumber}`)' not in smoke
     assert '"deterministic neutral projection"' in smoke
     assert "await observeMomentum(page);" in smoke
+
+
+def test_region_portal_uses_python_projected_choices_in_both_browser_screens():
+    shell = SHELL_PATH.read_text()
+    script = SCRIPT_PATH.read_text()
+
+    assert 'id="region-panel"' in shell
+    assert 'id="region-choices"' in shell
+    assert 'id="region-facts"' in shell
+    assert 'kind: "region"' in script
+    assert 'kind: "destination"' in script
+    assert 'view.region_choices || []' in script
+    assert 'view.destination_choices || []' in script

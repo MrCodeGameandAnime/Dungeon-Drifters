@@ -1,4 +1,4 @@
-"""Schema-25 save documents and canonical in-memory reconstruction."""
+"""Schema-30 save documents and canonical in-memory reconstruction."""
 
 from copy import deepcopy
 from uuid import UUID
@@ -7,6 +7,7 @@ from app.content.catalog import (
     create_weapon_from_persistence_key,
     get_drifter_spec_by_choice,
     get_known_permanent_discovery_source,
+    get_permanent_discovery_search_floor_id,
     get_route_node_spec,
     get_route_spec,
     get_weapon_spec,
@@ -16,6 +17,7 @@ from app.content.equipment_spec import get_equipment_template
 from app.content.permanent_discovery_spec import (
     is_valid_permanent_discovery_source_id,
 )
+from app.content.region_progression_spec import M8_KNOWLEDGE_FACT_IDS
 from app.content.route_spec import RouteNodeKind
 from app.content.weapon_progression_spec import (
     MAX_CRAFTING_EXPERIENCE,
@@ -113,19 +115,45 @@ _PRE_BOSS_HELPER_DISK_SCHEMA_VERSION = 21
 _PRE_FLOOR_THREE_DISK_SCHEMA_VERSION = 22
 _PRE_M6_DISK_SCHEMA_VERSION = 23
 _PRE_HUB_ECONOMY_DISK_SCHEMA_VERSION = 24
-DISK_SCHEMA_VERSION = 25
+_PRE_REGION_PROGRESSION_DISK_SCHEMA_VERSION = 25
+_PRE_FLOOR_FOUR_RUN_DISK_SCHEMA_VERSION = 26
+_PRE_M8_4_REWARD_EVIDENCE_DISK_SCHEMA_VERSION = 27
+_M8_4_DISCOVERY_EVIDENCE_DISK_SCHEMA_VERSION = 28
+_M8_5_EXPEDITION_REPORT_DISK_SCHEMA_VERSION = 29
+_M8_7_FLOOR_FIVE_APPROACH_DISK_SCHEMA_VERSION = 30
+_M8_8_FLOOR_FIVE_REUNION_DISK_SCHEMA_VERSION = 31
+DISK_SCHEMA_VERSION = _M8_8_FLOOR_FIVE_REUNION_DISK_SCHEMA_VERSION
+
+_FLOOR_FOUR_ROUTE = get_route_spec("floor_four")
+_FLOOR_FOUR_ROUTE_NODE_IDS = tuple(
+    node.node_id for node in _FLOOR_FOUR_ROUTE.nodes
+)
+_FLOOR_FIVE_APPROACH_ROUTE = get_route_spec("floor_five_approach")
+_FLOOR_FIVE_APPROACH_ROUTE_NODE_IDS = tuple(
+    node.node_id for node in _FLOOR_FIVE_APPROACH_ROUTE.nodes
+)
+_FLOOR_FIVE_REUNION_ROUTE = get_route_spec("floor_five_reunion")
+_FLOOR_FIVE_REUNION_ROUTE_NODE_IDS = tuple(
+    node.node_id for node in _FLOOR_FIVE_REUNION_ROUTE.nodes
+)
 
 
 class SaveStateValidationError(ValueError):
     """Raised when a disk save cannot be trusted or reconstructed."""
 
 
-def _validate_migrated_current_document(document):
+def _validate_migrated_current_document(document, *, migrate_legacy_expedition=False):
     if "expedition" not in document:
         _add_expedition_defaults(document)
+    if migrate_legacy_expedition:
+        _upgrade_legacy_expedition_records(document)
     party = document.get("party")
     if isinstance(party, dict) and "hub_economy" not in party:
         _add_hub_economy_defaults(document)
+    _add_floor_four_run_defaults(document)
+    _add_region_progression_defaults(document)
+    _add_floor_five_approach_defaults(document)
+    _add_floor_five_reunion_defaults(document)
     _validate_document(document, schema_version=DISK_SCHEMA_VERSION)
     return document
 
@@ -379,7 +407,9 @@ def migrate_schema23(document):
     migrated = deepcopy(document)
     migrated["schema_version"] = DISK_SCHEMA_VERSION
     _add_expedition_defaults(migrated)
-    return _validate_migrated_current_document(migrated)
+    return _validate_migrated_current_document(
+        migrated, migrate_legacy_expedition=True
+    )
 
 
 def migrate_schema24(document):
@@ -393,7 +423,92 @@ def migrate_schema24(document):
     migrated = deepcopy(document)
     migrated["schema_version"] = DISK_SCHEMA_VERSION
     _add_hub_economy_defaults(migrated)
-    return _validate_migrated_current_document(migrated)
+    return _validate_migrated_current_document(
+        migrated, migrate_legacy_expedition=True
+    )
+
+
+def migrate_schema25(document):
+    """Add region progression and knowledge defaults to schema-25 saves."""
+    validate_legacy_schema25_document(document)
+    migrated = deepcopy(document)
+    migrated["schema_version"] = DISK_SCHEMA_VERSION
+    _add_region_progression_defaults(migrated)
+    return _validate_migrated_current_document(
+        migrated, migrate_legacy_expedition=True
+    )
+
+
+def migrate_schema26(document):
+    """Add active Floor IV run state to an immutable schema-26 save."""
+    validate_legacy_schema26_document(document)
+    migrated = deepcopy(document)
+    migrated["schema_version"] = DISK_SCHEMA_VERSION
+    return _validate_migrated_current_document(
+        migrated, migrate_legacy_expedition=True
+    )
+
+
+def migrate_schema27(document):
+    """Upgrade schema-27 saves without changing their historical event evidence."""
+    validate_legacy_schema27_document(document)
+    migrated = deepcopy(document)
+    migrated["schema_version"] = DISK_SCHEMA_VERSION
+    _upgrade_legacy_expedition_records(migrated)
+    _add_floor_five_approach_defaults(migrated)
+    _add_floor_five_reunion_defaults(migrated)
+    _validate_document(
+        migrated,
+        schema_version=DISK_SCHEMA_VERSION,
+        require_active_run_scope=True,
+    )
+    return migrated
+
+
+def migrate_schema28(document):
+    """Add launch-frozen expedition outcomes to immutable schema-28 saves."""
+    validate_legacy_schema28_document(document)
+    migrated = deepcopy(document)
+    _upgrade_legacy_expedition_records(migrated)
+    migrated["schema_version"] = DISK_SCHEMA_VERSION
+    _add_floor_five_approach_defaults(migrated)
+    _add_floor_five_reunion_defaults(migrated)
+    _validate_document(
+        migrated,
+        schema_version=DISK_SCHEMA_VERSION,
+        require_active_run_scope=True,
+    )
+    return migrated
+
+
+def migrate_schema29(document):
+    """Add the active Floor V approach identity to schema-29 saves."""
+    validate_legacy_schema29_document(document)
+    migrated = deepcopy(document)
+    migrated["schema_version"] = DISK_SCHEMA_VERSION
+    _add_floor_five_approach_defaults(migrated)
+    _add_floor_five_reunion_defaults(migrated)
+    _validate_document(
+        migrated,
+        schema_version=DISK_SCHEMA_VERSION,
+        require_active_run_scope=True,
+    )
+    return migrated
+
+
+def migrate_schema30(document):
+    """Add the distinct Floor V reunion run identity to schema-30 saves."""
+    validate_legacy_schema30_document(document)
+    migrated = deepcopy(document)
+    migrated["schema_version"] = DISK_SCHEMA_VERSION
+    _add_floor_five_approach_defaults(migrated)
+    _add_floor_five_reunion_defaults(migrated)
+    _validate_document(
+        migrated,
+        schema_version=DISK_SCHEMA_VERSION,
+        require_active_run_scope=True,
+    )
+    return migrated
 
 
 def validate_legacy_schema9_document(document):
@@ -570,6 +685,81 @@ def validate_legacy_schema24_document(document):
     return deepcopy(document)
 
 
+def validate_legacy_schema25_document(document):
+    """Validate immutable schema-25 profile history without upgrading it."""
+    _validate_plain_document(document)
+    _validate_document(
+        document,
+        schema_version=_PRE_REGION_PROGRESSION_DISK_SCHEMA_VERSION,
+        require_active_run_scope=True,
+    )
+    return deepcopy(document)
+
+
+def validate_legacy_schema26_document(document):
+    """Validate an immutable schema-26 profile without Floor IV run state."""
+    _validate_plain_document(document)
+    _validate_document(
+        document,
+        schema_version=_PRE_FLOOR_FOUR_RUN_DISK_SCHEMA_VERSION,
+        require_active_run_scope=True,
+    )
+    return deepcopy(document)
+
+
+def validate_legacy_schema27_document(document):
+    """Validate immutable schema-27 saves before M8.4 reward evidence."""
+    _validate_plain_document(document)
+    _validate_document(
+        document,
+        schema_version=_PRE_M8_4_REWARD_EVIDENCE_DISK_SCHEMA_VERSION,
+        require_active_run_scope=True,
+    )
+    return deepcopy(document)
+
+
+def validate_legacy_schema28_document(document):
+    """Validate immutable schema-28 M8.4 payloads before M8.5 outcomes."""
+    _validate_plain_document(document)
+    _validate_document(
+        document,
+        schema_version=_M8_4_DISCOVERY_EVIDENCE_DISK_SCHEMA_VERSION,
+        require_active_run_scope=True,
+    )
+    return deepcopy(document)
+
+
+def validate_legacy_schema29_document(document):
+    """Validate immutable schema-29 expedition history before M8.7 state."""
+    _validate_plain_document(document)
+    _validate_document(
+        document,
+        schema_version=_M8_5_EXPEDITION_REPORT_DISK_SCHEMA_VERSION,
+        require_active_run_scope=True,
+    )
+    return deepcopy(document)
+
+
+def validate_legacy_schema30_document(document):
+    """Validate immutable schema-30 history before the Reunion encounter."""
+    _validate_plain_document(document)
+    _validate_document(
+        document,
+        schema_version=_M8_7_FLOOR_FIVE_APPROACH_DISK_SCHEMA_VERSION,
+        require_active_run_scope=True,
+    )
+    party = document["party"]
+    if party["floor_five_cleared"] or party["region_two_unlocked"]:
+        raise SaveStateValidationError(
+            "schema-30 history cannot contain the M8.8 Floor V clear"
+        )
+    if "m8_ashen_regent_defeated" in document["story"]["completed_events"]:
+        raise SaveStateValidationError(
+            "schema-30 history cannot contain the M8.8 victory event"
+        )
+    return deepcopy(document)
+
+
 def validate_legacy_schema8_document(document):
     """Validate and copy an original schema-8 disk payload without migrating it."""
     _validate_plain_document(document)
@@ -667,6 +857,42 @@ def validate_profile_payload(document):
         == _PRE_HUB_ECONOMY_DISK_SCHEMA_VERSION
     ):
         return validate_legacy_schema24_document(document)
+    if (
+        isinstance(document, dict)
+        and document.get("schema_version")
+        == _PRE_REGION_PROGRESSION_DISK_SCHEMA_VERSION
+    ):
+        return validate_legacy_schema25_document(document)
+    if (
+        isinstance(document, dict)
+        and document.get("schema_version")
+        == _PRE_FLOOR_FOUR_RUN_DISK_SCHEMA_VERSION
+    ):
+        return validate_legacy_schema26_document(document)
+    if (
+        isinstance(document, dict)
+        and document.get("schema_version")
+        == _PRE_M8_4_REWARD_EVIDENCE_DISK_SCHEMA_VERSION
+    ):
+        return validate_legacy_schema27_document(document)
+    if (
+        isinstance(document, dict)
+        and document.get("schema_version")
+        == _M8_4_DISCOVERY_EVIDENCE_DISK_SCHEMA_VERSION
+    ):
+        return validate_legacy_schema28_document(document)
+    if (
+        isinstance(document, dict)
+        and document.get("schema_version")
+        == _M8_5_EXPEDITION_REPORT_DISK_SCHEMA_VERSION
+    ):
+        return validate_legacy_schema29_document(document)
+    if (
+        isinstance(document, dict)
+        and document.get("schema_version")
+        == _M8_7_FLOOR_FIVE_APPROACH_DISK_SCHEMA_VERSION
+    ):
+        return validate_legacy_schema30_document(document)
     if (
         isinstance(document, dict)
         and document.get("schema_version") == _PREVIOUS_CURRENT_DISK_SCHEMA_VERSION
@@ -768,6 +994,18 @@ def validate_save_document(document):
         return migrate_schema23(document)
     if schema_version == _PRE_HUB_ECONOMY_DISK_SCHEMA_VERSION:
         return migrate_schema24(document)
+    if schema_version == _PRE_REGION_PROGRESSION_DISK_SCHEMA_VERSION:
+        return migrate_schema25(document)
+    if schema_version == _PRE_FLOOR_FOUR_RUN_DISK_SCHEMA_VERSION:
+        return migrate_schema26(document)
+    if schema_version == _PRE_M8_4_REWARD_EVIDENCE_DISK_SCHEMA_VERSION:
+        return migrate_schema27(document)
+    if schema_version == _M8_4_DISCOVERY_EVIDENCE_DISK_SCHEMA_VERSION:
+        return migrate_schema28(document)
+    if schema_version == _M8_5_EXPEDITION_REPORT_DISK_SCHEMA_VERSION:
+        return migrate_schema29(document)
+    if schema_version == _M8_7_FLOOR_FIVE_APPROACH_DISK_SCHEMA_VERSION:
+        return migrate_schema30(document)
     if schema_version == DISK_SCHEMA_VERSION:
         normalized = deepcopy(document)
         if isinstance(normalized.get("player"), dict):
@@ -922,11 +1160,18 @@ def _validate_document(
         raise SaveStateValidationError("save schema version mismatch")
     if schema_version >= _PRE_HUB_ECONOMY_DISK_SCHEMA_VERSION:
         try:
-            ExpeditionState.from_snapshot(document["expedition"])
+            ExpeditionState.from_snapshot(
+                document["expedition"],
+                allow_legacy_shape=(
+                    schema_version < _M8_5_EXPEDITION_REPORT_DISK_SCHEMA_VERSION
+                ),
+            )
         except (KeyError, TypeError, ValueError) as error:
             raise SaveStateValidationError(
                 f"game.expedition is invalid: {error}"
             ) from error
+        if schema_version < _M8_5_EXPEDITION_REPORT_DISK_SCHEMA_VERSION:
+            _validate_legacy_expedition_outcomes(document["expedition"])
     if require_signature_weapon is None:
         require_signature_weapon = schema_version >= _PREVIOUS_DISK_SCHEMA_VERSION_CURRENT
     equipment_by_id = {}
@@ -943,6 +1188,10 @@ def _validate_document(
         )
         equipment_bonuses_by_member = _validate_equipment_relationships(
             document["player"], raw_party, equipment_by_id
+        )
+    if schema_version >= _M8_5_EXPEDITION_REPORT_DISK_SCHEMA_VERSION:
+        _validate_expedition_equipment_identity(
+            document["expedition"], set(equipment_by_id)
         )
     _validate_player(
         document["player"],
@@ -965,7 +1214,12 @@ def _validate_document(
             else equipment_bonuses_by_member[0]
         ),
     )
-    _validate_story(document["story"])
+    _validate_story(
+        document["story"],
+        require_knowledge_facts=(
+            schema_version >= _PRE_FLOOR_FOUR_RUN_DISK_SCHEMA_VERSION
+        ),
+    )
     _validate_world(
         document["world"],
         require_permanent_discovery_claims=(
@@ -977,11 +1231,23 @@ def _validate_document(
         require_authored_discovery_sources=(
             schema_version >= _PRE_EQUIPMENT_DISK_SCHEMA_VERSION
         ),
+        allow_m8_4_discovery_sources=(
+            schema_version >= _M8_4_DISCOVERY_EVIDENCE_DISK_SCHEMA_VERSION
+        ),
     )
     _validate_overworld(
         document["overworld"],
         document["world"],
         allow_floor_three=schema_version >= _PRE_M6_DISK_SCHEMA_VERSION,
+        allow_floor_four=(
+            schema_version >= _PRE_M8_4_REWARD_EVIDENCE_DISK_SCHEMA_VERSION
+        ),
+        allow_floor_five=(
+            schema_version >= _M8_7_FLOOR_FIVE_APPROACH_DISK_SCHEMA_VERSION
+        ),
+        allow_floor_five_reunion=(
+            schema_version >= _M8_8_FLOOR_FIVE_REUNION_DISK_SCHEMA_VERSION
+        ),
     )
     if schema_version < _PRE_ALCHEMIST_DISK_SCHEMA_VERSION and any(
         isinstance(event, dict) and event.get("kind") == "armor_reward"
@@ -996,6 +1262,34 @@ def _validate_document(
     ):
         raise SaveStateValidationError(
             "legacy run history cannot contain boss-helper selection events"
+        )
+    if schema_version < _PRE_M8_4_REWARD_EVIDENCE_DISK_SCHEMA_VERSION and any(
+        isinstance(event, dict)
+        and (
+            event.get("floor_id") == "floor_four"
+            or any(
+                isinstance(entry, dict) and "source_id" in entry
+                for entry in event.get("result", {}).get("entries", [])
+            )
+        )
+        for event in document["party"].get("resolved_run_events", [])
+    ):
+        raise SaveStateValidationError(
+            "legacy run history cannot contain Floor IV event evidence"
+        )
+    if schema_version < _M8_4_DISCOVERY_EVIDENCE_DISK_SCHEMA_VERSION and any(
+        isinstance(event, dict)
+        and (
+            event.get("kind") == "fixed_item_reward"
+            or (
+                isinstance(event.get("result"), dict)
+                and "reward_source_ids" in event["result"]
+            )
+        )
+        for event in document["party"].get("resolved_run_events", [])
+    ):
+        raise SaveStateValidationError(
+            "legacy run history cannot contain M8.4 reward evidence"
         )
     equipment_by_id = _validate_party(
         document["party"],
@@ -1031,7 +1325,24 @@ def _validate_document(
         require_floor_three_state=(
             schema_version >= _PRE_M6_DISK_SCHEMA_VERSION
         ),
-        require_hub_economy=(schema_version >= DISK_SCHEMA_VERSION),
+        require_hub_economy=(
+            schema_version >= _PRE_REGION_PROGRESSION_DISK_SCHEMA_VERSION
+        ),
+        require_region_progression=(
+            schema_version >= _PRE_FLOOR_FOUR_RUN_DISK_SCHEMA_VERSION
+        ),
+        require_floor_four_run_state=(
+            schema_version >= _PRE_M8_4_REWARD_EVIDENCE_DISK_SCHEMA_VERSION
+        ),
+        require_floor_five_approach_run_state=(
+            schema_version >= _M8_7_FLOOR_FIVE_APPROACH_DISK_SCHEMA_VERSION
+        ),
+        require_floor_five_reunion_run_state=(
+            schema_version >= _M8_8_FLOOR_FIVE_REUNION_DISK_SCHEMA_VERSION
+        ),
+        allow_m8_4_discovery_sources=(
+            schema_version >= _M8_4_DISCOVERY_EVIDENCE_DISK_SCHEMA_VERSION
+        ),
         require_active_run_scope=require_active_run_scope,
         equipment_by_id=equipment_by_id,
         equipment_bonuses_by_member=(
@@ -1045,7 +1356,7 @@ def _validate_document(
         and document["expedition"]["active_assignment"] is not None
     )
     allow_floor_one_progress_checkpoint = False
-    if schema_version >= DISK_SCHEMA_VERSION:
+    if schema_version >= _PRE_REGION_PROGRESSION_DISK_SCHEMA_VERSION:
         active_outing = document["party"]["hub_economy"]["active_outing"]
         allow_floor_one_expedition_launch = allow_floor_one_expedition_launch or (
             active_outing is not None
@@ -1063,14 +1374,40 @@ def _validate_document(
         require_floor_three_state=(
             schema_version >= _PRE_M6_DISK_SCHEMA_VERSION
         ),
+        require_floor_four_run_state=(
+            schema_version >= _PRE_M8_4_REWARD_EVIDENCE_DISK_SCHEMA_VERSION
+        ),
+        require_floor_five_approach_run_state=(
+            schema_version >= _M8_7_FLOOR_FIVE_APPROACH_DISK_SCHEMA_VERSION
+        ),
+        require_floor_five_reunion_run_state=(
+            schema_version >= _M8_8_FLOOR_FIVE_REUNION_DISK_SCHEMA_VERSION
+        ),
         allow_floor_one_expedition_launch=allow_floor_one_expedition_launch,
         allow_floor_one_progress_checkpoint=allow_floor_one_progress_checkpoint,
     )
-    if schema_version >= DISK_SCHEMA_VERSION:
+    if schema_version >= _PRE_REGION_PROGRESSION_DISK_SCHEMA_VERSION:
         _validate_route_hub_economy_relationship(
             document["overworld"],
             document["party"],
         )
+    if schema_version >= _M8_8_FLOOR_FIVE_REUNION_DISK_SCHEMA_VERSION:
+        party_state = document["party"]
+        completed_events = document["story"]["completed_events"]
+        ashen_arena_revealed = "m8_ashen_arena_revealed" in completed_events
+        regent_defeated = "m8_ashen_regent_defeated" in completed_events
+        if document["overworld"]["active_route_id"] == "floor_five_reunion" and not ashen_arena_revealed:
+            raise SaveStateValidationError(
+                "the active Reunion requires durable arena reveal evidence"
+            )
+        if party_state["floor_five_cleared"] != party_state["region_two_unlocked"]:
+            raise SaveStateValidationError(
+                "the Floor V clear and Region 2 unlock must be committed together"
+            )
+        if party_state["floor_five_cleared"] != regent_defeated:
+            raise SaveStateValidationError(
+                "the Floor V clear must match the Ashen Regent victory event"
+            )
     if schema_version >= _PRE_HUB_ECONOMY_DISK_SCHEMA_VERSION:
         _validate_expedition_relationships(
             document["expedition"],
@@ -1078,6 +1415,10 @@ def _validate_document(
             document["party"],
             document["overworld"],
         )
+        if schema_version >= _M8_5_EXPEDITION_REPORT_DISK_SCHEMA_VERSION:
+            _validate_m8_5_expedition_destination_clears(
+                document["expedition"], document["party"]
+            )
     if schema_version >= _PRE_ALCHEMIST_DISK_SCHEMA_VERSION:
         _validate_armor_reward_event_relationship(
             document["party"], equipment_by_id
@@ -1171,7 +1512,7 @@ def _validate_hub_economy(state, *, party, player):
         "floor_one": party.get("floor_one_cleared", False),
         "floor_two": party.get("floor_two_cleared", False),
         "floor_three": party.get("floor_three_cleared", False),
-        "floor_four": False,
+        "floor_four": party.get("floor_four_cleared", False),
     }
     for vendor_id in VENDOR_IDS:
         vendor_stock = stock[vendor_id]
@@ -1359,6 +1700,9 @@ def _validate_hub_economy(state, *, party, player):
             "floor_one",
             "floor_two",
             "floor_three",
+            "floor_four",
+            "floor_five_approach",
+            "floor_five_reunion",
         } or not isinstance(active_outing["has_encounter_progress"], bool):
             raise SaveStateValidationError(
                 "party.hub_economy.active_outing is invalid"
@@ -1399,6 +1743,9 @@ def _validate_route_hub_economy_relationship(overworld, party):
         "floor_one": _FLOOR_ONE_ROUTE_NODE_IDS,
         "floor_two": _FLOOR_TWO_ROUTE_NODE_IDS,
         "floor_three": _FLOOR_THREE_ROUTE_NODE_IDS,
+        "floor_four": _FLOOR_FOUR_ROUTE_NODE_IDS,
+        "floor_five_approach": _FLOOR_FIVE_APPROACH_ROUTE_NODE_IDS,
+        "floor_five_reunion": _FLOOR_FIVE_REUNION_ROUTE_NODE_IDS,
     }[route_id]
     current_node_id = overworld["current_route_node_id"]
     if current_node_id not in route_nodes:
@@ -1655,7 +2002,12 @@ def _validate_party(
     require_carried_supplies=False,
     require_floor_two_state=False,
     require_floor_three_state=False,
+    require_floor_four_run_state=False,
+    require_floor_five_approach_run_state=False,
+    require_floor_five_reunion_run_state=False,
+    allow_m8_4_discovery_sources=False,
     require_hub_economy=False,
+    require_region_progression=False,
     require_active_run_scope=False,
     require_equipment_instances=False,
     require_generated_equipment_state=False,
@@ -1699,6 +2051,26 @@ def _validate_party(
                 "floor_three_outing_xp_multiplier_percent",
             }
         )
+    if require_floor_four_run_state:
+        expected_keys.update(
+            {
+                "floor_four_runs_started_after_clear",
+                "floor_four_run_id",
+                "floor_four_outing_xp_multiplier_percent",
+            }
+        )
+    if require_region_progression:
+        expected_keys.update(
+            {
+                "floor_four_cleared",
+                "floor_five_cleared",
+                "region_two_unlocked",
+            }
+        )
+    if require_floor_five_approach_run_state:
+        expected_keys.add("floor_five_approach_run_id")
+    if require_floor_five_reunion_run_state:
+        expected_keys.add("floor_five_reunion_run_id")
     if require_equipment_instances:
         expected_keys.add("equipment_instances")
     if require_modifier_instances:
@@ -1908,6 +2280,18 @@ def _validate_party(
             not require_floor_three_state
             or party["floor_three_run_id"] is None
         )
+        and (
+            not require_floor_four_run_state
+            or party["floor_four_run_id"] is None
+        )
+        and (
+            not require_floor_five_approach_run_state
+            or party["floor_five_approach_run_id"] is None
+        )
+        and (
+            not require_floor_five_reunion_run_state
+            or party["floor_five_reunion_run_id"] is None
+        )
     )
     if active_floor_one:
         expected_rate = 100
@@ -1969,24 +2353,30 @@ def _validate_party(
                 "party.resolved_run_events must be a list"
             )
         try:
-            active_run_id = (
-                party["floor_three_run_id"]
-                if require_floor_three_state
-                and party["floor_three_run_id"] is not None
-                else run_id
-            )
-            active_floor_id = (
-                "floor_three"
-                if require_floor_three_state
-                and party["floor_three_run_id"] is not None
-                else "floor_two"
-            )
+            active_run_id = None
+            active_floor_id = None
+            active_route_id = None
+            for field, floor_id, route_id in (
+                ("floor_five_reunion_run_id", "floor_five", "floor_five_reunion"),
+                ("floor_five_approach_run_id", "floor_five", "floor_five_approach"),
+                ("floor_four_run_id", "floor_four", "floor_four"),
+                ("floor_three_run_id", "floor_three", "floor_three"),
+                ("floor_two_run_id", "floor_two", "floor_two"),
+            ):
+                if field in party and party[field] is not None:
+                    active_run_id = party[field]
+                    active_floor_id = floor_id
+                    active_route_id = route_id
+                    break
             validate_run_event_history(
                 events,
                 active_drifter_ids=active_ids,
                 active_run_id=active_run_id,
                 active_floor_id=active_floor_id,
+                active_route_id=active_route_id,
                 require_active_run_scope=require_active_run_scope,
+                allow_m8_4_discovery_sources=allow_m8_4_discovery_sources,
+                allow_m8_8_reunion=require_floor_five_reunion_run_state,
             )
         except (TypeError, ValueError) as error:
             raise SaveStateValidationError(
@@ -2093,6 +2483,163 @@ def _validate_party(
         elif floor_three_multiplier != 100:
             raise SaveStateValidationError(
                 "inactive Floor 3 runs must use the default XP rate"
+            )
+
+    if require_floor_four_run_state:
+        floor_four_runs = party["floor_four_runs_started_after_clear"]
+        _require_int_min(
+            floor_four_runs,
+            0,
+            "party.floor_four_runs_started_after_clear",
+        )
+        floor_four_run_id = party["floor_four_run_id"]
+        if floor_four_run_id is not None and not _valid_persisted_run_id(
+            floor_four_run_id
+        ):
+            raise SaveStateValidationError("party.floor_four_run_id is invalid")
+        if floor_four_run_id is not None and (
+            party["floor_two_run_id"] is not None
+            or party["floor_three_run_id"] is not None
+        ):
+            raise SaveStateValidationError("only one dungeon floor may be active")
+        floor_four_multiplier = party[
+            "floor_four_outing_xp_multiplier_percent"
+        ]
+        _require_int_min(
+            floor_four_multiplier,
+            0,
+            "party.floor_four_outing_xp_multiplier_percent",
+        )
+        if floor_four_multiplier not in {20, 30, 40, 50, 100}:
+            raise SaveStateValidationError(
+                "Floor 4 outing XP multiplier is not an authored rate"
+            )
+        if floor_four_run_id is not None:
+            if (
+                not party["floor_three_cleared"]
+                or not party["tutorial_complete"]
+                or len(companions) != 3
+            ):
+                raise SaveStateValidationError(
+                    "Floor 4 run requires a cleared Floor 3 and four recruited Drifters"
+                )
+            if phase not in {DungeonPhase.OUTING, DungeonPhase.EXTRACTION}:
+                raise SaveStateValidationError(
+                    "active Floor 4 run must be an outing or extraction"
+                )
+            expected_floor_four_rate = 100
+            if party["floor_four_cleared"]:
+                if floor_four_runs < 1:
+                    raise SaveStateValidationError(
+                        "Floor 4 replay requires a started replay count"
+                    )
+                expected_floor_four_rate = (50, 40, 30, 20)[
+                    min(floor_four_runs - 1, 3)
+                ]
+            if floor_four_multiplier != expected_floor_four_rate:
+                raise SaveStateValidationError(
+                    "active Floor 4 run has an inconsistent XP rate"
+                )
+        elif floor_four_multiplier != 100:
+            raise SaveStateValidationError(
+                "inactive Floor 4 runs must use the default XP rate"
+            )
+        if floor_four_runs and not party["floor_four_cleared"]:
+            raise SaveStateValidationError(
+                "Floor 4 replay runs require a cleared floor"
+            )
+
+    if require_floor_five_approach_run_state:
+        floor_five_run_id = party["floor_five_approach_run_id"]
+        if floor_five_run_id is not None and not _valid_persisted_run_id(
+            floor_five_run_id
+        ):
+            raise SaveStateValidationError(
+                "party.floor_five_approach_run_id is invalid"
+            )
+        active_run_ids = [
+            party["floor_two_run_id"],
+            party["floor_three_run_id"],
+            party["floor_four_run_id"],
+            floor_five_run_id,
+        ]
+        if sum(run_id is not None for run_id in active_run_ids) > 1:
+            raise SaveStateValidationError("only one dungeon floor may be active")
+        if floor_five_run_id is not None:
+            if (
+                not party["floor_four_cleared"]
+                or not party["tutorial_complete"]
+                or len(companions) != 3
+                or active_ids is None
+                or len(active_ids) != 2
+            ):
+                raise SaveStateValidationError(
+                    "Floor V approach requires Floor IV clear and four permanent Drifters"
+                )
+            if phase not in {DungeonPhase.OUTING, DungeonPhase.EXTRACTION}:
+                raise SaveStateValidationError(
+                    "active Floor V approach must be an outing or extraction"
+                )
+
+    if require_floor_five_reunion_run_state:
+        reunion_run_id = party["floor_five_reunion_run_id"]
+        if reunion_run_id is not None and not _valid_persisted_run_id(
+            reunion_run_id
+        ):
+            raise SaveStateValidationError(
+                "party.floor_five_reunion_run_id is invalid"
+            )
+        active_run_ids = [
+            party["floor_two_run_id"],
+            party["floor_three_run_id"],
+            party["floor_four_run_id"],
+            party["floor_five_approach_run_id"],
+            reunion_run_id,
+        ]
+        if sum(run_id is not None for run_id in active_run_ids) > 1:
+            raise SaveStateValidationError("only one dungeon floor may be active")
+        if reunion_run_id is not None:
+            if (
+                not party["floor_four_cleared"]
+                or not party["tutorial_complete"]
+                or len(companions) != 3
+                or active_ids is None
+                or len(active_ids) != 2
+            ):
+                raise SaveStateValidationError(
+                    "Floor V reunion requires Floor IV clear and four permanent Drifters"
+                )
+            if phase is not DungeonPhase.OUTING:
+                raise SaveStateValidationError(
+                    "active Floor V reunion must be an outing"
+                )
+
+    if require_region_progression:
+        floor_four_cleared = party["floor_four_cleared"]
+        floor_five_cleared = party["floor_five_cleared"]
+        region_two_unlocked = party["region_two_unlocked"]
+        for name, value in (
+            ("floor_four_cleared", floor_four_cleared),
+            ("floor_five_cleared", floor_five_cleared),
+            ("region_two_unlocked", region_two_unlocked),
+        ):
+            if not isinstance(value, bool):
+                raise SaveStateValidationError(
+                    f"party.{name} must be a boolean"
+                )
+        if floor_four_cleared and (
+            not party["floor_three_cleared"]
+            or not party["tutorial_complete"]
+            or len(party["companions"]) != 3
+        ):
+            raise SaveStateValidationError(
+                "Floor 4 clear requires Floor 3 and four permanent Drifters"
+            )
+        if floor_five_cleared and not floor_four_cleared:
+            raise SaveStateValidationError("Floor 5 cannot be cleared before Floor 4")
+        if region_two_unlocked and not floor_five_cleared:
+            raise SaveStateValidationError(
+                "Region 2 unlock requires the Floor 5 clear"
             )
 
     return equipment_by_id
@@ -2421,6 +2968,21 @@ def _add_floor_three_defaults(document):
         party[key] = value
 
 
+def _add_floor_four_run_defaults(document):
+    party = document.get("party")
+    if not isinstance(party, dict):
+        raise SaveStateValidationError("game.party must be an object")
+    defaults = {
+        "floor_four_runs_started_after_clear": 0,
+        "floor_four_run_id": None,
+        "floor_four_outing_xp_multiplier_percent": 100,
+    }
+    for key, value in defaults.items():
+        if key in party:
+            raise SaveStateValidationError(f"legacy party already contains {key}")
+        party[key] = value
+
+
 def _add_equipment_defaults(document):
     player = document.get("player")
     party = document.get("party")
@@ -2451,6 +3013,149 @@ def _add_equipment_defaults(document):
             "legacy party already contains M5 modifier instances"
         )
     party["modifier_instances"] = []
+
+
+def _validate_legacy_expedition_outcomes(expedition):
+    if not isinstance(expedition, dict) or set(expedition) != {
+        "energy", "energy_anchor_utc", "active_assignment", "reports"
+    }:
+        raise SaveStateValidationError("pre-M8.5 expedition state has an invalid shape")
+    assignment = expedition["active_assignment"]
+    legacy_assignment_keys = {
+        "assignment_id", "outing_floor_id", "destination_floor_id", "category",
+        "expedition_drifter_ids", "started_at_utc", "last_observed_at_utc",
+        "completed_at_utc",
+    }
+    if assignment is not None:
+        if not isinstance(assignment, dict) or set(assignment) != legacy_assignment_keys:
+            raise SaveStateValidationError(
+                "pre-M8.5 assignment contains post-M8.5 outcome data"
+            )
+        if (
+            assignment.get("category") not in {"training", "material"}
+            or assignment.get("outing_floor_id") not in {"floor_one", "floor_two"}
+            or assignment.get("destination_floor_id")
+            not in {"floor_one", "floor_two", "floor_three"}
+        ):
+            raise SaveStateValidationError(
+                "pre-M8.5 assignment contains post-M8.5 expedition content"
+            )
+    reports = expedition["reports"]
+    if not isinstance(reports, list):
+        raise SaveStateValidationError("pre-M8.5 reports must be a list")
+    legacy_report_keys = {
+        "report_id", "outing_floor_id", "destination_floor_id", "category",
+        "expedition_drifter_ids", "started_at_utc", "completed_at_utc",
+        "secured_base_xp", "experience_awards", "reward_item_id",
+        "reward_quantity", "claimed",
+    }
+    for report in reports:
+        if not isinstance(report, dict) or set(report) != legacy_report_keys:
+            raise SaveStateValidationError(
+                "pre-M8.5 report contains post-M8.5 outcome data"
+            )
+        if (
+            report.get("category") not in {"training", "material"}
+            or report.get("outing_floor_id") not in {"floor_one", "floor_two"}
+            or report.get("destination_floor_id")
+            not in {"floor_one", "floor_two", "floor_three"}
+        ):
+            raise SaveStateValidationError(
+                "pre-M8.5 report contains post-M8.5 expedition content"
+            )
+        if report["category"] == "material":
+            expected_item = {
+                "floor_one": "grade_i_metal",
+                "floor_two": "grade_ii_metal",
+                "floor_three": "grade_iii_metal",
+            }[report["destination_floor_id"]]
+            if (
+                report.get("reward_item_id") != expected_item
+                or report.get("reward_quantity") != 1
+            ):
+                raise SaveStateValidationError(
+                    "pre-M8.5 Material report reward must be exactly one "
+                    "floor-eligible Metal"
+                )
+
+
+def _upgrade_legacy_expedition_records(document):
+    expedition = document["expedition"]
+    assignment = expedition["active_assignment"]
+    if assignment is not None:
+        assignment["frozen_outcome"] = _legacy_expedition_outcome(assignment)
+        assignment["report_content_id"] = None
+    for report in expedition["reports"]:
+        report["frozen_outcome"] = _legacy_expedition_outcome(report)
+        report["report_content_id"] = None
+
+
+def _validate_m8_5_expedition_destination_clears(expedition, party):
+    cleared = {
+        "floor_one": party["floor_one_cleared"],
+        "floor_two": party["floor_two_cleared"],
+        "floor_three": party["floor_three_cleared"],
+        "floor_four": party["floor_four_cleared"],
+        "floor_five": party["floor_five_cleared"],
+    }
+    records = []
+    assignment = expedition["active_assignment"]
+    if assignment is not None:
+        records.append(assignment)
+    records.extend(expedition["reports"])
+    for record in records:
+        destination = record["destination_floor_id"]
+        is_m8_5_evidence = (
+            destination in {"floor_four", "floor_five"}
+            or record["report_content_id"] is not None
+        )
+        if is_m8_5_evidence and not cleared[destination]:
+            raise SaveStateValidationError(
+                "expedition evidence references an uncleared expedition destination"
+            )
+
+
+def _validate_expedition_equipment_identity(expedition, owned_instance_ids):
+    records = []
+    assignment = expedition["active_assignment"]
+    if assignment is not None and assignment["category"] == "equipment":
+        records.append((assignment["frozen_outcome"], False))
+    records.extend(
+        (report["frozen_outcome"], report["claimed"])
+        for report in expedition["reports"]
+        if report["category"] == "equipment"
+    )
+
+    seen_ids = set()
+    for outcome, claimed in records:
+        instance_id = outcome["equipment_instance"]["instance_id"]
+        if instance_id in seen_ids:
+            raise SaveStateValidationError(
+                "expedition equipment instance IDs must be unique"
+            )
+        seen_ids.add(instance_id)
+        if not claimed and instance_id in owned_instance_ids:
+            raise SaveStateValidationError(
+                "unclaimed expedition equipment is already owned"
+            )
+
+
+def _legacy_expedition_outcome(record):
+    if record["category"] == "training":
+        return None
+    destination = record["destination_floor_id"]
+    grade = {"floor_one": "i", "floor_two": "ii", "floor_three": "iii"}.get(
+        destination
+    )
+    if grade is None:
+        raise SaveStateValidationError(
+            "legacy Material report has no historical destination source"
+        )
+    return {
+        "source_id": None,
+        "reward_item_id": f"grade_{grade}_metal",
+        "reward_quantity": 1,
+    }
 
 
 def _add_expedition_defaults(document):
@@ -2484,12 +3189,14 @@ def _add_hub_economy_defaults(document):
         "floor_one": party.get("floor_one_cleared", False),
         "floor_two": party.get("floor_two_cleared", False),
         "floor_three": party.get("floor_three_cleared", False),
+        "floor_four": party.get("floor_four_cleared", False),
     }
     party["hub_economy"] = new_hub_economy_snapshot(
         recruited_drifter_ids=recruited_ids,
         floor_one_cleared=clear_flags["floor_one"],
         floor_two_cleared=clear_flags["floor_two"],
         floor_three_cleared=clear_flags["floor_three"],
+        floor_four_cleared=clear_flags["floor_four"],
     )
     overworld = document.get("overworld")
     route_id = (
@@ -2497,13 +3204,14 @@ def _add_hub_economy_defaults(document):
         if isinstance(overworld, dict)
         else "surface"
     )
-    if route_id in {"floor_one", "floor_two", "floor_three"} and (
+    if route_id in {"floor_one", "floor_two", "floor_three", "floor_four"} and (
         party.get("phase") == DungeonPhase.OUTING.value
     ):
         route_nodes = {
             "floor_one": _FLOOR_ONE_ROUTE_NODE_IDS,
             "floor_two": _FLOOR_TWO_ROUTE_NODE_IDS,
             "floor_three": _FLOOR_THREE_ROUTE_NODE_IDS,
+            "floor_four": _FLOOR_FOUR_ROUTE_NODE_IDS,
         }[route_id]
         current_node_id = overworld.get("current_route_node_id")
         progress = current_node_id in route_nodes[1:] or any(
@@ -2528,6 +3236,36 @@ def _add_hub_economy_defaults(document):
             shared_items[reward.item_id] = (
                 shared_items.get(reward.item_id, 0) + reward.quantity
             )
+
+
+def _add_region_progression_defaults(document):
+    party = document.get("party")
+    story = document.get("story")
+    if not isinstance(party, dict) or not isinstance(story, dict):
+        raise SaveStateValidationError(
+            "legacy save is missing region or story state owners"
+        )
+    for key in (
+        "floor_four_cleared",
+        "floor_five_cleared",
+        "region_two_unlocked",
+    ):
+        party.setdefault(key, False)
+    story.setdefault("knowledge_facts", {})
+
+
+def _add_floor_five_approach_defaults(document):
+    party = document.get("party")
+    if not isinstance(party, dict):
+        raise SaveStateValidationError("legacy party state is invalid")
+    party.setdefault("floor_five_approach_run_id", None)
+
+
+def _add_floor_five_reunion_defaults(document):
+    party = document.get("party")
+    if not isinstance(party, dict):
+        raise SaveStateValidationError("legacy party state is invalid")
+    party.setdefault("floor_five_reunion_run_id", None)
 
 
 def _add_armor_generation_defaults(document):
@@ -2902,9 +3640,19 @@ def _validate_run_state(run_state):
                 raise SaveStateValidationError("unknown infusion kind") from error
 
 
-def _validate_story(story):
+def _validate_story(story, *, require_knowledge_facts=False):
     _require_mapping(story, "story")
-    _require_exact_keys(story, {"current_chapter", "current_scene", "current_location", "story_flags", "completed_events", "player_decisions"}, "story")
+    expected_keys = {
+        "current_chapter",
+        "current_scene",
+        "current_location",
+        "story_flags",
+        "completed_events",
+        "player_decisions",
+    }
+    if require_knowledge_facts:
+        expected_keys.add("knowledge_facts")
+    _require_exact_keys(story, expected_keys, "story")
     for name in ("current_chapter", "current_scene", "current_location"):
         if story[name] is not None and not isinstance(story[name], str):
             raise SaveStateValidationError(f"story.{name} must be a string or null")
@@ -2912,6 +3660,24 @@ def _validate_story(story):
     _validate_unique_string_list(story["completed_events"], "story.completed_events")
     _require_mapping(story["player_decisions"], "story.player_decisions")
     validate_plain_value(story["player_decisions"], "story.player_decisions")
+    if require_knowledge_facts:
+        facts = story["knowledge_facts"]
+        _require_mapping(facts, "story.knowledge_facts")
+        if any(
+            not isinstance(fact_id, str) or fact_id not in M8_KNOWLEDGE_FACT_IDS
+            for fact_id in facts
+        ):
+            raise SaveStateValidationError(
+                "story.knowledge_facts contains an unknown fact ID"
+            )
+        if any(
+            not isinstance(status, str)
+            or status not in {"rumored", "confirmed"}
+            for status in facts.values()
+        ):
+            raise SaveStateValidationError(
+                "story.knowledge_facts contains an invalid status"
+            )
 
 
 def _validate_world(
@@ -2920,6 +3686,7 @@ def _validate_world(
     require_permanent_discovery_claims=False,
     require_discovered_permanent_discovery_sources=False,
     require_authored_discovery_sources=False,
+    allow_m8_4_discovery_sources=False,
 ):
     _require_mapping(world, "world")
     expected_keys = {
@@ -2948,6 +3715,10 @@ def _validate_world(
             raise SaveStateValidationError(
                 "world contains a malformed permanent discovery source ID"
             )
+        if not allow_m8_4_discovery_sources:
+            _validate_m8_4_discovery_source_ids(
+                world["permanent_discovery_claims"]
+            )
         if require_authored_discovery_sources:
             _validate_authored_discovery_source_ids(
                 world["permanent_discovery_claims"]
@@ -2965,6 +3736,8 @@ def _validate_world(
             raise SaveStateValidationError(
                 "world contains a malformed discovered discovery source ID"
             )
+        if not allow_m8_4_discovery_sources:
+            _validate_m8_4_discovery_source_ids(discovered_sources)
         if require_authored_discovery_sources:
             _validate_authored_discovery_source_ids(discovered_sources)
         if not set(world["permanent_discovery_claims"]).issubset(
@@ -2985,6 +3758,21 @@ def _validate_authored_discovery_source_ids(source_ids):
             raise SaveStateValidationError(
                 f"world contains an unknown permanent discovery source: {source_id}"
             ) from error
+
+
+def _validate_m8_4_discovery_source_ids(source_ids):
+    for source_id in source_ids:
+        try:
+            get_known_permanent_discovery_source(source_id)
+        except ValueError:
+            continue
+        if get_permanent_discovery_search_floor_id(source_id) in {
+            "floor_four",
+            "floor_five",
+        }:
+            raise SaveStateValidationError(
+                "world contains M8.4 discovery evidence"
+            )
 
 
 def _validate_discovery_event_world_relationship(world, party):
@@ -3067,7 +3855,15 @@ def _validate_legacy_overworld(overworld, world):
                 raise SaveStateValidationError("a future route encounter is already defeated")
 
 
-def _validate_overworld(overworld, world, *, allow_floor_three=False):
+def _validate_overworld(
+    overworld,
+    world,
+    *,
+    allow_floor_three=False,
+    allow_floor_four=False,
+    allow_floor_five=False,
+    allow_floor_five_reunion=False,
+):
     _require_mapping(overworld, "overworld")
     _require_exact_keys(
         overworld,
@@ -3097,22 +3893,50 @@ def _validate_overworld(overworld, world, *, allow_floor_three=False):
         raise SaveStateValidationError(
             "legacy save cannot contain an active Floor 3 route"
         )
-    if route_id not in {"floor_one", "floor_two", "floor_three"}:
+    if route_id == "floor_four" and not allow_floor_four:
+        raise SaveStateValidationError(
+            "legacy save cannot contain an active Floor 4 route"
+        )
+    if route_id == "floor_five_approach" and not allow_floor_five:
+        raise SaveStateValidationError(
+            "legacy save cannot contain an active Floor V approach route"
+        )
+    if route_id == "floor_five_reunion" and not allow_floor_five_reunion:
+        raise SaveStateValidationError(
+            "legacy save cannot contain an active Floor V reunion route"
+        )
+    if route_id not in {
+        "floor_one",
+        "floor_two",
+        "floor_three",
+        "floor_four",
+        "floor_five_approach",
+        "floor_five_reunion",
+    }:
         raise SaveStateValidationError("overworld has an unknown active route")
     route = {
         "floor_one": _FLOOR_ONE_ROUTE,
         "floor_two": _FLOOR_TWO_ROUTE,
         "floor_three": _FLOOR_THREE_ROUTE,
+        "floor_four": _FLOOR_FOUR_ROUTE,
+        "floor_five_approach": _FLOOR_FIVE_APPROACH_ROUTE,
+        "floor_five_reunion": _FLOOR_FIVE_REUNION_ROUTE,
     }[route_id]
     route_node_ids = {
         "floor_one": _FLOOR_ONE_ROUTE_NODE_IDS,
         "floor_two": _FLOOR_TWO_ROUTE_NODE_IDS,
         "floor_three": _FLOOR_THREE_ROUTE_NODE_IDS,
+        "floor_four": _FLOOR_FOUR_ROUTE_NODE_IDS,
+        "floor_five_approach": _FLOOR_FIVE_APPROACH_ROUTE_NODE_IDS,
+        "floor_five_reunion": _FLOOR_FIVE_REUNION_ROUTE_NODE_IDS,
     }[route_id]
     floor_label = {
         "floor_one": "Floor 1",
         "floor_two": "Floor 2",
         "floor_three": "Floor 3",
+        "floor_four": "Floor 4",
+        "floor_five_approach": "Floor 5 approach",
+        "floor_five_reunion": "Floor 5 reunion",
     }[route_id]
     node_id = overworld["current_route_node_id"]
     if node_id not in route_node_ids:
@@ -3182,6 +4006,9 @@ def _validate_route_party_relationship(
     party,
     *,
     require_floor_three_state=False,
+    require_floor_four_run_state=False,
+    require_floor_five_approach_run_state=False,
+    require_floor_five_reunion_run_state=False,
     allow_floor_one_expedition_launch=False,
     allow_floor_one_progress_checkpoint=False,
 ):
@@ -3228,6 +4055,59 @@ def _validate_route_party_relationship(
         ):
             raise SaveStateValidationError(
                 "Floor 3 requires an unlocked active outing with four recruited Drifters"
+            )
+        return
+
+    if route_id == "floor_four":
+        if not require_floor_four_run_state:
+            raise SaveStateValidationError(
+                "legacy save cannot contain an active Floor 4 route"
+            )
+        if (
+            phase is not DungeonPhase.OUTING
+            or not party["tutorial_complete"]
+            or len(party["companions"]) != 3
+            or not party["floor_three_cleared"]
+            or party["floor_four_run_id"] is None
+        ):
+            raise SaveStateValidationError(
+                "Floor 4 requires an unlocked active outing with four recruited Drifters"
+            )
+        return
+
+    if route_id == "floor_five_approach":
+        if not require_floor_five_approach_run_state:
+            raise SaveStateValidationError(
+                "legacy save cannot contain an active Floor V approach route"
+            )
+        if (
+            phase is not DungeonPhase.OUTING
+            or not party["tutorial_complete"]
+            or len(party["companions"]) != 3
+            or not party["floor_four_cleared"]
+            or party["floor_five_approach_run_id"] is None
+            or len(party["active_drifter_ids"]) != 2
+        ):
+            raise SaveStateValidationError(
+                "Floor V approach requires an unlocked active two-Drifter outing"
+            )
+        return
+
+    if route_id == "floor_five_reunion":
+        if not require_floor_five_reunion_run_state:
+            raise SaveStateValidationError(
+                "legacy save cannot contain an active Floor V reunion route"
+            )
+        if (
+            phase is not DungeonPhase.OUTING
+            or not party["tutorial_complete"]
+            or len(party["companions"]) != 3
+            or not party["floor_four_cleared"]
+            or party["floor_five_reunion_run_id"] is None
+            or len(party["active_drifter_ids"]) != 2
+        ):
+            raise SaveStateValidationError(
+                "Floor V reunion requires its unlocked active two-Drifter outing"
             )
         return
 
@@ -3399,6 +4279,7 @@ __all__ = [
     "migrate_schema_13",
     "migrate_schema15",
     "migrate_schema16",
+    "migrate_schema27",
     "reconstruct_game_state",
     "validate_legacy_schema8_document",
     "validate_legacy_schema9_document",
@@ -3406,6 +4287,7 @@ __all__ = [
     "validate_legacy_schema13_document",
     "validate_legacy_schema15_document",
     "validate_legacy_schema16_document",
+    "validate_legacy_schema27_document",
     "validate_profile_payload",
     "validate_save_document",
 ]

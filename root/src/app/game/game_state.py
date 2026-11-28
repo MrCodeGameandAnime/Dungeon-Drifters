@@ -99,6 +99,34 @@ class GameState:
         )
 
     @property
+    def floor_four_boss_settlement_pending(self):
+        return (
+            self.overworld_state.active_route_id == "floor_four"
+            and self.overworld_state.current_route_node_id == "floor_four_battle_10"
+            and self.party_state.phase is DungeonPhase.OUTING
+            and self.party_state.floor_four_boss_reward_committed
+        )
+
+    @property
+    def floor_five_approach_settlement_pending(self):
+        return (
+            self.overworld_state.active_route_id == "floor_five_approach"
+            and self.overworld_state.current_route_node_id == "floor_five_battle_06"
+            and self.party_state.phase is DungeonPhase.OUTING
+            and self.party_state.floor_five_approach_final_reward_committed
+        )
+
+    @property
+    def floor_five_reunion_settlement_pending(self):
+        return (
+            self.overworld_state.active_route_id == "floor_five_reunion"
+            and self.overworld_state.current_route_node_id
+            == "floor_five_reunion_battle_01"
+            and self.party_state.phase is DungeonPhase.OUTING
+            and self.party_state.floor_five_reunion_boss_reward_committed
+        )
+
+    @property
     def members_available_to_party(self):
         if self.party_state.phase in {DungeonPhase.HUB, DungeonPhase.PARTY_READY}:
             return self.recruited_members

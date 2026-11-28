@@ -97,6 +97,14 @@ class PartyState:
         self._floor_three_runs_started_after_clear = 0
         self._floor_three_run_id = None
         self._floor_three_outing_xp_multiplier_percent = 100
+        self._floor_four_runs_started_after_clear = 0
+        self._floor_four_run_id = None
+        self._floor_four_outing_xp_multiplier_percent = 100
+        self._floor_four_cleared = False
+        self._floor_five_cleared = False
+        self._region_two_unlocked = False
+        self._floor_five_approach_run_id = None
+        self._floor_five_reunion_run_id = None
         self._resolved_run_events = []
         self._hub_economy = HubEconomyState()
 
@@ -281,11 +289,122 @@ class PartyState:
         return self._floor_three_outing_xp_multiplier_percent
 
     @property
+    def floor_four_runs_started_after_clear(self):
+        return self._floor_four_runs_started_after_clear
+
+    @property
+    def floor_four_run_id(self):
+        return self._floor_four_run_id
+
+    @property
+    def floor_four_outing_xp_multiplier_percent(self):
+        return self._floor_four_outing_xp_multiplier_percent
+
+    @property
+    def floor_four_boss_reward_committed(self):
+        return self._floor_four_run_id is not None and any(
+            event["run_id"] == self._floor_four_run_id
+            and event["node_id"] == "floor_four_battle_10"
+            and event["kind"] == "encounter_rewards"
+            for event in self._resolved_run_events
+        )
+
+    @property
+    def floor_five_approach_final_reward_committed(self):
+        return self._floor_five_approach_run_id is not None and any(
+            event["run_id"] == self._floor_five_approach_run_id
+            and event["floor_id"] == "floor_five"
+            and event["node_id"] == "floor_five_battle_06"
+            and event["kind"] == "encounter_rewards"
+            for event in self._resolved_run_events
+        )
+
+    @property
+    def floor_four_cleared(self):
+        return self._floor_four_cleared
+
+    @property
+    def floor_five_cleared(self):
+        return self._floor_five_cleared
+
+    @property
+    def region_two_unlocked(self):
+        return self._region_two_unlocked
+
+    @property
+    def floor_five_approach_run_id(self):
+        return self._floor_five_approach_run_id
+
+    @property
+    def floor_five_reunion_run_id(self):
+        return self._floor_five_reunion_run_id
+
+    @property
+    def floor_five_reunion_boss_reward_committed(self):
+        return self._floor_five_reunion_run_id is not None and any(
+            event["run_id"] == self._floor_five_reunion_run_id
+            and event["floor_id"] == "floor_five"
+            and event["node_id"] == "floor_five_reunion_battle_01"
+            and event["kind"] == "encounter_rewards"
+            for event in self._resolved_run_events
+        )
+
+    def record_floor_four_clear(self):
+        if (
+            self._floor_four_cleared
+            or not self._floor_three_cleared
+            or not self._tutorial_complete
+            or len(self._companions) != 3
+        ):
+            return False
+        self._floor_four_cleared = True
+        return True
+
+    def record_floor_five_clear(self):
+        if self._floor_five_cleared or not self._floor_four_cleared:
+            return False
+        self._floor_five_cleared = True
+        return True
+
+    def unlock_region_two(self):
+        if self._region_two_unlocked or not self._floor_five_cleared:
+            return False
+        self._region_two_unlocked = True
+        return True
+
+    @property
     def active_run_id(self):
-        return self._floor_three_run_id or self._floor_two_run_id
+        return (
+            self._floor_five_reunion_run_id
+            or self._floor_five_approach_run_id
+            or self._floor_four_run_id
+            or self._floor_three_run_id
+            or self._floor_two_run_id
+        )
 
     @property
     def active_run_floor_id(self):
+        if (
+            self._floor_five_reunion_run_id is not None
+            or self._floor_five_approach_run_id is not None
+        ):
+            return "floor_five"
+        if self._floor_four_run_id is not None:
+            return "floor_four"
+        if self._floor_three_run_id is not None:
+            return "floor_three"
+        if self._floor_two_run_id is not None:
+            return "floor_two"
+        return None
+
+    @property
+    def active_run_route_id(self):
+        if self._floor_five_reunion_run_id is not None:
+            return "floor_five_reunion"
+        if self._floor_five_approach_run_id is not None:
+            return "floor_five_approach"
+        if self._floor_four_run_id is not None:
+            return "floor_four"
         if self._floor_three_run_id is not None:
             return "floor_three"
         if self._floor_two_run_id is not None:
@@ -332,6 +451,7 @@ class PartyState:
             floor_one_cleared=self.floor_one_cleared,
             floor_two_cleared=self.floor_two_cleared,
             floor_three_cleared=self.floor_three_cleared,
+            floor_four_cleared=self.floor_four_cleared,
         )
 
     def settle_active_outing(self):
@@ -361,6 +481,7 @@ class PartyState:
                 floor_one_cleared=self.floor_one_cleared,
                 floor_two_cleared=self.floor_two_cleared,
                 floor_three_cleared=self.floor_three_cleared,
+                floor_four_cleared=self.floor_four_cleared,
             )
 
     def _settle_outing_for_hub_return(self):
@@ -578,6 +699,7 @@ class PartyState:
         if not (
             self._is_floor_two_helper_party(deployed_members)
             or self._is_floor_three_boss_party(deployed_members)
+            or self._is_floor_five_reunion_boss_party(deployed_members)
         ):
             self._validate_party_members(deployed_members)
         if not isinstance(target, PlayerState) or not any(
@@ -611,6 +733,7 @@ class PartyState:
         if not (
             self._is_floor_two_helper_party(deployed_members)
             or self._is_floor_three_boss_party(deployed_members)
+            or self._is_floor_five_reunion_boss_party(deployed_members)
         ):
             self._validate_party_members(deployed_members)
         if not isinstance(target, PlayerState) or not any(
@@ -654,6 +777,24 @@ class PartyState:
             not isinstance(party_members, tuple)
             or len(party_members) != 4
             or self._floor_three_run_id is None
+            or self._phase is not DungeonPhase.OUTING
+            or len(self._companions) != 3
+            or not all(isinstance(member, PlayerState) for member in party_members)
+        ):
+            return False
+        drifter_ids = tuple(_drifter_id(member) for member in party_members)
+        expected_ids = {profile.drifter_id for profile in DRIFTER_SPECS}
+        return (
+            len(set(drifter_ids)) == 4
+            and set(drifter_ids) == expected_ids
+            and set(self._active_drifter_ids).issubset(drifter_ids)
+        )
+
+    def _is_floor_five_reunion_boss_party(self, party_members):
+        if (
+            not isinstance(party_members, tuple)
+            or len(party_members) != 4
+            or self._floor_five_reunion_run_id is None
             or self._phase is not DungeonPhase.OUTING
             or len(self._companions) != 3
             or not all(isinstance(member, PlayerState) for member in party_members)
@@ -799,6 +940,86 @@ class PartyState:
         self._phase = DungeonPhase.OUTING
         return rate
 
+    def start_floor_four_run(self, *, run_id_factory=uuid4):
+        if not callable(run_id_factory):
+            raise TypeError("run_id_factory must be callable")
+        if not self.tutorial_complete or not self.floor_three_cleared:
+            raise ValueError("Floor 3 must be cleared before Floor 4")
+        if self._phase is not DungeonPhase.HUB:
+            raise ValueError("a Floor 4 run can only start from the Hub")
+        if len(self._active_drifter_ids) != 2:
+            raise ValueError("a Floor 4 run requires the two-Drifter active pair")
+        if len(self._companions) != 3:
+            raise ValueError("Floor 4 requires four permanent Drifters")
+        run_id = run_id_factory()
+        if isinstance(run_id, UUID):
+            run_id = str(run_id)
+        if not _valid_run_id(run_id):
+            raise ValueError("run ID must be a non-empty lowercase token")
+        self._begin_m65_outing("floor_four")
+        rate = 100
+        if self.floor_four_cleared:
+            rate = _FLOOR_ONE_REPLAY_XP_RATES[
+                min(
+                    self._floor_four_runs_started_after_clear,
+                    len(_FLOOR_ONE_REPLAY_XP_RATES) - 1,
+                )
+            ]
+            rate = max(rate, _FLOOR_ONE_MINIMUM_REPLAY_XP_RATE)
+            self._floor_four_runs_started_after_clear += 1
+        self._floor_four_run_id = run_id
+        self._floor_four_outing_xp_multiplier_percent = rate
+        self._outing_rewards = OutingRewards()
+        self._resolved_run_events = []
+        self._phase = DungeonPhase.OUTING
+        return rate
+
+    def start_floor_five_approach_run(self, *, run_id_factory=uuid4):
+        if not callable(run_id_factory):
+            raise TypeError("run_id_factory must be callable")
+        if not self.tutorial_complete or not self.floor_four_cleared:
+            raise ValueError("Floor 4 must be cleared before the Floor 5 approach")
+        if self._phase is not DungeonPhase.HUB:
+            raise ValueError("the Floor 5 approach can only start from the Hub")
+        if len(self._active_drifter_ids) != 2:
+            raise ValueError("the Floor 5 approach requires the two-Drifter active pair")
+        if len(self._companions) != 3:
+            raise ValueError("the Floor 5 approach requires four permanent Drifters")
+        run_id = run_id_factory()
+        if isinstance(run_id, UUID):
+            run_id = str(run_id)
+        if not _valid_run_id(run_id):
+            raise ValueError("run ID must be a non-empty lowercase token")
+        self._begin_m65_outing("floor_five_approach")
+        self._floor_five_approach_run_id = run_id
+        self._outing_rewards = OutingRewards()
+        self._resolved_run_events = []
+        self._phase = DungeonPhase.OUTING
+        return 100
+
+    def start_floor_five_reunion_run(self, *, run_id_factory=uuid4):
+        if not callable(run_id_factory):
+            raise TypeError("run_id_factory must be callable")
+        if not self.tutorial_complete or not self.floor_four_cleared:
+            raise ValueError("Floor 4 must be cleared before the reunion")
+        if self._phase is not DungeonPhase.HUB:
+            raise ValueError("the reunion can only start from the Hub")
+        if len(self._active_drifter_ids) != 2:
+            raise ValueError("the reunion requires the two-Drifter active pair")
+        if len(self._companions) != 3:
+            raise ValueError("the reunion requires four permanent Drifters")
+        run_id = run_id_factory()
+        if isinstance(run_id, UUID):
+            run_id = str(run_id)
+        if not _valid_run_id(run_id):
+            raise ValueError("run ID must be a non-empty lowercase token")
+        self._begin_m65_outing("floor_five_reunion")
+        self._floor_five_reunion_run_id = run_id
+        self._outing_rewards = OutingRewards()
+        self._resolved_run_events = []
+        self._phase = DungeonPhase.OUTING
+        return run_id
+
     def add_floor_two_rewards(self, *, experience, gold, items=None):
         if self._floor_two_run_id is None or self._phase is not DungeonPhase.OUTING:
             raise ValueError("Floor 2 rewards require an active Floor 2 run")
@@ -809,7 +1030,46 @@ class PartyState:
             raise ValueError("Floor 3 rewards require an active Floor 3 run")
         self._add_outing_rewards(experience=experience, gold=gold, items=items)
 
+    def add_floor_four_rewards(self, *, experience, gold, items=None):
+        if self._floor_four_run_id is None or self._phase is not DungeonPhase.OUTING:
+            raise ValueError("Floor 4 rewards require an active Floor 4 run")
+        self._add_outing_rewards(experience=experience, gold=gold, items=items)
+
+    def add_floor_five_approach_rewards(self, *, experience, gold, items=None):
+        if (
+            self._floor_five_approach_run_id is None
+            or self._phase is not DungeonPhase.OUTING
+        ):
+            raise ValueError("Floor 5 rewards require an active approach run")
+        self._add_outing_rewards(experience=experience, gold=gold, items=items)
+
+    def add_floor_five_reunion_rewards(self, *, experience, gold, items=None):
+        if (
+            self._floor_five_reunion_run_id is None
+            or self._phase is not DungeonPhase.OUTING
+        ):
+            raise ValueError("Floor 5 rewards require an active reunion run")
+        self._add_outing_rewards(experience=experience, gold=gold, items=items)
+
     def add_active_run_rewards(self, *, experience, gold, items=None):
+        if self._floor_five_reunion_run_id is not None:
+            return self.add_floor_five_reunion_rewards(
+                experience=experience,
+                gold=gold,
+                items=items,
+            )
+        if self._floor_five_approach_run_id is not None:
+            return self.add_floor_five_approach_rewards(
+                experience=experience,
+                gold=gold,
+                items=items,
+            )
+        if self._floor_four_run_id is not None:
+            return self.add_floor_four_rewards(
+                experience=experience,
+                gold=gold,
+                items=items,
+            )
         if self._floor_three_run_id is not None:
             return self.add_floor_three_rewards(
                 experience=experience,
@@ -844,6 +1104,7 @@ class PartyState:
             active_drifter_ids=self._active_drifter_ids,
             active_run_id=self.active_run_id,
             active_floor_id=self.active_run_floor_id,
+            active_route_id=self.active_run_route_id,
             require_complete=False,
         )
         self._resolved_run_events.append(normalized)
@@ -911,6 +1172,71 @@ class PartyState:
         self._restore_party(party_members)
         self._floor_three_run_id = None
         self._floor_three_outing_xp_multiplier_percent = 100
+        self._resolved_run_events = []
+        self._phase = DungeonPhase.HUB
+        self._settle_outing_for_hub_return()
+        return True
+
+    def fail_floor_four_run(self, party_members, *, recruited_members=None):
+        if self._floor_four_run_id is None or self._phase is not DungeonPhase.OUTING:
+            return False
+        self._validate_party_members(party_members)
+        equipment_members = self._equipment_members(
+            party_members,
+            recruited_members,
+        )
+        self._discard_unsecured_equipment(equipment_members)
+        self._outing_rewards = OutingRewards()
+        self.discard_carried_supplies()
+        self._restore_party(party_members)
+        self._floor_four_run_id = None
+        self._floor_four_outing_xp_multiplier_percent = 100
+        self._resolved_run_events = []
+        self._phase = DungeonPhase.HUB
+        self._settle_outing_for_hub_return()
+        return True
+
+    def fail_floor_five_approach_run(self, party_members, *, recruited_members=None):
+        if (
+            self._floor_five_approach_run_id is None
+            or self._phase is not DungeonPhase.OUTING
+        ):
+            return False
+        if len(party_members) != 2 or tuple(
+            _drifter_id(member) for member in party_members
+        ) != self._active_drifter_ids:
+            raise ValueError("Floor 5 defeat must use the active pair")
+        equipment_members = self._equipment_members(
+            party_members,
+            recruited_members,
+        )
+        self._discard_unsecured_equipment(equipment_members)
+        self._outing_rewards = OutingRewards()
+        self.discard_carried_supplies()
+        self._restore_party(party_members)
+        self._floor_five_approach_run_id = None
+        self._resolved_run_events = []
+        self._phase = DungeonPhase.HUB
+        self._settle_outing_for_hub_return()
+        return True
+
+    def fail_floor_five_reunion_run(self, party_members, *, recruited_members=None):
+        if (
+            self._floor_five_reunion_run_id is None
+            or self._phase is not DungeonPhase.OUTING
+        ):
+            return False
+        if not self._is_floor_five_reunion_boss_party(party_members):
+            raise ValueError("reunion defeat must use all four permanent Drifters")
+        equipment_members = self._equipment_members(
+            party_members,
+            recruited_members,
+        )
+        self._discard_unsecured_equipment(equipment_members)
+        self._outing_rewards = OutingRewards()
+        self.discard_carried_supplies()
+        self._restore_party(party_members)
+        self._floor_five_reunion_run_id = None
         self._resolved_run_events = []
         self._phase = DungeonPhase.HUB
         self._settle_outing_for_hub_return()
@@ -1020,6 +1346,123 @@ class PartyState:
         self._settle_outing_for_hub_return()
         return True
 
+    def complete_floor_four_boss(self, party_members, *, boss_experience):
+        if self._floor_four_run_id is None or self._phase is not DungeonPhase.OUTING:
+            return False
+        self._validate_party_members(party_members)
+        boss_experience = _nonnegative("boss_experience", boss_experience)
+        boss_event = self.run_event(
+            _run_event_key(
+                self._floor_four_run_id,
+                "floor_four_battle_10",
+                "encounter_rewards",
+                floor_id="floor_four",
+            )
+        )
+        if (
+            boss_event is None
+            or boss_event["result"]["experience"] != boss_experience
+            or self._outing_rewards.experience < boss_experience
+        ):
+            raise ValueError("Floor 4 boss experience must match committed evidence")
+        party_size = len(self._active_drifter_ids)
+        experience_each = (
+            self._outing_rewards.experience
+            * self._floor_four_outing_xp_multiplier_percent
+            // (100 * party_size)
+        )
+        payout = OutingRewards(
+            experience=experience_each * party_size,
+            gold=self._outing_rewards.gold,
+            items=self._outing_rewards.items,
+        )
+        self._bank_rewards(party_members, payout)
+        self._secure_unsecured_equipment()
+        self.return_carried_supplies()
+        if not self._floor_four_cleared:
+            self._grant_first_clear_rewards("floor_four")
+        self._floor_four_cleared = True
+        self._outing_rewards = OutingRewards()
+        self._floor_four_run_id = None
+        self._floor_four_outing_xp_multiplier_percent = 100
+        self._resolved_run_events = []
+        self._phase = DungeonPhase.HUB
+        self._settle_outing_for_hub_return()
+        return True
+
+    def complete_floor_five_approach(self, party_members):
+        if (
+            self._floor_five_approach_run_id is None
+            or self._phase is not DungeonPhase.OUTING
+        ):
+            return False
+        self._validate_party_members(party_members)
+        party_size = len(self._active_drifter_ids)
+        experience_each = self._outing_rewards.experience // party_size
+        payout = OutingRewards(
+            experience=experience_each * party_size,
+            gold=self._outing_rewards.gold,
+            items=self._outing_rewards.items,
+        )
+        self._bank_rewards(party_members, payout)
+        self._secure_unsecured_equipment()
+        self.return_carried_supplies()
+        self._outing_rewards = OutingRewards()
+        self._floor_five_approach_run_id = None
+        self._resolved_run_events = []
+        self._phase = DungeonPhase.HUB
+        self._settle_outing_for_hub_return()
+        return True
+
+    def complete_floor_five_reunion_boss(self, party_members, *, boss_experience):
+        if (
+            self._floor_five_reunion_run_id is None
+            or self._phase is not DungeonPhase.OUTING
+        ):
+            return False
+        if not self._is_floor_five_reunion_boss_party(party_members):
+            raise ValueError("the reunion boss requires four permanent Drifters")
+        boss_experience = _nonnegative("boss_experience", boss_experience)
+        boss_event = self.run_event(
+            _run_event_key(
+                self._floor_five_reunion_run_id,
+                "floor_five_reunion_battle_01",
+                "encounter_rewards",
+                floor_id="floor_five",
+            )
+        )
+        if (
+            boss_event is None
+            or boss_event["result"]["experience"] != boss_experience
+            or self._outing_rewards.experience != boss_experience
+        ):
+            raise ValueError("reunion XP must match the committed boss evidence")
+
+        experience_awards = self.secured_xp_awards(
+            party_members,
+            boss_experience,
+        )
+        self._bank_rewards(
+            party_members,
+            OutingRewards(
+                gold=self._outing_rewards.gold,
+                items=self._outing_rewards.items,
+            ),
+            experience_awards=experience_awards,
+        )
+        self._secure_unsecured_equipment()
+        self.return_carried_supplies()
+        if not self._floor_five_cleared:
+            if not self.record_floor_five_clear() or not self.unlock_region_two():
+                raise ValueError("Floor V clear could not unlock Region 2")
+            self._grant_first_clear_rewards("floor_five")
+        self._outing_rewards = OutingRewards()
+        self._floor_five_reunion_run_id = None
+        self._resolved_run_events = []
+        self._phase = DungeonPhase.HUB
+        self._settle_outing_for_hub_return()
+        return True
+
     def begin_floor_two_extraction(self, *, partial):
         if not isinstance(partial, bool):
             raise TypeError("partial must be a boolean")
@@ -1039,6 +1482,31 @@ class PartyState:
         if len(self._active_drifter_ids) != 2:
             raise ValueError("Floor 3 extraction requires the two-Drifter pair")
         self._outing_rewards = self._floor_three_payout(partial=partial)
+        self._phase = DungeonPhase.EXTRACTION
+        return True
+
+    def begin_floor_four_extraction(self, *, partial):
+        if not isinstance(partial, bool):
+            raise TypeError("partial must be a boolean")
+        if self._floor_four_run_id is None or self._phase is not DungeonPhase.OUTING:
+            return False
+        if len(self._active_drifter_ids) != 2:
+            raise ValueError("Floor 4 extraction requires the two-Drifter pair")
+        self._outing_rewards = self._floor_four_payout(partial=partial)
+        self._phase = DungeonPhase.EXTRACTION
+        return True
+
+    def begin_floor_five_approach_extraction(self, *, partial):
+        if not isinstance(partial, bool):
+            raise TypeError("partial must be a boolean")
+        if (
+            self._floor_five_approach_run_id is None
+            or self._phase is not DungeonPhase.OUTING
+        ):
+            return False
+        if len(self._active_drifter_ids) != 2:
+            raise ValueError("Floor 5 extraction requires the two-Drifter pair")
+        self._outing_rewards = self._floor_five_approach_payout(partial=partial)
         self._phase = DungeonPhase.EXTRACTION
         return True
 
@@ -1076,6 +1544,41 @@ class PartyState:
         self._outing_rewards = OutingRewards()
         self._floor_three_run_id = None
         self._floor_three_outing_xp_multiplier_percent = 100
+        self._resolved_run_events = []
+        self._phase = DungeonPhase.HUB
+        self._settle_outing_for_hub_return()
+        return True
+
+    def complete_floor_four_extraction(self, party_members):
+        if (
+            self._floor_four_run_id is None
+            or self._phase is not DungeonPhase.EXTRACTION
+        ):
+            return False
+        self._validate_party_members(party_members)
+        self._bank_rewards(party_members, self._outing_rewards)
+        self._secure_unsecured_equipment()
+        self.return_carried_supplies()
+        self._outing_rewards = OutingRewards()
+        self._floor_four_run_id = None
+        self._floor_four_outing_xp_multiplier_percent = 100
+        self._resolved_run_events = []
+        self._phase = DungeonPhase.HUB
+        self._settle_outing_for_hub_return()
+        return True
+
+    def complete_floor_five_approach_extraction(self, party_members):
+        if (
+            self._floor_five_approach_run_id is None
+            or self._phase is not DungeonPhase.EXTRACTION
+        ):
+            return False
+        self._validate_party_members(party_members)
+        self._bank_rewards(party_members, self._outing_rewards)
+        self._secure_unsecured_equipment()
+        self.return_carried_supplies()
+        self._outing_rewards = OutingRewards()
+        self._floor_five_approach_run_id = None
         self._resolved_run_events = []
         self._phase = DungeonPhase.HUB
         self._settle_outing_for_hub_return()
@@ -1226,13 +1729,23 @@ class PartyState:
         self._validate_party_members(party_members)
         floor_two_run = self._floor_two_run_id is not None
         floor_three_run = self._floor_three_run_id is not None
+        floor_four_run = self._floor_four_run_id is not None
+        floor_five_approach_run = self._floor_five_approach_run_id is not None
         rewards = (
-            self._floor_three_payout(partial=False)
-            if floor_three_run
+            self._floor_five_approach_payout(partial=False)
+            if floor_five_approach_run
             else (
-                self._floor_two_payout(partial=False)
-                if floor_two_run
-                else self._floor_one_payout(partial=False)
+                self._floor_four_payout(partial=False)
+                if floor_four_run
+                else (
+                    self._floor_three_payout(partial=False)
+                    if floor_three_run
+                    else (
+                        self._floor_two_payout(partial=False)
+                        if floor_two_run
+                        else self._floor_one_payout(partial=False)
+                    )
+                )
             )
         )
         experience_awards = self.secured_xp_awards(
@@ -1262,6 +1775,13 @@ class PartyState:
         if floor_three_run:
             self._floor_three_run_id = None
             self._floor_three_outing_xp_multiplier_percent = 100
+            self._resolved_run_events = []
+        if floor_four_run:
+            self._floor_four_run_id = None
+            self._floor_four_outing_xp_multiplier_percent = 100
+            self._resolved_run_events = []
+        if floor_five_approach_run:
+            self._floor_five_approach_run_id = None
             self._resolved_run_events = []
         self._phase = DungeonPhase.HUB
         self._settle_outing_for_hub_return()
@@ -1381,6 +1901,43 @@ class PartyState:
             raise ValueError("floor_three_cleared must be a boolean")
         if state._floor_three_cleared and not state._floor_two_cleared:
             raise ValueError("Floor 3 cannot be cleared before Floor 2")
+        state._floor_four_cleared = snapshot.get("floor_four_cleared", False)
+        if not isinstance(state._floor_four_cleared, bool):
+            raise ValueError("floor_four_cleared must be a boolean")
+        if state._floor_four_cleared and (
+            not state._floor_three_cleared
+            or not state._tutorial_complete
+            or len(state._companions) != 3
+        ):
+            raise ValueError(
+                "Floor 4 clear requires Floor 3 and four permanent Drifters"
+            )
+        state._floor_five_cleared = snapshot.get("floor_five_cleared", False)
+        if not isinstance(state._floor_five_cleared, bool):
+            raise ValueError("floor_five_cleared must be a boolean")
+        if state._floor_five_cleared and not state._floor_four_cleared:
+            raise ValueError("Floor 5 cannot be cleared before Floor 4")
+        state._region_two_unlocked = snapshot.get("region_two_unlocked", False)
+        if not isinstance(state._region_two_unlocked, bool):
+            raise ValueError("region_two_unlocked must be a boolean")
+        if state._region_two_unlocked and not state._floor_five_cleared:
+            raise ValueError("Region 2 unlock requires the Floor 5 clear")
+        state._floor_five_approach_run_id = snapshot.get(
+            "floor_five_approach_run_id"
+        )
+        if (
+            state._floor_five_approach_run_id is not None
+            and not _valid_run_id(state._floor_five_approach_run_id)
+        ):
+            raise ValueError("floor_five_approach_run_id is invalid")
+        state._floor_five_reunion_run_id = snapshot.get(
+            "floor_five_reunion_run_id"
+        )
+        if (
+            state._floor_five_reunion_run_id is not None
+            and not _valid_run_id(state._floor_five_reunion_run_id)
+        ):
+            raise ValueError("floor_five_reunion_run_id is invalid")
         state._floor_three_runs_started_after_clear = _nonnegative(
             "floor_three_runs_started_after_clear",
             snapshot.get("floor_three_runs_started_after_clear", 0),
@@ -1403,6 +1960,36 @@ class PartyState:
         )
         if state._floor_three_outing_xp_multiplier_percent not in {20, 30, 40, 50, 100}:
             raise ValueError("Floor 3 outing XP multiplier is not an authored rate")
+        state._floor_four_runs_started_after_clear = _nonnegative(
+            "floor_four_runs_started_after_clear",
+            snapshot.get("floor_four_runs_started_after_clear", 0),
+        )
+        if state._floor_four_runs_started_after_clear and not state._floor_four_cleared:
+            raise ValueError("Floor 4 replay runs require a cleared floor")
+        state._floor_four_run_id = snapshot.get("floor_four_run_id")
+        if state._floor_four_run_id is not None and not _valid_run_id(
+            state._floor_four_run_id
+        ):
+            raise ValueError("floor_four_run_id is invalid")
+        run_ids = tuple(
+            run_id
+            for run_id in (
+                state._floor_two_run_id,
+                state._floor_three_run_id,
+                state._floor_four_run_id,
+                state._floor_five_approach_run_id,
+                state._floor_five_reunion_run_id,
+            )
+            if run_id is not None
+        )
+        if len(run_ids) > 1:
+            raise ValueError("only one floor run may be active")
+        state._floor_four_outing_xp_multiplier_percent = _nonnegative(
+            "floor_four_outing_xp_multiplier_percent",
+            snapshot.get("floor_four_outing_xp_multiplier_percent", 100),
+        )
+        if state._floor_four_outing_xp_multiplier_percent not in {20, 30, 40, 50, 100}:
+            raise ValueError("Floor 4 outing XP multiplier is not an authored rate")
         raw_events = snapshot.get("resolved_run_events", [])
         if not isinstance(raw_events, list):
             raise TypeError("resolved_run_events must be a list")
@@ -1412,6 +1999,7 @@ class PartyState:
             active_drifter_ids=state._active_drifter_ids,
             active_run_id=state.active_run_id,
             active_floor_id=state.active_run_floor_id,
+            active_route_id=state.active_run_route_id,
             require_active_run_scope=require_active_run_scope,
         )
         if not require_active_run_scope:
@@ -1469,11 +2057,62 @@ class PartyState:
                 raise ValueError("active Floor 3 run has an inconsistent XP rate")
         elif state._floor_three_outing_xp_multiplier_percent != 100:
             raise ValueError("inactive Floor 3 runs must use the default XP rate")
+        active_floor_four_run = state._floor_four_run_id is not None
+        if active_floor_four_run:
+            if not state._floor_three_cleared or len(state._companions) != 3:
+                raise ValueError("Floor 4 run requires its unlock and four permanent Drifters")
+            if state._phase not in {
+                DungeonPhase.OUTING,
+                DungeonPhase.EXTRACTION,
+            } or not state.tutorial_complete:
+                raise ValueError(
+                    "active Floor 4 run must be an outing or extraction after tutorial"
+                )
+            expected_rate = 100
+            if state._floor_four_cleared:
+                expected_rate = _FLOOR_ONE_REPLAY_XP_RATES[
+                    min(
+                        max(state._floor_four_runs_started_after_clear - 1, 0),
+                        len(_FLOOR_ONE_REPLAY_XP_RATES) - 1,
+                    )
+                ]
+            if state._floor_four_outing_xp_multiplier_percent != expected_rate:
+                raise ValueError("active Floor 4 run has an inconsistent XP rate")
+        elif state._floor_four_outing_xp_multiplier_percent != 100:
+            raise ValueError("inactive Floor 4 runs must use the default XP rate")
+        active_floor_five_approach_run = (
+            state._floor_five_approach_run_id is not None
+        )
+        if active_floor_five_approach_run:
+            if not state._floor_four_cleared or len(state._companions) != 3:
+                raise ValueError(
+                    "Floor 5 approach requires its unlock and four permanent Drifters"
+                )
+            if state._phase not in {
+                DungeonPhase.OUTING,
+                DungeonPhase.EXTRACTION,
+            } or not state.tutorial_complete:
+                raise ValueError(
+                    "active Floor 5 approach must be an outing or extraction"
+                )
+        active_floor_five_reunion_run = (
+            state._floor_five_reunion_run_id is not None
+        )
+        if active_floor_five_reunion_run:
+            if not state._floor_four_cleared or len(state._companions) != 3:
+                raise ValueError(
+                    "Floor 5 reunion requires its unlock and four permanent Drifters"
+                )
+            if state._phase is not DungeonPhase.OUTING or not state.tutorial_complete:
+                raise ValueError("active Floor 5 reunion must be an outing")
         active_floor_one_run = (
             state._tutorial_complete
             and state._phase in {DungeonPhase.OUTING, DungeonPhase.EXTRACTION}
             and state._floor_two_run_id is None
             and state._floor_three_run_id is None
+            and state._floor_four_run_id is None
+            and state._floor_five_approach_run_id is None
+            and state._floor_five_reunion_run_id is None
         )
         if active_floor_one_run:
             expected_rate = 100
@@ -1539,6 +2178,18 @@ class PartyState:
             "floor_three_outing_xp_multiplier_percent": (
                 self.floor_three_outing_xp_multiplier_percent
             ),
+            "floor_four_runs_started_after_clear": (
+                self.floor_four_runs_started_after_clear
+            ),
+            "floor_four_run_id": self.floor_four_run_id,
+            "floor_four_outing_xp_multiplier_percent": (
+                self.floor_four_outing_xp_multiplier_percent
+            ),
+            "floor_four_cleared": self.floor_four_cleared,
+            "floor_five_cleared": self.floor_five_cleared,
+            "region_two_unlocked": self.region_two_unlocked,
+            "floor_five_approach_run_id": self.floor_five_approach_run_id,
+            "floor_five_reunion_run_id": self.floor_five_reunion_run_id,
             "resolved_run_events": list(self.resolved_run_events),
             "hub_economy": self.hub_economy,
         }
@@ -1594,6 +2245,36 @@ class PartyState:
             * self._floor_three_outing_xp_multiplier_percent
             // denominator
         )
+        gold = self._outing_rewards.gold
+        if partial:
+            gold = (gold + 1) // 2
+        return OutingRewards(
+            experience=experience_each * party_size,
+            gold=gold,
+            items=self._outing_rewards.items,
+        )
+
+    def _floor_four_payout(self, *, partial):
+        party_size = len(self._active_drifter_ids)
+        denominator = 100 * party_size * (2 if partial else 1)
+        experience_each = (
+            self._outing_rewards.experience
+            * self._floor_four_outing_xp_multiplier_percent
+            // denominator
+        )
+        gold = self._outing_rewards.gold
+        if partial:
+            gold = (gold + 1) // 2
+        return OutingRewards(
+            experience=experience_each * party_size,
+            gold=gold,
+            items=self._outing_rewards.items,
+        )
+
+    def _floor_five_approach_payout(self, *, partial):
+        party_size = len(self._active_drifter_ids)
+        denominator = party_size * (2 if partial else 1)
+        experience_each = self._outing_rewards.experience // denominator
         gold = self._outing_rewards.gold
         if partial:
             gold = (gold + 1) // 2
@@ -1772,7 +2453,12 @@ def _run_event(value):
         raise ValueError("run event has an invalid shape")
     if not _valid_run_id(value["run_id"]):
         raise ValueError("run event ID is invalid")
-    if value["floor_id"] not in {"floor_two", "floor_three"}:
+    if value["floor_id"] not in {
+        "floor_two",
+        "floor_three",
+        "floor_four",
+        "floor_five",
+    }:
         raise ValueError("run event floor is invalid")
     if not _valid_event_part(value["node_id"]):
         raise ValueError("run event node_id is invalid")
@@ -1781,6 +2467,7 @@ def _run_event(value):
         "encounter_rewards",
         "discovery_search",
         "armor_reward",
+        "fixed_item_reward",
         "boss_helper_selection",
     }:
         raise ValueError("run event kind is invalid")
@@ -1815,12 +2502,18 @@ def _validate_run_event_result(kind, result, event):
             raise TypeError("enemy-drop entries must be a list")
         item_totals = {}
         for entry in result["entries"]:
-            if not isinstance(entry, dict) or set(entry) != {
-                "item_id", "quantity", "chance_bps", "roll", "awarded"
-            }:
+            if not isinstance(entry, dict) or set(entry) not in (
+                {"item_id", "quantity", "chance_bps", "roll", "awarded"},
+                {
+                    "item_id", "quantity", "chance_bps", "roll", "awarded",
+                    "source_id",
+                },
+            ):
                 raise ValueError("enemy-drop entry has an invalid shape")
             if not _valid_event_part(entry["item_id"]):
                 raise ValueError("enemy-drop item ID is invalid")
+            if "source_id" in entry and not _valid_event_part(entry["source_id"]):
+                raise ValueError("enemy-drop source ID is invalid")
             _positive("enemy-drop quantity", entry["quantity"])
             chance = _nonnegative("enemy-drop chance", entry["chance_bps"])
             roll = _nonnegative("enemy-drop roll", entry["roll"])
@@ -1844,11 +2537,10 @@ def _validate_run_event_result(kind, result, event):
             raise ValueError("armor reward result has an invalid shape")
         if not _valid_event_part(result["template_id"]):
             raise ValueError("armor reward template ID is invalid")
-        if (
-            event["floor_id"] != "floor_two"
-            or type(result["floor"]) is not int
-            or result["floor"] != 2
-        ):
+        expected_floor = {"floor_two": 2, "floor_four": 4}.get(
+            event["floor_id"]
+        )
+        if type(result["floor"]) is not int or result["floor"] != expected_floor:
             raise ValueError("armor reward floor is invalid")
         if not _valid_event_part(result["source_id"]):
             raise ValueError("armor reward source ID is invalid")
@@ -1863,6 +2555,41 @@ def _validate_run_event_result(kind, result, event):
             or instance.category != "armor"
         ):
             raise ValueError("armor reward instance disagrees with its authored outcome")
+        if event["floor_id"] == "floor_four":
+            from app.content.catalog import get_armor_reward_source
+
+            try:
+                source = get_armor_reward_source(result["source_id"])
+            except ValueError as error:
+                raise ValueError("Floor 4 armor source is unknown") from error
+            if (
+                source.floor_id != event["floor_id"]
+                or source.node_id != event["node_id"]
+                or source.floor != result["floor"]
+                or source.template_id != result["template_id"]
+            ):
+                raise ValueError("Floor 4 armor reward disagrees with its authored source")
+        return
+
+    if kind == "fixed_item_reward":
+        if set(result) != {"source_id", "item_id", "quantity"}:
+            raise ValueError("fixed item reward result has an invalid shape")
+        from app.content.catalog import get_fixed_item_reward_source
+
+        try:
+            source = get_fixed_item_reward_source(result["source_id"])
+        except ValueError as error:
+            raise ValueError("fixed item reward source is unknown") from error
+        if (
+            source.floor_id != event["floor_id"]
+            or source.node_id != event["node_id"]
+            or source.item_id != result["item_id"]
+            or source.quantity != result["quantity"]
+        ):
+            raise ValueError("fixed item reward disagrees with its authored source")
+        if not _valid_event_part(result["item_id"]):
+            raise ValueError("fixed item reward item ID is invalid")
+        _positive("fixed item reward quantity", result["quantity"])
         return
 
     if kind == "boss_helper_selection":
@@ -1873,9 +2600,10 @@ def _validate_run_event_result(kind, result, event):
         return
 
     if kind == "encounter_rewards":
-        if set(result) != {
+        expected_result_keys = {
             "experience", "gold", "items", "enemy_count", "drop_event_keys"
-        }:
+        }
+        if set(result) not in (expected_result_keys, expected_result_keys | {"reward_source_ids"}):
             raise ValueError("encounter reward result has an invalid shape")
         _nonnegative("encounter experience", result["experience"])
         _nonnegative("encounter gold", result["gold"])
@@ -1898,6 +2626,30 @@ def _validate_run_event_result(kind, result, event):
             raise ValueError("encounter reward event keys are invalid")
         if any(not _valid_event_part(item_id) for item_id in items):
             raise ValueError("encounter reward item ID is invalid")
+        if "reward_source_ids" in result:
+            reward_source_ids = result["reward_source_ids"]
+            if (
+                not isinstance(reward_source_ids, list)
+                or any(not _valid_event_part(source_id) for source_id in reward_source_ids)
+                or len(reward_source_ids) != len(set(reward_source_ids))
+            ):
+                raise ValueError("encounter reward source IDs are invalid")
+            from app.content.catalog import (
+                get_armor_reward_sources_for_event,
+                get_fixed_item_reward_sources_for_event,
+            )
+
+            expected_source_ids = tuple(
+                source.source_id
+                for source in get_armor_reward_sources_for_event(
+                    event["floor_id"], event["node_id"]
+                )
+                + get_fixed_item_reward_sources_for_event(
+                    event["floor_id"], event["node_id"]
+                )
+            )
+            if tuple(reward_source_ids) != expected_source_ids:
+                raise ValueError("encounter rewards disagree with authored reward sources")
         return
 
     if set(result) != {
@@ -1966,8 +2718,11 @@ def validate_run_event_history(
     active_drifter_ids=None,
     active_run_id=None,
     active_floor_id=None,
+    active_route_id=None,
     require_active_run_scope=False,
     require_complete=True,
+    allow_m8_4_discovery_sources=True,
+    allow_m8_8_reunion=True,
 ):
     if not isinstance(events, (tuple, list)):
         raise TypeError("resolved run events must be a sequence")
@@ -1985,9 +2740,15 @@ def validate_run_event_history(
                 raise ValueError("run event does not belong to the active floor")
 
     from app.content.catalog import (
+        get_armor_reward_sources_for_event,
+        get_enemy_spec,
+        get_encounter_spec,
+        get_fixed_item_reward_sources_for_event,
         get_known_permanent_discovery_source,
+        get_permanent_discovery_search_floor_id,
         get_permanent_discovery_search_node_id,
         get_route_node_spec,
+        get_route_spec,
         is_known_route_node_id,
     )
     from app.content.route_spec import RouteNodeKind
@@ -1996,22 +2757,130 @@ def validate_run_event_history(
         node_id = event["node_id"]
         if not is_known_route_node_id(event["floor_id"], node_id):
             raise ValueError("run event references an unknown floor route node")
+        if (
+            event["floor_id"] == "floor_five"
+            and node_id == "floor_five_reunion_battle_01"
+            and not allow_m8_8_reunion
+        ):
+            raise ValueError("legacy run history cannot contain M8.8 reunion evidence")
+        if event["floor_id"] == "floor_five" and event["run_id"] == active_run_id:
+            if active_route_id not in {
+                "floor_five_approach",
+                "floor_five_reunion",
+            }:
+                raise ValueError("active Floor V run has no authored route identity")
+            route_node_ids = tuple(
+                route_node.node_id
+                for route_node in get_route_spec(active_route_id).nodes
+            )
+            if node_id not in route_node_ids:
+                raise ValueError("Floor V run event belongs to the other route")
         node = get_route_node_spec(node_id)
-        if event["kind"] in {"enemy_drop", "encounter_rewards", "armor_reward"}:
+        if event["kind"] == "enemy_drop" and event["floor_id"] == "floor_four":
+            if node.encounter_id is None:
+                raise ValueError("Floor 4 drop evidence requires an encounter node")
+            encounter = get_encounter_spec(node.encounter_id)
+            position = event["position"]
+            if position >= len(encounter.enemy_archetype_ids):
+                raise ValueError("enemy-drop position exceeds encounter composition")
+            archetype_id = encounter.enemy_archetype_ids[position]
+            expected_drops = tuple(
+                (
+                    drop.item_id,
+                    drop.quantity,
+                    drop.chance_bps,
+                    drop.source_id,
+                )
+                for drop in get_enemy_spec(archetype_id).item_drop_table_for_tier(3)
+            )
+            actual_drops = tuple(
+                (
+                    entry["item_id"],
+                    entry["quantity"],
+                    entry["chance_bps"],
+                    entry.get("source_id"),
+                )
+                for entry in event["result"]["entries"]
+            )
+            if actual_drops != expected_drops:
+                raise ValueError("Floor 4 drop evidence disagrees with authored content")
+        elif event["kind"] == "enemy_drop" and event["floor_id"] == "floor_five":
+            if node.encounter_id is None:
+                raise ValueError("Floor 5 drop evidence requires an encounter node")
+            encounter = get_encounter_spec(node.encounter_id)
+            if event["position"] >= len(encounter.enemy_archetype_ids):
+                raise ValueError("enemy-drop position exceeds encounter composition")
+            if node_id == "floor_five_reunion_battle_01":
+                archetype_id = encounter.enemy_archetype_ids[event["position"]]
+                expected_drops = tuple(
+                    (
+                        drop.item_id,
+                        drop.quantity,
+                        drop.chance_bps,
+                        drop.source_id,
+                    )
+                    for drop in get_enemy_spec(archetype_id).item_drop_table_for_tier(3)
+                )
+                actual_drops = tuple(
+                    (
+                        entry["item_id"],
+                        entry["quantity"],
+                        entry["chance_bps"],
+                        entry.get("source_id"),
+                    )
+                    for entry in event["result"]["entries"]
+                )
+                if actual_drops != expected_drops:
+                    raise ValueError(
+                        "Floor 5 reunion drop evidence disagrees with authored content"
+                    )
+            elif event["result"]["entries"] or event["result"]["items"]:
+                raise ValueError("Floor 5 approach has no authored item drops")
+        elif event["kind"] == "enemy_drop" and any(
+            "source_id" in entry for entry in event["result"]["entries"]
+        ):
+            raise ValueError("authored Grade-IV drop evidence is restricted to Floor 4")
+        if event["kind"] in {
+            "enemy_drop",
+            "encounter_rewards",
+            "armor_reward",
+            "fixed_item_reward",
+        }:
             if (
                 node.kind not in {RouteNodeKind.COMBAT, RouteNodeKind.BOSS}
                 or node.encounter_id is None
             ):
                 raise ValueError("combat event references a non-encounter route node")
+            if event["floor_id"] == "floor_five" and event["kind"] == "encounter_rewards":
+                encounter = get_encounter_spec(node.encounter_id)
+                if (
+                    event["result"]["enemy_count"] != len(encounter.enemy_archetype_ids)
+                        or (
+                            node_id != "floor_five_reunion_battle_01"
+                            and event["result"]["items"]
+                        )
+                ):
+                    raise ValueError("Floor 5 reward evidence disagrees with authored encounter")
         elif event["kind"] == "discovery_search":
-            if event["floor_id"] != "floor_two":
-                raise ValueError("discovery search is not authored on this floor")
             result = event["result"]
             try:
                 source = get_known_permanent_discovery_source(result["source_id"])
             except ValueError as error:
                 raise ValueError("discovery event references an unknown source") from error
-            if get_permanent_discovery_search_node_id(result["source_id"]) != node_id:
+            source_floor_id = get_permanent_discovery_search_floor_id(
+                result["source_id"]
+            )
+            if (
+                not allow_m8_4_discovery_sources
+                and source_floor_id in {"floor_four", "floor_five"}
+            ):
+                raise ValueError(
+                    "legacy run history cannot contain M8.4 discovery evidence"
+                )
+            if (
+                get_permanent_discovery_search_node_id(result["source_id"]) != node_id
+                or source_floor_id != event["floor_id"]
+            ):
                 raise ValueError("discovery source does not belong to this route node")
             if (
                 event["run_id"] == active_run_id
@@ -2037,9 +2906,63 @@ def validate_run_event_history(
 
     referenced_drop_keys = set()
     for event in normalized:
+        if event["kind"] == "fixed_item_reward":
+            encounter_event = by_key.get(
+                _run_event_key(
+                    event["run_id"],
+                    event["node_id"],
+                    "encounter_rewards",
+                    floor_id=event["floor_id"],
+                )
+            )
+            if encounter_event is None:
+                raise ValueError("fixed item reward is not tied to encounter victory")
+            source_ids = encounter_event["result"].get("reward_source_ids", ())
+            if event["result"]["source_id"] not in source_ids:
+                raise ValueError("fixed item reward is absent from encounter evidence")
+            continue
+        if event["kind"] == "armor_reward" and event["floor_id"] == "floor_four":
+            encounter_event = by_key.get(
+                _run_event_key(
+                    event["run_id"],
+                    event["node_id"],
+                    "encounter_rewards",
+                    floor_id=event["floor_id"],
+                )
+            )
+            if encounter_event is None or event["result"]["source_id"] not in (
+                encounter_event["result"].get("reward_source_ids", ())
+            ):
+                raise ValueError("Floor 4 armor is not tied to encounter victory")
         if event["kind"] != "encounter_rewards":
             continue
         result = event["result"]
+        if "reward_source_ids" in result and require_complete:
+            for source_id in result["reward_source_ids"]:
+                armor_source_ids = tuple(
+                    source.source_id
+                    for source in get_armor_reward_sources_for_event(
+                        event["floor_id"], event["node_id"]
+                    )
+                )
+                source_kind = (
+                    "armor_reward"
+                    if source_id in armor_source_ids
+                    else "fixed_item_reward"
+                )
+                reward_event = by_key.get(
+                    _run_event_key(
+                        event["run_id"],
+                        event["node_id"],
+                        source_kind,
+                        floor_id=event["floor_id"],
+                    )
+                )
+                if (
+                    reward_event is None
+                    or reward_event["result"]["source_id"] != source_id
+                ):
+                    raise ValueError("encounter reward source evidence is missing")
         drop_events = [by_key.get(key) for key in result["drop_event_keys"]]
         if any(drop is None for drop in drop_events):
             raise ValueError("encounter reward evidence is missing an enemy drop")

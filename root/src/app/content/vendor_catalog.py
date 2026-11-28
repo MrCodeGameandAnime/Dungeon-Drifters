@@ -7,7 +7,11 @@ from app.content.catalog import DRIFTER_SPECS, ROUTE_SPECS, WEAPON_SPECS
 from app.content.equipment_spec import EQUIPMENT_TEMPLATES
 from app.content.hub_economy import SUPPLY_ITEMS
 from app.content.route_spec import validate_content_id
-from app.content.weapon_progression_spec import MATERIAL_SPECS
+from app.content.weapon_progression_spec import (
+    MATERIAL_SPECS,
+    component_required_clear_flag,
+    get_material_spec,
+)
 
 
 VENDOR_IDS = ("merchant", "blacksmith", "alchemist")
@@ -56,8 +60,6 @@ class VendorOfferSpec:
             value = getattr(self, field)
             if value is not None and (not isinstance(value, str) or not value):
                 raise ValueError(f"{field} must be nonempty or None")
-        if self.unlock_after_floor is not None and self.unlock_drifter_id is not None:
-            raise ValueError("an offer cannot have both floor and Drifter unlocks")
         for field in ("sale_fed_only", "future_content"):
             if not isinstance(getattr(self, field), bool):
                 raise TypeError(f"{field} must be a boolean")
@@ -261,6 +263,16 @@ def _build_component_merchandise():
         drifter_id = weapon.intended_wielder.lower()
         for component in weapon.progression.components:
             price = 8 if component.is_starting else 20
+            required_clear_flag = component_required_clear_flag(component)
+            unlock_after_floor = (
+                None
+                if required_clear_flag is None
+                else required_clear_flag.rsplit("_", 1)[0]
+            )
+            sale_fed_only = (
+                required_clear_flag is not None
+                and get_material_spec(component.recipe_material_id).grade > 1
+            )
             result.append(
                 VendorMerchandiseSpec(
                     component.component_id,
@@ -271,13 +283,21 @@ def _build_component_merchandise():
                             "blacksmith",
                             price,
                             1,
+                            initial_stock=0 if sale_fed_only else None,
+                            refill=0 if sale_fed_only else None,
+                            unlock_after_floor=unlock_after_floor,
                             unlock_drifter_id=drifter_id,
+                            sale_fed_only=sale_fed_only,
                         ),
                         _offer(
                             "merchant",
                             price,
                             1,
+                            initial_stock=0 if sale_fed_only else None,
+                            refill=0 if sale_fed_only else None,
+                            unlock_after_floor=unlock_after_floor,
                             unlock_drifter_id=drifter_id,
+                            sale_fed_only=sale_fed_only,
                         ),
                     ),
                     resale_price=price // 2,
@@ -417,6 +437,18 @@ FIRST_CLEAR_REWARDS = (
         "grade_iii_magic_crystal",
         1,
     ),
+    FirstClearRewardSpec(
+        "m8_floor_four_first_clear_crystal",
+        "floor_four",
+        "grade_iv_magic_crystal",
+        1,
+    ),
+    FirstClearRewardSpec(
+        "m8_floor_five_first_clear_reward",
+        "floor_five",
+        "grade_iv_magic_crystal",
+        1,
+    ),
 )
 
 
@@ -440,6 +472,9 @@ def validate_vendor_catalog(merchandise=None, first_clear_rewards=None):
     }
     equipment = {template.definition_id: template for template in EQUIPMENT_TEMPLATES}
     routes = {route.route_id for route in ROUTE_SPECS}
+    reward_floors = routes | (
+        {"floor_five"} if "floor_five_reunion" in routes else set()
+    )
     drifters = {drifter.drifter_id for drifter in DRIFTER_SPECS}
     rarities = {rarity.rarity_id for rarity in ARMOR_RARITIES}
     modifiers = {modifier.modifier_id for modifier in MODIFIER_DEFINITIONS}
@@ -488,7 +523,10 @@ def validate_vendor_catalog(merchandise=None, first_clear_rewards=None):
                 if offer.future_content:
                     if offer.unlock_after_floor != "floor_four":
                         raise ValueError("only the Grade-IV Crystal offer is future floor content")
-                elif offer.unlock_after_floor not in routes:
+                elif (
+                    offer.unlock_after_floor not in routes
+                    and offer.unlock_after_floor != "floor_four"
+                ):
                     raise ValueError(f"unknown vendor unlock floor: {offer.unlock_after_floor}")
             if offer.unlock_drifter_id is not None:
                 if offer.unlock_drifter_id not in drifters:
@@ -518,9 +556,35 @@ def validate_vendor_catalog(merchandise=None, first_clear_rewards=None):
                 raise ValueError(f"weapon component has the wrong merchandise category: {spec.item_id}")
             if spec.resale_price != spec.base_price // 2 or spec.sale_vendor_id != "blacksmith":
                 raise ValueError(f"weapon component sale contract is invalid: {spec.item_id}")
+            component = next(
+                component
+                for weapon in WEAPON_SPECS
+                for component in weapon.progression.components
+                if component.component_id == spec.item_id
+            )
+            required_clear_flag = component_required_clear_flag(component)
+            required_floor = (
+                None
+                if required_clear_flag is None
+                else required_clear_flag.rsplit("_", 1)[0]
+            )
+            higher_grade = (
+                component.recipe_material_id is not None
+                and get_material_spec(component.recipe_material_id).grade > 1
+            )
             for offer in offers:
                 if offer.unlock_drifter_id != components[spec.item_id]:
                     raise ValueError(f"component offer unlock does not match its wielder: {spec.item_id}")
+                if offer.unlock_after_floor != required_floor:
+                    raise ValueError(f"component offer floor unlock is invalid: {spec.item_id}")
+                if higher_grade and (
+                    not offer.sale_fed_only
+                    or offer.initial_stock != 0
+                    or offer.refill_per_qualifying_return != 0
+                ):
+                    raise ValueError(f"higher-grade component stock must be sale-fed: {spec.item_id}")
+                if not higher_grade and offer.sale_fed_only:
+                    raise ValueError(f"Grade-I component commerce must remain unchanged: {spec.item_id}")
         elif spec.item_id in equipment:
             template = equipment[spec.item_id]
             expected_category = template.category
@@ -612,7 +676,7 @@ def validate_vendor_catalog(merchandise=None, first_clear_rewards=None):
             raise ValueError("first-clear reward source IDs must be unique")
         source_items.add(key)
         source_ids.add(reward.source_id)
-        if reward.floor_id not in routes:
+        if reward.floor_id not in reward_floors:
             raise ValueError(f"first-clear reward references unknown floor: {reward.floor_id}")
         if reward.item_id not in supplies:
             raise ValueError(f"first-clear reward references unknown item: {reward.item_id}")
@@ -621,12 +685,24 @@ def validate_vendor_catalog(merchandise=None, first_clear_rewards=None):
         ("m65_floor_two_crystal", "floor_two", "grade_ii_magic_crystal", 1),
         ("m65_floor_two_mythril", "floor_two", "mythril_plate", 1),
         ("m65_floor_three_crystal", "floor_three", "grade_iii_magic_crystal", 1),
+        (
+            "m8_floor_four_first_clear_crystal",
+            "floor_four",
+            "grade_iv_magic_crystal",
+            1,
+        ),
+        (
+            "m8_floor_five_first_clear_reward",
+            "floor_five",
+            "grade_iv_magic_crystal",
+            1,
+        ),
     }
     if {
         (reward.source_id, reward.floor_id, reward.item_id, reward.quantity)
         for reward in first_clear_rewards
     } != expected_rewards:
-        raise ValueError("first-clear reward sources do not match the approved Floor I-III schedule")
+        raise ValueError("first-clear reward sources do not match the approved Floor I-V schedule")
     if "grade_v_magic_crystal" in supplies or any(
         spec.item_id == "grade_v_magic_crystal" for spec in merchandise
     ):

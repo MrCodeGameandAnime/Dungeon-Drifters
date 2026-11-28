@@ -53,6 +53,14 @@ def _remove_newer_state(document):
             "floor_three_runs_started_after_clear",
             "floor_three_run_id",
             "floor_three_outing_xp_multiplier_percent",
+            "floor_four_cleared",
+            "floor_five_cleared",
+            "region_two_unlocked",
+            "floor_four_runs_started_after_clear",
+            "floor_four_run_id",
+            "floor_four_outing_xp_multiplier_percent",
+            "floor_five_approach_run_id",
+            "floor_five_reunion_run_id",
             "resolved_run_events",
             "modifier_instances",
         ):
@@ -66,6 +74,9 @@ def _remove_newer_state(document):
     if isinstance(world, dict):
         world.pop("permanent_discovery_claims", None)
         world.pop("discovered_permanent_discovery_sources", None)
+    story = document.get("story")
+    if isinstance(story, dict):
+        story.pop("knowledge_facts", None)
     return document
 
 
@@ -79,8 +90,19 @@ def _remove_floor_three_state(document):
             "floor_three_runs_started_after_clear",
             "floor_three_run_id",
             "floor_three_outing_xp_multiplier_percent",
+            "floor_four_cleared",
+            "floor_five_cleared",
+            "region_two_unlocked",
+            "floor_four_runs_started_after_clear",
+            "floor_four_run_id",
+            "floor_four_outing_xp_multiplier_percent",
+            "floor_five_approach_run_id",
+            "floor_five_reunion_run_id",
         ):
             party.pop(key, None)
+    story = document.get("story")
+    if isinstance(story, dict):
+        story.pop("knowledge_facts", None)
     return document
 
 
@@ -96,6 +118,29 @@ def _remove_equipment_state(document):
         if isinstance(player, dict):
             player.pop("equipment_refs", None)
     return document
+
+
+def _schema16_or_17_claim_document(schema_version, source_id):
+    historical = copy.deepcopy(completed_hub_game().snapshot())
+    historical["schema_version"] = schema_version
+    _remove_floor_three_state(historical)
+    historical["player"].pop("combat")
+    _remove_equipment_state(historical)
+    for key in (
+        "floor_two_cleared",
+        "floor_two_runs_started_after_clear",
+        "floor_two_run_id",
+        "floor_two_outing_xp_multiplier_percent",
+        "resolved_run_events",
+    ):
+        historical["party"].pop(key)
+    historical["world"].pop("discovered_permanent_discovery_sources")
+    historical["world"]["permanent_discovery_claims"] = [source_id]
+    if schema_version == 16:
+        for player in [historical["player"], *historical["party"]["companions"]]:
+            player["advancement"].pop("purchased_stat_points", None)
+            player["advancement"].pop("respec_count", None)
+    return historical
 
 
 def _create_populated_game(choice):
@@ -314,13 +359,13 @@ def test_current_document_has_only_persistent_state_and_runtime_snapshot_stays_s
     assert "combat" in game.snapshot()["player"]
 
 
-def test_new_saves_use_runtime_schema25_and_disk_schema25():
+def test_new_saves_use_runtime_schema28_and_disk_schema31():
     game = GameState(PlayerState(DRIFTER_SPECS[0].create_character()))
 
     document = build_save_document(game)
 
-    assert STATE_SCHEMA_VERSION == 25
-    assert DISK_SCHEMA_VERSION == document["schema_version"] == 25
+    assert STATE_SCHEMA_VERSION == 29
+    assert DISK_SCHEMA_VERSION == document["schema_version"] == 31
     assert document["overworld"]["active_route_id"] == "surface"
     assert document["party"]["floor_one_cleared"] is False
     assert document["party"]["floor_one_runs_started_after_clear"] == 0
@@ -357,7 +402,7 @@ def test_current_schema_round_trip_preserves_four_member_roster_and_selected_pai
     document = build_save_document(game)
     restored = reconstruct_game_state(document)
 
-    assert document["schema_version"] == DISK_SCHEMA_VERSION == 25
+    assert document["schema_version"] == DISK_SCHEMA_VERSION == 31
     assert document["party"]["active_drifter_ids"] == ["zhaivra", "azhvielle"]
     assert tuple(
         member.character.profile.drifter_id for member in restored.recruited_members
@@ -384,7 +429,7 @@ def test_schema21_migrates_helper_event_boundary_without_mutating_history():
     restored = reconstruct_game_state(historical)
 
     assert historical == original
-    assert migrated["schema_version"] == DISK_SCHEMA_VERSION == 25
+    assert migrated["schema_version"] == DISK_SCHEMA_VERSION == 31
     assert build_save_document(restored) == migrated
 
 
@@ -393,11 +438,20 @@ def test_schema22_migrates_floor_three_defaults_without_mutating_history():
     historical["schema_version"] = 22
     historical.pop("expedition")
     historical["party"].pop("hub_economy")
+    historical["story"].pop("knowledge_facts")
     for field in (
         "floor_three_cleared",
         "floor_three_runs_started_after_clear",
         "floor_three_run_id",
         "floor_three_outing_xp_multiplier_percent",
+        "floor_four_cleared",
+        "floor_five_cleared",
+        "region_two_unlocked",
+        "floor_four_runs_started_after_clear",
+        "floor_four_run_id",
+        "floor_four_outing_xp_multiplier_percent",
+        "floor_five_approach_run_id",
+        "floor_five_reunion_run_id",
     ):
         historical["party"].pop(field)
     original = copy.deepcopy(historical)
@@ -407,7 +461,7 @@ def test_schema22_migrates_floor_three_defaults_without_mutating_history():
     restored = reconstruct_game_state(historical)
 
     assert historical == original
-    assert migrated["schema_version"] == DISK_SCHEMA_VERSION == 25
+    assert migrated["schema_version"] == DISK_SCHEMA_VERSION == 31
     assert migrated["party"]["floor_three_cleared"] is False
     assert migrated["party"]["floor_three_run_id"] is None
     assert restored.party_state.floor_three_cleared is False
@@ -600,6 +654,40 @@ def test_schema17_migration_adds_floor_two_defaults_and_preserves_claim_evidence
     assert migrated["world"]["discovered_permanent_discovery_sources"] == [
         "ancient_well_floor1_01"
     ]
+    assert restored.world_state.permanent_discovery_claims == (
+        "ancient_well_floor1_01",
+    )
+
+
+@pytest.mark.parametrize("schema_version", (16, 17))
+def test_pre_m8_4_schema_rejects_floor_four_discovery_claims(schema_version):
+    historical = _schema16_or_17_claim_document(
+        schema_version,
+        "ancient_well_floor4_01",
+    )
+    original = copy.deepcopy(historical)
+
+    with pytest.raises(SaveStateValidationError, match="M8.4 discovery evidence"):
+        validate_profile_payload(historical)
+    with pytest.raises(SaveStateValidationError, match="M8.4 discovery evidence"):
+        validate_save_document(historical)
+
+    assert historical == original
+
+
+def test_schema16_migration_preserves_legitimate_historical_discovery_claim():
+    historical = _schema16_or_17_claim_document(
+        16,
+        "ancient_well_floor1_01",
+    )
+    original = copy.deepcopy(historical)
+
+    assert validate_profile_payload(historical) == original
+    migrated = validate_save_document(historical)
+    restored = reconstruct_game_state(historical)
+
+    assert historical == original
+    assert migrated["schema_version"] == DISK_SCHEMA_VERSION
     assert restored.world_state.permanent_discovery_claims == (
         "ancient_well_floor1_01",
     )
@@ -1070,7 +1158,7 @@ def test_schema9_disk_payload_migrates_with_verified_original_shape_unchanged():
     assert upgraded["party"]["outing_xp_multiplier_percent"] == 100
 
 
-def test_schema10_profile_history_stays_immutable_and_load_upgrades_to_schema25():
+def test_schema10_profile_history_stays_immutable_and_load_upgrades_to_schema31():
     historical = copy.deepcopy(
         build_save_document(
             GameState(PlayerState(DRIFTER_SPECS[0].create_character()))
@@ -1301,10 +1389,44 @@ def test_old_schema8_disk_save_before_entrance_preserves_lead_gold():
     restored = reconstruct_game_state(document)
     upgraded = build_save_document(restored)
 
-    assert upgraded["schema_version"] == DISK_SCHEMA_VERSION == 25
+    assert upgraded["schema_version"] == DISK_SCHEMA_VERSION == 31
     assert restored.player_state.gold == 17
     assert restored.party_state.shared_gold == 0
     assert restored.party_state.phase is DungeonPhase.OUTSIDE
+
+
+def test_schema25_history_migrates_additive_region_state_without_mutating_history():
+    game = completed_hub_game()
+    historical = build_save_document(game)
+    historical["schema_version"] = 25
+    for key in (
+        "floor_four_cleared",
+        "floor_five_cleared",
+        "region_two_unlocked",
+        "floor_four_runs_started_after_clear",
+        "floor_four_run_id",
+        "floor_four_outing_xp_multiplier_percent",
+        "floor_five_approach_run_id",
+        "floor_five_reunion_run_id",
+    ):
+        historical["party"].pop(key)
+    historical["story"].pop("knowledge_facts")
+    original = copy.deepcopy(historical)
+
+    assert validate_profile_payload(historical) == original
+    migrated = validate_save_document(historical)
+    restored = reconstruct_game_state(historical)
+
+    assert historical == original
+    assert migrated["schema_version"] == DISK_SCHEMA_VERSION
+    assert migrated["party"]["floor_four_cleared"] is False
+    assert migrated["party"]["floor_five_cleared"] is False
+    assert migrated["party"]["region_two_unlocked"] is False
+    assert migrated["story"]["knowledge_facts"] == {}
+    assert restored.party_state.floor_four_cleared is False
+    assert restored.party_state.floor_five_cleared is False
+    assert restored.party_state.region_two_unlocked is False
+    assert restored.story_state.knowledge_facts == {}
 
 
 def test_old_schema8_at_dungeon_entrance_moves_lead_gold_into_hub_once():
@@ -1345,6 +1467,14 @@ def test_schema8_runtime_party_snapshot_is_not_transferred_twice():
         "floor_three_runs_started_after_clear",
         "floor_three_run_id",
         "floor_three_outing_xp_multiplier_percent",
+        "floor_four_cleared",
+        "floor_five_cleared",
+        "region_two_unlocked",
+        "floor_four_runs_started_after_clear",
+        "floor_four_run_id",
+        "floor_four_outing_xp_multiplier_percent",
+        "floor_five_approach_run_id",
+        "floor_five_reunion_run_id",
     ):
         document["party"].pop(field)
     document["party"].pop("active_drifter_ids")
@@ -1499,7 +1629,7 @@ def test_invalid_party_documents_are_rejected(mutator):
     "mutator",
     (
         lambda document: document.update(schema_version=6),
-        lambda document: document.update(schema_version=26),
+        lambda document: document.update(schema_version=32),
         lambda document: document["player"]["progression"].update(exp=True),
         lambda document: document["player"]["resources"]["health"].update(current=9999),
         lambda document: document["player"]["equipment"].update(

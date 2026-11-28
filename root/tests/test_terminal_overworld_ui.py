@@ -1,6 +1,7 @@
 import pytest
 
 from app.content.catalog import create_drifter, get_drifter_spec
+from app.content.m8_story_scenes import format_story_scene, get_story_scene
 from app.game.game_state import GameState
 from app.items.armor_modifier import ArmorModifierInstance
 from app.items.equipment import EquipmentInstance
@@ -23,6 +24,8 @@ from app.ui.overworld_ui import (
     ChooseAdvancementEquip,
     ChooseAdvancementPurchase,
     ChooseActivePair,
+    ChooseDestination,
+    ChooseRegion,
     ChooseDiscoverySearcher,
     ChooseDiscoveryTarget,
     ChooseAlchemyRecipe,
@@ -807,6 +810,26 @@ def test_main_accepts_only_each_displayed_mnemonic(key, action):
     assert output == []
 
 
+def test_story_scene_renders_authored_dialogue_and_terminal_choice_is_shared_action():
+    game = GameState(PlayerState(create_drifter("branoc")))
+    scene = get_story_scene("m8_pair_scene_branoc_azhvielle")
+    view = OverworldPresenter().build(
+        game,
+        screen=OverworldScreen.STORY_SCENE,
+        story_scene_id=scene.scene_id,
+        adventure_text=format_story_scene(scene),
+    )
+
+    text = "\n".join(rendered(view))
+    action, output = read(view, ["1"])
+
+    assert "The Cost Of A Warning" in text
+    assert "This inscription is a warning about the record below it" in text
+    assert "Read only the warning" in text
+    assert action == ChooseOverworldAction(OverworldAction.STORY_CHOICE_ONE)
+    assert output == []
+
+
 def test_retry_mnemonic_is_available_only_when_retry_is_offered():
     game = GameState(PlayerState(create_drifter("branoc")))
     game.overworld_state.set_contextual_route_phase(ContextualRoutePhase.RETRY)
@@ -1022,3 +1045,65 @@ def test_terminal_ui_rejects_non_overworld_views():
         ui.render(object())
     with pytest.raises(TypeError, match="OverworldView"):
         ui.read_input(object())
+
+
+def test_region_portal_and_destination_choices_render_and_translate():
+    game = completed_hub_game()
+    presenter = OverworldPresenter()
+    story_before = game.story_state.snapshot()
+    portal = presenter.build(game, screen=OverworldScreen.REGION_PORTAL)
+    portal_text = "\n".join(rendered(portal))
+
+    assert "REGION PORTAL" in portal_text
+    assert "1. Region 1" in portal_text
+    region_input, _ = read(portal, ["1"])
+    assert region_input == ChooseRegion("region_1")
+
+    destinations = presenter.build(
+        game,
+        screen=OverworldScreen.REGION_DESTINATIONS,
+        selected_region_id="region_1",
+    )
+    destination_text = "\n".join(rendered(destinations))
+    assert "1. Floor I" in destination_text
+    assert "Floor II" in destination_text
+    assert "Clear Floor I first." in destination_text
+    destination_input, _ = read(destinations, ["1"])
+    assert destination_input == ChooseDestination("floor_one")
+    assert game.story_state.snapshot() == story_before
+
+
+def test_terminal_expedition_setup_renders_floor_four_report_categories():
+    game = completed_hub_game()
+    for drifter_id in ("joruun", "zhaivra"):
+        assert game.party_state.recruit_companion(
+            game.player_state,
+            PlayerState(get_drifter_spec(drifter_id).create_character()),
+            cost=0,
+        )
+    roster = tuple(
+        member.character.profile.drifter_id for member in game.recruited_members
+    )
+    game.party_state.select_active_pair(
+        ("branoc", "azhvielle"),
+        recruited_ids=roster,
+    )
+    game.party_state._floor_one_cleared = True
+    game.party_state._floor_two_cleared = True
+    game.party_state._floor_three_cleared = True
+    game.party_state._floor_four_cleared = True
+    game.story_state.reveal_knowledge_fact(
+        "m8_fact_drowned_reliquary",
+        "confirmed",
+    )
+
+    view = OverworldPresenter().build(
+        game,
+        screen=OverworldScreen.EXPEDITION_SETUP,
+    )
+    text = "\n".join(rendered(view))
+
+    for category in (
+        "Material", "Equipment", "Recovery", "Scouting", "Story", "Elite"
+    ):
+        assert f"Floor IV | {category}" in text

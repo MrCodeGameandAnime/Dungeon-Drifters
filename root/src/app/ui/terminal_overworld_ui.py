@@ -17,6 +17,8 @@ from app.ui.overworld_ui import (
     ChooseAdvancementEquip,
     ChooseAdvancementPurchase,
     ChooseActivePair,
+    ChooseDestination,
+    ChooseRegion,
     ChooseDiscoverySearcher,
     ChooseDiscoveryTarget,
     ChooseExpeditionPlan,
@@ -78,6 +80,10 @@ class TerminalOverworldUI:
         OverworldAction.FINALIZE_FLOOR_TWO_CLEAR: "F",
         OverworldAction.START_FLOOR_THREE: "3",
         OverworldAction.FINALIZE_FLOOR_THREE_CLEAR: "F",
+        OverworldAction.FINALIZE_FLOOR_FOUR_CLEAR: "F",
+        OverworldAction.FINALIZE_FLOOR_FIVE_APPROACH: "F",
+        OverworldAction.CHALLENGE_ASHEN_REGENT: "5",
+        OverworldAction.FINALIZE_FLOOR_FIVE_REUNION: "F",
         OverworldAction.SET_OUT: "Y",
         OverworldAction.RETRY: "R",
         OverworldAction.REST: "R",
@@ -94,6 +100,16 @@ class TerminalOverworldUI:
         OverworldAction.EXPEDITIONS: "X",
         OverworldAction.PREPARE_EXPEDITION_FLOOR_ONE: "1",
         OverworldAction.PREPARE_EXPEDITION_FLOOR_TWO: "2",
+        OverworldAction.PREPARE_EXPEDITION_FLOOR_FOUR: "4",
+        OverworldAction.PREPARE_EXPEDITION_FLOOR_FIVE_APPROACH: "5",
+        OverworldAction.REGION_PORTAL: "G",
+        OverworldAction.DROWNED_RELIQUARY_BRIEFING: "B",
+        OverworldAction.OPEN_PAIR_STORY: "T",
+        OverworldAction.OPEN_ARCHIVE_MEMORY: "A",
+        OverworldAction.OPEN_RELIQUARY_ECHO: "E",
+        OverworldAction.STORY_CHOICE_ONE: "1",
+        OverworldAction.STORY_CHOICE_TWO: "2",
+        OverworldAction.STORY_CONTINUE: "C",
     }
 
     def __init__(
@@ -150,6 +166,28 @@ class TerminalOverworldUI:
             self._output("That option is not available.")
 
     def _translate_choice(self, view, choice):
+        if view.screen is OverworldScreen.REGION_PORTAL:
+            for number, region in enumerate(view.region_choices, start=1):
+                if choice != str(number):
+                    continue
+                if not region.selectable:
+                    self._output(region.message or "That region is unavailable.")
+                    return self._REJECTED
+                return ChooseRegion(region.region_id)
+        if view.screen is OverworldScreen.REGION_DESTINATIONS:
+            for number, destination in enumerate(
+                view.destination_choices,
+                start=1,
+            ):
+                if choice != str(number):
+                    continue
+                if not destination.enabled:
+                    self._output(
+                        destination.disabled_reason
+                        or "That destination is unavailable."
+                    )
+                    return self._REJECTED
+                return ChooseDestination(destination.destination_id)
         if view.screen is OverworldScreen.EXPEDITION_SETUP:
             for number, candidate in enumerate(view.expedition_choices, start=1):
                 if choice != str(number):
@@ -550,6 +588,44 @@ class TerminalOverworldUI:
             lines.extend(("", f"Shared gold: {view.shared_gold}"))
         elif view.screen is OverworldScreen.VENDORS:
             lines = ["HUB SERVICES", "", "Choose a specialist for the service you need."]
+        elif view.screen is OverworldScreen.REGION_PORTAL:
+            lines = ["REGIONS", ""]
+            for number, region in enumerate(view.region_choices, start=1):
+                status = "" if region.selectable else " [Unavailable]"
+                lines.append(f"{number}. {region.display_name}{status}")
+                if region.message:
+                    lines.extend(self._wrapped(region.message, width))
+            if view.knowledge_facts:
+                lines.extend(("", "KNOWN INTELLIGENCE"))
+                lines.extend(
+                    f"{fact.label}: {fact.status.title()}"
+                    for fact in view.knowledge_facts
+                )
+        elif view.screen is OverworldScreen.REGION_DESTINATIONS:
+            lines = ["DESTINATIONS", ""]
+            for number, destination in enumerate(
+                view.destination_choices,
+                start=1,
+            ):
+                status = (
+                    f" | {destination.knowledge_status.title()}"
+                    if destination.knowledge_status is not None
+                    else ""
+                )
+                availability = (
+                    ""
+                    if destination.enabled
+                    else f" [Unavailable: {destination.disabled_reason}]"
+                )
+                lines.append(
+                    f"{number}. {destination.display_name}{status}{availability}"
+                )
+            if view.knowledge_facts:
+                lines.extend(("", "KNOWN INTELLIGENCE"))
+                lines.extend(
+                    f"{fact.label}: {fact.status.title()}"
+                    for fact in view.knowledge_facts
+                )
         elif view.screen in {
             OverworldScreen.MERCHANT,
             OverworldScreen.HUB_INVENTORY,
@@ -561,7 +637,7 @@ class TerminalOverworldUI:
                 "EXPEDITION ENERGY",
                 f"{view.expedition_energy}/100 | Launch cost: 10",
                 "",
-                "Prepare an assignment for your next Floor I or II outing.",
+                "Prepare an assignment for a compatible two-Drifter outing.",
             ]
             reports = view.expedition_reports
             if reports:
@@ -753,6 +829,13 @@ class TerminalOverworldUI:
                         ),
                     )
                 )
+        elif view.screen is OverworldScreen.STORY_SCENE:
+            lines = ["STORY", ""]
+            for line in view.adventure_text.splitlines():
+                if line:
+                    lines.extend(self._wrapped(line, width))
+                else:
+                    lines.append("")
         else:
             raise ValueError(f"unsupported overworld screen: {view.screen!r}")
         if view.notice:
@@ -996,7 +1079,7 @@ class TerminalOverworldUI:
                 f"C{index}. Craft & install {recipe.display_name} ({recipe.slot_label}) | "
                 f"{recipe.material_name} x{recipe.material_cost} | "
                 f"Crafting +{recipe.crafting_award}"
-                f"{' [Unavailable]' if not recipe.can_craft else ''}"
+                f"{' [Unavailable: ' + recipe.blocked_reason.replace('_', ' ') + ']' if recipe.blocked_reason else ''}"
                 + (f" | {'; '.join(recipe.effect_summary)}" if recipe.effect_summary else "")
                 for index, recipe in enumerate(merchant.component_recipes, start=1)
             )
@@ -1386,6 +1469,8 @@ class TerminalOverworldUI:
             OverworldScreen.EXPEDITIONS: "EXPEDITIONS",
             OverworldScreen.EXPEDITION_SETUP: "EXPEDITION SETUP",
             OverworldScreen.EXPEDITION_CONFIRMATION: "CONFIRM EXPEDITION",
+            OverworldScreen.REGION_PORTAL: "REGION PORTAL",
+            OverworldScreen.REGION_DESTINATIONS: "DESTINATIONS",
             OverworldScreen.MAP: "MAP",
             OverworldScreen.MAP_INSPECT: "ENCOUNTER INSPECTION",
             OverworldScreen.OPTIONS: "OPTIONS",
@@ -1393,6 +1478,7 @@ class TerminalOverworldUI:
             OverworldScreen.LOAD_CONFIRMATION: "LOAD",
             OverworldScreen.RESPEC_CONFIRMATION: "RESPEC",
             OverworldScreen.REST: "REST",
+            OverworldScreen.STORY_SCENE: "STORY",
         }[screen]
 
     @staticmethod

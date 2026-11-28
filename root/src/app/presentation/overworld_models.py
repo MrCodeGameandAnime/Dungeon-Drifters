@@ -36,12 +36,15 @@ class OverworldScreen(StrEnum):
     EXPEDITIONS = "expeditions"
     EXPEDITION_SETUP = "expedition_setup"
     EXPEDITION_CONFIRMATION = "expedition_confirmation"
+    REGION_PORTAL = "region_portal"
+    REGION_DESTINATIONS = "region_destinations"
     MAP = "map"
     MAP_INSPECT = "map_inspect"
     OPTIONS = "options"
     QUIT_CONFIRMATION = "quit_confirmation"
     LOAD_CONFIRMATION = "load_confirmation"
     REST = "rest"
+    STORY_SCENE = "story_scene"
 
 
 class OverworldAction(StrEnum):
@@ -83,6 +86,10 @@ class OverworldAction(StrEnum):
     FINALIZE_FLOOR_TWO_CLEAR = "finalize_floor_two_clear"
     START_FLOOR_THREE = "start_floor_three"
     FINALIZE_FLOOR_THREE_CLEAR = "finalize_floor_three_clear"
+    FINALIZE_FLOOR_FOUR_CLEAR = "finalize_floor_four_clear"
+    FINALIZE_FLOOR_FIVE_APPROACH = "finalize_floor_five_approach"
+    CHALLENGE_ASHEN_REGENT = "challenge_ashen_regent"
+    FINALIZE_FLOOR_FIVE_REUNION = "finalize_floor_five_reunion"
     SET_OUT = "set_out"
     EXTRACT = "extract"
     RETURN_WITH_TALISMAN = "return_with_talisman"
@@ -92,6 +99,16 @@ class OverworldAction(StrEnum):
     START_EXPEDITION = "start_expedition"
     PREPARE_EXPEDITION_FLOOR_ONE = "prepare_expedition_floor_one"
     PREPARE_EXPEDITION_FLOOR_TWO = "prepare_expedition_floor_two"
+    PREPARE_EXPEDITION_FLOOR_FOUR = "prepare_expedition_floor_four"
+    PREPARE_EXPEDITION_FLOOR_FIVE_APPROACH = "prepare_expedition_floor_five_approach"
+    REGION_PORTAL = "region_portal"
+    DROWNED_RELIQUARY_BRIEFING = "drowned_reliquary_briefing"
+    OPEN_PAIR_STORY = "open_pair_story"
+    OPEN_ARCHIVE_MEMORY = "open_archive_memory"
+    OPEN_RELIQUARY_ECHO = "open_reliquary_echo"
+    STORY_CHOICE_ONE = "story_choice_one"
+    STORY_CHOICE_TWO = "story_choice_two"
+    STORY_CONTINUE = "story_continue"
 
 
 class OverworldAvailabilityReason(StrEnum):
@@ -271,6 +288,63 @@ class TemporaryBossHelperChoiceView:
         _validate_nonnegative("level", self.level)
         if self.level < 1:
             raise ValueError("helper level must be at least 1")
+
+
+@dataclass(frozen=True)
+class RegionChoiceView:
+    region_id: str
+    display_name: str
+    unlocked: bool
+    selectable: bool
+    message: str | None = None
+
+    def __post_init__(self):
+        _validate_text("region_id", self.region_id)
+        _validate_text("display_name", self.display_name)
+        _validate_bool("unlocked", self.unlocked)
+        _validate_bool("selectable", self.selectable)
+        if self.selectable and not self.unlocked:
+            raise ValueError("a locked region cannot be selected")
+        if self.message is not None:
+            _validate_text("message", self.message)
+
+
+@dataclass(frozen=True)
+class DestinationChoiceView:
+    destination_id: str
+    display_name: str
+    enabled: bool
+    disabled_reason: str | None = None
+    knowledge_status: str | None = None
+    visual_asset_id: str | None = None
+
+    def __post_init__(self):
+        _validate_text("destination_id", self.destination_id)
+        _validate_text("display_name", self.display_name)
+        _validate_bool("enabled", self.enabled)
+        if self.disabled_reason is not None:
+            _validate_text("disabled_reason", self.disabled_reason)
+        if self.enabled == (self.disabled_reason is not None):
+            raise ValueError("destination availability and reason disagree")
+        if self.knowledge_status is not None:
+            _validate_text("knowledge_status", self.knowledge_status)
+            if self.knowledge_status not in {"rumored", "confirmed"}:
+                raise ValueError("destination knowledge status is invalid")
+        if self.visual_asset_id is not None:
+            _validate_text("visual_asset_id", self.visual_asset_id)
+
+
+@dataclass(frozen=True)
+class KnowledgeFactView:
+    fact_id: str
+    label: str
+    status: str
+
+    def __post_init__(self):
+        for name in ("fact_id", "label", "status"):
+            _validate_text(name, getattr(self, name))
+        if self.status not in {"rumored", "confirmed"}:
+            raise ValueError("visible knowledge facts must be revealed")
 
 
 class MapNodeState(StrEnum):
@@ -664,6 +738,7 @@ class MerchantComponentRecipeView:
     crafting_award: int
     can_craft: bool
     effect_summary: tuple[str, ...] = ()
+    blocked_reason: str | None = None
 
     def __post_init__(self):
         for name in (
@@ -679,9 +754,14 @@ class MerchantComponentRecipeView:
         if not self.material_cost or not self.crafting_award:
             raise ValueError("component recipes require positive costs and awards")
         _validate_bool("can_craft", self.can_craft)
+        if self.blocked_reason is not None:
+            _validate_text("blocked_reason", self.blocked_reason)
         _validate_text_tuple("effect_summary", self.effect_summary)
-        if self.can_craft != (self.material_quantity >= self.material_cost):
-            raise ValueError("component recipe availability disagrees with stock")
+        if self.can_craft != (
+            self.material_quantity >= self.material_cost
+            and self.blocked_reason is None
+        ):
+            raise ValueError("component recipe availability disagrees with its requirements")
 
 
 @dataclass(frozen=True)
@@ -1173,6 +1253,10 @@ class OverworldView:
     expedition_choices: tuple[ExpeditionChoiceView, ...] = ()
     expedition_reports: tuple[ExpeditionReportView, ...] = ()
     expedition_confirmation: ExpeditionConfirmationView | None = None
+    region_choices: tuple[RegionChoiceView, ...] = ()
+    selected_region_id: str | None = None
+    destination_choices: tuple[DestinationChoiceView, ...] = ()
+    knowledge_facts: tuple[KnowledgeFactView, ...] = ()
 
     def __post_init__(self):
         object.__setattr__(self, "screen", OverworldScreen(self.screen))
@@ -1215,6 +1299,13 @@ class OverworldView:
             self.expedition_reports,
             ExpeditionReportView,
         )
+        _validate_instance_tuple("region_choices", self.region_choices, RegionChoiceView)
+        _validate_instance_tuple(
+            "destination_choices",
+            self.destination_choices,
+            DestinationChoiceView,
+        )
+        _validate_instance_tuple("knowledge_facts", self.knowledge_facts, KnowledgeFactView)
         if self.expedition_energy is not None:
             _validate_nonnegative("expedition_energy", self.expedition_energy)
         if self.expedition_status is not None and not isinstance(
@@ -1272,6 +1363,24 @@ class OverworldView:
                 raise ValueError("expedition confirmation details are required")
         elif self.expedition_confirmation is not None:
             raise ValueError("expedition confirmation data belongs only to confirmation")
+        if self.screen is OverworldScreen.REGION_PORTAL:
+            if not self.region_choices or self.selected_region_id is not None:
+                raise ValueError("the Region Portal requires region choices")
+            if self.destination_choices:
+                raise ValueError("destination choices belong on their own screen")
+        elif self.region_choices:
+            raise ValueError("region choices belong only on the Region Portal")
+        if self.screen is OverworldScreen.REGION_DESTINATIONS:
+            _validate_text("selected_region_id", self.selected_region_id)
+            if not self.destination_choices:
+                raise ValueError("region destinations require visible choices")
+        elif self.destination_choices or self.selected_region_id is not None:
+            raise ValueError("destination data belongs only on the region destination screen")
+        if self.knowledge_facts and self.screen not in {
+            OverworldScreen.REGION_PORTAL,
+            OverworldScreen.REGION_DESTINATIONS,
+        }:
+            raise ValueError("knowledge facts belong to regional screens")
         if self.shared_gold is not None:
             _validate_nonnegative("shared_gold", self.shared_gold)
         if self.recruitment_cost is not None:
