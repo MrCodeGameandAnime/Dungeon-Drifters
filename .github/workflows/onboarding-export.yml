@@ -4,8 +4,10 @@ on:
   push:
     branches:
       - dungeon
+      - master
 
 permissions:
+  actions: read
   contents: write
 
 concurrency:
@@ -14,7 +16,7 @@ concurrency:
 
 jobs:
   export:
-    name: Publish the dungeon onboarding snapshot
+    name: Publish the rolling engine snapshot
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -28,20 +30,45 @@ jobs:
       - name: Build and validate engine ZIP
         id: archive
         env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
           EXPORT_SHA: ${{ github.sha }}
+          SOURCE_BRANCH: ${{ github.ref_name }}
+          RUN_NUMBER: ${{ github.run_number }}
           SOURCE_ARCHIVE: ${{ runner.temp }}/DD-Onboarding-source.zip
           OUTPUT_ARCHIVE: ${{ runner.temp }}/DD-Onboarding.zip
         run: |
           set -euo pipefail
 
-          current_sha="$(git ls-remote origin refs/heads/dungeon | awk 'NR == 1 { print $1 }')"
+          case "$SOURCE_BRANCH" in
+            dungeon|master) ;;
+            *) echo "Unsupported source branch: $SOURCE_BRANCH" >&2; exit 1 ;;
+          esac
+
+          current_sha="$(git ls-remote origin "refs/heads/$SOURCE_BRANCH" | awk 'NR == 1 { print $1 }')"
           if [[ -z "$current_sha" ]]; then
-            echo "Could not resolve origin/dungeon." >&2
+            echo "Could not resolve origin/$SOURCE_BRANCH." >&2
             exit 1
           fi
           if [[ "$current_sha" != "$EXPORT_SHA" ]]; then
             echo "publish=false" >> "$GITHUB_OUTPUT"
-            echo "Skipped stale push $EXPORT_SHA; dungeon is now at $current_sha."
+            echo "Skipped stale push $EXPORT_SHA; $SOURCE_BRANCH is now at $current_sha."
+            exit 0
+          fi
+
+          latest_run_number="$(gh run list \
+            --repo "$REPOSITORY" \
+            --workflow .github/workflows/onboarding-export.yml \
+            --limit 100 \
+            --json number,headBranch,event \
+            --jq '[.[] | select(.event == "push" and (.headBranch == "dungeon" or .headBranch == "master")) | .number] | max')"
+          if [[ -z "$latest_run_number" ]]; then
+            echo "Could not determine the latest export run." >&2
+            exit 1
+          fi
+          if [[ "$latest_run_number" != "$RUN_NUMBER" ]]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "Skipped stale run $RUN_NUMBER; the newest branch push is run $latest_run_number."
             exit 0
           fi
 
@@ -125,6 +152,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           EXPORT_SHA: ${{ github.sha }}
+          SOURCE_BRANCH: ${{ github.ref_name }}
+          RUN_NUMBER: ${{ github.run_number }}
           GENERATED_AT: ${{ steps.archive.outputs.generated_at }}
           OUTPUT_ARCHIVE: ${{ runner.temp }}/DD-Onboarding.zip
           RELEASE_TAG: dd-onboarding-latest
@@ -132,14 +161,25 @@ jobs:
         run: |
           set -euo pipefail
 
-          current_sha="$(git ls-remote origin refs/heads/dungeon | awk 'NR == 1 { print $1 }')"
+          current_sha="$(git ls-remote origin "refs/heads/$SOURCE_BRANCH" | awk 'NR == 1 { print $1 }')"
           if [[ "$current_sha" != "$EXPORT_SHA" ]]; then
-            echo "Skipped publishing stale push $EXPORT_SHA; dungeon is now at $current_sha." >> "$GITHUB_STEP_SUMMARY"
+            echo "Skipped publishing stale push $EXPORT_SHA; $SOURCE_BRANCH is now at $current_sha." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
-          release_notes="$(printf 'Lightweight Dungeon Drifters engine export from the `dungeon` branch.\n\nIncludes committed source code, tests, documentation, and configuration. Non-Markdown files under `root/res/` are omitted to keep the archive lightweight.\n\nSource commit: `%s`\nGenerated (UTC): `%s`\n' \
-            "$EXPORT_SHA" "$GENERATED_AT")"
+          latest_run_number="$(gh run list \
+            --repo "$REPOSITORY" \
+            --workflow .github/workflows/onboarding-export.yml \
+            --limit 100 \
+            --json number,headBranch,event \
+            --jq '[.[] | select(.event == "push" and (.headBranch == "dungeon" or .headBranch == "master")) | .number] | max')"
+          if [[ "$latest_run_number" != "$RUN_NUMBER" ]]; then
+            echo "Skipped publishing stale run $RUN_NUMBER; the newest branch push is run $latest_run_number." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          release_notes="$(printf 'Lightweight Dungeon Drifters engine export from the `%s` branch.\n\nIncludes committed source code, tests, documentation, and configuration. Non-Markdown files under `root/res/` are omitted to keep the archive lightweight.\n\nSource branch: `%s`\nSource commit: `%s`\nGenerated (UTC): `%s`\n' \
+            "$SOURCE_BRANCH" "$SOURCE_BRANCH" "$EXPORT_SHA" "$GENERATED_AT")"
 
           if release_json="$(gh release view "$RELEASE_TAG" \
             --repo "$REPOSITORY" \
@@ -195,7 +235,7 @@ jobs:
           fi
 
           printf '### Dungeon Drifters Lightweight Engine\n\n' >> "$GITHUB_STEP_SUMMARY"
-          printf -- '- Source: `dungeon` at `%s`\n' "$EXPORT_SHA" >> "$GITHUB_STEP_SUMMARY"
+          printf -- '- Source: `%s` at `%s`\n' "$SOURCE_BRANCH" "$EXPORT_SHA" >> "$GITHUB_STEP_SUMMARY"
           printf -- '- Generated (UTC): `%s`\n' "$GENERATED_AT" >> "$GITHUB_STEP_SUMMARY"
           printf -- '- Download: [DD-Onboarding.zip](https://github.com/%s/releases/download/%s/DD-Onboarding.zip)\n' \
             "$REPOSITORY" "$RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"
