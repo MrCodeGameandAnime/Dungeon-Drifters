@@ -1,0 +1,166 @@
+name: Rolling Onboarding Export
+
+on:
+  push:
+    branches:
+      - dungeon
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rolling-onboarding-export
+  cancel-in-progress: false
+
+jobs:
+  export:
+    name: Publish the dungeon onboarding snapshot
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out the pushed commit
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Build and validate onboarding ZIP
+        id: archive
+        env:
+          EXPORT_SHA: ${{ github.sha }}
+          SOURCE_ARCHIVE: ${{ runner.temp }}/DD-Onboarding-source.zip
+          OUTPUT_ARCHIVE: ${{ runner.temp }}/DD-Onboarding.zip
+        run: |
+          set -euo pipefail
+
+          current_sha="$(git ls-remote origin refs/heads/dungeon | awk 'NR == 1 { print $1 }')"
+          if [[ -z "$current_sha" ]]; then
+            echo "Could not resolve origin/dungeon." >&2
+            exit 1
+          fi
+          if [[ "$current_sha" != "$EXPORT_SHA" ]]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "Skipped stale push $EXPORT_SHA; dungeon is now at $current_sha."
+            exit 0
+          fi
+
+          git archive --format=zip --output="$SOURCE_ARCHIVE" "$EXPORT_SHA"
+
+          python - <<'PY'
+          import os
+          import zipfile
+          from pathlib import PurePosixPath
+
+          source_path = os.environ["SOURCE_ARCHIVE"]
+          output_path = os.environ["OUTPUT_ARCHIVE"]
+          markdown_suffixes = {".md", ".markdown"}
+
+          with zipfile.ZipFile(source_path, "r") as source:
+              with zipfile.ZipFile(
+                  output_path,
+                  "w",
+                  compression=zipfile.ZIP_DEFLATED,
+                  compresslevel=9,
+              ) as output:
+                  for entry in source.infolist():
+                      if entry.is_dir():
+                          continue
+                      if entry.filename.startswith("root/res/"):
+                          if PurePosixPath(entry.filename).suffix.lower() not in markdown_suffixes:
+                              continue
+
+                      info = zipfile.ZipInfo(
+                          entry.filename,
+                          date_time=(1980, 1, 1, 0, 0, 0),
+                      )
+                      info.create_system = entry.create_system
+                      info.external_attr = entry.external_attr
+                      info.compress_type = zipfile.ZIP_DEFLATED
+                      output.writestr(
+                          info,
+                          source.read(entry),
+                          compresslevel=9,
+                      )
+
+          with zipfile.ZipFile(output_path, "r") as archive:
+              names = archive.namelist()
+              if "docs/README.md" not in names:
+                  raise SystemExit("Onboarding ZIP is missing docs/README.md.")
+              if not any(name.startswith("root/tests/") for name in names):
+                  raise SystemExit("Onboarding ZIP is missing the Python test suite.")
+              if not any(name.startswith("docs/") for name in names):
+                  raise SystemExit("Onboarding ZIP is missing documentation.")
+              if not any(name.startswith(".github/") for name in names):
+                  raise SystemExit("Onboarding ZIP is missing repository configuration.")
+              if ".github/workflows/onboarding-export.yml" not in names:
+                  raise SystemExit("Onboarding ZIP is missing the export workflow.")
+
+              unexpected_assets = [
+                  name
+                  for name in names
+                  if name.startswith("root/res/")
+                  and PurePosixPath(name).suffix.lower() not in markdown_suffixes
+              ]
+              if unexpected_assets:
+                  raise SystemExit(
+                      f"Onboarding ZIP contains excluded assets: {unexpected_assets[:5]}"
+                  )
+
+              corrupt_entry = archive.testzip()
+              if corrupt_entry is not None:
+                  raise SystemExit(f"Onboarding ZIP has a corrupt entry: {corrupt_entry}")
+
+              print(f"Validated {len(names)} entries in {output_path}.")
+          PY
+
+          rm "$SOURCE_ARCHIVE"
+          generated_at="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+          echo "generated_at=$generated_at" >> "$GITHUB_OUTPUT"
+
+      - name: Replace the rolling prerelease ZIP
+        if: steps.archive.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          EXPORT_SHA: ${{ github.sha }}
+          GENERATED_AT: ${{ steps.archive.outputs.generated_at }}
+          OUTPUT_ARCHIVE: ${{ runner.temp }}/DD-Onboarding.zip
+          RELEASE_TAG: dd-onboarding-latest
+        run: |
+          set -euo pipefail
+
+          current_sha="$(git ls-remote origin refs/heads/dungeon | awk 'NR == 1 { print $1 }')"
+          if [[ "$current_sha" != "$EXPORT_SHA" ]]; then
+            echo "Skipped publishing stale push $EXPORT_SHA; dungeon is now at $current_sha." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          release_state="$(gh release view "$RELEASE_TAG" \
+            --repo "$REPOSITORY" \
+            --json tagName,isPrerelease,assets \
+            --jq 'if .tagName == "dd-onboarding-latest" and .isPrerelease and (.assets | length) == 1 and .assets[0].name == "DD-Onboarding.zip" then "valid" else "invalid" end')"
+          if [[ "$release_state" != "valid" ]]; then
+            echo "Refusing to modify a missing or unexpected rolling prerelease." >&2
+            exit 1
+          fi
+
+          gh release upload "$RELEASE_TAG" "$OUTPUT_ARCHIVE" \
+            --repo "$REPOSITORY" \
+            --clobber
+
+          final_state="$(gh release view "$RELEASE_TAG" \
+            --repo "$REPOSITORY" \
+            --json tagName,isPrerelease,assets \
+            --jq 'if .tagName == "dd-onboarding-latest" and .isPrerelease and (.assets | length) == 1 and .assets[0].name == "DD-Onboarding.zip" then "valid" else "invalid" end')"
+          if [[ "$final_state" != "valid" ]]; then
+            echo "Rolling prerelease no longer has exactly the expected ZIP asset." >&2
+            exit 1
+          fi
+
+          printf '### Rolling onboarding export\n\n' >> "$GITHUB_STEP_SUMMARY"
+          printf -- '- Source: `dungeon` at `%s`\n' "$EXPORT_SHA" >> "$GITHUB_STEP_SUMMARY"
+          printf -- '- Generated (UTC): `%s`\n' "$GENERATED_AT" >> "$GITHUB_STEP_SUMMARY"
+          printf -- '- Download: [DD-Onboarding.zip](https://github.com/%s/releases/download/%s/DD-Onboarding.zip)\n' \
+            "$REPOSITORY" "$RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"
