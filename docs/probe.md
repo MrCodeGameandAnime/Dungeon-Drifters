@@ -751,3 +751,27 @@ This is fresh qualification for the stated implementation SHA and probe
 contract. It does not replace or rewrite the earlier M8.2/M8.7 profile
 evidence, and it is not a hardware-wide compatibility claim or product memory
 budget.
+
+## R9-R12 Architectural Refinement Runtime Qualification (2026-11-29)
+
+The R9-R12 implementation candidate is `95da00467c7d3b9bdb951b1959cc394841a1a660`.
+The exact pinned Windows executable was reverified before this run:
+MicroPython v1.29.0, 488,960 bytes, SHA-256
+`6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`.
+
+```text
+CPython 3.12.14 native              PASS
+CPython 3.12.14 forced overlay      PASS
+MicroPython 1.29.0 default          PASS
+MicroPython semantic parity         PASS
+1472 KiB stable profile             PASS, 3/3
+1216 KiB expected memory limit      PASS, 3/3
+Final marker                       MYP20|RESULT|CLOSURE_COMPLETE
+```
+
+The exact heap configurations preserve the owner-approved M8.8 profile.
+The 1472 KiB result is the stable point; 1216 KiB is expected to classify as
+the memory limit. This qualification applies to the exact pinned executable
+and probe contract only. It does not replace or rewrite the historical M8.2,
+M8.7, or M8.8 evidence, establish a hardware-wide runtime ceiling, or define a
+product memory budget. Hosted exact-SHA qualification is tracked separately.
