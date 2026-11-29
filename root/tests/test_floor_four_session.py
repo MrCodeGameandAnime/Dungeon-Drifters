@@ -1,9 +1,21 @@
+import hashlib
+import json
+from dataclasses import replace
+
 from app.combat.battle import Battle
 from app.content.catalog import create_enemy_state, get_drifter_spec, get_route_spec
 from app.content.route_spec import RouteNodeKind
 from app.game.game_state import GameState
+import app.game.overworld_session as overworld_session_module
 from app.game.overworld_session import OverworldSession
 from app.game.overworld_state import ContextualRoutePhase
+from app.game.party_state import PartyState
+from app.game.route_run_policy import (
+    FLOOR_FOUR_RUN,
+    PERSISTED_ROUTE_RUN_POLICIES,
+    STANDARD_ENCOUNTER_RUN_POLICIES,
+    standard_encounter_policy,
+)
 from app.game.story_state import KnowledgeStatus
 from app.persistence.ports import SaveLoadResult
 from app.persistence.save_document import build_save_document, reconstruct_game_state
@@ -349,6 +361,71 @@ def test_floor_four_ordinary_victory_persists_provenance_without_immediate_xp():
     assert session.game_state.overworld_state.current_route_node_id == (
         "floor_four_battle_02"
     )
+
+
+def test_test_only_route_policy_reuses_session_settlement_and_registered_save_identity(
+    monkeypatch,
+):
+    # This test-only descriptor substitutes the ordinary-route policy while
+    # borrowing Floor IV's already registered identity for the real save path.
+    # A genuinely new run identity needs snapshot/validator registration; it
+    # does not need another lifecycle or battle-finalizer implementation.
+    future_route = replace(FLOOR_FOUR_RUN, route_id="test_only_ordinary_route")
+    assert future_route not in PERSISTED_ROUTE_RUN_POLICIES
+    assert future_route not in STANDARD_ENCOUNTER_RUN_POLICIES
+
+    real_policy_lookup = standard_encounter_policy
+
+    def test_policy_lookup(route_id):
+        if route_id == "floor_four":
+            return future_route
+        return real_policy_lookup(route_id)
+
+    monkeypatch.setattr(
+        overworld_session_module,
+        "standard_encounter_policy",
+        test_policy_lookup,
+    )
+
+    original_start = PartyState.start_floor_four_run
+
+    def deterministic_start(self, *, run_id_factory=None):
+        return original_start(
+            self,
+            run_id_factory=lambda: "r9-fixed-floor-four-run",
+        )
+
+    monkeypatch.setattr(PartyState, "start_floor_four_run", deterministic_start)
+
+    game = floor_four_ready_game()
+    save_port = RecordingSavePort()
+    session = start_floor_four_session(game, save_port)
+    for enemy in session.active_battle.enemies:
+        enemy.health.take_damage(enemy.health.current)
+
+    session._finalize_active_battle(winner="player")
+
+    document = build_save_document(session.game_state)
+    canonical = json.dumps(document, sort_keys=True, separators=(",", ":"))
+    assert hashlib.sha256(canonical.encode("utf-8")).hexdigest() == (
+        "c04263d99989769a3a859f257f2090ca043fdb29c4ce1aa3397ad129a5dd8156"
+    )
+    assert session.game_state.party_state.floor_four_run_id == (
+        "r9-fixed-floor-four-run"
+    )
+    assert session.game_state.overworld_state.current_route_node_id == (
+        "floor_four_battle_02"
+    )
+    assert len(session.game_state.party_state.resolved_run_events) == 3
+    assert build_save_document(save_port.saved_states[-1]) == document
+
+    restored = reconstruct_game_state(document)
+    assert build_save_document(restored) == document
+    assert restored.party_state.floor_four_run_id == (
+        "r9-fixed-floor-four-run"
+    )
+    assert "floor_four_run_id" in document["party"]
+    assert "test_only_ordinary_route_run_id" not in document["party"]
 
 
 def test_floor_four_replay_can_award_repeatable_grade_four_materials():

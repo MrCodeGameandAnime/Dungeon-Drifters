@@ -152,25 +152,33 @@ def test_pre_r9_active_run_snapshot_golden(
 
 def test_test_only_ordinary_route_reuses_shared_lifecycle_operations():
     from app.game.route_run_policy import (
+        FLOOR_TWO_RUN,
+        PERSISTED_ROUTE_RUN_POLICIES,
         RouteRunPolicy,
         standard_encounter_policy,
     )
 
     game = completed_hub_game()
     party = game.party_state
+    party._test_route_run_id = None
+    party._test_route_replay_count = 0
+    party._test_route_xp_rate = 100
+    party._test_route_cleared = False
     future_route = RouteRunPolicy(
         route_id="test_only_ordinary_route",
-        floor_id="floor_four",
+        floor_id="floor_two",
         run_id_attr="_test_route_run_id",
-        hub_outing_id="floor_four",
-        replay_count_attr=None,
-        replay_rate_attr=None,
-        cleared_attr=None,
+        hub_outing_id="floor_two",
+        replay_count_attr="_test_route_replay_count",
+        replay_rate_attr="_test_route_xp_rate",
+        cleared_attr="_test_route_cleared",
         prerequisite_clear_attr=None,
         permanent_roster_size=2,
         resets_event_history_on_start=True,
+        clears_event_history_on_settlement=True,
         supports_extraction=True,
         defeat_party_rule="active_pair",
+        first_clear_reward_floor="floor_two",
         standard_encounter_tier=3,
         display_label="Test Floor",
     )
@@ -179,10 +187,12 @@ def test_test_only_ordinary_route_reuses_shared_lifecycle_operations():
         future_route.route_id,
         policies=(future_route,),
     ) is future_route
+    assert FLOOR_TWO_RUN in PERSISTED_ROUTE_RUN_POLICIES
+    assert future_route not in PERSISTED_ROUTE_RUN_POLICIES
 
     assert party.start_route_run(
         future_route,
-        run_id_factory=lambda: "test-only-route-run",
+        run_id_factory=lambda: "test-only-partial-run",
     ) == 100
     party.add_route_rewards(
         future_route,
@@ -190,20 +200,27 @@ def test_test_only_ordinary_route_reuses_shared_lifecycle_operations():
         gold=9,
         items={"goblin_scrap": 2},
     )
+    assert party.secured_outing_payout(
+        partial=True,
+        policy=future_route,
+    ).snapshot() == {
+        "experience": 400,
+        "gold": 5,
+        "items": {"goblin_scrap": 2},
+    }
+    active_snapshot = party.snapshot()
+    assert "test_route_run_id" not in active_snapshot
+    assert active_snapshot["floor_two_run_id"] is None
     assert party.begin_route_extraction(future_route, partial=True)
-    starting_xp = tuple(
-        member.exp_state.current for member in game.active_party_members
-    )
     expected_xp_awards = party.secured_xp_awards(
         game.active_party_members,
         party.outing_rewards.experience,
     )
+    assert expected_xp_awards == (200, 200)
     assert party.complete_route_extraction(
         future_route,
         game.active_party_members,
     )
-    assert expected_xp_awards == (200, 200)
-    assert starting_xp == (0, 0)
     assert tuple(
         (member.level_state.current, member.exp_state.current)
         for member in game.active_party_members
@@ -215,8 +232,78 @@ def test_test_only_ordinary_route_reuses_shared_lifecycle_operations():
 
     assert party.start_route_run(
         future_route,
-        run_id_factory=lambda: "test-only-defeat-run",
+        run_id_factory=lambda: "test-only-first-clear-run",
     ) == 100
+    party.add_route_rewards(
+        future_route,
+        experience=800,
+        gold=9,
+        items={"goblin_scrap": 2},
+    )
+    members = game.active_party_members
+    expected_clear_awards = party.secured_xp_awards(
+        members,
+        party.secured_outing_payout(policy=future_route).experience,
+    )
+    assert expected_clear_awards == (400, 400)
+    assert party._settle_completed_route(
+        future_route,
+        members,
+        party.secured_outing_payout(policy=future_route),
+    )
+    assert party._test_route_cleared is True
+    assert party._test_route_run_id is None
+    assert party._test_route_replay_count == 0
+    assert party.shared_gold == 24
+    assert tuple(
+        (member.level_state.current, member.exp_state.current)
+        for member in members
+    ) == ((6, 34), (6, 34))
+
+    assert party.start_route_run(
+        future_route,
+        run_id_factory=lambda: "test-only-replay-run",
+    ) == 50
+    party.add_route_rewards(
+        future_route,
+        experience=800,
+        gold=13,
+        items={"goblin_scrap": 3},
+    )
+    replay_payout = party.secured_outing_payout(policy=future_route)
+    assert replay_payout.snapshot() == {
+        "experience": 400,
+        "gold": 13,
+        "items": {"goblin_scrap": 3},
+    }
+    expected_replay_awards = party.secured_xp_awards(
+        members,
+        replay_payout.experience,
+    )
+    assert expected_replay_awards == (200, 200)
+    assert party._settle_completed_route(
+        future_route,
+        members,
+        replay_payout,
+    )
+    assert party._test_route_replay_count == 1
+    assert party._test_route_cleared is True
+    assert party.shared_gold == 37
+    assert party.shared_items == {
+        "goblin_scrap": 7,
+        "grade_ii_magic_crystal": 1,
+        "mythril_plate": 1,
+    }
+    assert party.phase.value == "hub"
+    assert tuple(
+        (member.level_state.current, member.exp_state.current)
+        for member in members
+    ) == ((7, 100), (7, 100))
+
+    assert party.start_route_run(
+        future_route,
+        run_id_factory=lambda: "test-only-defeat-run",
+    ) == 40
     party.add_route_rewards(
         future_route,
         experience=100,
@@ -225,7 +312,7 @@ def test_test_only_ordinary_route_reuses_shared_lifecycle_operations():
     )
     assert party.fail_route_run(
         future_route,
-        game.active_party_members,
+        members,
         recruited_members=game.recruited_members,
     )
 
@@ -234,7 +321,29 @@ def test_test_only_ordinary_route_reuses_shared_lifecycle_operations():
         "gold": 0,
         "items": {},
     }
-    assert party.shared_gold == 15
-    assert party.shared_items["goblin_scrap"] == 2
+    assert party.shared_gold == 37
+    assert party.shared_items["goblin_scrap"] == 7
     assert party._test_route_run_id is None
+    assert party._test_route_cleared is True
     assert party.phase.value == "hub"
+
+
+def test_party_state_has_one_floor_one_extraction_compatibility_method():
+    import ast
+    import inspect
+    from pathlib import Path
+
+    from app.game.party_state import PartyState
+
+    module_path = Path(inspect.getsourcefile(PartyState))
+    module = ast.parse(module_path.read_text(encoding="utf-8"))
+    party_state = next(
+        node
+        for node in module.body
+        if isinstance(node, ast.ClassDef) and node.name == "PartyState"
+    )
+    assert sum(
+        isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        and node.name == "begin_floor_one_extraction"
+        for node in party_state.body
+    ) == 1

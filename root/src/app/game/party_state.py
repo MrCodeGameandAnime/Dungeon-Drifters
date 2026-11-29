@@ -1478,9 +1478,6 @@ class PartyState:
             raise ValueError("Floor 1 rewards require an active dangerous run")
         self._add_outing_rewards(experience=experience, gold=gold, items=items)
 
-    def begin_floor_one_extraction(self, *, partial):
-        return self.begin_route_extraction(FLOOR_ONE_RUN, partial=partial)
-
     def complete_floor_one_boss(self, party_members):
         if not self.tutorial_complete or self._phase is not DungeonPhase.OUTING:
             return False
