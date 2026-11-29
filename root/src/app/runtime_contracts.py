@@ -14,3 +14,8 @@ def has_required_members(value, member_names, callable_member_names=()):
         if name in callable_names and not callable(member):
             return False
     return True
+
+
+def is_overworld_ui(value):
+    required = ("render", "read_input")
+    return has_required_members(value, required, required)

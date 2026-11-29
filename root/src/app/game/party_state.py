@@ -30,6 +30,16 @@ from app.game.run_event_validation import (
     validate_run_event,
     validate_run_event_history,
 )
+from app.game.route_run_policy import (
+    FLOOR_FIVE_APPROACH_RUN,
+    FLOOR_FIVE_REUNION_RUN,
+    FLOOR_FOUR_RUN,
+    FLOOR_ONE_RUN,
+    FLOOR_THREE_RUN,
+    FLOOR_TWO_RUN,
+    PERSISTED_ROUTE_RUN_POLICIES,
+    RouteRunPolicy,
+)
 from app.game.value_validation import item_stacks as _item_stacks
 from app.snapshot import to_plain_value
 
@@ -211,24 +221,23 @@ class PartyState:
     def outing_rewards(self):
         return self._outing_rewards
 
-    def secured_outing_payout(self, *, partial=False):
+    def secured_outing_payout(self, *, partial=False, policy=None):
         if not isinstance(partial, bool):
             raise TypeError("partial must be a boolean")
         party_size = len(self._active_drifter_ids)
-        if self._floor_five_approach_run_id is not None:
+        policy = self._active_route_policy() if policy is None else _require_route_policy(policy)
+        if policy is FLOOR_FIVE_APPROACH_RUN:
             return floor_five_approach_payout(
                 self._outing_rewards,
                 active_party_size=party_size,
                 partial=partial,
             )
-        if self._floor_four_run_id is not None:
-            multiplier = self._floor_four_outing_xp_multiplier_percent
-        elif self._floor_three_run_id is not None:
-            multiplier = self._floor_three_outing_xp_multiplier_percent
-        elif self._floor_two_run_id is not None:
-            multiplier = self._floor_two_outing_xp_multiplier_percent
-        else:
+        if policy is None:
             multiplier = self.outing_xp_multiplier_percent
+        elif policy.replay_rate_attr is None:
+            multiplier = 100
+        else:
+            multiplier = getattr(self, policy.replay_rate_attr)
         return standard_floor_payout(
             self._outing_rewards,
             active_party_size=party_size,
@@ -375,42 +384,21 @@ class PartyState:
 
     @property
     def active_run_id(self):
-        return (
-            self._floor_five_reunion_run_id
-            or self._floor_five_approach_run_id
-            or self._floor_four_run_id
-            or self._floor_three_run_id
-            or self._floor_two_run_id
-        )
+        for policy in reversed(PERSISTED_ROUTE_RUN_POLICIES):
+            run_id = getattr(self, policy.run_id_attr)
+            if run_id is not None:
+                return run_id
+        return None
 
     @property
     def active_run_floor_id(self):
-        if (
-            self._floor_five_reunion_run_id is not None
-            or self._floor_five_approach_run_id is not None
-        ):
-            return "floor_five"
-        if self._floor_four_run_id is not None:
-            return "floor_four"
-        if self._floor_three_run_id is not None:
-            return "floor_three"
-        if self._floor_two_run_id is not None:
-            return "floor_two"
-        return None
+        policy = self._active_route_policy()
+        return policy.floor_id if policy is not None and policy.run_id_attr is not None else None
 
     @property
     def active_run_route_id(self):
-        if self._floor_five_reunion_run_id is not None:
-            return "floor_five_reunion"
-        if self._floor_five_approach_run_id is not None:
-            return "floor_five_approach"
-        if self._floor_four_run_id is not None:
-            return "floor_four"
-        if self._floor_three_run_id is not None:
-            return "floor_three"
-        if self._floor_two_run_id is not None:
-            return "floor_two"
-        return None
+        policy = self._active_route_policy()
+        return policy.route_id if policy is not None and policy.run_id_attr is not None else None
 
     @property
     def floor_three_boss_reward_committed(self):
@@ -840,248 +828,222 @@ class PartyState:
         return True
 
     def start_floor_one_run(self):
-        if not self.tutorial_complete:
-            raise ValueError("the tutorial must be complete before Floor 1")
-        if self._phase is not DungeonPhase.HUB:
-            raise ValueError("a Floor 1 run can only start from the Hub")
-        if len(self._active_drifter_ids) != 2:
-            raise ValueError("a Floor 1 run requires the two-Drifter party")
-
-        self._begin_m65_outing("floor_one")
-
-        rate = 100
-        if self.floor_one_cleared:
-            rate = _FLOOR_ONE_REPLAY_XP_RATES[
-                min(
-                    self._floor_one_runs_started_after_clear,
-                    len(_FLOOR_ONE_REPLAY_XP_RATES) - 1,
-                )
-            ]
-            rate = max(rate, _FLOOR_ONE_MINIMUM_REPLAY_XP_RATE)
-            self._floor_one_runs_started_after_clear += 1
-
-        self._outing_rewards = OutingRewards()
-        self._outing_xp_multiplier_percent = rate
-        self._phase = DungeonPhase.OUTING
-        return rate
+        return self.start_route_run(FLOOR_ONE_RUN)
 
     def start_floor_two_run(self, *, run_id_factory=uuid4):
-        if not callable(run_id_factory):
-            raise TypeError("run_id_factory must be callable")
-        if not self.tutorial_complete or not self.floor_one_cleared:
-            raise ValueError("Floor 1 must be cleared before Floor 2")
-        if self._phase is not DungeonPhase.HUB:
-            raise ValueError("a Floor 2 run can only start from the Hub")
-        if len(self._active_drifter_ids) != 2:
-            raise ValueError("a Floor 2 run requires the two-Drifter party")
-        if (
-            self.floor_two_cleared
-            and floor_two_replay_requires_available_helper(
-                self._active_drifter_ids
-            )
-        ):
-            raise ValueError(
-                "a Floor 2 replay requires an active pair that leaves D3 or D4 available"
-            )
-        run_id = run_id_factory()
-        if isinstance(run_id, UUID):
-            run_id = str(run_id)
-        if not _valid_run_id(run_id):
-            raise ValueError("run ID must be a non-empty lowercase token")
-        self._begin_m65_outing("floor_two")
-        rate = 100
-        if self.floor_two_cleared:
-            rate = _FLOOR_ONE_REPLAY_XP_RATES[
-                min(
-                    self._floor_two_runs_started_after_clear,
-                    len(_FLOOR_ONE_REPLAY_XP_RATES) - 1,
-                )
-            ]
-            rate = max(rate, _FLOOR_ONE_MINIMUM_REPLAY_XP_RATE)
-            self._floor_two_runs_started_after_clear += 1
-
-        self._floor_two_run_id = run_id
-        self._floor_two_outing_xp_multiplier_percent = rate
-        self._outing_rewards = OutingRewards()
-        self._phase = DungeonPhase.OUTING
-        return rate
+        return self.start_route_run(FLOOR_TWO_RUN, run_id_factory=run_id_factory)
 
     def start_floor_three_run(self, *, run_id_factory=uuid4):
-        if not callable(run_id_factory):
-            raise TypeError("run_id_factory must be callable")
-        if not self.tutorial_complete or not self.floor_two_cleared:
-            raise ValueError("Floor 2 must be cleared before Floor 3")
-        if self._phase is not DungeonPhase.HUB:
-            raise ValueError("a Floor 3 run can only start from the Hub")
-        if len(self._active_drifter_ids) != 2:
-            raise ValueError("a Floor 3 run requires the two-Drifter active pair")
-        if len(self._companions) != 3:
-            raise ValueError("Floor 3 requires four permanent Drifters")
-        run_id = run_id_factory()
-        if isinstance(run_id, UUID):
-            run_id = str(run_id)
-        if not _valid_run_id(run_id):
-            raise ValueError("run ID must be a non-empty lowercase token")
-        self._begin_m65_outing("floor_three")
-        rate = 100
-        if self.floor_three_cleared:
-            rate = _FLOOR_ONE_REPLAY_XP_RATES[
-                min(
-                    self._floor_three_runs_started_after_clear,
-                    len(_FLOOR_ONE_REPLAY_XP_RATES) - 1,
-                )
-            ]
-            rate = max(rate, _FLOOR_ONE_MINIMUM_REPLAY_XP_RATE)
-            self._floor_three_runs_started_after_clear += 1
-
-        self._floor_three_run_id = run_id
-        self._floor_three_outing_xp_multiplier_percent = rate
-        self._outing_rewards = OutingRewards()
-        self._resolved_run_events = []
-        self._phase = DungeonPhase.OUTING
-        return rate
+        return self.start_route_run(FLOOR_THREE_RUN, run_id_factory=run_id_factory)
 
     def start_floor_four_run(self, *, run_id_factory=uuid4):
-        if not callable(run_id_factory):
-            raise TypeError("run_id_factory must be callable")
-        if not self.tutorial_complete or not self.floor_three_cleared:
-            raise ValueError("Floor 3 must be cleared before Floor 4")
-        if self._phase is not DungeonPhase.HUB:
-            raise ValueError("a Floor 4 run can only start from the Hub")
-        if len(self._active_drifter_ids) != 2:
-            raise ValueError("a Floor 4 run requires the two-Drifter active pair")
-        if len(self._companions) != 3:
-            raise ValueError("Floor 4 requires four permanent Drifters")
-        run_id = run_id_factory()
-        if isinstance(run_id, UUID):
-            run_id = str(run_id)
-        if not _valid_run_id(run_id):
-            raise ValueError("run ID must be a non-empty lowercase token")
-        self._begin_m65_outing("floor_four")
-        rate = 100
-        if self.floor_four_cleared:
-            rate = _FLOOR_ONE_REPLAY_XP_RATES[
-                min(
-                    self._floor_four_runs_started_after_clear,
-                    len(_FLOOR_ONE_REPLAY_XP_RATES) - 1,
-                )
-            ]
-            rate = max(rate, _FLOOR_ONE_MINIMUM_REPLAY_XP_RATE)
-            self._floor_four_runs_started_after_clear += 1
-        self._floor_four_run_id = run_id
-        self._floor_four_outing_xp_multiplier_percent = rate
-        self._outing_rewards = OutingRewards()
-        self._resolved_run_events = []
-        self._phase = DungeonPhase.OUTING
-        return rate
+        return self.start_route_run(FLOOR_FOUR_RUN, run_id_factory=run_id_factory)
 
     def start_floor_five_approach_run(self, *, run_id_factory=uuid4):
-        if not callable(run_id_factory):
-            raise TypeError("run_id_factory must be callable")
-        if not self.tutorial_complete or not self.floor_four_cleared:
-            raise ValueError("Floor 4 must be cleared before the Floor 5 approach")
-        if self._phase is not DungeonPhase.HUB:
-            raise ValueError("the Floor 5 approach can only start from the Hub")
-        if len(self._active_drifter_ids) != 2:
-            raise ValueError("the Floor 5 approach requires the two-Drifter active pair")
-        if len(self._companions) != 3:
-            raise ValueError("the Floor 5 approach requires four permanent Drifters")
-        run_id = run_id_factory()
-        if isinstance(run_id, UUID):
-            run_id = str(run_id)
-        if not _valid_run_id(run_id):
-            raise ValueError("run ID must be a non-empty lowercase token")
-        self._begin_m65_outing("floor_five_approach")
-        self._floor_five_approach_run_id = run_id
-        self._outing_rewards = OutingRewards()
-        self._resolved_run_events = []
-        self._phase = DungeonPhase.OUTING
-        return 100
+        return self.start_route_run(
+            FLOOR_FIVE_APPROACH_RUN,
+            run_id_factory=run_id_factory,
+        )
 
     def start_floor_five_reunion_run(self, *, run_id_factory=uuid4):
-        if not callable(run_id_factory):
+        return self.start_route_run(
+            FLOOR_FIVE_REUNION_RUN,
+            run_id_factory=run_id_factory,
+        )
+
+    def start_route_run(self, policy, *, run_id_factory=uuid4):
+        policy = _require_route_policy(policy)
+        if policy.run_id_attr is not None and not callable(run_id_factory):
             raise TypeError("run_id_factory must be callable")
-        if not self.tutorial_complete or not self.floor_four_cleared:
-            raise ValueError("Floor 4 must be cleared before the reunion")
+        if not self.tutorial_complete or (
+            policy.prerequisite_clear_attr is not None
+            and not getattr(self, policy.prerequisite_clear_attr)
+        ):
+            raise ValueError(policy.start_requirement_error if policy.prerequisite_clear_attr else policy.start_tutorial_error)
         if self._phase is not DungeonPhase.HUB:
-            raise ValueError("the reunion can only start from the Hub")
+            raise ValueError(policy.start_phase_error)
         if len(self._active_drifter_ids) != 2:
-            raise ValueError("the reunion requires the two-Drifter active pair")
-        if len(self._companions) != 3:
-            raise ValueError("the reunion requires four permanent Drifters")
-        run_id = run_id_factory()
-        if isinstance(run_id, UUID):
-            run_id = str(run_id)
-        if not _valid_run_id(run_id):
-            raise ValueError("run ID must be a non-empty lowercase token")
-        self._begin_m65_outing("floor_five_reunion")
-        self._floor_five_reunion_run_id = run_id
+            raise ValueError(policy.start_party_error)
+        if (
+            policy.permanent_roster_size > 2
+            and len(self._companions) + 1 != policy.permanent_roster_size
+        ):
+            raise ValueError(policy.start_roster_error)
+        if (
+            policy.requires_helper_on_replay
+            and self._route_is_cleared(policy)
+            and floor_two_replay_requires_available_helper(self._active_drifter_ids)
+        ):
+            raise ValueError(policy.helper_replay_error)
+
+        run_id = None
+        if policy.run_id_attr is not None:
+            run_id = run_id_factory()
+            if isinstance(run_id, UUID):
+                run_id = str(run_id)
+            if not _valid_run_id(run_id):
+                raise ValueError("run ID must be a non-empty lowercase token")
+
+        self._begin_m65_outing(policy.hub_outing_id or policy.route_id)
+        rate = 100
+        if policy.replay_count_attr is not None and self._route_is_cleared(policy):
+            count = getattr(self, policy.replay_count_attr)
+            rate = _FLOOR_ONE_REPLAY_XP_RATES[
+                min(count, len(_FLOOR_ONE_REPLAY_XP_RATES) - 1)
+            ]
+            rate = max(rate, _FLOOR_ONE_MINIMUM_REPLAY_XP_RATE)
+            setattr(self, policy.replay_count_attr, count + 1)
+        if policy.run_id_attr is not None:
+            setattr(self, policy.run_id_attr, run_id)
+        if policy.replay_rate_attr is not None:
+            setattr(self, policy.replay_rate_attr, rate)
         self._outing_rewards = OutingRewards()
-        self._resolved_run_events = []
+        if policy.resets_event_history_on_start:
+            self._resolved_run_events = []
         self._phase = DungeonPhase.OUTING
-        return run_id
+        return run_id if policy.returns_run_id_on_start else rate
+
+    def _route_is_cleared(self, policy):
+        return policy.cleared_attr is not None and bool(
+            getattr(self, policy.cleared_attr)
+        )
+
+    def add_route_rewards(self, policy, *, experience, gold, items=None):
+        policy = _require_route_policy(policy)
+        if not self._route_is_active(policy, phase=DungeonPhase.OUTING):
+            raise ValueError(policy.rewards_error)
+        self._add_outing_rewards(experience=experience, gold=gold, items=items)
+
+    def _route_is_active(self, policy, *, phase=None):
+        if phase is not None and self._phase is not phase:
+            return False
+        if policy.run_id_attr is None:
+            return policy.legacy_active_without_run_id and self._phase in {
+                DungeonPhase.OUTING,
+                DungeonPhase.EXTRACTION,
+            } and not any(
+                getattr(self, route.run_id_attr) is not None
+                for route in PERSISTED_ROUTE_RUN_POLICIES
+            )
+        return getattr(self, policy.run_id_attr) is not None
+
+    def _validate_reconstructed_route_state(self):
+        for policy in PERSISTED_ROUTE_RUN_POLICIES:
+            active = getattr(self, policy.run_id_attr) is not None
+            if not active:
+                if (
+                    policy.replay_rate_attr is not None
+                    and getattr(self, policy.replay_rate_attr) != 100
+                ):
+                    raise ValueError(policy.inactive_rate_error)
+                continue
+
+            if policy.replay_count_attr is not None:
+                count = getattr(self, policy.replay_count_attr)
+                if count and not self._route_is_cleared(policy):
+                    raise ValueError(policy.active_replay_error)
+            if policy.active_clear_requirement_attr is not None and (
+                not getattr(self, policy.active_clear_requirement_attr)
+                or len(self._companions) + 1 != policy.permanent_roster_size
+            ):
+                raise ValueError(policy.active_clear_requirement_error)
+
+            allowed_phases = {DungeonPhase.OUTING}
+            if policy.supports_extraction:
+                allowed_phases.add(DungeonPhase.EXTRACTION)
+            if not self.tutorial_complete or self._phase not in allowed_phases:
+                raise ValueError(policy.active_phase_error)
+
+            if policy.replay_rate_attr is not None:
+                expected_rate = 100
+                if self._route_is_cleared(policy):
+                    count = getattr(self, policy.replay_count_attr)
+                    expected_rate = _FLOOR_ONE_REPLAY_XP_RATES[
+                        min(
+                            max(count - 1, 0),
+                            len(_FLOOR_ONE_REPLAY_XP_RATES) - 1,
+                        )
+                    ]
+                if getattr(self, policy.replay_rate_attr) != expected_rate:
+                    raise ValueError(policy.active_rate_error)
+
+        active_floor_one_run = (
+            self.tutorial_complete
+            and self._phase in {DungeonPhase.OUTING, DungeonPhase.EXTRACTION}
+            and self.active_run_id is None
+        )
+        if active_floor_one_run:
+            expected_rate = 100
+            if self._floor_one_cleared:
+                expected_rate = _FLOOR_ONE_REPLAY_XP_RATES[
+                    min(
+                        max(self._floor_one_runs_started_after_clear - 1, 0),
+                        len(_FLOOR_ONE_REPLAY_XP_RATES) - 1,
+                    )
+                ]
+            if self._outing_xp_multiplier_percent != expected_rate:
+                raise ValueError(FLOOR_ONE_RUN.active_rate_error)
+        elif self._outing_xp_multiplier_percent != 100:
+            raise ValueError(FLOOR_ONE_RUN.inactive_rate_error)
 
     def add_floor_two_rewards(self, *, experience, gold, items=None):
-        if self._floor_two_run_id is None or self._phase is not DungeonPhase.OUTING:
-            raise ValueError("Floor 2 rewards require an active Floor 2 run")
-        self._add_outing_rewards(experience=experience, gold=gold, items=items)
-
-    def add_floor_three_rewards(self, *, experience, gold, items=None):
-        if self._floor_three_run_id is None or self._phase is not DungeonPhase.OUTING:
-            raise ValueError("Floor 3 rewards require an active Floor 3 run")
-        self._add_outing_rewards(experience=experience, gold=gold, items=items)
-
-    def add_floor_four_rewards(self, *, experience, gold, items=None):
-        if self._floor_four_run_id is None or self._phase is not DungeonPhase.OUTING:
-            raise ValueError("Floor 4 rewards require an active Floor 4 run")
-        self._add_outing_rewards(experience=experience, gold=gold, items=items)
-
-    def add_floor_five_approach_rewards(self, *, experience, gold, items=None):
-        if (
-            self._floor_five_approach_run_id is None
-            or self._phase is not DungeonPhase.OUTING
-        ):
-            raise ValueError("Floor 5 rewards require an active approach run")
-        self._add_outing_rewards(experience=experience, gold=gold, items=items)
-
-    def add_floor_five_reunion_rewards(self, *, experience, gold, items=None):
-        if (
-            self._floor_five_reunion_run_id is None
-            or self._phase is not DungeonPhase.OUTING
-        ):
-            raise ValueError("Floor 5 rewards require an active reunion run")
-        self._add_outing_rewards(experience=experience, gold=gold, items=items)
-
-    def add_active_run_rewards(self, *, experience, gold, items=None):
-        if self._floor_five_reunion_run_id is not None:
-            return self.add_floor_five_reunion_rewards(
-                experience=experience,
-                gold=gold,
-                items=items,
-            )
-        if self._floor_five_approach_run_id is not None:
-            return self.add_floor_five_approach_rewards(
-                experience=experience,
-                gold=gold,
-                items=items,
-            )
-        if self._floor_four_run_id is not None:
-            return self.add_floor_four_rewards(
-                experience=experience,
-                gold=gold,
-                items=items,
-            )
-        if self._floor_three_run_id is not None:
-            return self.add_floor_three_rewards(
-                experience=experience,
-                gold=gold,
-                items=items,
-            )
-        return self.add_floor_two_rewards(
+        return self.add_route_rewards(
+            FLOOR_TWO_RUN,
             experience=experience,
             gold=gold,
             items=items,
         )
+
+    def add_floor_three_rewards(self, *, experience, gold, items=None):
+        return self.add_route_rewards(
+            FLOOR_THREE_RUN,
+            experience=experience,
+            gold=gold,
+            items=items,
+        )
+
+    def add_floor_four_rewards(self, *, experience, gold, items=None):
+        return self.add_route_rewards(
+            FLOOR_FOUR_RUN,
+            experience=experience,
+            gold=gold,
+            items=items,
+        )
+
+    def add_floor_five_approach_rewards(self, *, experience, gold, items=None):
+        return self.add_route_rewards(
+            FLOOR_FIVE_APPROACH_RUN,
+            experience=experience,
+            gold=gold,
+            items=items,
+        )
+
+    def add_floor_five_reunion_rewards(self, *, experience, gold, items=None):
+        return self.add_route_rewards(
+            FLOOR_FIVE_REUNION_RUN,
+            experience=experience,
+            gold=gold,
+            items=items,
+        )
+
+    def add_active_run_rewards(self, *, experience, gold, items=None):
+        policy = self._active_route_policy()
+        if policy is None or policy is FLOOR_ONE_RUN:
+            policy = FLOOR_TWO_RUN
+        return self.add_route_rewards(
+            policy,
+            experience=experience,
+            gold=gold,
+            items=items,
+        )
+
+    def _active_route_policy(self):
+        for policy in reversed(PERSISTED_ROUTE_RUN_POLICIES):
+            if getattr(self, policy.run_id_attr) is not None:
+                return policy
+        if self._phase in {DungeonPhase.OUTING, DungeonPhase.EXTRACTION}:
+            return FLOOR_ONE_RUN
+        return None
 
     def _mark_encounter_progress(self):
         return self._hub_economy.mark_encounter_progress()
@@ -1138,75 +1100,63 @@ class PartyState:
         return self.record_run_event(event)
 
     def fail_floor_two_run(self, party_members, *, recruited_members=None):
-        if self._floor_two_run_id is None or self._phase is not DungeonPhase.OUTING:
-            return False
-        self._validate_party_members(party_members)
-        equipment_members = self._equipment_members(
+        return self.fail_route_run(
+            FLOOR_TWO_RUN,
             party_members,
-            recruited_members,
+            recruited_members=recruited_members,
         )
-        self._discard_unsecured_equipment(equipment_members)
-        self._outing_rewards = OutingRewards()
-        self.discard_carried_supplies()
-        self._restore_party(party_members)
-        self._floor_two_run_id = None
-        self._floor_two_outing_xp_multiplier_percent = 100
-        self._resolved_run_events = []
-        self._phase = DungeonPhase.HUB
-        self._settle_outing_for_hub_return()
-        return True
 
     def fail_floor_three_run(self, party_members, *, recruited_members=None):
-        if self._floor_three_run_id is None or self._phase is not DungeonPhase.OUTING:
-            return False
-        if len(party_members) != 2 or tuple(
-            _drifter_id(member) for member in party_members
-        ) != self._active_drifter_ids:
-            raise ValueError("Floor 3 defeat must use the active pair")
-        equipment_members = self._equipment_members(
+        return self.fail_route_run(
+            FLOOR_THREE_RUN,
             party_members,
-            recruited_members,
+            recruited_members=recruited_members,
         )
-        self._discard_unsecured_equipment(equipment_members)
-        self._outing_rewards = OutingRewards()
-        self.discard_carried_supplies()
-        self._restore_party(party_members)
-        self._floor_three_run_id = None
-        self._floor_three_outing_xp_multiplier_percent = 100
-        self._resolved_run_events = []
-        self._phase = DungeonPhase.HUB
-        self._settle_outing_for_hub_return()
-        return True
 
     def fail_floor_four_run(self, party_members, *, recruited_members=None):
-        if self._floor_four_run_id is None or self._phase is not DungeonPhase.OUTING:
-            return False
-        self._validate_party_members(party_members)
-        equipment_members = self._equipment_members(
+        return self.fail_route_run(
+            FLOOR_FOUR_RUN,
             party_members,
-            recruited_members,
+            recruited_members=recruited_members,
         )
-        self._discard_unsecured_equipment(equipment_members)
-        self._outing_rewards = OutingRewards()
-        self.discard_carried_supplies()
-        self._restore_party(party_members)
-        self._floor_four_run_id = None
-        self._floor_four_outing_xp_multiplier_percent = 100
-        self._resolved_run_events = []
-        self._phase = DungeonPhase.HUB
-        self._settle_outing_for_hub_return()
-        return True
 
     def fail_floor_five_approach_run(self, party_members, *, recruited_members=None):
-        if (
-            self._floor_five_approach_run_id is None
-            or self._phase is not DungeonPhase.OUTING
-        ):
+        return self.fail_route_run(
+            FLOOR_FIVE_APPROACH_RUN,
+            party_members,
+            recruited_members=recruited_members,
+        )
+
+    def fail_floor_five_reunion_run(self, party_members, *, recruited_members=None):
+        return self.fail_route_run(
+            FLOOR_FIVE_REUNION_RUN,
+            party_members,
+            recruited_members=recruited_members,
+        )
+
+    def fail_route_run(
+        self,
+        policy,
+        party_members,
+        *,
+        recruited_members=None,
+    ):
+        policy = _require_route_policy(policy)
+        if not self._route_is_active(policy, phase=DungeonPhase.OUTING):
             return False
-        if len(party_members) != 2 or tuple(
-            _drifter_id(member) for member in party_members
-        ) != self._active_drifter_ids:
-            raise ValueError("Floor 5 defeat must use the active pair")
+        if policy.legacy_active_without_run_id and not self.tutorial_complete:
+            return False
+        if policy.defeat_party_rule == "active_pair":
+            self._validate_party_members(party_members)
+        elif policy.defeat_party_rule == "active_pair_sequence":
+            if len(party_members) != 2 or tuple(
+                _drifter_id(member) for member in party_members
+            ) != self._active_drifter_ids:
+                raise ValueError(policy.defeat_party_error)
+        elif policy.defeat_party_rule == "permanent_roster":
+            if not self._is_floor_five_reunion_boss_party(party_members):
+                raise ValueError(policy.defeat_party_error)
+
         equipment_members = self._equipment_members(
             party_members,
             recruited_members,
@@ -1215,36 +1165,51 @@ class PartyState:
         self._outing_rewards = OutingRewards()
         self.discard_carried_supplies()
         self._restore_party(party_members)
-        self._floor_five_approach_run_id = None
-        self._resolved_run_events = []
-        self._phase = DungeonPhase.HUB
+        self._reset_route_run(policy)
         self._settle_outing_for_hub_return()
         return True
 
-    def fail_floor_five_reunion_run(self, party_members, *, recruited_members=None):
-        if (
-            self._floor_five_reunion_run_id is None
-            or self._phase is not DungeonPhase.OUTING
-        ):
-            return False
-        if not self._is_floor_five_reunion_boss_party(party_members):
-            raise ValueError("reunion defeat must use all four permanent Drifters")
-        equipment_members = self._equipment_members(
-            party_members,
-            recruited_members,
-        )
-        self._discard_unsecured_equipment(equipment_members)
+    def _reset_route_run(self, policy):
+        if policy.run_id_attr is not None:
+            setattr(self, policy.run_id_attr, None)
+        if policy.replay_rate_attr is not None:
+            setattr(self, policy.replay_rate_attr, 100)
+        if policy.clears_event_history_on_settlement:
+            self._resolved_run_events = []
         self._outing_rewards = OutingRewards()
-        self.discard_carried_supplies()
-        self._restore_party(party_members)
-        self._floor_five_reunion_run_id = None
-        self._resolved_run_events = []
         self._phase = DungeonPhase.HUB
+
+    def _settle_completed_route(
+        self,
+        policy,
+        party_members,
+        rewards,
+        *,
+        experience_awards=None,
+    ):
+        if not self._route_is_active(policy, phase=DungeonPhase.OUTING):
+            return False
+        self._bank_rewards(
+            party_members,
+            rewards,
+            experience_awards=experience_awards,
+        )
+        self._secure_unsecured_equipment()
+        self.return_carried_supplies()
+        if policy.cleared_attr is not None and not self._route_is_cleared(policy):
+            if policy.unlock_region_two_on_clear:
+                if not self.record_floor_five_clear() or not self.unlock_region_two():
+                    raise ValueError("Floor V clear could not unlock Region 2")
+            else:
+                setattr(self, policy.cleared_attr, True)
+            if policy.first_clear_reward_floor is not None:
+                self._grant_first_clear_rewards(policy.first_clear_reward_floor)
+        self._reset_route_run(policy)
         self._settle_outing_for_hub_return()
         return True
 
     def complete_floor_two_boss(self, party_members):
-        if self._floor_two_run_id is None or self._phase is not DungeonPhase.OUTING:
+        if not self._route_is_active(FLOOR_TWO_RUN, phase=DungeonPhase.OUTING):
             return False
         self._validate_party_members(party_members)
         rewards = self._outing_rewards
@@ -1259,22 +1224,14 @@ class PartyState:
             gold=rewards.gold,
             items=rewards.items,
         )
-        self._bank_rewards(party_members, payout)
-        self._secure_unsecured_equipment()
-        self.return_carried_supplies()
-        if not self._floor_two_cleared:
-            self._grant_first_clear_rewards("floor_two")
-        self._floor_two_cleared = True
-        self._outing_rewards = OutingRewards()
-        self._floor_two_run_id = None
-        self._floor_two_outing_xp_multiplier_percent = 100
-        self._resolved_run_events = []
-        self._phase = DungeonPhase.HUB
-        self._settle_outing_for_hub_return()
-        return True
+        return self._settle_completed_route(
+            FLOOR_TWO_RUN,
+            party_members,
+            payout,
+        )
 
     def complete_floor_three_boss(self, party_members, *, boss_experience):
-        if self._floor_three_run_id is None or self._phase is not DungeonPhase.OUTING:
+        if not self._route_is_active(FLOOR_THREE_RUN, phase=DungeonPhase.OUTING):
             return False
         if not isinstance(party_members, tuple) or len(party_members) != 4:
             raise TypeError("Floor 3 boss requires four permanent Drifters")
@@ -1329,26 +1286,15 @@ class PartyState:
             awards_by_id[_drifter_id(member)] for member in party_members
         )
 
-        self._bank_rewards(
+        return self._settle_completed_route(
+            FLOOR_THREE_RUN,
             party_members,
             OutingRewards(gold=self._outing_rewards.gold, items=self._outing_rewards.items),
             experience_awards=experience_awards,
         )
-        self._secure_unsecured_equipment()
-        self.return_carried_supplies()
-        if not self._floor_three_cleared:
-            self._grant_first_clear_rewards("floor_three")
-        self._floor_three_cleared = True
-        self._outing_rewards = OutingRewards()
-        self._floor_three_run_id = None
-        self._floor_three_outing_xp_multiplier_percent = 100
-        self._resolved_run_events = []
-        self._phase = DungeonPhase.HUB
-        self._settle_outing_for_hub_return()
-        return True
 
     def complete_floor_four_boss(self, party_members, *, boss_experience):
-        if self._floor_four_run_id is None or self._phase is not DungeonPhase.OUTING:
+        if not self._route_is_active(FLOOR_FOUR_RUN, phase=DungeonPhase.OUTING):
             return False
         self._validate_party_members(party_members)
         boss_experience = _nonnegative("boss_experience", boss_experience)
@@ -1377,24 +1323,16 @@ class PartyState:
             gold=self._outing_rewards.gold,
             items=self._outing_rewards.items,
         )
-        self._bank_rewards(party_members, payout)
-        self._secure_unsecured_equipment()
-        self.return_carried_supplies()
-        if not self._floor_four_cleared:
-            self._grant_first_clear_rewards("floor_four")
-        self._floor_four_cleared = True
-        self._outing_rewards = OutingRewards()
-        self._floor_four_run_id = None
-        self._floor_four_outing_xp_multiplier_percent = 100
-        self._resolved_run_events = []
-        self._phase = DungeonPhase.HUB
-        self._settle_outing_for_hub_return()
-        return True
+        return self._settle_completed_route(
+            FLOOR_FOUR_RUN,
+            party_members,
+            payout,
+        )
 
     def complete_floor_five_approach(self, party_members):
-        if (
-            self._floor_five_approach_run_id is None
-            or self._phase is not DungeonPhase.OUTING
+        if not self._route_is_active(
+            FLOOR_FIVE_APPROACH_RUN,
+            phase=DungeonPhase.OUTING,
         ):
             return False
         self._validate_party_members(party_members)
@@ -1405,20 +1343,16 @@ class PartyState:
             gold=self._outing_rewards.gold,
             items=self._outing_rewards.items,
         )
-        self._bank_rewards(party_members, payout)
-        self._secure_unsecured_equipment()
-        self.return_carried_supplies()
-        self._outing_rewards = OutingRewards()
-        self._floor_five_approach_run_id = None
-        self._resolved_run_events = []
-        self._phase = DungeonPhase.HUB
-        self._settle_outing_for_hub_return()
-        return True
+        return self._settle_completed_route(
+            FLOOR_FIVE_APPROACH_RUN,
+            party_members,
+            payout,
+        )
 
     def complete_floor_five_reunion_boss(self, party_members, *, boss_experience):
-        if (
-            self._floor_five_reunion_run_id is None
-            or self._phase is not DungeonPhase.OUTING
+        if not self._route_is_active(
+            FLOOR_FIVE_REUNION_RUN,
+            phase=DungeonPhase.OUTING,
         ):
             return False
         if not self._is_floor_five_reunion_boss_party(party_members):
@@ -1443,7 +1377,8 @@ class PartyState:
             party_members,
             boss_experience,
         )
-        self._bank_rewards(
+        return self._settle_completed_route(
+            FLOOR_FIVE_REUNION_RUN,
             party_members,
             OutingRewards(
                 gold=self._outing_rewards.gold,
@@ -1451,63 +1386,42 @@ class PartyState:
             ),
             experience_awards=experience_awards,
         )
-        self._secure_unsecured_equipment()
-        self.return_carried_supplies()
-        if not self._floor_five_cleared:
-            if not self.record_floor_five_clear() or not self.unlock_region_two():
-                raise ValueError("Floor V clear could not unlock Region 2")
-            self._grant_first_clear_rewards("floor_five")
-        self._outing_rewards = OutingRewards()
-        self._floor_five_reunion_run_id = None
-        self._resolved_run_events = []
-        self._phase = DungeonPhase.HUB
-        self._settle_outing_for_hub_return()
-        return True
 
     def begin_floor_two_extraction(self, *, partial):
-        if not isinstance(partial, bool):
-            raise TypeError("partial must be a boolean")
-        if self._floor_two_run_id is None or self._phase is not DungeonPhase.OUTING:
-            return False
-        if len(self._active_drifter_ids) != 2:
-            raise ValueError("Floor 2 extraction requires the two-Drifter party")
-        self._outing_rewards = self.secured_outing_payout(partial=partial)
-        self._phase = DungeonPhase.EXTRACTION
-        return True
+        return self.begin_route_extraction(FLOOR_TWO_RUN, partial=partial)
 
     def begin_floor_three_extraction(self, *, partial):
-        if not isinstance(partial, bool):
-            raise TypeError("partial must be a boolean")
-        if self._floor_three_run_id is None or self._phase is not DungeonPhase.OUTING:
-            return False
-        if len(self._active_drifter_ids) != 2:
-            raise ValueError("Floor 3 extraction requires the two-Drifter pair")
-        self._outing_rewards = self.secured_outing_payout(partial=partial)
-        self._phase = DungeonPhase.EXTRACTION
-        return True
+        return self.begin_route_extraction(FLOOR_THREE_RUN, partial=partial)
 
     def begin_floor_four_extraction(self, *, partial):
-        if not isinstance(partial, bool):
-            raise TypeError("partial must be a boolean")
-        if self._floor_four_run_id is None or self._phase is not DungeonPhase.OUTING:
-            return False
-        if len(self._active_drifter_ids) != 2:
-            raise ValueError("Floor 4 extraction requires the two-Drifter pair")
-        self._outing_rewards = self.secured_outing_payout(partial=partial)
-        self._phase = DungeonPhase.EXTRACTION
-        return True
+        return self.begin_route_extraction(FLOOR_FOUR_RUN, partial=partial)
 
     def begin_floor_five_approach_extraction(self, *, partial):
+        return self.begin_route_extraction(
+            FLOOR_FIVE_APPROACH_RUN,
+            partial=partial,
+        )
+
+    def begin_floor_one_extraction(self, *, partial):
+        return self.begin_route_extraction(FLOOR_ONE_RUN, partial=partial)
+
+    def begin_route_extraction(self, policy, *, partial):
+        policy = _require_route_policy(policy)
         if not isinstance(partial, bool):
             raise TypeError("partial must be a boolean")
-        if (
-            self._floor_five_approach_run_id is None
-            or self._phase is not DungeonPhase.OUTING
+        if not policy.supports_extraction or not self._route_is_active(
+            policy,
+            phase=DungeonPhase.OUTING,
         ):
             return False
+        if policy.legacy_active_without_run_id and not self.tutorial_complete:
+            return False
         if len(self._active_drifter_ids) != 2:
-            raise ValueError("Floor 5 extraction requires the two-Drifter pair")
-        self._outing_rewards = self.secured_outing_payout(partial=partial)
+            raise ValueError(policy.extraction_party_error)
+        self._outing_rewards = self.secured_outing_payout(
+            partial=partial,
+            policy=policy,
+        )
         self._phase = DungeonPhase.EXTRACTION
         return True
 
@@ -1515,73 +1429,34 @@ class PartyState:
         self,
         party_members,
     ):
-        if (
-            self._floor_two_run_id is None
-            or self._phase is not DungeonPhase.EXTRACTION
-        ):
-            return False
-        self._validate_party_members(party_members)
-        self._bank_rewards(party_members, self._outing_rewards)
-        self._secure_unsecured_equipment()
-        self.return_carried_supplies()
-        self._outing_rewards = OutingRewards()
-        self._floor_two_run_id = None
-        self._floor_two_outing_xp_multiplier_percent = 100
-        self._resolved_run_events = []
-        self._phase = DungeonPhase.HUB
-        self._settle_outing_for_hub_return()
-        return True
+        return self.complete_route_extraction(FLOOR_TWO_RUN, party_members)
 
     def complete_floor_three_extraction(self, party_members):
-        if (
-            self._floor_three_run_id is None
-            or self._phase is not DungeonPhase.EXTRACTION
-        ):
-            return False
-        self._validate_party_members(party_members)
-        self._bank_rewards(party_members, self._outing_rewards)
-        self._secure_unsecured_equipment()
-        self.return_carried_supplies()
-        self._outing_rewards = OutingRewards()
-        self._floor_three_run_id = None
-        self._floor_three_outing_xp_multiplier_percent = 100
-        self._resolved_run_events = []
-        self._phase = DungeonPhase.HUB
-        self._settle_outing_for_hub_return()
-        return True
+        return self.complete_route_extraction(FLOOR_THREE_RUN, party_members)
 
     def complete_floor_four_extraction(self, party_members):
-        if (
-            self._floor_four_run_id is None
-            or self._phase is not DungeonPhase.EXTRACTION
-        ):
-            return False
-        self._validate_party_members(party_members)
-        self._bank_rewards(party_members, self._outing_rewards)
-        self._secure_unsecured_equipment()
-        self.return_carried_supplies()
-        self._outing_rewards = OutingRewards()
-        self._floor_four_run_id = None
-        self._floor_four_outing_xp_multiplier_percent = 100
-        self._resolved_run_events = []
-        self._phase = DungeonPhase.HUB
-        self._settle_outing_for_hub_return()
-        return True
+        return self.complete_route_extraction(FLOOR_FOUR_RUN, party_members)
 
     def complete_floor_five_approach_extraction(self, party_members):
-        if (
-            self._floor_five_approach_run_id is None
-            or self._phase is not DungeonPhase.EXTRACTION
+        return self.complete_route_extraction(
+            FLOOR_FIVE_APPROACH_RUN,
+            party_members,
+        )
+
+    def complete_route_extraction(self, policy, party_members):
+        policy = _require_route_policy(policy)
+        if not policy.supports_extraction or not self._route_is_active(
+            policy,
+            phase=DungeonPhase.EXTRACTION,
         ):
             return False
         self._validate_party_members(party_members)
         self._bank_rewards(party_members, self._outing_rewards)
         self._secure_unsecured_equipment()
         self.return_carried_supplies()
-        self._outing_rewards = OutingRewards()
-        self._floor_five_approach_run_id = None
-        self._resolved_run_events = []
-        self._phase = DungeonPhase.HUB
+        if policy.legacy_active_without_run_id:
+            self._tutorial_complete = True
+        self._reset_route_run(policy)
         self._settle_outing_for_hub_return()
         return True
 
@@ -1601,29 +1476,10 @@ class PartyState:
     def add_floor_one_rewards(self, *, experience, gold, items=None):
         if not self.tutorial_complete or self._phase is not DungeonPhase.OUTING:
             raise ValueError("Floor 1 rewards require an active dangerous run")
-        rewards = OutingRewards(experience, gold, items)
-        current = self._outing_rewards
-        combined_items = current.items
-        for item_id, quantity in rewards.items.items():
-            combined_items[item_id] = combined_items.get(item_id, 0) + quantity
-        updated_rewards = OutingRewards(
-            current.experience + rewards.experience,
-            current.gold + rewards.gold,
-            combined_items,
-        )
-        self._outing_rewards = updated_rewards
+        self._add_outing_rewards(experience=experience, gold=gold, items=items)
 
     def begin_floor_one_extraction(self, *, partial):
-        if not isinstance(partial, bool):
-            raise TypeError("partial must be a boolean")
-        if not self.tutorial_complete or self._phase is not DungeonPhase.OUTING:
-            return False
-
-        if len(self._active_drifter_ids) != 2:
-            raise ValueError("Floor 1 extraction requires the two-Drifter party")
-        self._outing_rewards = self.secured_outing_payout(partial=partial)
-        self._phase = DungeonPhase.EXTRACTION
-        return True
+        return self.begin_route_extraction(FLOOR_ONE_RUN, partial=partial)
 
     def complete_floor_one_boss(self, party_members):
         if not self.tutorial_complete or self._phase is not DungeonPhase.OUTING:
@@ -1650,21 +1506,11 @@ class PartyState:
         return True
 
     def fail_floor_one_run(self, party_members, *, recruited_members=None):
-        if not self.tutorial_complete or self._phase is not DungeonPhase.OUTING:
-            return False
-        self._validate_party_members(party_members)
-        equipment_members = self._equipment_members(
+        return self.fail_route_run(
+            FLOOR_ONE_RUN,
             party_members,
-            recruited_members,
+            recruited_members=recruited_members,
         )
-        self._discard_unsecured_equipment(equipment_members)
-        self._outing_rewards = OutingRewards()
-        self.discard_carried_supplies()
-        self._restore_party(party_members)
-        self._outing_xp_multiplier_percent = 100
-        self._phase = DungeonPhase.HUB
-        self._settle_outing_for_hub_return()
-        return True
 
     def cancel_outing_start(self):
         if self._phase is not DungeonPhase.OUTING:
@@ -1688,6 +1534,8 @@ class PartyState:
     def complete_extraction(self, party_members):
         if self._phase is not DungeonPhase.EXTRACTION:
             return False
+        if self.tutorial_complete:
+            return self.complete_route_extraction(FLOOR_ONE_RUN, party_members)
         self._validate_party_members(party_members)
 
         rewards = self._outing_rewards
@@ -1852,10 +1700,6 @@ class PartyState:
         if state._floor_two_runs_started_after_clear and not state._floor_two_cleared:
             raise ValueError("Floor 2 replay runs require a cleared floor")
         state._floor_two_run_id = snapshot.get("floor_two_run_id")
-        if state._floor_two_run_id is not None and not _valid_run_id(
-            state._floor_two_run_id
-        ):
-            raise ValueError("floor_two_run_id is invalid")
         state._floor_two_outing_xp_multiplier_percent = _nonnegative(
             "floor_two_outing_xp_multiplier_percent",
             snapshot.get("floor_two_outing_xp_multiplier_percent", 100),
@@ -1891,19 +1735,9 @@ class PartyState:
         state._floor_five_approach_run_id = snapshot.get(
             "floor_five_approach_run_id"
         )
-        if (
-            state._floor_five_approach_run_id is not None
-            and not _valid_run_id(state._floor_five_approach_run_id)
-        ):
-            raise ValueError("floor_five_approach_run_id is invalid")
         state._floor_five_reunion_run_id = snapshot.get(
             "floor_five_reunion_run_id"
         )
-        if (
-            state._floor_five_reunion_run_id is not None
-            and not _valid_run_id(state._floor_five_reunion_run_id)
-        ):
-            raise ValueError("floor_five_reunion_run_id is invalid")
         state._floor_three_runs_started_after_clear = _nonnegative(
             "floor_three_runs_started_after_clear",
             snapshot.get("floor_three_runs_started_after_clear", 0),
@@ -1914,12 +1748,6 @@ class PartyState:
         ):
             raise ValueError("Floor 3 replay runs require a cleared floor")
         state._floor_three_run_id = snapshot.get("floor_three_run_id")
-        if state._floor_three_run_id is not None and not _valid_run_id(
-            state._floor_three_run_id
-        ):
-            raise ValueError("floor_three_run_id is invalid")
-        if state._floor_two_run_id is not None and state._floor_three_run_id is not None:
-            raise ValueError("only one floor run may be active")
         state._floor_three_outing_xp_multiplier_percent = _nonnegative(
             "floor_three_outing_xp_multiplier_percent",
             snapshot.get("floor_three_outing_xp_multiplier_percent", 100),
@@ -1933,21 +1761,15 @@ class PartyState:
         if state._floor_four_runs_started_after_clear and not state._floor_four_cleared:
             raise ValueError("Floor 4 replay runs require a cleared floor")
         state._floor_four_run_id = snapshot.get("floor_four_run_id")
-        if state._floor_four_run_id is not None and not _valid_run_id(
-            state._floor_four_run_id
-        ):
-            raise ValueError("floor_four_run_id is invalid")
         run_ids = tuple(
-            run_id
-            for run_id in (
-                state._floor_two_run_id,
-                state._floor_three_run_id,
-                state._floor_four_run_id,
-                state._floor_five_approach_run_id,
-                state._floor_five_reunion_run_id,
-            )
-            if run_id is not None
+            getattr(state, policy.run_id_attr)
+            for policy in PERSISTED_ROUTE_RUN_POLICIES
+            if getattr(state, policy.run_id_attr) is not None
         )
+        for policy in PERSISTED_ROUTE_RUN_POLICIES:
+            run_id = getattr(state, policy.run_id_attr)
+            if run_id is not None and not _valid_run_id(run_id):
+                raise ValueError(f"{policy.run_id_attr.lstrip('_')} is invalid")
         if len(run_ids) > 1:
             raise ValueError("only one floor run may be active")
         state._floor_four_outing_xp_multiplier_percent = _nonnegative(
@@ -1977,122 +1799,7 @@ class PartyState:
                     for event in state._resolved_run_events
                     if event["run_id"] == state.active_run_id
                 ]
-        active_floor_two_run = state._floor_two_run_id is not None
-        if active_floor_two_run:
-            if not state._floor_two_cleared and state._floor_two_runs_started_after_clear:
-                raise ValueError("active Floor 2 run has inconsistent replay state")
-            if state._phase not in {
-                DungeonPhase.OUTING,
-                DungeonPhase.EXTRACTION,
-            } or not state.tutorial_complete:
-                raise ValueError(
-                    "active Floor 2 run must be an outing or extraction after tutorial"
-                )
-            expected_rate = 100
-            if state._floor_two_cleared:
-                expected_rate = _FLOOR_ONE_REPLAY_XP_RATES[
-                    min(
-                        max(state._floor_two_runs_started_after_clear - 1, 0),
-                        len(_FLOOR_ONE_REPLAY_XP_RATES) - 1,
-                    )
-                ]
-            if state._floor_two_outing_xp_multiplier_percent != expected_rate:
-                raise ValueError("active Floor 2 run has an inconsistent XP rate")
-        elif state._floor_two_outing_xp_multiplier_percent != 100:
-            raise ValueError("inactive Floor 2 runs must use the default XP rate")
-        active_floor_three_run = state._floor_three_run_id is not None
-        if active_floor_three_run:
-            if not state._floor_two_cleared or len(state._companions) != 3:
-                raise ValueError("Floor 3 run requires its unlock and four permanent Drifters")
-            if state._phase not in {
-                DungeonPhase.OUTING,
-                DungeonPhase.EXTRACTION,
-            } or not state.tutorial_complete:
-                raise ValueError(
-                    "active Floor 3 run must be an outing or extraction after tutorial"
-                )
-            expected_rate = 100
-            if state._floor_three_cleared:
-                expected_rate = _FLOOR_ONE_REPLAY_XP_RATES[
-                    min(
-                        max(state._floor_three_runs_started_after_clear - 1, 0),
-                        len(_FLOOR_ONE_REPLAY_XP_RATES) - 1,
-                    )
-                ]
-            if state._floor_three_outing_xp_multiplier_percent != expected_rate:
-                raise ValueError("active Floor 3 run has an inconsistent XP rate")
-        elif state._floor_three_outing_xp_multiplier_percent != 100:
-            raise ValueError("inactive Floor 3 runs must use the default XP rate")
-        active_floor_four_run = state._floor_four_run_id is not None
-        if active_floor_four_run:
-            if not state._floor_three_cleared or len(state._companions) != 3:
-                raise ValueError("Floor 4 run requires its unlock and four permanent Drifters")
-            if state._phase not in {
-                DungeonPhase.OUTING,
-                DungeonPhase.EXTRACTION,
-            } or not state.tutorial_complete:
-                raise ValueError(
-                    "active Floor 4 run must be an outing or extraction after tutorial"
-                )
-            expected_rate = 100
-            if state._floor_four_cleared:
-                expected_rate = _FLOOR_ONE_REPLAY_XP_RATES[
-                    min(
-                        max(state._floor_four_runs_started_after_clear - 1, 0),
-                        len(_FLOOR_ONE_REPLAY_XP_RATES) - 1,
-                    )
-                ]
-            if state._floor_four_outing_xp_multiplier_percent != expected_rate:
-                raise ValueError("active Floor 4 run has an inconsistent XP rate")
-        elif state._floor_four_outing_xp_multiplier_percent != 100:
-            raise ValueError("inactive Floor 4 runs must use the default XP rate")
-        active_floor_five_approach_run = (
-            state._floor_five_approach_run_id is not None
-        )
-        if active_floor_five_approach_run:
-            if not state._floor_four_cleared or len(state._companions) != 3:
-                raise ValueError(
-                    "Floor 5 approach requires its unlock and four permanent Drifters"
-                )
-            if state._phase not in {
-                DungeonPhase.OUTING,
-                DungeonPhase.EXTRACTION,
-            } or not state.tutorial_complete:
-                raise ValueError(
-                    "active Floor 5 approach must be an outing or extraction"
-                )
-        active_floor_five_reunion_run = (
-            state._floor_five_reunion_run_id is not None
-        )
-        if active_floor_five_reunion_run:
-            if not state._floor_four_cleared or len(state._companions) != 3:
-                raise ValueError(
-                    "Floor 5 reunion requires its unlock and four permanent Drifters"
-                )
-            if state._phase is not DungeonPhase.OUTING or not state.tutorial_complete:
-                raise ValueError("active Floor 5 reunion must be an outing")
-        active_floor_one_run = (
-            state._tutorial_complete
-            and state._phase in {DungeonPhase.OUTING, DungeonPhase.EXTRACTION}
-            and state._floor_two_run_id is None
-            and state._floor_three_run_id is None
-            and state._floor_four_run_id is None
-            and state._floor_five_approach_run_id is None
-            and state._floor_five_reunion_run_id is None
-        )
-        if active_floor_one_run:
-            expected_rate = 100
-            if state._floor_one_cleared:
-                expected_rate = _FLOOR_ONE_REPLAY_XP_RATES[
-                    min(
-                        max(state._floor_one_runs_started_after_clear - 1, 0),
-                        len(_FLOOR_ONE_REPLAY_XP_RATES) - 1,
-                    )
-                ]
-            if state._outing_xp_multiplier_percent != expected_rate:
-                raise ValueError("active Floor 1 run has an inconsistent XP rate")
-        elif state._outing_xp_multiplier_percent != 100:
-            raise ValueError("inactive Floor 1 runs must use the default XP rate")
+        state._validate_reconstructed_route_state()
         snapshot_party_size = (
             len(state._active_drifter_ids)
             if state._active_drifter_ids
@@ -2249,6 +1956,12 @@ class PartyState:
         for member in party_members:
             member.health.heal(member.health.maximum)
             member.mana_resource.restore(member.mana_resource.maximum)
+
+
+def _require_route_policy(policy):
+    if not isinstance(policy, RouteRunPolicy):
+        raise TypeError("policy must be a RouteRunPolicy")
+    return policy
 
 
 def _require_player_state(value, name):

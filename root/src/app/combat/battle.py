@@ -16,7 +16,6 @@ from app.combat.battle_targeting import (
 )
 from app.combat.move import ResourceType, TargetType
 from app.combat.resolver import CombatResolver
-from app.combat.result import MoveResult
 from app.commands.battle import (
     ActionIntent,
     BattleInput,
@@ -78,6 +77,7 @@ class Battle:
         smoke_escape_allowed=False,
         cave_in_power=None,
         defer_start=False,
+        environmental_hazards=(),
     ):
         if not isinstance(player_state, PlayerState):
             raise TypeError("player_state must be a PlayerState")
@@ -103,18 +103,31 @@ class Battle:
             raise TypeError("smoke_escape_allowed must be a boolean")
         if not isinstance(defer_start, bool):
             raise TypeError("defer_start must be a boolean")
-        if cave_in_power is not None and (
-            isinstance(cave_in_power, bool)
-            or not isinstance(cave_in_power, int)
+        if not isinstance(environmental_hazards, Sequence) or isinstance(
+            environmental_hazards,
+            (str, bytes, bytearray),
         ):
-            raise TypeError("cave_in_power must be a positive integer or None")
-        if cave_in_power is not None and cave_in_power < 1:
-            raise ValueError("cave_in_power must be positive")
+            raise TypeError("environmental_hazards must be a sequence")
+        hazards = tuple(environmental_hazards)
+        for hazard in hazards:
+            if not all(
+                callable(getattr(hazard, method, None))
+                for method in (
+                    "announce",
+                    "observe_player_action",
+                    "resolve_before_enemy_action",
+                )
+            ):
+                raise TypeError(
+                    "environmental hazards must provide the battle hazard operations"
+                )
+        if cave_in_power is not None:
+            from app.combat.battle_hazards import CaveInHazard
+
+            hazards += (CaveInHazard(cave_in_power),)
         self._party_state = party_state
         self._smoke_escape_allowed = smoke_escape_allowed
-        self._cave_in_power = cave_in_power
-        self._cave_in_response_seen = False
-        self._cave_in_resolved = False
+        self._environmental_hazards = hazards
         self.player = player_state.character
         self._enemies = self._normalize_enemies(enemies)
         self._enemy_target_ids = tuple(
@@ -261,8 +274,8 @@ class Battle:
 
         accepted_action = self._process_player_input(view, battle_input)
         if accepted_action:
-            if self._cave_in_power is not None:
-                self._cave_in_response_seen = True
+            for hazard in self._environmental_hazards:
+                hazard.observe_player_action()
             if self.is_complete:
                 return self._final_view
             if self._party_mode:
@@ -295,14 +308,8 @@ class Battle:
                 target_name=self._enemy_group_label(),
             )
         )
-        if self._cave_in_power is not None:
-            self.presentation_session.record(
-                BattleLogEntry(
-                    event_type=BattleEventType.HAZARD_WARNING,
-                    action_name="Cave-in",
-                    reason="The ceiling groans. A cave-in is imminent.",
-                )
-            )
+        for hazard in self._environmental_hazards:
+            hazard.announce(self.presentation_session)
 
         if self._party_mode:
             self._start_party_round()
@@ -361,7 +368,7 @@ class Battle:
             if actor_is_party_member:
                 self._activate_party_member(actor)
             else:
-                self._resolve_pending_cave_in()
+                self._resolve_environmental_hazards()
                 winner = self._winner()
                 if winner is not None:
                     self._finish(winner)
@@ -421,20 +428,10 @@ class Battle:
 
     @staticmethod
     def _drifter_id(player_state):
-        profile = getattr(player_state.character, "profile", None)
-        if profile is None:
-            raise ValueError("party members require canonical Drifter profiles")
-        from app.content.catalog import get_drifter_spec
+        from app.content.drifter_identity import canonical_drifter_id
 
-        try:
-            canonical_profile = get_drifter_spec(profile.drifter_id)
-        except (AttributeError, ValueError) as error:
-            raise ValueError(
-                "party members require canonical Drifter profiles"
-            ) from error
-        if profile is not canonical_profile:
-            raise ValueError("party members require canonical Drifter profiles")
-        return canonical_profile.drifter_id
+        profile = getattr(player_state.character, "profile", None)
+        return canonical_drifter_id(profile)
 
     def _finish(self, winner):
         if self.is_complete:
@@ -826,12 +823,13 @@ class Battle:
                 self.interaction_phase = InteractionPhase.HEALING_TARGETS
                 return False
             if battle_input.intent == ActionIntent.ESCAPE:
-                if (
-                    not self._smoke_escape_allowed
-                    or self._party_state is None
-                    or not self._party_state.consume_carried_supplies(
-                        {"smoke_bomb": 1}
-                    )
+                from app.combat.battle_item_interactions import (
+                    consume_smoke_bomb_for_escape,
+                )
+
+                if not consume_smoke_bomb_for_escape(
+                    self._party_state,
+                    allowed=self._smoke_escape_allowed,
                 ):
                     return False
                 self.presentation_session.record(
@@ -967,47 +965,18 @@ class Battle:
             return False
 
         if isinstance(battle_input, ChooseHealingTarget):
-            target = None
-            for member in self.party_states:
-                if f"drifter_{self._drifter_id(member)}" == battle_input.target_id:
-                    target = member
-                    break
-            if (
-                target is None
-                or self._party_state is None
-            ):
+            from app.combat.battle_item_interactions import use_battle_potion
+
+            potion_use = use_battle_potion(
+                self._party_state,
+                self.party_states,
+                item_id=battle_input.item_id,
+                target_id=battle_input.target_id,
+            )
+            if potion_use is None:
                 return False
-            item_id = battle_input.item_id
-            resource = (
-                target.health
-                if item_id == "healing_potion"
-                else target.mana_resource
-            )
-            before_restoring = resource.current
-            use_potion = (
-                self._party_state.use_healing_potion
-                if item_id == "healing_potion"
-                else self._party_state.use_mana_potion
-            )
-            if not use_potion(
-                target,
-                deployed_members=tuple(self.party_states),
-            ):
-                return False
-            restored = resource.current - before_restoring
-            is_healing = item_id == "healing_potion"
-            item = MoveResult(
-                accepted=True,
-                hit=True,
-                move_name=(
-                    "Healing Potion" if is_healing else "Mana Potion"
-                ),
-                resource_spent=0,
-                damage=0,
-                healing=restored,
-                statuses_applied=(),
-                reason=None,
-            )
+            target, item = potion_use
+            is_healing = battle_input.item_id == "healing_potion"
             self.presentation_session.begin_player_turn()
             self._record_move_result(
                 item,
@@ -1152,7 +1121,7 @@ class Battle:
                 return
             if not enemy.is_alive():
                 continue
-            self._resolve_pending_cave_in()
+            self._resolve_environmental_hazards()
             if self._winner() is not None:
                 return
             self._advance_start_turn_effects(enemy)
@@ -1168,48 +1137,17 @@ class Battle:
             if self._winner() is not None:
                 return
 
-    def _resolve_pending_cave_in(self):
-        if (
-            self._cave_in_power is None
-            or self._cave_in_resolved
-            or not self._cave_in_response_seen
-        ):
-            return False
+    def _resolve_environmental_hazards(self):
         members = self._party_members if self._party_mode else (self.player_state,)
-        living_party = tuple(member for member in members if member.is_alive())
-        if not living_party:
-            return False
-
-        target = self.rng.choice(living_party)
-        result = self.resolver.resolve_environmental_physical_damage(
-            target,
-            self._cave_in_power,
-            combat_state=self.combat_state,
-        )
-        if not result.accepted:
-            raise RuntimeError("the authored cave-in damage was rejected")
-        self._cave_in_resolved = True
-        self.presentation_session.record(
-            BattleLogEntry(
-                event_type=BattleEventType.HAZARD_DAMAGE,
-                target_name=self._display_name_for(target),
-                action_name="Falling stone",
-                accepted=True,
-                hit=True,
-                amount=result.damage,
+        for hazard in self._environmental_hazards:
+            hazard.resolve_before_enemy_action(
+                party_members=members,
+                rng=self.rng,
+                resolver=self.resolver,
+                combat_state=self.combat_state,
+                presentation_session=self.presentation_session,
+                display_name_for=self._display_name_for,
             )
-        )
-        outcomes = self.combat_state.clear_defeated_combatant(target)
-        if outcomes:
-            self.presentation_session.record(
-                BattleLogEntry(
-                    event_type=BattleEventType.STATUS,
-                    actor_name="The cave-in",
-                    target_name=self._display_name_for(target),
-                    outcomes=outcomes,
-                )
-            )
-        return True
 
     def enemy_phase(self):
         return self._advance_enemy_phase()

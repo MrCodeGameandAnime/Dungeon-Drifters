@@ -53,6 +53,13 @@ from app.game.region_progression import (
 )
 from app.game.route_launch import prepare_route_candidate, route_floor_label
 from app.game.overworld_route_settlement import RouteSettlementWorkflow
+from app.game.route_run_policy import (
+    FLOOR_FOUR_RUN,
+    FLOOR_THREE_RUN,
+    FLOOR_TWO_RUN,
+    standard_encounter_policy,
+)
+from app.runtime_contracts import is_overworld_ui
 from app.game.overworld_hub_workflow import HubWorkflow
 from app.game.overworld_equipment_workflow import EquipmentWorkflow
 from app.game.overworld_story_discovery_workflow import (
@@ -126,7 +133,6 @@ from app.presentation.overworld_models import (
     StatRowView,
 )
 from app.presentation.battle_models import BattleView, InteractionPhase
-from app.ui.overworld_ui import is_overworld_ui
 
 
 class OverworldSessionResult(StrEnum):
@@ -2835,37 +2841,11 @@ class OverworldSession:
             )
             return None
 
-        if overworld.active_route_id == "floor_two":
-            self._finalize_floor_two_battle(
+        standard_policy = standard_encounter_policy(overworld.active_route_id)
+        if standard_policy is not None:
+            self._finalize_standard_dungeon_battle(
                 battle,
-                winner=winner,
-                current_node_id=current_node_id,
-                encounter_id=encounter_id,
-                exp_reward=exp_reward,
-                gold_reward=gold_reward,
-                party_members=party_members,
-                checkpoints=checkpoints,
-                carried_supplies_checkpoint=carried_supplies_checkpoint,
-            )
-            return None
-
-        if overworld.active_route_id == "floor_three":
-            self._finalize_floor_three_battle(
-                battle,
-                winner=winner,
-                current_node_id=current_node_id,
-                encounter_id=encounter_id,
-                exp_reward=exp_reward,
-                gold_reward=gold_reward,
-                party_members=party_members,
-                checkpoints=checkpoints,
-                carried_supplies_checkpoint=carried_supplies_checkpoint,
-            )
-            return None
-
-        if overworld.active_route_id == "floor_four":
-            self._finalize_floor_four_battle(
-                battle,
+                policy=standard_policy,
                 winner=winner,
                 current_node_id=current_node_id,
                 encounter_id=encounter_id,
@@ -2970,10 +2950,11 @@ class OverworldSession:
         self._active_battle_context = None
         return None
 
-    def _finalize_floor_two_battle(
+    def _finalize_standard_dungeon_battle(
         self,
         battle,
         *,
+        policy,
         winner,
         current_node_id,
         encounter_id,
@@ -2983,17 +2964,16 @@ class OverworldSession:
         checkpoints,
         carried_supplies_checkpoint,
     ):
-        party_state = self.game_state.party_state
-        overworld = self.game_state.overworld_state
         current_node = get_route_node_spec(current_node_id)
-
+        floor_label = policy.display_label or policy.route_id
         if winner != "player":
             candidate = self.game_state.clone()
-            if not candidate.party_state.fail_floor_two_run(
+            if not candidate.party_state.fail_route_run(
+                policy,
                 candidate.active_party_members,
                 recruited_members=candidate.recruited_members,
             ):
-                raise RuntimeError("the Floor 2 defeat could not be cleared")
+                raise RuntimeError(f"the {floor_label} defeat could not be cleared")
             candidate.refresh_equipment_projection()
             candidate.overworld_state.return_to_surface_entrance()
             self._restore_members(candidate.recruited_members)
@@ -3021,254 +3001,10 @@ class OverworldSession:
                 encounter_id=encounter_id,
                 experience=exp_reward,
                 gold=gold_reward,
-                tier=1,
+                tier=policy.standard_encounter_tier,
                 save_port=self._save_port_instance(),
                 rng=self._run_event_rng,
             )
-            next_node_id = resolution.next_node_id
-            result = resolution.result
-            if result.status not in {
-                RunEventStatus.RESOLVED,
-                RunEventStatus.ALREADY_RESOLVED,
-            }:
-                for member, checkpoint in zip(party_members, checkpoints):
-                    member.restore_battle_checkpoint(checkpoint)
-                party_state.restore_carried_supplies_checkpoint(
-                    carried_supplies_checkpoint
-                )
-                overworld.set_contextual_route_phase(ContextualRoutePhase.RETRY)
-                self._screen = OverworldScreen.MAIN
-                self._adventure_text = (
-                    f"{current_node.display_label} is defeated, but its "
-                    "rewards could not be saved. Retry the encounter."
-                )
-                self._notice = "The Floor 2 encounter outcome could not be saved."
-                self._active_battle = None
-                self._active_battle_context = None
-                return
-
-            committed = result.game_state
-            if current_node.kind is RouteNodeKind.BOSS:
-                self._game_state = committed
-                self._finalize_floor_two_boss_clear()
-            else:
-                self._game_state = committed
-                next_node = get_route_node_spec(next_node_id)
-                self._screen = (
-                    OverworldScreen.REST
-                    if next_node.kind is RouteNodeKind.REST
-                    else OverworldScreen.MAIN
-                )
-                drop_text = _item_reward_text(
-                    dict(result.items),
-                    prefix="Items found:",
-                )
-                self._adventure_text = (
-                    f"{current_node.display_label} is defeated. Unsecured "
-                    f"rewards: {exp_reward} EXP and {gold_reward} gold. "
-                    f"{drop_text} The route continues toward "
-                    f"{next_node.display_label}."
-                )
-                self._notice = None
-
-        self._selected_item_key = None
-        self._active_battle = None
-        self._active_battle_context = None
-
-    def _finalize_floor_two_boss_clear(self):
-        committed = self.game_state
-        if not committed.floor_two_boss_settlement_pending:
-            self._notice = "That option is not available."
-            return False
-        settled = committed.clone()
-        secured_base_xp = settled.party_state.secured_outing_payout().experience
-        if not settled.party_state.complete_floor_two_boss(
-            settled.active_party_members,
-        ):
-            raise RuntimeError("Floor 2 boss rewards could not be secured")
-        self._restore_members(settled.recruited_members)
-        settled.refresh_equipment_projection()
-        settled.overworld_state.return_to_surface_entrance()
-        saved_state = self._persist_outing_terminal_state(
-            settled,
-            secured_base_xp=secured_base_xp,
-        )
-        if saved_state is None:
-            self._screen = OverworldScreen.MAIN
-            self._adventure_text = (
-                "The Goblin Lord's victory is saved, but the Hub return could "
-                "not be saved. Finalize the Floor 2 clear to retry."
-            )
-            self._notice = "The Floor 2 clear could not be saved."
-            return False
-
-        self._publish_saved_candidate(self.game_state, saved_state)
-        self._screen = OverworldScreen.HUB
-        self._adventure_text = (
-            "The Goblin Lord is defeated. Floor 2 is cleared; all run rewards "
-            "are secured and your recruited party returns fully restored to the Hub."
-        )
-        self._notice = None
-        return True
-
-    def _finalize_floor_three_battle(
-        self,
-        battle,
-        *,
-        winner,
-        current_node_id,
-        encounter_id,
-        exp_reward,
-        gold_reward,
-        party_members,
-        checkpoints,
-        carried_supplies_checkpoint,
-    ):
-        party_state = self.game_state.party_state
-        overworld = self.game_state.overworld_state
-        current_node = get_route_node_spec(current_node_id)
-
-        if winner != "player":
-            candidate = self.game_state.clone()
-            if not candidate.party_state.fail_floor_three_run(
-                candidate.active_party_members,
-                recruited_members=candidate.recruited_members,
-            ):
-                raise RuntimeError("the Floor 3 defeat could not be cleared")
-            candidate.refresh_equipment_projection()
-            candidate.overworld_state.return_to_surface_entrance()
-            self._restore_members(candidate.recruited_members)
-            settled = self._persist_outing_terminal_state(
-                candidate,
-                secured_base_xp=0,
-            )
-            if settled is None:
-                return
-            self._publish_saved_candidate(self.game_state, settled)
-            self._screen = OverworldScreen.HUB
-            self._adventure_text = (
-                "The party was defeated. All unsecured XP, gold, items, and "
-                "carried supplies were lost. Your recruited party returns "
-                "fully restored to the Hub."
-            )
-        else:
-            if not self._battle_enemies_are_defeated(battle):
-                raise RuntimeError(
-                    "Battle reported victory before every enemy was defeated"
-                )
-            resolution = RouteSettlementWorkflow.resolve_victory(
-                self.game_state,
-                node_id=current_node_id,
-                encounter_id=encounter_id,
-                experience=exp_reward,
-                gold=gold_reward,
-                tier=2,
-                save_port=self._save_port_instance(),
-                rng=self._run_event_rng,
-            )
-            next_node_id = resolution.next_node_id
-            result = resolution.result
-            if result.status not in {
-                RunEventStatus.RESOLVED,
-                RunEventStatus.ALREADY_RESOLVED,
-            }:
-                for member, checkpoint in zip(party_members, checkpoints):
-                    member.restore_battle_checkpoint(checkpoint)
-                party_state.restore_carried_supplies_checkpoint(
-                    carried_supplies_checkpoint
-                )
-                overworld.set_contextual_route_phase(ContextualRoutePhase.RETRY)
-                self._screen = OverworldScreen.MAIN
-                self._adventure_text = (
-                    f"{current_node.display_label} is defeated, but its "
-                    "rewards could not be saved. Retry the encounter."
-                )
-                self._notice = "The Floor 3 encounter outcome could not be saved."
-                self._active_battle = None
-                self._active_battle_context = None
-                return
-
-            committed = result.game_state
-            if current_node.kind is RouteNodeKind.BOSS:
-                self._game_state = committed
-                self._finalize_floor_three_boss_clear()
-            else:
-                self._game_state = committed
-                next_node = get_route_node_spec(next_node_id)
-                self._screen = (
-                    OverworldScreen.REST
-                    if next_node.kind is RouteNodeKind.REST
-                    else OverworldScreen.MAIN
-                )
-                drop_text = _item_reward_text(
-                    dict(result.items),
-                    prefix="Items found:",
-                )
-                self._adventure_text = (
-                    f"{current_node.display_label} is defeated. Unsecured "
-                    f"rewards: {exp_reward} EXP and {gold_reward} gold. "
-                    f"{drop_text} The route continues toward "
-                    f"{next_node.display_label}."
-                )
-                self._notice = None
-
-        self._selected_item_key = None
-        self._active_battle = None
-        self._active_battle_context = None
-
-    def _finalize_floor_four_battle(
-        self,
-        battle,
-        *,
-        winner,
-        current_node_id,
-        encounter_id,
-        exp_reward,
-        gold_reward,
-        party_members,
-        checkpoints,
-        carried_supplies_checkpoint,
-    ):
-        current_node = get_route_node_spec(current_node_id)
-        if winner != "player":
-            candidate = self.game_state.clone()
-            if not candidate.party_state.fail_floor_four_run(
-                candidate.active_party_members,
-                recruited_members=candidate.recruited_members,
-            ):
-                raise RuntimeError("the Floor 4 defeat could not be cleared")
-            candidate.refresh_equipment_projection()
-            candidate.overworld_state.return_to_surface_entrance()
-            self._restore_members(candidate.recruited_members)
-            settled = self._persist_outing_terminal_state(
-                candidate,
-                secured_base_xp=0,
-            )
-            if settled is None:
-                return
-            self._publish_saved_candidate(self.game_state, settled)
-            self._screen = OverworldScreen.HUB
-            self._adventure_text = (
-                "The party was defeated. All unsecured XP, gold, items, and "
-                "carried supplies were lost. Your recruited party returns "
-                "fully restored to the Hub."
-            )
-        else:
-            if not self._battle_enemies_are_defeated(battle):
-                raise RuntimeError(
-                    "Battle reported victory before every enemy was defeated"
-                )
-            resolution = RouteSettlementWorkflow.resolve_victory(
-                self.game_state,
-                node_id=current_node_id,
-                encounter_id=encounter_id,
-                experience=exp_reward,
-                gold=gold_reward,
-                tier=3,
-                save_port=self._save_port_instance(),
-                rng=self._run_event_rng,
-            )
-            next_node_id = resolution.next_node_id
             result = resolution.result
             if result.status not in {
                 RunEventStatus.RESOLVED,
@@ -3287,7 +3023,9 @@ class OverworldSession:
                     f"{current_node.display_label} is defeated, but its "
                     "rewards could not be saved. Retry the encounter."
                 )
-                self._notice = "The Floor 4 encounter outcome could not be saved."
+                self._notice = (
+                    f"The {floor_label} encounter outcome could not be saved."
+                )
                 self._active_battle = None
                 self._active_battle_context = None
                 return
@@ -3295,10 +3033,19 @@ class OverworldSession:
             committed = result.game_state
             if current_node.kind is RouteNodeKind.BOSS:
                 self._game_state = committed
-                self._finalize_floor_four_boss_clear()
+                if policy.boss_clear_method is None:
+                    raise RuntimeError(
+                        f"{policy.route_id} has no authored boss-clear handler"
+                    )
+                handler = getattr(self, policy.boss_clear_method, None)
+                if not callable(handler):
+                    raise RuntimeError(
+                        f"{policy.route_id} references an unavailable boss-clear handler"
+                    )
+                handler()
             else:
                 self._game_state = committed
-                next_node = get_route_node_spec(next_node_id)
+                next_node = get_route_node_spec(resolution.next_node_id)
                 self._screen = (
                     OverworldScreen.REST
                     if next_node.kind is RouteNodeKind.REST
@@ -3319,6 +3066,137 @@ class OverworldSession:
         self._selected_item_key = None
         self._active_battle = None
         self._active_battle_context = None
+
+    def _finalize_floor_two_battle(
+        self,
+        battle,
+        *,
+        winner,
+        current_node_id,
+        encounter_id,
+        exp_reward,
+        gold_reward,
+        party_members,
+        checkpoints,
+        carried_supplies_checkpoint,
+    ):
+        return self._finalize_standard_dungeon_battle(
+            battle,
+            policy=FLOOR_TWO_RUN,
+            winner=winner,
+            current_node_id=current_node_id,
+            encounter_id=encounter_id,
+            exp_reward=exp_reward,
+            gold_reward=gold_reward,
+            party_members=party_members,
+            checkpoints=checkpoints,
+            carried_supplies_checkpoint=carried_supplies_checkpoint,
+        )
+
+    def _persist_route_completion_candidate(
+        self,
+        candidate,
+        *,
+        secured_base_xp,
+        retry_text,
+        failure_notice,
+        success_text,
+    ):
+        self._restore_members(candidate.recruited_members)
+        candidate.refresh_equipment_projection()
+        candidate.overworld_state.return_to_surface_entrance()
+        saved_state = self._persist_outing_terminal_state(
+            candidate,
+            secured_base_xp=secured_base_xp,
+        )
+        if saved_state is None:
+            self._screen = OverworldScreen.MAIN
+            self._adventure_text = retry_text
+            self._notice = failure_notice
+            return False
+
+        self._publish_saved_candidate(self.game_state, saved_state)
+        self._screen = OverworldScreen.HUB
+        self._adventure_text = success_text
+        self._notice = None
+        return True
+
+    def _finalize_floor_two_boss_clear(self):
+        committed = self.game_state
+        if not committed.floor_two_boss_settlement_pending:
+            self._notice = "That option is not available."
+            return False
+        settled = committed.clone()
+        secured_base_xp = settled.party_state.secured_outing_payout().experience
+        if not settled.party_state.complete_floor_two_boss(
+            settled.active_party_members,
+        ):
+            raise RuntimeError("Floor 2 boss rewards could not be secured")
+        return self._persist_route_completion_candidate(
+            settled,
+            secured_base_xp=secured_base_xp,
+            retry_text=(
+                "The Goblin Lord's victory is saved, but the Hub return could "
+                "not be saved. Finalize the Floor 2 clear to retry."
+            ),
+            failure_notice="The Floor 2 clear could not be saved.",
+            success_text=(
+                "The Goblin Lord is defeated. Floor 2 is cleared; all run rewards "
+                "are secured and your recruited party returns fully restored to the Hub."
+            ),
+        )
+
+    def _finalize_floor_three_battle(
+        self,
+        battle,
+        *,
+        winner,
+        current_node_id,
+        encounter_id,
+        exp_reward,
+        gold_reward,
+        party_members,
+        checkpoints,
+        carried_supplies_checkpoint,
+    ):
+        return self._finalize_standard_dungeon_battle(
+            battle,
+            policy=FLOOR_THREE_RUN,
+            winner=winner,
+            current_node_id=current_node_id,
+            encounter_id=encounter_id,
+            exp_reward=exp_reward,
+            gold_reward=gold_reward,
+            party_members=party_members,
+            checkpoints=checkpoints,
+            carried_supplies_checkpoint=carried_supplies_checkpoint,
+        )
+
+    def _finalize_floor_four_battle(
+        self,
+        battle,
+        *,
+        winner,
+        current_node_id,
+        encounter_id,
+        exp_reward,
+        gold_reward,
+        party_members,
+        checkpoints,
+        carried_supplies_checkpoint,
+    ):
+        return self._finalize_standard_dungeon_battle(
+            battle,
+            policy=FLOOR_FOUR_RUN,
+            winner=winner,
+            current_node_id=current_node_id,
+            encounter_id=encounter_id,
+            exp_reward=exp_reward,
+            gold_reward=gold_reward,
+            party_members=party_members,
+            checkpoints=checkpoints,
+            carried_supplies_checkpoint=carried_supplies_checkpoint,
+        )
 
     def _finalize_floor_five_approach_battle(
         self,
@@ -3536,29 +3414,19 @@ class OverworldSession:
         ):
             raise RuntimeError("Floor 5 approach rewards could not be secured")
         settled.story_state.complete_event(M8_ASHEN_ARENA_REVEALED_EVENT_ID)
-        self._restore_members(settled.recruited_members)
-        settled.refresh_equipment_projection()
-        settled.overworld_state.return_to_surface_entrance()
-        saved_state = self._persist_outing_terminal_state(
+        return self._persist_route_completion_candidate(
             settled,
             secured_base_xp=secured_base_xp,
-        )
-        if saved_state is None:
-            self._screen = OverworldScreen.MAIN
-            self._adventure_text = (
+            retry_text=(
                 "The approach victory is saved, but the Hub return could not "
                 "be saved. Finalize the Ashen Vault approach to retry."
-            )
-            self._notice = "The Ashen Vault approach could not be saved."
-            return False
-        self._publish_saved_candidate(committed, saved_state)
-        self._screen = OverworldScreen.HUB
-        self._adventure_text = (
-            "The Ashen Vault approach is complete. The arena beyond the route "
-            "has been revealed; your party returns to the Hub."
+            ),
+            failure_notice="The Ashen Vault approach could not be saved.",
+            success_text=(
+                "The Ashen Vault approach is complete. The arena beyond the route "
+                "has been revealed; your party returns to the Hub."
+            ),
         )
-        self._notice = None
-        return True
 
     def _finalize_floor_five_reunion(self):
         committed = self.game_state
@@ -3580,29 +3448,19 @@ class OverworldSession:
         ):
             raise RuntimeError("the Floor V reunion rewards could not be secured")
         settled.story_state.complete_event("m8_ashen_regent_defeated")
-        self._restore_members(settled.recruited_members)
-        settled.refresh_equipment_projection()
-        settled.overworld_state.return_to_surface_entrance()
-        saved_state = self._persist_outing_terminal_state(
+        return self._persist_route_completion_candidate(
             settled,
             secured_base_xp=settled.party_state.outing_rewards.experience,
-        )
-        if saved_state is None:
-            self._screen = OverworldScreen.MAIN
-            self._adventure_text = (
+            retry_text=(
                 "The Ashen Regent's victory is saved, but its settlement could "
                 "not be saved. Finalize the victory to retry."
-            )
-            self._notice = "The Ashen Regent victory could not be finalized."
-            return False
-        self._publish_saved_candidate(committed, saved_state)
-        self._screen = OverworldScreen.HUB
-        self._adventure_text = (
-            "The Ashen Regent is defeated. The Floor V clear and Region 2 "
-            "unlock are secured; all four Drifters return restored to the Hub."
+            ),
+            failure_notice="The Ashen Regent victory could not be finalized.",
+            success_text=(
+                "The Ashen Regent is defeated. The Floor V clear and Region 2 "
+                "unlock are secured; all four Drifters return restored to the Hub."
+            ),
         )
-        self._notice = None
-        return True
 
     def _finalize_floor_four_boss_clear(self):
         committed = self.game_state
@@ -3631,31 +3489,20 @@ class OverworldSession:
             "m8_fact_ashen_vault",
             KnowledgeStatus.RUMORED,
         )
-        self._restore_members(settled.recruited_members)
-        settled.refresh_equipment_projection()
-        settled.overworld_state.return_to_surface_entrance()
-        saved_state = self._persist_outing_terminal_state(
+        return self._persist_route_completion_candidate(
             settled,
             secured_base_xp=secured_base_xp,
-        )
-        if saved_state is None:
-            self._screen = OverworldScreen.MAIN
-            self._adventure_text = (
+            retry_text=(
                 "The Tidebound Curator's victory is saved, but the Hub return "
                 "could not be saved. Finalize the Floor IV clear to retry."
-            )
-            self._notice = "The Floor IV clear could not be saved."
-            return False
-
-        self._publish_saved_candidate(self.game_state, saved_state)
-        self._screen = OverworldScreen.HUB
-        self._adventure_text = (
-            "The Tidebound Curator is defeated. Floor IV is cleared; run rewards "
-            "are secured and all four recruited Drifters return fully restored. "
-            "The Ashen Vault is now rumored."
+            ),
+            failure_notice="The Floor IV clear could not be saved.",
+            success_text=(
+                "The Tidebound Curator is defeated. Floor IV is cleared; run rewards "
+                "are secured and all four recruited Drifters return fully restored. "
+                "The Ashen Vault is now rumored."
+            ),
         )
-        self._notice = None
-        return True
 
     def _finalize_floor_three_boss_clear(self):
         committed = self.game_state
@@ -3683,30 +3530,19 @@ class OverworldSession:
             boss_experience=boss_experience,
         ):
             raise RuntimeError("Floor 3 boss rewards could not be secured")
-        self._restore_members(settled.recruited_members)
-        settled.refresh_equipment_projection()
-        settled.overworld_state.return_to_surface_entrance()
-        saved_state = self._persist_outing_terminal_state(
+        return self._persist_route_completion_candidate(
             settled,
             secured_base_xp=secured_base_xp,
-        )
-        if saved_state is None:
-            self._screen = OverworldScreen.MAIN
-            self._adventure_text = (
+            retry_text=(
                 "The Floor 3 boss victory is saved, but the Hub return could "
                 "not be saved. Finalize the Floor 3 clear to retry."
-            )
-            self._notice = "The Floor 3 clear could not be saved."
-            return False
-
-        self._publish_saved_candidate(self.game_state, saved_state)
-        self._screen = OverworldScreen.HUB
-        self._adventure_text = (
-            "The Floor 3 boss is defeated. Floor 3 is cleared; rewards are "
-            "secured and all four recruited Drifters return fully restored to the Hub."
+            ),
+            failure_notice="The Floor 3 clear could not be saved.",
+            success_text=(
+                "The Floor 3 boss is defeated. Floor 3 is cleared; rewards are "
+                "secured and all four recruited Drifters return fully restored to the Hub."
+            ),
         )
-        self._notice = None
-        return True
 
     def _finalize_floor_one_battle(
         self,

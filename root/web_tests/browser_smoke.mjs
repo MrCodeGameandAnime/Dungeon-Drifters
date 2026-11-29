@@ -5598,9 +5598,22 @@ try {
     `Four-Drifter victory did not settle the distinct Floor V clear, Region 2 unlock, and authored rewards: ${JSON.stringify(reunionSettlement)}`,
   );
   await page.reload({ waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => window.__DD_BROWSER_READY__ === true, null, {
-    timeout: 120000,
-  });
+  try {
+    await page.waitForFunction(() => window.__DD_BROWSER_READY__ === true, null, {
+      timeout: 120000,
+    });
+  } catch (error) {
+    const bootState = await page.evaluate(() => ({
+      readyState: document.readyState,
+      title: document.title,
+      ready: window.__DD_BROWSER_READY__ === true,
+      bodyText: document.body?.innerText.slice(0, 1200) || "",
+      scripts: [...document.scripts].map((script) => script.src),
+      profileKeys: Object.keys(localStorage).filter((key) => key.startsWith("dungeon-drifters.profile.")),
+    })).catch((evaluationError) => ({ evaluationError: evaluationError.message }));
+    console.log(`M8.8_BROWSER|REUNION_RELOAD_BOOT_DIAGNOSTIC|${JSON.stringify({ bootState, errors })}`);
+    throw error;
+  }
   await continueSavedGameAfterReload(page);
   const reunionAfterReload = await page.evaluate((key) => {
     const payload = JSON.parse(localStorage.getItem(key)).payload;
