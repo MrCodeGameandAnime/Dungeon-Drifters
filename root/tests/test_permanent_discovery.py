@@ -8,7 +8,7 @@ from app.game.permanent_discovery import (
     DiscoveryClaimStatus,
     PermanentDiscoveryService,
 )
-from app.persistence import save_document
+from app.persistence import save_document_validation
 from app.persistence.save_port_contract import SaveLoadStatus
 from tests.game_test_support import completed_hub_game, three_member_hub_game
 from tests.persistence_test_support import make_test_save_port
@@ -35,7 +35,7 @@ SOURCES = (
 
 @pytest.fixture(autouse=True)
 def register_controlled_discovery_sources(monkeypatch):
-    lookup = save_document.get_known_permanent_discovery_source
+    lookup = save_document_validation.get_known_permanent_discovery_source
     controlled = {source.source_id: source for source in SOURCES}
 
     def get_known_source(source_id):
@@ -44,7 +44,7 @@ def register_controlled_discovery_sources(monkeypatch):
         return lookup(source_id)
 
     monkeypatch.setattr(
-        save_document,
+        save_document_validation,
         "get_known_permanent_discovery_source",
         get_known_source,
     )

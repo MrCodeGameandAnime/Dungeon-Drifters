@@ -10,6 +10,20 @@ def _read(relative):
     return (SHELL / relative).read_text()
 
 
+def _browser_javascript():
+    return "\n".join(
+        _read(f"js/{name}")
+        for name in (
+            "pyd4_runtime.js",
+            "pyd4_startup.js",
+            "pyd4_audio.js",
+            "pyd4_viewport.js",
+            "pyd4_renderers.js",
+            "pyd4.js",
+        )
+    )
+
+
 class _PhaseSurfaceParser(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -27,6 +41,11 @@ def test_shell_has_pinned_pyodide_and_required_assets():
 
     assert 'cdn.jsdelivr.net/pyodide/v314.0.7/full/pyodide.js' in html
     assert 'href="styles.css"' in html
+    assert 'src="js/pyd4_runtime.js"' in html
+    assert 'src="js/pyd4_startup.js"' in html
+    assert 'src="js/pyd4_audio.js"' in html
+    assert 'src="js/pyd4_viewport.js"' in html
+    assert 'src="js/pyd4_renderers.js"' in html
     assert 'src="js/pyd4.js"' in html
     assert 'id="start-screen"' in html
     assert 'id="start-logo"' in html
@@ -40,7 +59,7 @@ def test_shell_has_pinned_pyodide_and_required_assets():
 
 def test_launch_screen_gates_game_until_start_gesture():
     html = _read("index.html")
-    javascript = _read("js/pyd4.js")
+    javascript = _browser_javascript()
 
     assert '<main id="start-screen"' in html
     assert 'id="start" class="start-button" type="button" disabled>Loading...' in html
@@ -54,7 +73,7 @@ def test_launch_screen_gates_game_until_start_gesture():
 
 def test_drifter_picker_uses_clickable_sprite_cards_with_text_below():
     html = _read("index.html")
-    javascript = _read("js/pyd4.js")
+    javascript = _browser_javascript()
 
     assert 'id="selection-screen"' in html
     assert 'id="drifter-options"' in html
@@ -99,7 +118,7 @@ def test_shell_contains_operational_view_regions_and_controls():
 
 def test_hub_renderer_exposes_shared_balance_and_authoritative_party_phases():
     html = _read("index.html")
-    javascript = _read("js/pyd4.js")
+    javascript = _browser_javascript()
 
     for element_id in (
         "hub-shared-gold",
@@ -162,7 +181,7 @@ def test_shell_boot_wraps_the_existing_bridge():
 
 
 def test_shell_javascript_uses_authoritative_projection_and_commands():
-    javascript = _read("js/pyd4.js")
+    javascript = _browser_javascript()
 
     assert 'PYODIDE_VERSION = "314.0.7"' in javascript
     assert 'fetch("game/dd_runtime.zip")' in javascript
@@ -194,7 +213,7 @@ def test_shell_javascript_uses_authoritative_projection_and_commands():
 
 
 def test_shell_javascript_preserves_battle_phase_detail():
-    javascript = _read("js/pyd4.js")
+    javascript = _browser_javascript()
 
     for projection_field in (
         "view.interaction_phase",

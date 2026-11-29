@@ -10,6 +10,20 @@ def _read(relative):
     return (SHELL / relative).read_text()
 
 
+def _browser_javascript():
+    return "\n".join(
+        _read(f"js/{name}")
+        for name in (
+            "pyd4_runtime.js",
+            "pyd4_startup.js",
+            "pyd4_audio.js",
+            "pyd4_viewport.js",
+            "pyd4_renderers.js",
+            "pyd4.js",
+        )
+    )
+
+
 def test_mobile_shell_exposes_explicit_immersive_and_rotation_controls():
     html = _read("index.html")
 
@@ -52,7 +66,7 @@ def test_phase_shell_contains_scrolling_without_document_or_shell_overflow():
 
 def test_mobile_move_and_target_phases_use_a_dedicated_surface_only_on_mobile():
     css = _read("styles.css")
-    javascript = _read("js/pyd4.js")
+    javascript = _browser_javascript()
 
     assert "dataset.interactionPhase = phase" in javascript
     assert "@media (max-width: 60rem)" in css
@@ -66,7 +80,7 @@ def test_mobile_move_and_target_phases_use_a_dedicated_surface_only_on_mobile():
 
 def test_mobile_character_surfaces_isolate_the_page_and_keep_navigation_at_the_bottom():
     css = _read("styles.css")
-    javascript = _read("js/pyd4.js")
+    javascript = _browser_javascript()
     html = _read("index.html")
     smoke = (ROOT / "web_tests" / "browser_smoke.mjs").read_text()
 
@@ -115,7 +129,7 @@ def test_playwright_smoke_qualifies_responsive_phases_and_captures_evidence():
 
 
 def test_mobile_javascript_handles_orientation_and_progressive_enhancement():
-    javascript = _read("js/pyd4.js")
+    javascript = _browser_javascript()
 
     assert 'matchMedia("(orientation: portrait)")' in javascript
     assert "addEventListener(\"change\"" in javascript

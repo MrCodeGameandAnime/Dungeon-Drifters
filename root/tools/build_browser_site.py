@@ -111,6 +111,11 @@ def build_site(source_root, output_root, shell_root=None, bridge_path=None):
     required = (
         shell_root / "index.html",
         shell_root / "styles.css",
+        shell_root / "js" / "pyd4_runtime.js",
+        shell_root / "js" / "pyd4_startup.js",
+        shell_root / "js" / "pyd4_audio.js",
+        shell_root / "js" / "pyd4_viewport.js",
+        shell_root / "js" / "pyd4_renderers.js",
         shell_root / "js" / "pyd4.js",
         shell_root / "python" / "boot.py",
         bridge_path,
@@ -133,6 +138,14 @@ def build_site(source_root, output_root, shell_root=None, bridge_path=None):
 
     _copy(shell_root / "index.html", output_root / "index.html")
     _copy(shell_root / "styles.css", output_root / "styles.css")
+    _copy(shell_root / "js" / "pyd4_runtime.js", output_root / "js" / "pyd4_runtime.js")
+    _copy(shell_root / "js" / "pyd4_startup.js", output_root / "js" / "pyd4_startup.js")
+    _copy(shell_root / "js" / "pyd4_audio.js", output_root / "js" / "pyd4_audio.js")
+    _copy(shell_root / "js" / "pyd4_viewport.js", output_root / "js" / "pyd4_viewport.js")
+    _copy(
+        shell_root / "js" / "pyd4_renderers.js",
+        output_root / "js" / "pyd4_renderers.js",
+    )
     _copy(shell_root / "js" / "pyd4.js", output_root / "js" / "pyd4.js")
     _copy(shell_root / "python" / "boot.py", output_root / "python" / "boot.py")
     _copy(bridge_path, output_root / "python" / "dd_bridge.py")

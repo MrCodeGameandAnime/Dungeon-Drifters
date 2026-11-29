@@ -6,24 +6,24 @@ import sys
 import textwrap
 
 from app.presentation.battle_models import (
-    ActionIntent,
     BattleEventType,
     BattleView,
     InputRejectionReason,
     InteractionPhase,
 )
-from app.combat.result import CombatOutcomeTarget, CombatOutcomeType
-from app.ui.battle_ui import (
+from app.commands.battle import (
+    ActionIntent,
     ChooseAction,
+    ChooseHealingTarget,
     ChooseInventoryCommand,
     ChooseInventoryCompanion,
     ChooseInventoryItem,
-    ChooseHealingTarget,
     ChooseMove,
     ChooseTarget,
     ConfirmInventoryUse,
     GoBack,
 )
+from app.combat.result import CombatOutcomeTarget, CombatOutcomeType
 
 
 class TerminalBattleUI:

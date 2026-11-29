@@ -109,11 +109,11 @@ class EquipmentService:
             member_refs = member.equipped_equipment_ids
             if member_refs.get(instance.slot_id) == instance.instance_id:
                 member_refs[instance.slot_id] = None
-                member._set_equipped_equipment_ids(member_refs)
+                member.set_equipped_equipment_ids(member_refs)
         refs = player.equipped_equipment_ids
         refs[instance.slot_id] = instance.instance_id
-        player._set_equipped_equipment_ids(refs)
-        candidate._bind_equipment_state()
+        player.set_equipped_equipment_ids(refs)
+        candidate.refresh_equipment_projection()
         try:
             result = self._save_port.save(candidate)
         except (OSError, SavePortError, TypeError, ValueError):

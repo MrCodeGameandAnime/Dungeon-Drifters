@@ -777,7 +777,7 @@ def test_equipment_benefits_add_same_stat_across_equipped_pieces():
     )
     for item in (helm, chest, unequipped):
         game.party_state.add_equipment_instance(item)
-    game.player_state._set_equipped_equipment_ids(
+    game.player_state.set_equipped_equipment_ids(
         {
             "helm": helm.instance_id,
             "chest": chest.instance_id,

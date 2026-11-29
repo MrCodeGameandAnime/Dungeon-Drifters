@@ -3795,9 +3795,27 @@ try {
       const target = targets.nth(targetIndex);
       await target.evaluate((node) => { window.__DD_FLOOR_TWO_TARGET_BUTTON__ = node; });
       await target.click();
-      await page.waitForFunction(
-        () => !window.__DD_FLOOR_TWO_TARGET_BUTTON__?.isConnected,
-      );
+      try {
+        await page.waitForFunction(
+          () => !window.__DD_FLOOR_TWO_TARGET_BUTTON__?.isConnected,
+        );
+      } catch (error) {
+        const state = await page.evaluate(() => ({
+          badge: document.getElementById("screen-badge")?.textContent.trim(),
+          phase: document.getElementById("app")?.dataset.interactionPhase,
+          errorVisible: !document.getElementById("error")?.hidden,
+          errorMessage: document.getElementById("error-message")?.textContent.trim(),
+          targets: [...document.querySelectorAll("#targets .target-choice")].map((button) => ({
+            label: button.textContent.trim(),
+            disabled: button.disabled,
+            sameNode: button === window.__DD_FLOOR_TWO_TARGET_BUTTON__,
+          })),
+          battleLog: document.getElementById("battle-log")?.innerText,
+        }));
+        throw new Error(
+          `Target selection did not advance ${floorLabel} Battle ${battleNumber}: ${JSON.stringify(state)}; ${error.message}`,
+        );
+      }
       await observeMomentum(page);
     };
     const resolveFloorTwoAttackChoice = async () => {

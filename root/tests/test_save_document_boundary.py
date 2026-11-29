@@ -3,6 +3,15 @@ import json
 
 import pytest
 
+from app.persistence import (
+    save_document,
+    save_document_migrations,
+    save_document_primitives,
+    save_document_relationships,
+    save_document_schema,
+    save_reconstruction,
+    save_document_validation,
+)
 from app.combat.battle import Battle
 from app.content.catalog import (
     create_enemy_state,
@@ -27,6 +36,66 @@ from tests.persistence_test_support import (
     remove_floor_five_run_state,
     remove_floor_four_run_state,
 )
+
+
+def test_reconstruction_facade_preserves_schema_scope_and_compatibility_imports(
+    monkeypatch,
+):
+    document = build_save_document(completed_hub_game())
+    captured = {}
+
+    def reconstruct(validated_document, *, require_active_run_scope):
+        captured["document"] = validated_document
+        captured["require_active_run_scope"] = require_active_run_scope
+        return "reconstructed"
+
+    monkeypatch.setattr(
+        save_reconstruction,
+        "reconstruct_validated_game_state",
+        reconstruct,
+    )
+
+    assert save_document.reconstruct_game_state(document) == "reconstructed"
+    assert captured == {
+        "document": document,
+        "require_active_run_scope": True,
+    }
+    assert save_document.SaveStateValidationError is (
+        save_document_primitives.SaveStateValidationError
+    )
+    assert save_document._canonical_profile is (
+        save_reconstruction._canonical_profile
+    )
+
+
+def test_schema_metadata_has_one_canonical_owner():
+    assert save_document.DISK_SCHEMA_VERSION == (
+        save_document_schema.DISK_SCHEMA_VERSION
+    )
+    assert save_document._FLOOR_FIVE_REUNION_ROUTE_NODE_IDS == (
+        save_document_schema._FLOOR_FIVE_REUNION_ROUTE_NODE_IDS
+    )
+
+
+def test_current_validation_implementation_has_a_compatibility_facade():
+    assert save_document._validate_document is (
+        save_document_validation._validate_document
+    )
+    assert save_document._validate_route_party_relationship is (
+        save_document_relationships._validate_route_party_relationship
+    )
+
+
+def test_historical_migration_implementation_has_a_compatibility_facade():
+    assert save_document.validate_profile_payload is (
+        save_document_migrations.validate_profile_payload
+    )
+    assert save_document.migrate_schema_7 is (
+        save_document_migrations.migrate_schema_7
+    )
+    assert save_document.validate_legacy_schema27_document is (
+        save_document_migrations.validate_legacy_schema27_document
+    )
 
 
 def test_current_schema_rejects_non_string_knowledge_status():
@@ -343,12 +412,12 @@ def test_equipment_instance_and_exact_loadout_survive_save_round_trip():
     game_state.party_state.add_equipment_instance(ring)
     refs = game_state.player_state.equipped_equipment_ids
     refs["helm"] = helm.instance_id
-    game_state.player_state._set_equipped_equipment_ids(refs)
+    game_state.player_state.set_equipped_equipment_ids(refs)
     companion = game_state.member_for_drifter_id("azhvielle")
     companion_refs = companion.equipped_equipment_ids
     companion_refs["ring"] = ring.instance_id
-    companion._set_equipped_equipment_ids(companion_refs)
-    game_state._bind_equipment_state()
+    companion.set_equipped_equipment_ids(companion_refs)
+    game_state.refresh_equipment_projection()
 
     document = build_save_document(game_state)
     restored = reconstruct_game_state(document)

@@ -8,12 +8,12 @@ import textwrap
 from app.iteration import first_or_none
 from app.presentation.overworld_models import (
     MapNodeState,
-    OverworldAction,
     OverworldAvailabilityReason,
     OverworldScreen,
     OverworldView,
 )
-from app.ui.overworld_ui import (
+from app.commands.overworld import (
+    OverworldAction,
     ChooseAdvancementEquip,
     ChooseAdvancementPurchase,
     ChooseActivePair,

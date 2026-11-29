@@ -192,7 +192,7 @@ class GameState:
                 if default_active_ids:
                     party_state._set_active_drifter_ids(default_active_ids)
             game_state._validate_active_membership()
-        game_state._bind_equipment_state()
+        game_state.refresh_equipment_projection()
         game_state._metadata = dict(metadata)
         if expedition_state is not None:
             if not isinstance(expedition_state, ExpeditionState):
@@ -200,7 +200,7 @@ class GameState:
             game_state._expedition_state = expedition_state
         return game_state
 
-    def _bind_equipment_state(self):
+    def refresh_equipment_projection(self):
         instances = {
             instance.instance_id: instance
             for instance in self.party_state.equipment_instances
@@ -226,8 +226,10 @@ class GameState:
                 for stat_name, value in instance.stat_bonuses.items():
                     bonuses[stat_name] = bonuses.get(stat_name, 0) + value
                 combat_effects.extend(instance.combat_effects)
-            member._set_equipment_stat_bonuses(bonuses)
-            member._set_equipment_combat_effects(tuple(combat_effects))
+            member.apply_equipment_projection(
+                bonuses,
+                tuple(combat_effects),
+            )
 
     def _validate_active_membership(self):
         member_ids = tuple(

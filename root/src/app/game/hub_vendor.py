@@ -248,7 +248,7 @@ class HubVendorService:
             party.add_equipment_instance(
                 EquipmentInstance.from_snapshot(record["equipment_snapshot"])
             )
-            candidate._bind_equipment_state()
+            candidate.refresh_equipment_projection()
             candidate_economy.remove_buyback_record(sale_id)
         else:
             merchandise = _merchandise(record["item_id"])
@@ -566,7 +566,7 @@ def _receive_merchandise(game_state, merchandise, quantity, vendor_id):
                     rarity=merchandise.equipment_rarity_id,
                 )
             )
-        game_state._bind_equipment_state()
+        game_state.refresh_equipment_projection()
         return
     party.add_shared_items({merchandise.item_id: quantity})
 

@@ -5,6 +5,7 @@ import sys
 
 
 STATE = {}
+_M5_PROBE_MODULE = None
 
 
 _ROUTE_NODE_IDS = (
@@ -717,16 +718,29 @@ def _run_floor_three_probe():
     _emit_memory("FLOOR_THREE_PROBE_RELEASED")
 
 
-def _run_m5_probe():
+def _preload_m5_probe():
+    global _M5_PROBE_MODULE
+
     tools_path = sys.argv[0].replace("\\", "/").rsplit("/", 1)[0]
     sys.path.insert(0, tools_path)
     try:
         import micropython_m5_probe
 
-        micropython_m5_probe.run(STATE, _run_stage)
+        _M5_PROBE_MODULE = micropython_m5_probe
     finally:
         sys.path.remove(tools_path)
+
+
+def _run_m5_probe():
+    global _M5_PROBE_MODULE
+
+    try:
+        if _M5_PROBE_MODULE is None:
+            raise RuntimeError("M5 qualification helper was not preloaded")
+        _M5_PROBE_MODULE.run(STATE, _run_stage)
+    finally:
         sys.modules.pop("micropython_m5_probe", None)
+        _M5_PROBE_MODULE = None
     _emit_memory("M5_PROBE_RELEASED")
 
 
@@ -851,6 +865,7 @@ def main():
     _boot()
     _emit_memory("BOOT")
 
+    _preload_m5_probe()
     _run_stage("SOURCE_PATH", _configure_source_path)
     _run_stage("CATALOG_IMPORT", _import_catalog)
     _run_stage("DRIFTER_SPEC", _resolve_branoc)

@@ -7,7 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from app.presentation.battle_models import InteractionPhase
+from app.combat.result import CombatOutcome, CombatOutcomeType
+from app.presentation.battle_models import (
+    BattleEventType,
+    BattleLogEntry,
+    InteractionPhase,
+)
 from app.presentation.overworld_models import OverworldScreen
 from app.combat.battle import Battle
 from app.content.catalog import (
@@ -389,6 +394,22 @@ def test_bridge_projects_and_submits_existing_semantic_inputs():
         InteractionPhase.COMPLETE.value,
     }
     assert runtime._session.active_battle is not None
+
+
+def test_bridge_projection_recursively_serializes_combat_outcomes():
+    entry = BattleLogEntry(
+        BattleEventType.DAMAGE,
+        outcomes=(CombatOutcome(CombatOutcomeType.BREAK_APPLIED),),
+    )
+
+    assert bridge._project(entry)["outcomes"] == [
+        {
+            "outcome_type": "break_applied",
+            "amount": 0,
+            "target": "target",
+            "charge_count": None,
+        }
+    ]
 
 
 def test_browser_expedition_clock_query_is_read_only_at_completion_boundary():

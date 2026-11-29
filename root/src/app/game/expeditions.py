@@ -424,7 +424,7 @@ class ExpeditionService:
                     ExpeditionClaimStatus.INVALID_REPORT,
                     game_state,
                 )
-            candidate._bind_equipment_state()
+            candidate.refresh_equipment_projection()
         elif report["category"] == "scouting":
             for fact_id in report["frozen_outcome"]["knowledge_fact_ids"]:
                 candidate.story_state.reveal_knowledge_fact(fact_id, "confirmed")

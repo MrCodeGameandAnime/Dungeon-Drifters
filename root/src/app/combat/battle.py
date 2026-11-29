@@ -1,13 +1,36 @@
 import app.randomness as random
 from collections.abc import Sequence
 
+from app.combat.battle_interaction import (
+    back_navigation_transition,
+    input_rejection_reason,
+)
+from app.combat.battle_turn_sequence import BattleTurnSequence
 from app.combat.combat_state import CombatState
 from app.combat.combatant import is_enemy_combatant
+from app.combat.battle_targeting import (
+    enemy_for_target_id,
+    enemy_target_for_move,
+    living_enemies,
+    player_target_for_move,
+)
 from app.combat.move import ResourceType, TargetType
 from app.combat.resolver import CombatResolver
 from app.combat.result import MoveResult
-from app.presentation.battle_models import (
+from app.commands.battle import (
     ActionIntent,
+    BattleInput,
+    ChooseAction,
+    ChooseHealingTarget,
+    ChooseInventoryCommand,
+    ChooseInventoryCompanion,
+    ChooseInventoryItem,
+    ChooseMove,
+    ChooseTarget,
+    ConfirmInventoryUse,
+    GoBack,
+)
+from app.presentation.battle_models import (
     BattleEventType,
     BattleLogEntry,
     BattleView,
@@ -19,20 +42,6 @@ from app.presentation.battle_session import BattlePresentationSession
 from app.player.inventory_action import InventoryActionResolver
 from app.player.player_state import PlayerState
 from app.player.run_items import InventoryCommand
-from app.ui.battle_ui import (
-    BattleInput,
-    ChooseAction,
-    ChooseInventoryCommand,
-    ChooseInventoryCompanion,
-    ChooseInventoryItem,
-    ChooseHealingTarget,
-    ChooseMove,
-    ChooseTarget,
-    ConfirmInventoryUse,
-    GoBack,
-)
-
-
 _MISSING_UI = object()
 
 
@@ -86,8 +95,6 @@ class Battle:
             if len(set(drifter_ids)) != len(drifter_ids):
                 raise ValueError("party Drifter IDs must be unique")
             self._party_members = party_members
-            self._party_turn_queue = []
-            self._party_dexterity_snapshot = {}
         if party_state is not None and not callable(
             getattr(party_state, "consume_carried_supplies", None)
         ):
@@ -122,6 +129,8 @@ class Battle:
         if not callable(getattr(rng, "choice", None)):
             raise TypeError("rng must provide choice")
         self.rng = rng
+        if party:
+            self._party_turn_sequence = BattleTurnSequence(self.rng)
         self.combat_state = CombatState()
         self.resolver = resolver or CombatResolver(rng=self.rng)
         self._step_driven = ui is None
@@ -338,13 +347,13 @@ class Battle:
             if winner is not None:
                 self._finish(winner)
                 return
-            if not self._party_turn_queue:
+            if not self._party_turn_sequence.has_turns:
                 self._start_party_round()
-                if not self._party_turn_queue:
+                if not self._party_turn_sequence.has_turns:
                     self._finish("enemy")
                     return
 
-            actor = self._party_turn_queue[0]
+            actor = self._party_turn_sequence.current_actor
             if not actor.is_alive():
                 self._consume_party_turn(actor)
                 continue
@@ -383,60 +392,23 @@ class Battle:
             for actor in self._party_members + self.enemies
             if actor.is_alive()
         )
-        self._party_turn_queue = self._ordered_by_dexterity(combatants)
-        self._party_dexterity_snapshot = {
-            id(actor): self._effective_dexterity(actor)
-            for actor in self._party_members + self.enemies
-        }
-        if self._party_turn_queue:
+        order = self._party_turn_sequence.start_round(combatants)
+        if order:
             self.presentation_session.record(
                 BattleLogEntry(
                     event_type=BattleEventType.INITIATIVE,
                     actor_name=" -> ".join(
                         self._display_name_for(actor)
-                        for actor in self._party_turn_queue
+                        for actor in order
                     ),
                 )
             )
 
-    def _ordered_by_dexterity(self, combatants):
-        groups = {}
-        for actor in combatants:
-            groups.setdefault(self._effective_dexterity(actor), []).append(actor)
-        ordered = []
-        for dexterity in sorted(groups, reverse=True):
-            tied = groups[dexterity]
-            while tied:
-                actor = self.rng.choice(tuple(tied))
-                tied.remove(actor)
-                ordered.append(actor)
-        return ordered
-
     def _consume_party_turn(self, actor):
-        if self._party_turn_queue and self._party_turn_queue[0] is actor:
-            self._party_turn_queue.pop(0)
-        else:
-            self._party_turn_queue = [
-                current for current in self._party_turn_queue if current is not actor
-            ]
-
-        current_snapshot = {
-            id(combatant): self._effective_dexterity(combatant)
-            for combatant in self._party_members + self.enemies
-        }
-        remaining = tuple(
-            combatant
-            for combatant in self._party_turn_queue
-            if combatant.is_alive()
+        self._party_turn_sequence.consume_turn(
+            actor,
+            self._party_members + self.enemies,
         )
-        dexterity_changed = any(
-            self._party_dexterity_snapshot.get(id(combatant))
-            != current_snapshot[id(combatant)]
-            for combatant in remaining
-        )
-        if dexterity_changed:
-            self._party_turn_queue = self._ordered_by_dexterity(remaining)
-        self._party_dexterity_snapshot = current_snapshot
 
     def _activate_party_member(self, player_state):
         self.player_state = player_state
@@ -446,10 +418,6 @@ class Battle:
         if not self._party_mode:
             return combatant is self.player_state
         return any(member is combatant for member in self._party_members)
-
-    @staticmethod
-    def _effective_dexterity(combatant):
-        return combatant.effective_stat("dexterity")
 
     @staticmethod
     def _drifter_id(player_state):
@@ -561,20 +529,10 @@ class Battle:
         return combatant.display_name
 
     def _living_enemies(self):
-        return tuple(enemy for enemy in self.enemies if enemy.is_alive())
+        return living_enemies(self.enemies)
 
     def _player_target_for_move(self, move):
-        if move.target == TargetType.ENEMY:
-            living_enemies = self._living_enemies()
-            if len(living_enemies) == 1:
-                return living_enemies[0]
-            if not living_enemies:
-                raise ValueError("no living enemy is available")
-            raise ValueError("an exact enemy target is required")
-        if move.target == TargetType.SELF:
-            return self.player_state
-
-        raise ValueError(f"Unsupported player move target: {move.target!r}")
+        return player_target_for_move(move, self.player_state, self.enemies)
 
     def _resolve_player_move(self, move, target=None):
         if target is None:
@@ -593,31 +551,14 @@ class Battle:
 
     def _enemy_target_for_move(self, move, enemy=None, target=None):
         enemy = self.foe if enemy is None else enemy
-        if move.target == TargetType.ENEMY:
-            if target is not None:
-                if self._party_mode:
-                    valid_target = any(
-                        target is member for member in self._party_members
-                    )
-                else:
-                    valid_target = target is self.player_state
-                if not valid_target:
-                    raise ValueError("enemy target does not belong to this party")
-                if not target.is_alive():
-                    raise ValueError("defeated Drifters cannot be targeted")
-                return target
-            if self._party_mode:
-                living_party = tuple(
-                    member for member in self._party_members if member.is_alive()
-                )
-                if not living_party:
-                    raise ValueError("no living Drifter is available")
-                return self.rng.choice(living_party)
-            return self.player_state
-        if move.target == TargetType.SELF:
-            return enemy
-
-        raise ValueError(f"Unsupported enemy move target: {move.target!r}")
+        return enemy_target_for_move(
+            move,
+            enemy,
+            self.player_state,
+            party_members=(self._party_members if self._party_mode else None),
+            rng=self.rng,
+            target=target,
+        )
 
     def _resolve_enemy_move(self, move, enemy=None, target=None):
         enemy = self.foe if enemy is None else enemy
@@ -1091,32 +1032,24 @@ class Battle:
         return False
 
     def _navigate_back(self):
-        if self.interaction_phase == InteractionPhase.TARGETS:
-            self.interaction_phase = self._originating_move_phase
-            self._clear_move_target_navigation()
-            return
-        if self.interaction_phase == InteractionPhase.HEALING_TARGETS:
-            self.interaction_phase = InteractionPhase.ACTIONS
-            self._selected_healing_item_id = None
-            return
-        if self.interaction_phase == InteractionPhase.INVENTORY_ITEM:
-            self.interaction_phase = InteractionPhase.INVENTORY
+        (
+            self.interaction_phase,
+            clear_inventory_navigation,
+            clear_inventory_companion,
+            clear_move_target_navigation,
+            clear_healing_selection,
+        ) = back_navigation_transition(
+            self.interaction_phase,
+            self._originating_move_phase,
+        )
+        if clear_inventory_navigation:
             self._clear_inventory_navigation()
-            return
-        if self.interaction_phase in {
-            InteractionPhase.INVENTORY_INSPECT,
-            InteractionPhase.INVENTORY_COMBINATION,
-        }:
-            self.interaction_phase = InteractionPhase.INVENTORY_ITEM
+        elif clear_inventory_companion:
             self._selected_inventory_companion_id = None
-            return
-        if self.interaction_phase == InteractionPhase.INVENTORY_CONFIRMATION:
-            self.interaction_phase = InteractionPhase.INVENTORY_COMBINATION
-            self._selected_inventory_companion_id = None
-            return
-        self.interaction_phase = InteractionPhase.ACTIONS
-        self._clear_inventory_navigation()
-        self._clear_move_target_navigation()
+        if clear_move_target_navigation:
+            self._clear_move_target_navigation()
+        if clear_healing_selection:
+            self._selected_healing_item_id = None
 
     def _clear_inventory_navigation(self):
         self._selected_inventory_item_id = None
@@ -1127,13 +1060,11 @@ class Battle:
         self._originating_move_phase = None
 
     def _enemy_for_target_id(self, target_id):
-        for current_id, enemy in zip(
+        return enemy_for_target_id(
+            target_id,
             self.enemy_target_ids,
             self.enemies,
-        ):
-            if current_id == target_id:
-                return enemy
-        raise ValueError("target ID does not belong to this Battle")
+        )
 
     def _pending_move(self):
         if self.interaction_phase != InteractionPhase.TARGETS:
@@ -1199,90 +1130,11 @@ class Battle:
         )
 
     def _input_rejection_reason(self, view, battle_input):
-        if isinstance(battle_input, ChooseAction):
-            if battle_input.intent == ActionIntent.SUPER:
-                if view.super_meter.activation_offered:
-                    return None
-                return InputRejectionReason.SUPER_UNAVAILABLE
-            if view.interaction_phase != InteractionPhase.ACTIONS:
-                return InputRejectionReason.ACTION_UNAVAILABLE
-            if any(
-                option.intent == battle_input.intent and option.enabled
-                for option in view.action_options
-            ):
-                return None
-            return InputRejectionReason.ACTION_UNAVAILABLE
-
-        if isinstance(battle_input, ChooseMove):
-            if view.interaction_phase == InteractionPhase.ACTIONS:
-                return InputRejectionReason.MOVE_UNAVAILABLE
-            if any(
-                option.selection_key == battle_input.move_key and option.enabled
-                for option in view.move_options
-            ):
-                return None
-            return InputRejectionReason.MOVE_UNAVAILABLE
-
-        if isinstance(battle_input, ChooseTarget):
-            return self._target_rejection_reason(battle_input.target_id)
-
-        if isinstance(battle_input, ChooseHealingTarget):
-            if view.interaction_phase != InteractionPhase.HEALING_TARGETS:
-                return InputRejectionReason.TARGET_UNAVAILABLE
-            return (
-                None
-                if battle_input.item_id == view.healing_item_id
-                and any(
-                    option.target_id == battle_input.target_id
-                    for option in view.healing_target_options
-                )
-                else InputRejectionReason.TARGET_UNAVAILABLE
-            )
-
-        if isinstance(battle_input, ChooseInventoryItem):
-            if view.interaction_phase != InteractionPhase.INVENTORY:
-                return InputRejectionReason.INVENTORY_ITEM_UNAVAILABLE
-            if any(
-                option.item_id == battle_input.item_id and option.enabled
-                for option in view.inventory_items
-            ):
-                return None
-            return InputRejectionReason.INVENTORY_ITEM_UNAVAILABLE
-
-        if isinstance(battle_input, ChooseInventoryCommand):
-            if view.interaction_phase != InteractionPhase.INVENTORY_ITEM:
-                return InputRejectionReason.INVENTORY_COMMAND_UNAVAILABLE
-            if any(
-                option.command == battle_input.command and option.enabled
-                for option in view.inventory_commands
-            ):
-                return None
-            return InputRejectionReason.INVENTORY_COMMAND_UNAVAILABLE
-
-        if isinstance(battle_input, ChooseInventoryCompanion):
-            if view.interaction_phase != InteractionPhase.INVENTORY_COMBINATION:
-                return InputRejectionReason.INVENTORY_COMPANION_UNAVAILABLE
-            if any(
-                option.item_id == battle_input.item_id and option.enabled
-                for option in view.inventory_companions
-            ):
-                return None
-            return InputRejectionReason.INVENTORY_COMPANION_UNAVAILABLE
-
-        if isinstance(battle_input, ConfirmInventoryUse):
-            if (
-                view.interaction_phase == InteractionPhase.INVENTORY_CONFIRMATION
-                and view.inventory_confirmation is not None
-            ):
-                return None
-            return InputRejectionReason.INVENTORY_CONFIRMATION_UNAVAILABLE
-
-        if isinstance(battle_input, GoBack):
-            if view.interaction_phase != InteractionPhase.ACTIONS:
-                return None
-            return InputRejectionReason.BACK_UNAVAILABLE
-
-        return InputRejectionReason.ACTION_UNAVAILABLE
+        return input_rejection_reason(
+            view,
+            battle_input,
+            target_rejection_reason=self._target_rejection_reason,
+        )
 
     def _record_input_rejection(self, reason):
         entry = BattleLogEntry(

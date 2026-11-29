@@ -3,20 +3,9 @@
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+from app.commands.battle import ActionIntent
 from app.combat.result import CombatOutcome
 from app.player.run_items import InventoryCommand
-
-
-class ActionIntent(StrEnum):
-    ATTACK = "attack"
-    DEFEND = "defend"
-    HEAL = "heal"
-    ITEMS = "items"
-    HEALING_POTION = "healing_potion"
-    MANA_POTION = "mana_potion"
-    ESCAPE = "escape"
-    SUPER = "super"
-
 
 class InteractionPhase(StrEnum):
     ACTIONS = "actions"

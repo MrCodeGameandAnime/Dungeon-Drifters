@@ -30,10 +30,18 @@ def test_site_builder_stages_only_the_static_playtest_and_runtime(tmp_path):
         output_root=output,
     )
 
-    assert result.runtime_file_count == 213
+    assert result.runtime_file_count == 242
     assert (output / "index.html").is_file()
     assert (output / "styles.css").is_file()
-    assert (output / "js" / "pyd4.js").is_file()
+    for script_name in (
+        "pyd4_runtime.js",
+        "pyd4_startup.js",
+        "pyd4_audio.js",
+        "pyd4_viewport.js",
+        "pyd4_renderers.js",
+        "pyd4.js",
+    ):
+        assert (output / "js" / script_name).is_file()
     assert (output / "python" / "boot.py").is_file()
     assert (output / "python" / "dd_bridge.py").is_file()
     assert (output / "game" / "dd_runtime.zip").is_file()
@@ -191,7 +199,7 @@ def test_site_builder_metadata_and_archive_are_deterministic(tmp_path):
     metadata = json.loads((first / "build-metadata.json").read_text())
     assert metadata == {
         "pyodide_version": "314.0.7",
-        "runtime_file_count": 213,
+        "runtime_file_count": 242,
         "shell": "play",
     }
 
@@ -201,14 +209,16 @@ def test_site_paths_are_relative_for_project_pages_deployment(tmp_path):
     site_builder.build_site(ROOT / "src", output)
     html = (output / "index.html").read_text()
     javascript = (output / "js" / "pyd4.js").read_text()
+    runtime_javascript = (output / "js" / "pyd4_runtime.js").read_text()
 
     assert 'href="styles.css"' in html
     assert 'src="js/pyd4.js"' in html
+    assert 'src="js/pyd4_runtime.js"' in html
     assert 'src="assets/theme.m4a"' in html
-    assert 'fetch("game/dd_runtime.zip")' in javascript
-    assert 'fetch("python/dd_bridge.py")' in javascript
+    assert 'fetch("game/dd_runtime.zip")' in runtime_javascript
+    assert 'fetch("python/dd_bridge.py")' in runtime_javascript
     assert "src=\"/" not in html
-    assert "fetch(\"/" not in javascript
+    assert "fetch(\"/" not in javascript + runtime_javascript
 
 
 def test_play_navigation_follows_home_on_every_normal_website_page():

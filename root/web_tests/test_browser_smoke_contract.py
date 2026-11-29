@@ -5,6 +5,15 @@ ROOT = Path(__file__).parents[1]
 SMOKE_PATH = ROOT / "web_tests" / "browser_smoke.mjs"
 SHELL_PATH = ROOT / "web" / "play" / "index.html"
 SCRIPT_PATH = ROOT / "web" / "play" / "js" / "pyd4.js"
+RENDERER_PATH = ROOT / "web" / "play" / "js" / "pyd4_renderers.js"
+CLIENT_SCRIPT_NAMES = (
+    "pyd4_runtime.js",
+    "pyd4_startup.js",
+    "pyd4_audio.js",
+    "pyd4_viewport.js",
+    "pyd4_renderers.js",
+    "pyd4.js",
+)
 CSS_PATH = ROOT / "web" / "play" / "styles.css"
 
 
@@ -178,7 +187,7 @@ def test_headless_smoke_uses_real_browser_and_authoritative_signals():
 
 def test_browser_shell_wires_craft_and_install_and_component_inspection():
     shell = SHELL_PATH.read_text()
-    script = SCRIPT_PATH.read_text()
+    script = "\n".join((SCRIPT_PATH.parent / name).read_text() for name in CLIENT_SCRIPT_NAMES)
     smoke = SMOKE_PATH.read_text()
 
     assert 'id="merchant-component-recipes"' in shell
@@ -197,7 +206,7 @@ def test_browser_shell_wires_craft_and_install_and_component_inspection():
 
 def test_browser_shell_exposes_shared_items_and_item_inspection():
     shell = SHELL_PATH.read_text()
-    script = SCRIPT_PATH.read_text()
+    script = "\n".join((SCRIPT_PATH.parent / name).read_text() for name in CLIENT_SCRIPT_NAMES)
 
     assert 'id="items-panel"' in shell
     assert 'id="items-list"' in shell
@@ -271,7 +280,7 @@ def test_floor_four_pack_waits_for_hub_inventory_render():
 
 def test_browser_skills_panel_exposes_purchase_loadout_and_respec_contracts():
     shell = SHELL_PATH.read_text()
-    script = SCRIPT_PATH.read_text()
+    script = "\n".join((SCRIPT_PATH.parent / name).read_text() for name in CLIENT_SCRIPT_NAMES)
 
     for element_id in (
         "skill-advancement",
@@ -291,7 +300,7 @@ def test_browser_skills_panel_exposes_purchase_loadout_and_respec_contracts():
 
 def test_battle_momentum_meter_renders_python_projection_accessibly():
     shell = SHELL_PATH.read_text()
-    script = SCRIPT_PATH.read_text()
+    script = "\n".join((SCRIPT_PATH.parent / name).read_text() for name in CLIENT_SCRIPT_NAMES)
     styles = CSS_PATH.read_text()
     smoke = SMOKE_PATH.read_text()
 
@@ -328,7 +337,7 @@ def test_browser_momentum_neutral_is_checked_without_racing_opening_attacks():
 
 def test_region_portal_uses_python_projected_choices_in_both_browser_screens():
     shell = SHELL_PATH.read_text()
-    script = SCRIPT_PATH.read_text()
+    script = "\n".join((SCRIPT_PATH.parent / name).read_text() for name in CLIENT_SCRIPT_NAMES)
 
     assert 'id="region-panel"' in shell
     assert 'id="region-choices"' in shell

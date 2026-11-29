@@ -46,12 +46,12 @@ from app.game.floor_two_boss_helper import (
     floor_two_replay_requires_available_helper,
 )
 from app.game.region_progression import (
-    confirm_destination_entry,
     destination_availability,
     is_drowned_reliquary_briefing_available,
     is_reunion_boss_eligible,
     reunion_boss_unavailable_reason,
 )
+from app.game.route_launch import prepare_route_candidate, route_floor_label
 from app.game.story_state import KnowledgeStatus
 from app.game.character_stories import (
     M8_AZH_ARCHIVE_MEMORY_ID,
@@ -65,17 +65,21 @@ from app.persistence.save_port_contract import (
 )
 from app.iteration import first_or_none
 from app.player.player_state import PlayerState
-from app.presentation.overworld_models import (
-    EquipmentConfirmationView,
-    OverworldAction,
-    OverworldAvailabilityReason,
-    OverworldScreen,
-    OverworldView,
-    RespecPreviewView,
-    StatRowView,
+from app.commands.battle import (
+    BattleInput,
+    ChooseAction,
+    ChooseHealingTarget,
+    ChooseInventoryCommand,
+    ChooseInventoryCompanion,
+    ChooseInventoryItem,
+    ChooseMove,
+    ChooseTarget,
+    ConfirmInventoryUse,
+    GoBack,
 )
-from app.presentation.battle_models import BattleView, InteractionPhase
-from app.ui.overworld_ui import (
+from app.commands.overworld import (
+    OverworldAction,
+    OverworldInput,
     ChooseAdvancementEquip,
     ChooseAdvancementPurchase,
     ChooseActivePair,
@@ -105,21 +109,17 @@ from app.ui.overworld_ui import (
     ChooseOverworldHealingTarget,
     ChooseOverworldItem,
     ChoosePermanentStatIncrease,
-    OverworldInput,
-    is_overworld_ui,
 )
-from app.ui.battle_ui import (
-    BattleInput,
-    ChooseAction,
-    ChooseInventoryCommand,
-    ChooseInventoryCompanion,
-    ChooseInventoryItem,
-    ChooseHealingTarget,
-    ChooseMove,
-    ChooseTarget,
-    ConfirmInventoryUse,
-    GoBack,
+from app.presentation.overworld_models import (
+    EquipmentConfirmationView,
+    OverworldAvailabilityReason,
+    OverworldScreen,
+    OverworldView,
+    RespecPreviewView,
+    StatRowView,
 )
+from app.presentation.battle_models import BattleView, InteractionPhase
+from app.ui.overworld_ui import is_overworld_ui
 
 
 class OverworldSessionResult(StrEnum):
@@ -2783,7 +2783,7 @@ class OverworldSession:
                 self._notice = "Those rewards are no longer available."
                 return
             self._restore_members(candidate.recruited_members)
-            candidate._bind_equipment_state()
+            candidate.refresh_equipment_projection()
             settled = self._persist_outing_terminal_state(
                 candidate,
                 secured_base_xp=secured_base_xp,
@@ -2815,7 +2815,7 @@ class OverworldSession:
             self._notice = "Those rewards are no longer available."
             return
         self._restore_members(candidate.recruited_members)
-        candidate._bind_equipment_state()
+        candidate.refresh_equipment_projection()
         candidate.overworld_state.return_to_surface_entrance()
         settled = self._persist_outing_terminal_state(
             candidate,
@@ -2862,13 +2862,7 @@ class OverworldSession:
             self._notice = "The Return Talisman cannot be used here."
             return
         route_id = candidate.overworld_state.active_route_id
-        secured_base_xp = {
-            "floor_one": party_state._floor_one_payout(partial=False).experience,
-            "floor_two": party_state._floor_two_payout(partial=False).experience,
-            "floor_three": party_state._floor_three_payout(partial=False).experience,
-            "floor_four": party_state._floor_four_payout(partial=False).experience,
-            "floor_five_approach": party_state._floor_five_approach_payout(partial=False).experience,
-        }[route_id]
+        secured_base_xp = party_state.secured_outing_payout().experience
         if not party_state.return_with_talisman(
             candidate.active_party_members,
             recruited_members=candidate.recruited_members,
@@ -2876,7 +2870,7 @@ class OverworldSession:
             self._notice = "The Return Talisman is no longer available."
             return
         self._restore_members(candidate.recruited_members)
-        candidate._bind_equipment_state()
+        candidate.refresh_equipment_projection()
         candidate.overworld_state.return_to_surface_entrance()
         settled = self._persist_outing_terminal_state(
             candidate,
@@ -3113,7 +3107,6 @@ class OverworldSession:
     def _start_route(self, floor_id, *, destination_id=None):
         original_game = self.game_state
         candidate = original_game.clone()
-        party_state = candidate.party_state
         party_members = (
             original_game.recruited_members
             if floor_id == "floor_five_reunion"
@@ -3121,55 +3114,16 @@ class OverworldSession:
         )
         checkpoints = tuple(member.create_battle_checkpoint() for member in party_members)
         previous_target = self._selected_character_target_id
-        floor_number = {
-            "floor_one": 1,
-            "floor_two": 2,
-            "floor_three": 3,
-            "floor_four": 4,
-            "floor_five_approach": "V",
-            "floor_five_reunion": "V reunion",
-        }[floor_id]
+        floor_number = route_floor_label(floor_id)
         self._game_state = candidate
         try:
-            start_run = {
-                "floor_one": party_state.start_floor_one_run,
-                "floor_two": party_state.start_floor_two_run,
-                "floor_three": party_state.start_floor_three_run,
-                "floor_four": party_state.start_floor_four_run,
-                "floor_five_approach": party_state.start_floor_five_approach_run,
-                "floor_five_reunion": party_state.start_floor_five_reunion_run,
-            }[floor_id]
-            if floor_id in {"floor_four", "floor_five_approach"}:
-                expected_destination_id = (
-                    "drowned_reliquary"
-                    if floor_id == "floor_four"
-                    else "ashen_vault"
-                )
-                if (
-                    destination_id != expected_destination_id
-                    or not destination_availability(
-                        candidate,
-                        destination_id,
-                    ).enabled
-                ):
-                    raise RuntimeError(
-                        "the Drowned Reliquary entry is no longer eligible"
-                    )
-                confirm_destination_entry(candidate, destination_id)
-            if floor_id == "floor_five_reunion" and not is_reunion_boss_eligible(
-                candidate
-            ):
-                raise RuntimeError("the Ashen Regent entry is no longer eligible")
-            start_run()
-            candidate._player_state = original_game.player_state
-            candidate._party_state = PartyState.from_snapshot(
-                candidate.party_state.snapshot(),
-                companions=original_game.party_state.companions,
-                active_drifter_ids=candidate.party_state.active_drifter_ids,
+            prepare_route_candidate(
+                original_game,
+                candidate,
+                floor_id,
+                destination_id=destination_id,
             )
-            candidate._bind_equipment_state()
             self._select_party_target(candidate.active_party_members[0])
-            candidate.overworld_state.begin_route(floor_id)
             self._screen = OverworldScreen.MAIN
             self._adventure_text = f"Your party sets out into Floor {floor_number}."
             battle = self._create_active_battle(
@@ -3237,7 +3191,7 @@ class OverworldSession:
             updated = getattr(candidate, attribute)
             _replace_instance_attributes(existing, updated)
         original_game._metadata = dict(candidate._metadata)
-        original_game._bind_equipment_state()
+        original_game.refresh_equipment_projection()
         self._game_state = original_game
         return original_game
 
@@ -3331,7 +3285,7 @@ class OverworldSession:
                 return False
 
         self._restore_members(fallback.recruited_members)
-        fallback._bind_equipment_state()
+        fallback.refresh_equipment_projection()
 
         fallback.overworld_state.return_to_surface_entrance()
         persisted = self._persist_outing_terminal_state(
@@ -3986,7 +3940,7 @@ class OverworldSession:
                 recruited_members=candidate.recruited_members,
             ):
                 raise RuntimeError("the Floor 2 defeat could not be cleared")
-            candidate._bind_equipment_state()
+            candidate.refresh_equipment_projection()
             candidate.overworld_state.return_to_surface_entrance()
             self._restore_members(candidate.recruited_members)
             settled = self._persist_outing_terminal_state(
@@ -4098,15 +4052,13 @@ class OverworldSession:
             self._notice = "That option is not available."
             return False
         settled = committed.clone()
-        secured_base_xp = settled.party_state._floor_two_payout(
-            partial=False
-        ).experience
+        secured_base_xp = settled.party_state.secured_outing_payout().experience
         if not settled.party_state.complete_floor_two_boss(
             settled.active_party_members,
         ):
             raise RuntimeError("Floor 2 boss rewards could not be secured")
         self._restore_members(settled.recruited_members)
-        settled._bind_equipment_state()
+        settled.refresh_equipment_projection()
         settled.overworld_state.return_to_surface_entrance()
         saved_state = self._persist_outing_terminal_state(
             settled,
@@ -4154,7 +4106,7 @@ class OverworldSession:
                 recruited_members=candidate.recruited_members,
             ):
                 raise RuntimeError("the Floor 3 defeat could not be cleared")
-            candidate._bind_equipment_state()
+            candidate.refresh_equipment_projection()
             candidate.overworld_state.return_to_surface_entrance()
             self._restore_members(candidate.recruited_members)
             settled = self._persist_outing_terminal_state(
@@ -4279,7 +4231,7 @@ class OverworldSession:
                 recruited_members=candidate.recruited_members,
             ):
                 raise RuntimeError("the Floor 4 defeat could not be cleared")
-            candidate._bind_equipment_state()
+            candidate.refresh_equipment_projection()
             candidate.overworld_state.return_to_surface_entrance()
             self._restore_members(candidate.recruited_members)
             settled = self._persist_outing_terminal_state(
@@ -4406,7 +4358,7 @@ class OverworldSession:
                 recruited_members=candidate.recruited_members,
             ):
                 raise RuntimeError("the Floor 5 approach defeat could not be cleared")
-            candidate._bind_equipment_state()
+            candidate.refresh_equipment_projection()
             candidate.overworld_state.return_to_surface_entrance()
             self._restore_members(candidate.recruited_members)
             settled = self._persist_outing_terminal_state(
@@ -4526,7 +4478,7 @@ class OverworldSession:
                 recruited_members=candidate.recruited_members,
             ):
                 raise RuntimeError("the Floor V reunion defeat could not be cleared")
-            candidate._bind_equipment_state()
+            candidate.refresh_equipment_projection()
             candidate.overworld_state.return_to_surface_entrance()
             self._restore_members(candidate.recruited_members)
             settled = self._persist_outing_terminal_state(
@@ -4623,7 +4575,7 @@ class OverworldSession:
             raise RuntimeError("Floor 5 approach rewards could not be secured")
         settled.story_state.complete_event(M8_ASHEN_ARENA_REVEALED_EVENT_ID)
         self._restore_members(settled.recruited_members)
-        settled._bind_equipment_state()
+        settled.refresh_equipment_projection()
         settled.overworld_state.return_to_surface_entrance()
         saved_state = self._persist_outing_terminal_state(
             settled,
@@ -4667,7 +4619,7 @@ class OverworldSession:
             raise RuntimeError("the Floor V reunion rewards could not be secured")
         settled.story_state.complete_event("m8_ashen_regent_defeated")
         self._restore_members(settled.recruited_members)
-        settled._bind_equipment_state()
+        settled.refresh_equipment_projection()
         settled.overworld_state.return_to_surface_entrance()
         saved_state = self._persist_outing_terminal_state(
             settled,
@@ -4718,7 +4670,7 @@ class OverworldSession:
             KnowledgeStatus.RUMORED,
         )
         self._restore_members(settled.recruited_members)
-        settled._bind_equipment_state()
+        settled.refresh_equipment_projection()
         settled.overworld_state.return_to_surface_entrance()
         saved_state = self._persist_outing_terminal_state(
             settled,
@@ -4770,7 +4722,7 @@ class OverworldSession:
         ):
             raise RuntimeError("Floor 3 boss rewards could not be secured")
         self._restore_members(settled.recruited_members)
-        settled._bind_equipment_state()
+        settled.refresh_equipment_projection()
         settled.overworld_state.return_to_surface_entrance()
         saved_state = self._persist_outing_terminal_state(
             settled,
@@ -4828,15 +4780,13 @@ class OverworldSession:
                     items=boss_items,
                 )
                 secured_items = dict(candidate_party.outing_rewards.items)
-                secured_base_xp = candidate_party._floor_one_payout(
-                    partial=False
-                ).experience
+                secured_base_xp = candidate_party.secured_outing_payout().experience
                 if not candidate_party.complete_floor_one_boss(
                     candidate.active_party_members,
                 ):
                     raise RuntimeError("Floor 1 boss rewards could not be secured")
                 self._restore_members(candidate.recruited_members)
-                candidate._bind_equipment_state()
+                candidate.refresh_equipment_projection()
                 candidate.overworld_state.return_to_surface_entrance()
                 saved_state = self._persist_outing_terminal_state(
                     candidate,
@@ -4918,7 +4868,7 @@ class OverworldSession:
                 recruited_members=candidate.recruited_members,
             ):
                 raise RuntimeError("the Floor 1 defeat could not be cleared")
-            candidate._bind_equipment_state()
+            candidate.refresh_equipment_projection()
             candidate.overworld_state.return_to_surface_entrance()
             self._restore_members(candidate.recruited_members)
             saved_state = self._persist_outing_terminal_state(

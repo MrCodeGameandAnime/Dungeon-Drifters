@@ -409,12 +409,12 @@ def test_obsolete_route_and_manifest_adapters_are_removed():
     assert not (ROOT / "src/app/game/encounter_manifest.py").exists()
 
 
-def test_required_runtime_readers_query_the_content_catalog_directly():
+def test_required_runtime_owners_query_the_content_catalog_directly():
     paths = (
         "src/app/game/overworld_state.py",
         "src/app/game/overworld_session.py",
         "src/app/presentation/overworld_presenter.py",
-        "src/app/persistence/save_document.py",
+        "src/app/persistence/save_document_validation.py",
     )
     for relative_path in paths:
         source = (ROOT / relative_path).read_text(encoding="utf-8")

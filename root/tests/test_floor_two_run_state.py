@@ -50,8 +50,8 @@ def add_test_armor(game, *, instance_id, definition_id, secured, owner_id):
     owner = game.member_for_drifter_id(owner_id)
     refs = owner.equipped_equipment_ids
     refs[armor.slot_id] = armor.instance_id
-    owner._set_equipped_equipment_ids(refs)
-    game._bind_equipment_state()
+    owner.set_equipped_equipment_ids(refs)
+    game.refresh_equipment_projection()
     return armor
 
 

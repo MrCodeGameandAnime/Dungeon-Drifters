@@ -439,7 +439,7 @@ class PlayerState:
     def equip_normal_move(self, move_id, *, slot):
         return self._advancement_state.equip_normal_move(move_id, slot=slot)
 
-    def _set_equipped_equipment_ids(self, values):
+    def set_equipped_equipment_ids(self, values):
         if (
             not isinstance(values, dict)
             or set(values) != set(self.EQUIPMENT_REFERENCE_SLOTS)
@@ -451,27 +451,29 @@ class PlayerState:
             raise ValueError("equipment references must map every slot to an ID or null")
         self._equipped_equipment_ids = dict(values)
 
-    def _set_equipment_stat_bonuses(self, bonuses):
-        if not isinstance(bonuses, dict):
+    def apply_equipment_projection(self, stat_bonuses, combat_effects):
+        if not isinstance(stat_bonuses, dict):
             raise TypeError("equipment stat bonuses must be a mapping")
-        if any(name not in self.character.permanent_stats.STAT_NAMES for name in bonuses):
+        if any(
+            name not in self.character.permanent_stats.STAT_NAMES
+            for name in stat_bonuses
+        ):
             raise ValueError("equipment contains an unknown stat bonus")
         if any(
             isinstance(value, bool) or not isinstance(value, int)
-            for value in bonuses.values()
+            for value in stat_bonuses.values()
         ):
             raise TypeError("equipment stat bonuses must be integers")
-        self._equipment_stat_bonuses = dict(bonuses)
-        self._recalculate_resource_maximums()
-
-    def _set_equipment_combat_effects(self, effects):
         from app.combat.passive_effect import PassiveCombatEffect
 
-        if not isinstance(effects, tuple) or any(
-            not isinstance(effect, PassiveCombatEffect) for effect in effects
+        if not isinstance(combat_effects, tuple) or any(
+            not isinstance(effect, PassiveCombatEffect)
+            for effect in combat_effects
         ):
             raise TypeError("equipment combat effects must be passive effects")
-        self._equipment_combat_effects = effects
+        self._equipment_stat_bonuses = dict(stat_bonuses)
+        self._equipment_combat_effects = combat_effects
+        self._recalculate_resource_maximums()
 
     def _recalculate_resource_maximums(self, *, increase_current=False):
         health_maximum = scaling.maximum_hp_from_constitution(

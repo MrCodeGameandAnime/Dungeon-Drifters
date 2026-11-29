@@ -77,7 +77,7 @@ class ArmorProgressionService:
             )
         updated = instance.with_progression(upgrade_rank=instance.upgrade_rank + 1)
         party.replace_equipment_instance(updated)
-        candidate._bind_equipment_state()
+        candidate.refresh_equipment_projection()
         return self._commit(candidate, game_state, ArmorProgressionStatus.UPGRADED)
 
     def advance_rarity(self, game_state, *, instance_id):
@@ -98,7 +98,7 @@ class ArmorProgressionService:
             )
         updated = instance.with_progression(rarity=quote.next_rarity)
         party.replace_equipment_instance(updated)
-        candidate._bind_equipment_state()
+        candidate.refresh_equipment_projection()
         return self._commit(
             candidate,
             game_state,
