@@ -18,7 +18,12 @@ def _browser_javascript():
             "pyd4_startup.js",
             "pyd4_audio.js",
             "pyd4_viewport.js",
-            "pyd4_renderers.js",
+            "pyd4_renderer_shared.js",
+            "pyd4_character_renderer.js",
+            "pyd4_hub_renderer.js",
+            "pyd4_route_renderer.js",
+            "pyd4_overworld_renderer.js",
+            "pyd4_battle_renderer.js",
             "pyd4.js",
         )
     )

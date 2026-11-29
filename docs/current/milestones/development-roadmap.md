@@ -1,12 +1,25 @@
-# Future Systems Delivery Roadmap
+# Development Roadmap
 
-**Status:** Proposed sequence for review, 2026-10-29. This is a roadmap, not authorization to implement every speculative example in the source documents.
+**Current status:** Updated 2026-11-28. M1-M8, including M6.5, are closed and sealed. M9 is a separate future milestone and has not started or been authorized. This roadmap does not authorize implementation of examples in future design documents.
 
-**Baseline inspected:** `hub` at `8099b895f0d6f2e7d0415909d3d98e83216a2f0f`, plus the local closure-note edits and untracked armor design. Source documents are unchanged by this review.
+**Historical planning baseline:** The inventory and sequencing notes below were drafted against `hub` at `8099b895f0d6f2e7d0415909d3d98e83216a2f0f` on 2026-10-29. They are retained as planning history, not as a description of the current implementation. Current behavior and closed contracts are owned by the linked milestone records and `docs/probe.md`.
 
-**Goal:** Finish the remaining documented gameplay systems in playable, independently reviewable milestones, then qualify a bounded content release and improve website delivery.
+**Goal:** Keep the accepted gameplay roadmap, future work, and independent website lane distinguishable. The next gameplay work, if authorized, is M9 release qualification; architectural refinement is tracked separately and does not imply M9 authorization.
 
-**Architecture:** Extend the existing Python-authoritative domain, session/presenter, content catalog, and persistence boundaries. Terminal and browser consume the same legal actions. Do not replace the package architecture, save architecture, or signature-weapon ownership model.
+**Architecture:** Preserve the Python-authoritative domain, shared session/presenter contracts, content catalog, and persistence boundaries. Terminal and browser consume the same legal actions. Do not replace the save architecture or signature-weapon ownership model.
+
+## Current Milestone Status
+
+| Milestone | Current status | Authority |
+| --- | --- | --- |
+| M1-M6.5 | Closed and sealed | Their current milestone records and exact-SHA qualification history |
+| M7 | Closed and sealed | [M7 Momentum](m7-momentum.md) |
+| M8 | Closed and sealed; owner acceptance recorded | [M8 region and content loop](m8-region-content-loop.md), final record `745ea4fd91f1affeb5ee2d7c6b11afc1ebfca747`, hosted run [46138482393](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46138482393) |
+| M9 | Not started; planning draft only | [M9 release qualification](m9-release-qualification.md); revalidate at entry and obtain separate authorization |
+
+The B0 preliminary balance snapshot and all existing timestamped probe outputs
+are historical reference material. Preserve them unchanged; use new run IDs and
+the campaign capture tool for future campaign observations.
 
 ## Scope And Sources
 
@@ -24,9 +37,11 @@ Explicit exclusions: `docs/future/longterm.md` and everything under `docs/future
 
 The website report is a September measurement, not a current performance result. Armor is included because it is present locally, regardless of its current Git tracking status.
 
-## Existing Work To Reuse
+## Historical Implementation Snapshot (2026-10-29)
 
-These observations come from source inspection, not a fresh full regression run.
+The following observations describe the old `hub` baseline above. They are not
+current implementation facts and must not be used to reopen sealed milestones
+or plan work without checking the current source and closure records.
 
 | Area | Already present | Remaining distinction |
 | --- | --- | --- |
@@ -47,7 +62,7 @@ Relevant existing files include:
 - `root/src/app/game/weapon_progression.py` and the existing signature-weapon state/content contracts.
 - `root/src/app/presentation/overworld_models.py`, `overworld_presenter.py`, terminal UI, and `root/web/`.
 
-## Sequencing Recommendation
+## Historical Sequencing Recommendation
 
 Build playable systems in dependency order, using Floor I as the initial proving ground:
 
@@ -72,6 +87,11 @@ Commercial/optional extension decisions: tracked under M9, not hidden prerequisi
 This favors a functioning game after every milestone. Building every generic subsystem first would delay playable feedback; finishing one entire design document at a time would duplicate shared inventory, rewards, and roster work. Neither is recommended.
 
 Do not wait until M8 to play new encounters: M4 should prove its systems with a small authored next-floor slice. M8 completes the integrated content rather than inventing every environment and story before the systems are exercised.
+
+This sequence has since been delivered through M8. The M0-M8 sections below
+preserve the original delivery context; they are not open implementation
+checklists. Use each linked current milestone record for the accepted behavior
+and its sealing evidence.
 
 
 ## Canonical Recruitment And Expedition Unlock Sequence
@@ -286,17 +306,21 @@ The economy document includes real-money acceleration and numerous optional exam
 
 ## How Each Milestone Is Executed
 
-- The implementation documents below expand M1-M9 now. Only the next accepted milestone is entry-ready: revalidate its concrete files, APIs, tests, migrations, and authored content against the repository before execution. Later plans fix semantic contracts, dependencies, gates, and acceptance behavior, not hypothetical future signatures.
-- Settle behavioral ambiguities at that milestone's entry. Use labeled configurable defaults for ordinary balance numbers rather than months of up-front tuning.
-- Implement one complete player flow, then expand within the milestone. Include terminal/browser projection and save/load in the feature, not as a final catch-up project.
-- Run focused regressions per change. Broaden to the full suites at milestone closure or when shared contracts change; avoid duplicative tests whose only purpose is to inflate coverage counts.
-- Test invalid actions for zero partial mutation, exact Drifter targeting, reward/transaction idempotency, and legacy save preservation wherever relevant.
-- Requalify the real pinned runtime when gameplay/import/probe changes affect it. Record scope honestly when a check is reused or not rerun.
-- Review and obtain approval before merging/publishing a milestone. This planning pass performs no commits, pushes, branch creation, or gameplay changes.
+- Revalidate the selected milestone's concrete files, APIs, migrations,
+  authored content, and qualification requirements at entry; historical plans
+  do not guarantee that a later implementation boundary remains unchanged.
+- Keep substantive implementation and focused tests together. Record exact-SHA
+  qualification and review evidence without ceremonial gate-only commits or
+  duplicative administrative cycles.
+- Preserve save-before-publish, exact Drifter targeting, transaction rollback,
+  immutable history, and client semantic parity where those contracts apply.
+- Requalify the pinned runtime when shared Python imports or probe behavior
+  changes. Distinguish fresh observations from historical evidence.
+- M9 remains separate and requires its own entry review and authorization.
 
 ## Implementation Documents
 
-These are planning drafts for review, not authorization to implement milestones continuously. M0 remains the entry/decision contract above rather than a separate gameplay implementation milestone. M6.5 is an optional Hub systems side mission, not a prerequisite for M7-M9; its approved scope includes Hub Inventory, typed material families (including Grade I-V Magic Crystals required for learned-affix application), new Alchemist consumables/materials, specialist-first finite vendor stock with Merchant overflow, an Alchemist-owned rare Return Talisman crafting service with Merchant-exclusive sales, party-wide Alchemy and Enchanting progression, deterministic Alchemy mastery output, permanent affix discovery, shared component stacks, and same-visit vendor buyback. M6.5 Gate 0 (Gates 0-1 through 0-5) is complete at the product-decision level. Review the consolidated implementation-readiness package and resolve its single crafted-consumable resale policy before runtime work; Gate 0 closure is not implementation authorization.
+The links below point to milestone records, not a queue of currently authorized work. M6.5 is implemented and sealed; it is neither pending implementation nor a prerequisite for M7-M9. The original detailed M1-M8 plans remain useful for historical decisions, while current implementation and qualification status is recorded above and in each owning milestone document.
 
 | Milestone | Implementation document | Entry dependency |
 | --- | --- | --- |
@@ -306,16 +330,20 @@ These are planning drafts for review, not authorization to implement milestones 
 | M4 | [Enemy progression](m4-enemy-progression.md) | M2/M3 for M4A; M5 for the M4B Floor III readiness proof |
 | M5 | [Armor and accessories](m5-armor-accessories.md) | M1-M3 and accepted M4A |
 | M6 | [Expeditions](m6-expeditions.md) | M5 and accepted M4B, including the first four-Drifter boss |
-| M6.5 | [Hub vendor specialization](m6-5-hub-vendors.md) | Sealed v0.7 M1-M6; Gate 0 product contracts complete; review the consolidated readiness package and settle crafted-consumable resale before runtime work; independent of M7-M9 |
+| M6.5 | [Hub vendor specialization](m6-5-hub-vendors.md) | Closed and sealed; independent of M7-M9 |
 | M7 | [Momentum](m7-momentum.md) | Stable M3/M4 combat contracts; may precede M6 |
 | M8 | [Region and content loop](m8-region-content-loop.md) | CLOSED AND SEALED at `745ea4fd91f1affeb5ee2d7c6b11afc1ebfca747`; exact-SHA CI [46138482393](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46138482393), pinned runtime matrix on `4eef22af3b87067fe22a48ec3ee58627a7f71f74`, and owner acceptance recorded |
 | M9 | [Release qualification](m9-release-qualification.md) | Accepted finite release manifest and preceding playable loops |
 
-**Floor III delivery handoff:** M4A proves enemy systems with a playable Floor II slice and unlocks independent Hub recruitment of D3 and D4 after the Floor II clear. After M5, M4B supplies the bounded Floor III path and first full-party boss proof needed by M6. This is a delivery split of M4, not a new recruitment rule or a dependency on completing all M8 content. M6 uses already-authored, completed floors for expedition destinations; M8 authors the remaining region/floor content and missing reward sources.
+**Historical Floor III delivery handoff:** M4A/M4B split the original delivery into a Floor II proving slice followed by the Floor III full-party boss needed by M6. That work is complete. The M4 and M6 closure records govern current recruitment, boss, and expedition behavior; this paragraph is retained for the sequence's history.
 
 ## Shared Implementation And Qualification Contract
 
-Every linked plan inherits this section. Baseline observations refer to `8099b895`, runtime schema 11, disk schema 12, profile envelope 1, and API `/v1`; re-read the actual constants and interfaces at milestone entry. The historical passing counts in `docs/probe.md` are not a fresh run or a target test count for these plans.
+The original 2026-10-29 baseline used `8099b895`, runtime schema 11, disk
+schema 12, profile envelope 1, and API `/v1`. Those values are historical, not
+the current contracts. Re-read the actual constants, interfaces, and latest
+`docs/probe.md` evidence at any future milestone entry. Historical test totals
+are not fresh qualification or target counts.
 
 - Fixed requirements come from the roadmap and owning design. An example, possible mechanic, or provisional number does not become fixed merely because a plan mentions it. Record contradictions and secure approval at the affected gate before changing behavior.
 - Preserve the Surface opening, 65-gold D2 recruitment, safe tutorial/reset exception, individual Dexterity turns, immediate reordering of unacted combatants, Floor I's ten battles/two rests, Recover staying at Rest, checkpoint no-rewind behavior, and Hub-return full HP/mana.
@@ -351,10 +379,22 @@ Run the actual pinned MicroPython qualification on the final gameplay/import/pro
 python tools/runtime_qualification_matrix.py --python <configured-cpython> --micropython <verified-pinned-executable>
 ```
 
-Use the recorded executable identity in `docs/probe.md`, not a similarly named stock binary. Cover the new semantic path in the real probe, default/native/overlay modes and semantic parity, plus three-run passing-pressure and lower-frontier observations. The present harness checks 608K/576K; neither is a product memory ceiling nor an immutable budget for later features. If the frontier changes, diagnose it and review the harness expectations with observed evidence; do not weaken assertions to manufacture a pass. Preserve marker protocols and historical measurements. A skipped runtime check must remain explicitly open.
+Use the exact executable identity in `docs/probe.md`, not a similarly named
+stock binary. Cover changed semantic paths in native/overlay modes and semantic
+parity, and record the current approved three-run stable and expected-limit
+profiles. M8.8's accepted profile is 1472K stable / 1216K expected memory limit;
+that is a probe contract for the pinned Windows executable, not a product
+memory budget. Revalidate harness expectations from observed evidence, preserve
+historical measurements, and leave a skipped runtime check explicitly open.
 
 Finish with `git diff --check`, content/manifest drift checks, a scoped cumulative review, and exact totals/SHA/CI links. Require green applicable hosted workflows for the pushed implementation SHA before sealing; a local test result or a prior SHA's green run is not final hosted evidence. Keep doc-only follow-ups distinguishable from runtime changes. These planning documents do not themselves execute any qualification or certify future behavior.
 
 ## Immediate Next Step
 
-M6.5 Gate 0 is complete at the product-decision level, and the consolidated implementation-readiness package is recorded in `m6-5-hub-vendors.md`. Review its proposed authored values and the single crafted-consumable resale policy before implementation. Once approved, proceed directly through the bounded slices in that package; preserve the eight Gate 0-5 transaction contracts, M2/M5 behavior except where explicitly superseded, and local commit success independent of optional remote sync. This package is planning only; gameplay implementation remains unauthorized until reviewed and approved.
+M1-M8, including M6.5, are closed and sealed. The current work is the
+separately approved R0-R8 architectural refinement on `dungeon`; do not use
+this gameplay roadmap to add M9 features or numerical tuning. After that
+refinement is reviewed, M9 entry requires a current source audit, an approved
+finite release scope, and explicit authorization. Preserve the historical B0
+preliminary balance snapshot; use new versioned campaign measurements rather
+than editing or regenerating its artifacts.

@@ -82,8 +82,16 @@
     }
   }
 
-  const overworldRenderer = window.DDOverworldRendererFactory({ $, clear, setText, send });
-  const battleRenderer = window.DDBattleRendererFactory({ $, clear, setText }, overworldRenderer);
+  const rendererContext = { $, clear, setText, send };
+  const rendererShared = window.DDRendererSharedFactory(rendererContext);
+  const overworldRenderer = window.DDOverworldRendererFactory(
+    rendererContext,
+    rendererShared,
+  );
+  const battleRenderer = window.DDBattleRendererFactory(
+    { $, clear, setText },
+    rendererShared,
+  );
 
   function render() {
     if (!state) return;

@@ -5,13 +5,17 @@ ROOT = Path(__file__).parents[1]
 SMOKE_PATH = ROOT / "web_tests" / "browser_smoke.mjs"
 SHELL_PATH = ROOT / "web" / "play" / "index.html"
 SCRIPT_PATH = ROOT / "web" / "play" / "js" / "pyd4.js"
-RENDERER_PATH = ROOT / "web" / "play" / "js" / "pyd4_renderers.js"
 CLIENT_SCRIPT_NAMES = (
     "pyd4_runtime.js",
     "pyd4_startup.js",
     "pyd4_audio.js",
     "pyd4_viewport.js",
-    "pyd4_renderers.js",
+    "pyd4_renderer_shared.js",
+    "pyd4_character_renderer.js",
+    "pyd4_hub_renderer.js",
+    "pyd4_route_renderer.js",
+    "pyd4_overworld_renderer.js",
+    "pyd4_battle_renderer.js",
     "pyd4.js",
 )
 CSS_PATH = ROOT / "web" / "play" / "styles.css"

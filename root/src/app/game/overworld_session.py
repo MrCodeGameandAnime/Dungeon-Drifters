@@ -52,6 +52,13 @@ from app.game.region_progression import (
     reunion_boss_unavailable_reason,
 )
 from app.game.route_launch import prepare_route_candidate, route_floor_label
+from app.game.overworld_route_settlement import RouteSettlementWorkflow
+from app.game.overworld_hub_workflow import HubWorkflow
+from app.game.overworld_equipment_workflow import EquipmentWorkflow
+from app.game.overworld_story_discovery_workflow import (
+    StoryDiscoveryWorkflow,
+    UNHANDLED as _UNHANDLED_STORY_DISCOVERY,
+)
 from app.game.story_state import KnowledgeStatus
 from app.game.character_stories import (
     M8_AZH_ARCHIVE_MEMORY_ID,
@@ -225,29 +232,20 @@ class OverworldSession:
         self._screen = self._initial_screen(game_state)
         self._selected_item_key = None
         self._selected_character_target_id = None
-        self._selected_equipment_target_id = None
         self._selected_merchant_target_id = None
         self._selected_weapon_target_id = None
         self._respec_preview = None
         self._respec_target_id = None
-        self._selected_equipment_instance_id = None
-        self._equipment_preview = None
-        self._equipment_pending_input = None
-        self._equipment_return_screen = OverworldScreen.EQUIPMENT
-        self._alchemy_preview = None
-        self._alchemy_return_screen = OverworldScreen.ALCHEMIST
+        self._equipment_workflow = EquipmentWorkflow()
+        self._hub_workflow = HubWorkflow()
         self._adventure_text = None
         self._notice = None
         self._quit_return_screen = None
         self._rest_return_screen = None
-        self._discovery_source_id = None
-        self._discovery_target_id = None
+        self._story_discovery_workflow = StoryDiscoveryWorkflow()
         self._expedition_outing_floor_id = None
         self._expedition_pending = None
         self._selected_region_id = None
-        self._active_story_scene_id = None
-        self._story_return_screen = None
-        self._story_scene_completed = False
         self._active_battle = None
         self._active_battle_context = None
         self._last_presented_view = None
@@ -608,7 +606,7 @@ class OverworldSession:
             screen=self._screen,
             selected_item_key=self._selected_item_key,
             selected_character_target_id=(
-                self._selected_equipment_target_id
+                self._equipment_workflow.selected_target_id
                 if self._screen in {
                     OverworldScreen.EQUIPMENT,
                     OverworldScreen.BLACKSMITH,
@@ -633,14 +631,14 @@ class OverworldSession:
                 and self.game_state.party_state.phase is DungeonPhase.HUB
             ),
             respec_preview=self._respec_preview,
-            selected_equipment_instance_id=self._selected_equipment_instance_id,
+            selected_equipment_instance_id=self._equipment_workflow.selected_instance_id,
             equipment_confirmation=self._equipment_confirmation_view(),
-            discovery_source_id=self._discovery_source_id,
-            discovery_target_id=self._discovery_target_id,
+            discovery_source_id=self._story_discovery_workflow.discovery_source_id,
+            discovery_target_id=self._story_discovery_workflow.discovery_target_id,
             expedition_outing_floor_id=self._expedition_outing_floor_id,
             expedition_pending=self._expedition_pending,
             selected_region_id=self._selected_region_id,
-            story_scene_id=self._active_story_scene_id,
+            story_scene_id=self._story_discovery_workflow.story_scene_id,
             now=(self._now_factory() if self._now_factory is not None else None),
         )
 
@@ -759,80 +757,7 @@ class OverworldSession:
         return battle_view
 
     def _equipment_confirmation_view(self):
-        if self._screen is not OverworldScreen.EQUIPMENT_CONFIRMATION:
-            return None
-        preview = self._equipment_preview
-        if preview is None:
-            return None
-        details = []
-        if preview.gold_cost:
-            details.append(f"Cost: {preview.gold_cost} gold")
-        if preview.gold_award:
-            details.append(f"Gain: {preview.gold_award} gold")
-        if preview.material_costs:
-            details.append(
-                "Materials consumed: "
-                + ", ".join(
-                    f"{quantity} {get_material_spec(item_id).display_name}"
-                    if _is_weapon_material(item_id)
-                    else f"{quantity} {get_supply_item(item_id).display_name}"
-                    if get_supply_item(item_id) is not None
-                    else f"{quantity} {item_id.replace('_', ' ')}"
-                    for item_id, quantity in preview.material_costs
-                )
-            )
-        if preview.material_yields:
-            details.append(
-                "Salvage gained: "
-                + ", ".join(
-                    f"{quantity} {get_material_spec(item_id).display_name}"
-                    for item_id, quantity in preview.material_yields
-                )
-            )
-        if preview.incoming_modifier is not None:
-            details.append(
-                "Incoming modifier consumed: "
-                + get_armor_modifier(preview.incoming_modifier).name
-            )
-        if preview.destroyed_modifiers and preview.action != "sell":
-            names = ", ".join(
-                get_armor_modifier(modifier_id).name
-                for modifier_id in preview.destroyed_modifiers
-            )
-            details.append(f"Modifiers permanently destroyed: {names}")
-        if preview.extracted_modifiers:
-            names = ", ".join(
-                get_armor_modifier(modifier_id).name
-                for modifier_id in preview.extracted_modifiers
-            )
-            details.append(f"Modifiers recovered: {names}")
-        if preview.destroys_equipment:
-            details.append("Donor armor will be destroyed.")
-        if preview.action == "sell":
-            details.append(
-                "Only authored gold is awarded. The exact armor and its modifiers "
-                "remain available for buyback during this Hub visit; anything not "
-                "recovered is discarded when the visit ends."
-            )
-        elif preview.action == "dismantle":
-            details.append(
-                "Only authored salvage is awarded; attached modifiers are not returned."
-            )
-        elif preview.action == "extract":
-            details.append(
-                "Installed modifiers are preserved; the donor armor is sacrificed."
-            )
-        elif preview.action in {"affix", "learned_affix"}:
-            details.append("The incoming modifier and listed costs will be consumed.")
-            if preview.displaced_modifiers:
-                details.append(
-                    "Replacing the installed modifier permanently destroys it."
-                )
-        action = preview.action.replace("_", " ").title()
-        return EquipmentConfirmationView(
-            title=f"Confirm {action}",
-            details=tuple(details) or ("Proceed with this equipment action?",),
-        )
+        return self._equipment_workflow.confirmation_view(self._screen)
 
     def _save_available(self):
         if self.game_state.overworld_state.active_route_id == "floor_one":
@@ -1249,6 +1174,7 @@ class OverworldSession:
         self._selected_character_target_id = drifter_id
         self._selected_merchant_target_id = drifter_id
         self._selected_weapon_target_id = drifter_id
+        self._equipment_workflow.select_target(drifter_id)
 
     def _select_merchant_target(self, view, session_input):
         merchant = view.merchant
@@ -1264,7 +1190,7 @@ class OverworldSession:
         self._selected_merchant_target_id = session_input.drifter_id
         self._selected_character_target_id = session_input.drifter_id
         self._selected_weapon_target_id = session_input.drifter_id
-        self._selected_equipment_target_id = session_input.drifter_id
+        self._equipment_workflow.select_target(session_input.drifter_id)
         self._notice = None
 
     def _select_weapon_target(self, view, session_input):
@@ -1305,7 +1231,7 @@ class OverworldSession:
             OverworldScreen.BLACKSMITH,
             OverworldScreen.ENCHANTER,
         }:
-            self._selected_equipment_target_id = session_input.drifter_id
+            self._equipment_workflow.select_target(session_input.drifter_id)
         else:
             self._selected_character_target_id = session_input.drifter_id
             self._selected_weapon_target_id = session_input.drifter_id
@@ -1313,707 +1239,84 @@ class OverworldSession:
         self._notice = None
 
     def _select_equipment_instance(self, view, session_input):
-        equipment = view.equipment
-        if view.screen not in {
-            OverworldScreen.EQUIPMENT,
-            OverworldScreen.BLACKSMITH,
-            OverworldScreen.ENCHANTER,
-        } or equipment is None:
-            self._notice = "That equipment is not available."
-            return
-        if not any(
-            item.instance_id == session_input.instance_id
-            for item in equipment.instances
-        ):
-            self._notice = "That equipment is not available."
-            return
-        self._selected_equipment_instance_id = session_input.instance_id
-        self._notice = None
+        self._notice = self._equipment_workflow.select_instance(view, session_input)
 
     def _perform_equipment_action(self, view, session_input):
-        equipment = view.equipment
-        allowed_operations = {
-            OverworldScreen.EQUIPMENT: {"equip"},
-            OverworldScreen.BLACKSMITH: {
-                "upgrade", "advance_rarity", "sell", "dismantle"
-            },
-            OverworldScreen.ENCHANTER: {
-                "extract", "affix", "apply_learned_affix"
-            },
-        }.get(view.screen, set())
-        if (
-            not allowed_operations
-            or session_input.operation.value not in allowed_operations
-            or equipment is None
-            or session_input.equipment_instance_id != equipment.selected_instance_id
-            or session_input.target_drifter_id != equipment.selected_target_id
-        ):
-            self._notice = "That equipment service is not available here."
-            return
-        action = first_or_none(
-            candidate
-            for candidate in equipment.actions
-            if candidate.operation == session_input.operation.value
-            and candidate.modifier_instance_id == session_input.modifier_instance_id
-            and candidate.affix_id == session_input.affix_id
+        result = self._equipment_workflow.perform_action(
+            self.game_state,
+            view,
+            session_input,
+            save_port=self._save_port_instance(),
+            adventure_text=self._adventure_text,
         )
-        if action is None or not action.enabled:
-            self._notice = "That equipment action is not available."
-            return
-        if session_input.operation.value == "equip":
-            result = EquipmentService(
-                save_port=self._save_port_instance()
-            ).equip(
-                self.game_state,
-                target_drifter_id=session_input.target_drifter_id,
-                instance_id=session_input.equipment_instance_id,
-            )
-            if result.status is EquipmentActionStatus.EQUIPPED:
-                self._game_state = result.game_state
-                self._notice = "Equipment assigned to the selected Drifter."
-            else:
-                self._notice = "That equipment could not be assigned."
-            return
-        if session_input.operation.value in {"upgrade", "advance_rarity"}:
-            service = ArmorProgressionService(save_port=self._save_port_instance())
-            if session_input.operation.value == "upgrade":
-                result = service.upgrade_stat(
-                    self.game_state,
-                    instance_id=session_input.equipment_instance_id,
-                )
-                success = ArmorProgressionStatus.UPGRADED
-                completed = "Armor stats upgraded."
-            else:
-                result = service.advance_rarity(
-                    self.game_state,
-                    instance_id=session_input.equipment_instance_id,
-                )
-                success = ArmorProgressionStatus.RARITY_ADVANCED
-                completed = "Armor rarity advanced."
-            if result.status is success:
-                self._game_state = result.game_state
-                self._notice = completed
-            else:
-                self._notice = (
-                    "That armor action could not be completed: "
-                    + result.status.value.replace("_", " ")
-                    + "."
-                )
-            return
-
-        if session_input.operation.value == "sell":
-            preview = AlchemistService.preview_sale(
-                self.game_state,
-                instance_id=session_input.equipment_instance_id,
-            )
-        elif session_input.operation.value == "dismantle":
-            preview = AlchemistService.preview_dismantle(
-                self.game_state,
-                instance_id=session_input.equipment_instance_id,
-            )
-        elif session_input.operation.value == "extract":
-            preview = AlchemistService.preview_extraction(
-                self.game_state,
-                instance_id=session_input.equipment_instance_id,
-            )
-        elif session_input.operation.value == "affix":
-            preview = AlchemistService.preview_affix(
-                self.game_state,
-                instance_id=session_input.equipment_instance_id,
-                modifier_instance_id=session_input.modifier_instance_id,
-            )
-        elif session_input.operation.value == "apply_learned_affix":
-            if (
-                session_input.expected_transaction_sequence
-                != self.game_state.party_state.hub_economy_state.transaction_sequence
-            ):
-                self._notice = "That Enchanter view is out of date. Reopen it and try again."
-                return
-            preview = AlchemistService.preview_learned_affix(
-                self.game_state,
-                instance_id=session_input.equipment_instance_id,
-                modifier_id=session_input.affix_id,
-            )
-        else:
-            self._notice = "That equipment action is not available."
-            return
-        if not preview.can_apply:
-            self._notice = (
-                "That equipment service is unavailable: "
-                + preview.status.value.replace("_", " ")
-                + "."
-            )
-            return
-        if session_input.operation.value == "apply_learned_affix":
-            if preview.displaced_modifiers:
-                self._equipment_preview = preview
-                self._equipment_pending_input = session_input
-                self._equipment_return_screen = view.screen
-                self._screen = OverworldScreen.EQUIPMENT_CONFIRMATION
-                self._notice = None
-                return
-            result = AlchemistService(
-                save_port=self._save_port_instance()
-            ).apply_learned_affix(
-                self.game_state,
-                instance_id=session_input.equipment_instance_id,
-                modifier_id=session_input.affix_id,
-                confirmation=preview,
-            )
-            if result.status is AlchemistStatus.LEARNED_AFFIX_APPLIED:
-                self._game_state = result.game_state
-                self._notice = (
-                    "Applied learned affix "
-                    f"{get_armor_modifier(session_input.affix_id).name}."
-                )
-            else:
-                self._notice = (
-                    "The learned affix could not be applied: "
-                    + result.status.value.replace("_", " ")
-                    + "."
-                )
-            return
-        self._equipment_preview = preview
-        self._equipment_pending_input = session_input
-        self._equipment_return_screen = view.screen
-        self._screen = OverworldScreen.EQUIPMENT_CONFIRMATION
-        self._notice = None
+        self._game_state = result.game_state
+        self._screen = result.screen
+        self._notice = result.notice
+        self._adventure_text = result.adventure_text
 
     def _confirm_equipment_action(self, view, session_input):
-        if (
-            view.screen is not OverworldScreen.EQUIPMENT_CONFIRMATION
-            or self._equipment_preview is None
-            or self._equipment_pending_input is None
-        ):
-            self._notice = "That confirmation is not available."
-            return
-        if not session_input.confirmed:
-            self._screen = self._equipment_return_screen
-            self._equipment_preview = None
-            self._equipment_pending_input = None
-            self._notice = "Cancelled. Nothing changed."
-            return
-
-        pending = self._equipment_pending_input
-        preview = self._equipment_preview
-        instance_id = pending.equipment_instance_id
-        try:
-            item_name = get_equipment_template(
-                self.game_state.party_state.equipment_instance(instance_id).definition_id
-            ).name
-        except ValueError:
-            item_name = "Equipment"
-        alchemist = AlchemistService(save_port=self._save_port_instance())
-        if pending.operation.value == "sell":
-            result = alchemist.sell(
-                self.game_state,
-                instance_id=instance_id,
-                confirmation=preview,
-            )
-            success = AlchemistStatus.SOLD
-            notice = (
-                f"Sold {item_name}; gained {preview.gold_award} gold. "
-                "The exact item is available for buyback during this Hub visit."
-            )
-        elif pending.operation.value == "dismantle":
-            result = alchemist.dismantle(
-                self.game_state,
-                instance_id=instance_id,
-                confirmation=preview,
-            )
-            success = AlchemistStatus.DISMANTLED
-            notice = f"Dismantled {item_name}; gained authored salvage. Installed modifiers were destroyed."
-        elif pending.operation.value == "extract":
-            result = alchemist.extract(
-                self.game_state,
-                instance_id=instance_id,
-                confirmation=preview,
-            )
-            success = AlchemistStatus.EXTRACTED
-            notice = f"Extracted modifiers from {item_name}; the donor armor was destroyed."
-        elif pending.operation.value == "affix":
-            result = alchemist.affix(
-                self.game_state,
-                instance_id=instance_id,
-                modifier_instance_id=pending.modifier_instance_id,
-                confirmation=preview,
-            )
-            success = (
-                AlchemistStatus.REPLACED
-                if preview.displaced_modifiers
-                else AlchemistStatus.AFFIXED
-            )
-            incoming = get_armor_modifier(preview.incoming_modifier).name
-            notice = f"Installed {incoming}."
-            if preview.displaced_modifiers:
-                displaced = ", ".join(
-                    get_armor_modifier(modifier_id).name
-                    for modifier_id in preview.displaced_modifiers
-                )
-                notice += f" {displaced} was permanently destroyed."
-        elif pending.operation.value == "apply_learned_affix":
-            result = alchemist.apply_learned_affix(
-                self.game_state,
-                instance_id=instance_id,
-                modifier_id=pending.affix_id,
-                confirmation=preview,
-            )
-            success = (
-                AlchemistStatus.REPLACED
-                if preview.displaced_modifiers
-                else AlchemistStatus.LEARNED_AFFIX_APPLIED
-            )
-            incoming = get_armor_modifier(pending.affix_id).name
-            notice = f"Applied learned affix {incoming}."
-            if preview.displaced_modifiers:
-                displaced = ", ".join(
-                    get_armor_modifier(modifier_id).name
-                    for modifier_id in preview.displaced_modifiers
-                )
-                notice += f" {displaced} was permanently destroyed."
-        else:
-            self._notice = "That confirmation is not available."
-            return
-
-        self._screen = self._equipment_return_screen
-        self._equipment_preview = None
-        self._equipment_pending_input = None
-        if result.status is success:
-            self._game_state = result.game_state
-            if pending.operation.value in {"sell", "dismantle", "extract"}:
-                self._selected_equipment_instance_id = None
-            self._notice = notice
-        else:
-            self._notice = (
-                "Nothing changed. The action could not be completed: "
-                + result.status.value.replace("_", " ")
-                + "."
-            )
+        result = self._equipment_workflow.confirm_action(
+            self.game_state,
+            view,
+            session_input,
+            save_port=self._save_port_instance(),
+            adventure_text=self._adventure_text,
+        )
+        self._game_state = result.game_state
+        self._screen = result.screen
+        self._notice = result.notice
+        self._adventure_text = result.adventure_text
 
     @staticmethod
     def _alchemy_craft_notice(preview):
-        item_id, quantity = preview.outputs[0]
-        item = get_supply_item(item_id)
-        name = item.display_name if item is not None else item_id.replace("_", " ").title()
-        if quantity != 1:
-            name += "s"
-        notice = f"Crafted {quantity} {name}."
-        if preview.experience_award:
-            notice = (
-                f"Crafted {quantity} {name}; gained "
-                f"{preview.experience_award} Alchemy XP."
-            )
-        return notice
+        return HubWorkflow.alchemy_craft_notice(preview)
 
     def _confirm_alchemy_craft(self):
-        if (
-            self._screen is not OverworldScreen.ALCHEMY_CONFIRMATION
-            or self._alchemy_preview is None
-        ):
-            self._notice = "That Alchemy confirmation is not available."
-            return
-        preview = self._alchemy_preview
-        result = AlchemyService(
-            save_port=self._save_port_instance()
-        ).craft_return_talisman(
+        result = self._hub_workflow.confirm_alchemy_craft(
             self.game_state,
-            expected_transaction_sequence=preview.transaction_sequence,
-            confirmation=preview,
+            screen=self._screen,
+            notice=self._notice,
+            adventure_text=self._adventure_text,
+            save_port=self._save_port_instance(),
         )
-        self._screen = self._alchemy_return_screen
-        self._alchemy_preview = None
-        self._adventure_text = None
-        if result.status is AlchemyStatus.CRAFTED:
-            self._game_state = result.game_state
-            self._notice = self._alchemy_craft_notice(result.preview)
-        else:
-            self._notice = {
-                AlchemyStatus.STALE_TRANSACTION: "That Alchemist view is out of date. Reopen it and try again.",
-                AlchemyStatus.INSUFFICIENT_INGREDIENTS: "The rare recipe ingredients are no longer available.",
-                AlchemyStatus.SAVE_FAILED: "The craft could not be saved; nothing changed.",
-            }.get(result.status, "The Return Talisman craft was rejected.")
+        self._game_state = result.game_state
+        self._screen = result.screen
+        self._notice = result.notice
+        self._adventure_text = result.adventure_text
 
     def _perform_hub_economy_action(self, view, session_input):
-        economy = view.hub_economy
-        if isinstance(session_input, ChooseHubBuyback):
-            if view.screen not in {
-                OverworldScreen.MERCHANT,
-                OverworldScreen.BLACKSMITH,
-                OverworldScreen.ALCHEMIST,
-            } or economy is None:
-                self._notice = "Buyback is only available from the originating vendor."
-                return
-            offer = first_or_none(
-                value for value in economy.buybacks
-                if value.sale_id == session_input.sale_id
-            )
-            if offer is None or session_input.quantity > offer.remaining_quantity:
-                self._notice = "That buyback is no longer available."
-                return
-            vendor_id = {
-                OverworldScreen.MERCHANT: "merchant",
-                OverworldScreen.BLACKSMITH: "blacksmith",
-                OverworldScreen.ALCHEMIST: "alchemist",
-            }[view.screen]
-            from app.game.hub_vendor import HubVendorService
-
-            result = HubVendorService(
-                save_port=self._save_port_instance()
-            ).buyback(
-                self.game_state,
-                vendor_id=vendor_id,
-                sale_id=session_input.sale_id,
-                quantity=session_input.quantity,
-                expected_transaction_sequence=(
-                    session_input.expected_transaction_sequence
-                ),
-            )
-            if not result.success:
-                self._notice = {
-                    "stale_transaction": "That vendor view is out of date. Reopen it and try again.",
-                    "insufficient_gold": "You do not have enough gold for that buyback.",
-                    "not_buyback_eligible": "That buyback is no longer available.",
-                    "save_failed": "The buyback could not be saved; nothing changed.",
-                }.get(result.status.value, "That buyback was rejected.")
-                return
-            self._game_state = result.game_state
-            self._notice = f"Recovered {session_input.quantity} {offer.display_name}."
-            return
-
-        if isinstance(session_input, ChooseAlchemyRecipe):
-            if view.screen is not OverworldScreen.ALCHEMIST or economy is None:
-                self._notice = "Alchemy recipes are only available from the Alchemist."
-                return
-            recipe = first_or_none(
-                value for value in economy.recipes
-                if value.recipe_id == session_input.recipe_id
-            )
-            if recipe is None:
-                self._notice = "That Alchemy recipe is not available."
-                return
-            service = AlchemyService(save_port=self._save_port_instance())
-            result = service.craft(
-                self.game_state,
-                recipe_id=recipe.recipe_id,
-                expected_transaction_sequence=(
-                    session_input.expected_transaction_sequence
-                ),
-            )
-            if result.status is AlchemyStatus.CONFIRMATION_REQUIRED:
-                self._alchemy_preview = result.preview
-                self._alchemy_return_screen = view.screen
-                costs = " + ".join(
-                    f"{quantity} {get_supply_item(item_id).display_name}"
-                    for item_id, quantity in result.preview.ingredient_costs
-                )
-                self._adventure_text = (
-                    f"Confirm crafting {recipe.display_name}? This consumes {costs}. "
-                    "This rare recipe grants no Alchemy XP."
-                )
-                self._screen = OverworldScreen.ALCHEMY_CONFIRMATION
-                self._notice = None
-                return
-            if result.status is AlchemyStatus.CRAFTED:
-                self._game_state = result.game_state
-                self._notice = self._alchemy_craft_notice(result.preview)
-            else:
-                self._notice = {
-                    AlchemyStatus.STALE_TRANSACTION: "That Alchemist view is out of date. Reopen it and try again.",
-                    AlchemyStatus.INSUFFICIENT_INGREDIENTS: "The recipe ingredients are no longer available.",
-                    AlchemyStatus.SAVE_FAILED: "The craft could not be saved; nothing changed.",
-                    AlchemyStatus.NOT_AVAILABLE: "Alchemy is only available at the Hub.",
-                }.get(result.status, "The Alchemy recipe could not be completed.")
-            return
-
-        operation = session_input.operation.value
-        commerce_screen = view.screen in {
-            OverworldScreen.MERCHANT,
-            OverworldScreen.BLACKSMITH,
-            OverworldScreen.ALCHEMIST,
-        }
-        expected_screen = (
-            commerce_screen
-            if operation in {"buy", "sell"}
-            else view.screen is OverworldScreen.HUB_INVENTORY
+        result = self._hub_workflow.perform_economy_action(
+            self.game_state,
+            view,
+            session_input,
+            save_port=self._save_port_instance(),
+            adventure_text=self._adventure_text,
         )
-        if not expected_screen or economy is None:
-            self._notice = (
-                "That vendor transaction is not available here."
-                if operation in {"buy", "sell"}
-                else "Supply packing belongs to Hub Inventory."
-            )
-            return
-
-        item = first_or_none(
-            value for value in economy.items
-            if value.item_id == session_input.item_id
-        )
-        if item is None:
-            self._notice = "That Hub item is not available."
-            return
-        if operation in {"buy", "sell"}:
-            from app.game.hub_vendor import HubVendorService
-
-            vendor_id = (
-                "alchemist"
-                if view.screen is OverworldScreen.ALCHEMIST
-                else (
-                    "blacksmith"
-                    if view.screen is OverworldScreen.BLACKSMITH
-                    else "merchant"
-                )
-            )
-            service = HubVendorService(save_port=self._save_port_instance())
-            result = (
-                service.purchase(
-                    self.game_state,
-                    vendor_id=vendor_id,
-                    item_id=item.item_id,
-                    quantity=session_input.quantity,
-                    expected_transaction_sequence=(
-                        session_input.expected_transaction_sequence
-                    ),
-                )
-                if operation == "buy"
-                else service.sell(
-                    self.game_state,
-                    vendor_id=vendor_id,
-                    item_id=item.item_id,
-                    quantity=session_input.quantity,
-                    expected_transaction_sequence=(
-                        session_input.expected_transaction_sequence
-                    ),
-                )
-            )
-            if not result.success:
-                self._notice = {
-                    "stale_transaction": "That vendor view is out of date. Reopen it and try again.",
-                    "out_of_stock": "That offer is out of stock.",
-                    "insufficient_gold": "You do not have enough gold.",
-                    "insufficient_items": "That quantity is no longer available.",
-                    "not_sellable": "That item cannot be sold to this vendor.",
-                    "unavailable_offer": "That offer is not available from this vendor.",
-                    "save_failed": "The transaction could not be saved; nothing changed.",
-                }.get(result.status.value, "That vendor transaction was rejected.")
-                return
-            self._game_state = result.game_state
-            self._notice = (
-                f"Bought {session_input.quantity} {item.display_name}."
-                if operation == "buy"
-                else f"Sold {session_input.quantity} {item.display_name} for {result.gold_delta} gold."
-            )
-            return
-
-        service = HubEconomyService(self.game_state)
-        enabled = {
-            "buy": item.can_buy,
-            "sell": item.can_sell,
-            "load": item.can_load,
-            "unload": item.can_unload,
-        }[operation]
-        if not enabled:
-            self._notice = {
-                "buy": "That item is unavailable or you do not have enough gold.",
-                "sell": "That item is not sellable or is not in Hub storage.",
-                "load": "That item is not in storage or the carried pack is full.",
-                "unload": "That item is not in the carried pack.",
-            }[operation]
-            return
-        result = getattr(service, operation)(
-            item_id=item.item_id,
-            quantity=session_input.quantity,
-        )
-        if not result.success:
-            self._notice = {
-                "insufficient_gold": "You do not have enough gold.",
-                "insufficient_items": "That quantity is no longer available.",
-                "pack_full": "The carried pack is full.",
-                "not_carryable": "That item cannot be carried as a supply.",
-                "not_sellable": "That item cannot be sold.",
-            }.get(result.reason, "That Hub supply action was rejected.")
-            return
-        self._notice = {
-            "buy": f"Bought {session_input.quantity} {item.display_name} into Hub storage.",
-            "sell": f"Sold {session_input.quantity} {item.display_name} for {result.gold_delta} gold.",
-            "load": f"Loaded {session_input.quantity} {item.display_name} into the carried pack.",
-            "unload": f"Returned {session_input.quantity} {item.display_name} to Hub storage.",
-        }[operation]
+        self._game_state = result.game_state
+        self._screen = result.screen
+        self._notice = result.notice
+        self._adventure_text = result.adventure_text
 
     def _perform_merchant_action(self, view, session_input):
-        from app.game.hub_vendor import HubVendorService
-
-        merchant = view.merchant
-        if view.screen is not OverworldScreen.BLACKSMITH or merchant is None:
-            self._notice = "That Blacksmith action is not available."
-            return
-        target_id = session_input.target_drifter_id
-        if target_id != merchant.selected_target_id or not any(
-            target.drifter_id == target_id for target in merchant.targets
-        ):
-            self._notice = "Choose that Drifter before using the Blacksmith."
-            return
-
-        service = HubVendorService(save_port=self._save_port_instance())
-        if isinstance(session_input, ChooseBlacksmithInstallComponent):
-            component = first_or_none(
-                item
-                for item in (view.hub_economy.items if view.hub_economy else ())
-                if item.item_id == session_input.component_id
-            )
-            if (
-                target_id != session_input.target_drifter_id
-                or component is None
-                or not component.can_install_component
-            ):
-                self._notice = "That component cannot be installed on the selected Drifter."
-                return
-            result = service.install_component(
-                self.game_state,
-                target_drifter_id=target_id,
-                component_id=component.item_id,
-                expected_transaction_sequence=(
-                    session_input.expected_transaction_sequence
-                ),
-            )
-            if result.success:
-                self._game_state = result.game_state
-                self._notice = (
-                    f"Installed {component.display_name}; the displaced part "
-                    "returned to inventory."
-                )
-            else:
-                self._notice = self._vendor_weapon_failure(result)
-            return
-        if isinstance(session_input, ChooseMerchantTierV):
-            if merchant.tier_v.completed or not merchant.tier_v.can_attempt:
-                self._notice = (
-                    "The Tier V attempt is not available: "
-                    f"{merchant.tier_v.blocked_reason or 'already complete'}."
-                )
-                return
-            result = service.attempt_tier_v(
-                self.game_state,
-                target_drifter_id=target_id,
-                expected_transaction_sequence=(
-                    session_input.expected_transaction_sequence
-                ),
-            )
-            detail = result.detail
-            if result.game_state is not self.game_state:
-                self._game_state = result.game_state
-            if detail is not None and detail.success:
-                self._notice = "Tier V succeeded. Grade-IV materials were consumed."
-            elif detail is not None and detail.attempted:
-                self._notice = (
-                    "Tier V attempt failed. Grade-IV materials were consumed; "
-                    "weapon progress was preserved."
-                )
-            else:
-                self._notice = self._vendor_weapon_failure(result)
-            return
-        if isinstance(session_input, ChooseMerchantCraftComponent):
-            recipe = first_or_none(
-                candidate
-                for candidate in merchant.component_recipes
-                if candidate.component_id == session_input.component_id
-            )
-            if recipe is None or not recipe.can_craft:
-                self._notice = "That component recipe is not available."
-                return
-            result = service.craft_component(
-                self.game_state,
-                target_drifter_id=target_id,
-                component_id=recipe.component_id,
-                expected_transaction_sequence=(
-                    session_input.expected_transaction_sequence
-                ),
-            )
-            if result.success:
-                self._game_state = result.game_state
-                effect_summary = "; ".join(recipe.effect_summary)
-                self._notice = (
-                    f"Crafted and installed {recipe.display_name} in "
-                    f"{recipe.slot_label}. Crafting Level "
-                    f"{result.detail.crafting_level}."
-                )
-                if effect_summary:
-                    self._notice += f" Effects: {effect_summary}."
-            else:
-                self._notice = self._vendor_weapon_failure(result)
-            return
-        if isinstance(session_input, ChooseMerchantImprove):
-            slot = first_or_none(
-                candidate
-                for candidate in merchant.slots
-                if candidate.slot_id == session_input.slot_id
-            )
-            if slot is None or not slot.can_improve:
-                self._notice = "That weapon improvement is not available."
-                return
-            result = service.improve_slot(
-                self.game_state,
-                target_drifter_id=target_id,
-                slot_id=slot.slot_id,
-                expected_transaction_sequence=(
-                    session_input.expected_transaction_sequence
-                ),
-            )
-            if result.success:
-                self._game_state = result.game_state
-                self._notice = (
-                    f"{slot.label} improved to {result.detail.slot_progress}/100. "
-                    f"Crafting Level {result.detail.crafting_level}."
-                )
-            else:
-                self._notice = self._vendor_weapon_failure(result)
-            return
-
-        dismantle = first_or_none(
-            candidate
-            for candidate in merchant.dismantle_items
-            if candidate.item_id == session_input.item_id
-        )
-        if dismantle is None or session_input.quantity > dismantle.quantity:
-            self._notice = "That dismantling action is not available."
-            return
-        result = service.dismantle_materials(
+        result = self._hub_workflow.perform_blacksmith_action(
             self.game_state,
-            target_drifter_id=target_id,
-            item_id=dismantle.item_id,
-            quantity=session_input.quantity,
-            expected_transaction_sequence=(
-                session_input.expected_transaction_sequence
-            ),
+            view,
+            session_input,
+            save_port=self._save_port_instance(),
+            adventure_text=self._adventure_text,
         )
-        if result.success:
-            self._game_state = result.game_state
-            outputs = ", ".join(
-                f"{quantity} {item_id.replace('_', ' ')}"
-                for item_id, quantity in sorted(result.detail.materials.items())
-            )
-            self._notice = f"Dismantled {dismantle.display_name}: {outputs}."
-        else:
-            self._notice = self._vendor_weapon_failure(result)
+        self._game_state = result.game_state
+        self._screen = result.screen
+        self._notice = result.notice
+        self._adventure_text = result.adventure_text
 
     @staticmethod
     def _vendor_weapon_failure(result):
-        if result.status.value == "stale_transaction":
-            return "That Blacksmith view is out of date. Reopen it and try again."
-        if result.status.value == "save_failed":
-            return "The Blacksmith action could not be saved; nothing changed."
-        detail = result.detail
-        return OverworldSession._merchant_failure_message(
-            None if detail is None else detail.reason
-        )
+        return HubWorkflow._vendor_weapon_failure(result)
 
     @staticmethod
     def _merchant_failure_message(reason):
-        return {
-            "tier_locked": "All weapon slots and Crafting must reach the current tier gate first.",
-            "insufficient_materials": "You do not have enough of the required material.",
-            "maximum_progress": "That weapon slot is fully improved.",
-            "already_installed": "That component is already installed.",
-        }.get(reason, "That weapon improvement is not available.")
+        return HubWorkflow.merchant_failure_message(reason)
 
     def _increase_permanent_stat(self, view, overworld_input):
         if view.screen is not OverworldScreen.SKILLS or view.skills is None:
@@ -2371,333 +1674,86 @@ class OverworldSession:
         )
         return None
 
+    def _apply_story_discovery_update(self, result):
+        if result.publish_candidate:
+            self._publish_saved_candidate(self.game_state, result.game_state)
+        else:
+            self._game_state = result.game_state
+        self._screen = result.screen
+        self._adventure_text = result.adventure_text
+        self._notice = result.notice
+
     def _dispatch_discovery_action(self, action):
-        if action not in {
-            OverworldAction.SEARCH_SITE,
-            OverworldAction.CLAIM_DISCOVERY,
-        }:
+        result = self._story_discovery_workflow.dispatch_discovery_action(
+            self.game_state, self._screen, action, self._adventure_text
+        )
+        if result is _UNHANDLED_STORY_DISCOVERY:
             return _UNHANDLED_ACTION
-        overworld = self.game_state.overworld_state
-        party = self.game_state.party_state
-        source = get_permanent_discovery_search_source_at(
-            overworld.active_route_id,
-            overworld.current_route_node_id,
-        )
-        if (
-            self._screen is not OverworldScreen.REST
-            or party.phase is not DungeonPhase.OUTING
-            or source is None
-        ):
-            self._notice = "That discovery is not available here."
-            return None
-        source_id = source.source_id
-        discovered = (
-            source_id in self.game_state.world_state.discovered_permanent_discovery_sources
-        )
-        claimed = source_id in self.game_state.world_state.permanent_discovery_claims
-        if action is OverworldAction.SEARCH_SITE:
-            already_searched = any(
-                event["run_id"] == party.active_run_id
-                and event["node_id"] == overworld.current_route_node_id
-                and event["kind"] == "discovery_search"
-                for event in party.resolved_run_events
-            )
-            if discovered or claimed or already_searched:
-                self._notice = "This site has already been searched in this run."
-                return None
-            self._discovery_source_id = source_id
-            self._discovery_target_id = None
-            self._screen = OverworldScreen.DISCOVERY_SEARCHERS
-            self._adventure_text = (
-                f"Choose an active Drifter to search the {self._discovery_name(source)}. "
-                "Their Intuition affects the search."
-            )
-            self._notice = None
-            return None
-        if claimed or not discovered:
-            self._notice = "There is no unclaimed discovery here."
-            return None
-        self._discovery_source_id = source.source_id
-        self._discovery_target_id = None
-        self._screen = OverworldScreen.DISCOVERY_TARGETS
-        self._adventure_text = (
-            f"The {self._discovery_name(source)} is revealed. Choose one active "
-            f"Drifter to receive its permanent {self._discovery_reward(source)}."
-        )
-        self._notice = None
+        self._apply_story_discovery_update(result)
         return None
 
     def _dispatch_story_action(self, action):
-        requested_scene = {
-            OverworldAction.OPEN_ARCHIVE_MEMORY: M8_AZH_ARCHIVE_MEMORY_ID,
-            OverworldAction.OPEN_RELIQUARY_ECHO: M8_RELIQUARY_ECHO_SCENE_ID,
-        }.get(action)
-        if action is OverworldAction.OPEN_PAIR_STORY:
-            requested_scene = first_or_none(
-                scene_id
-                for scene_id in available_m8_story_scene_ids(
-                    self.game_state,
-                    self._screen,
-                )
-                if scene_id.startswith("m8_pair_scene_")
-            )
-        if action in {
-            OverworldAction.OPEN_PAIR_STORY,
-            OverworldAction.OPEN_ARCHIVE_MEMORY,
-            OverworldAction.OPEN_RELIQUARY_ECHO,
-        }:
-            if requested_scene not in available_m8_story_scene_ids(
-                self.game_state,
-                self._screen,
-            ):
-                self._notice = "That story is not available here."
-                return None
-            scene = get_story_scene(requested_scene)
-            self._active_story_scene_id = requested_scene
-            self._story_return_screen = self._screen
-            self._story_scene_completed = False
-            self._screen = OverworldScreen.STORY_SCENE
-            self._adventure_text = format_story_scene(scene)
-            self._notice = None
-            return None
-        if action in {
-            OverworldAction.STORY_CHOICE_ONE,
-            OverworldAction.STORY_CHOICE_TWO,
-            OverworldAction.STORY_CONTINUE,
-        }:
-            self._complete_story_scene(action)
-            return None
-        return _UNHANDLED_ACTION
+        result = self._story_discovery_workflow.dispatch_story_action(
+            self.game_state,
+            self._screen,
+            action,
+            save_port=self._save_port_instance(),
+        )
+        if result is _UNHANDLED_STORY_DISCOVERY:
+            return _UNHANDLED_ACTION
+        self._apply_story_discovery_update(result)
+        return None
 
     def _complete_story_scene(self, action):
-        scene_id = self._active_story_scene_id
-        if self._screen is not OverworldScreen.STORY_SCENE or scene_id is None:
-            self._notice = "That story choice is not available."
-            return
-        scene = get_story_scene(scene_id)
-        if (
-            self._story_scene_completed
-            or scene_id in self.game_state.story_state.completed_events
-            or scene_id
-            not in available_m8_story_scene_ids(
-                self.game_state,
-                self._story_return_screen,
-            )
-        ):
-            self._notice = "That story has already ended."
-            return
-
-        choice_index = {
-            OverworldAction.STORY_CHOICE_ONE: 0,
-            OverworldAction.STORY_CHOICE_TWO: 1,
-        }.get(action)
-        if choice_index is None:
-            if action is not OverworldAction.STORY_CONTINUE or scene.choices:
-                self._notice = "That story choice is not available."
-                return
-            choice = None
-            response = scene.completion_response
-        else:
-            if choice_index >= len(scene.choices):
-                self._notice = "That story choice is not available."
-                return
-            choice = scene.choices[choice_index]
-            response = choice.response
-
-        candidate = self.game_state.clone()
-        candidate.story_state.complete_event(scene_id)
-        if choice is not None:
-            candidate.story_state.record_decision(
-                f"m8_story_choice_{scene_id}",
-                choice.choice_id,
-            )
-        if scene_id == M8_AZH_ARCHIVE_MEMORY_ID:
-            candidate.story_state.reveal_knowledge_fact(
-                "m8_fact_ashen_regent",
-                KnowledgeStatus.CONFIRMED,
-            )
-        try:
-            result = self._save_port_instance().save(candidate)
-        except (OSError, SavePortError, TypeError, ValueError):
-            result = None
-        if result is None or result.status is not SaveLoadStatus.SAVED:
-            self._notice = "The story could not be saved. Nothing changed."
-            return
-
-        self._publish_saved_candidate(self.game_state, candidate)
-        self._story_scene_completed = True
-        self._adventure_text = format_story_scene(scene, response=response)
-        self._notice = None
+        result = self._story_discovery_workflow.complete_story(
+            self.game_state,
+            self._screen,
+            action,
+            save_port=self._save_port_instance(),
+        )
+        self._apply_story_discovery_update(result)
 
     def _close_story_scene(self):
-        self._screen = self._story_return_screen or OverworldScreen.HUB
-        self._active_story_scene_id = None
-        self._story_return_screen = None
-        self._story_scene_completed = False
+        self._screen = self._story_discovery_workflow.close_story(self._screen)
         self._adventure_text = None
         self._notice = None
 
     def _select_discovery_searcher(self, view, session_input):
-        if (
-            view.screen is not OverworldScreen.DISCOVERY_SEARCHERS
-            or self._discovery_source_id is None
-            or not any(
-                choice.drifter_id == session_input.drifter_id
-                for choice in view.discovery_choices
-            )
-        ):
-            self._notice = "That searcher is not available."
-            return
-        source = get_permanent_discovery_source(self._discovery_source_id)
-        source_floor_id = self.game_state.party_state.active_run_floor_id
-        rng = self._run_event_rng
-        if rng is None:
-            from app import randomness
-
-            rng = randomness
-        try:
-            result = RunEventService(
-                save_port=self._save_port_instance(),
-                rng=rng,
-            ).search_discovery(
-                self.game_state,
-                node_id=self.game_state.overworld_state.current_route_node_id,
-                searcher_drifter_id=session_input.drifter_id,
-                source=source,
-            )
-        except (OSError, SavePortError, TypeError, ValueError):
-            result = None
-        if result is None or result.status is RunEventStatus.SAVE_FAILED:
-            self._screen = OverworldScreen.REST
-            self._notice = "The search could not be saved. Nothing changed."
-            return
-        if result.status is RunEventStatus.INVALID_TARGET:
-            self._notice = "Only an active Drifter can search this site."
-            return
-        if result.status is RunEventStatus.INVALID_SOURCE:
-            self._screen = OverworldScreen.REST
-            self._notice = "This discovery source is unavailable."
-            return
-        if result.status is RunEventStatus.ALREADY_FOUND:
-            self._game_state = result.game_state
-            self._screen = OverworldScreen.DISCOVERY_TARGETS
-            self._adventure_text = (
-                f"The {self._discovery_name(source)} is already revealed. Choose "
-                f"one active Drifter to receive its permanent "
-                f"{self._discovery_reward(source)}."
-            )
-            return
-        if result.status not in {
-            RunEventStatus.RESOLVED,
-            RunEventStatus.ALREADY_RESOLVED,
-        }:
-            self._screen = OverworldScreen.REST
-            self._notice = "The search could not be completed."
-            return
-        self._game_state = result.game_state
-        if result.found:
-            self._screen = OverworldScreen.DISCOVERY_TARGETS
-            self._adventure_text = (
-                f"You found the {self._discovery_name(source)}. Choose one active "
-                f"Drifter to receive its permanent {self._discovery_reward(source)}."
-            )
-            self._notice = None
-        else:
-            self._screen = OverworldScreen.REST
-            self._discovery_source_id = None
-            self._notice = (
-                "The search found nothing. This site cannot be searched "
-                f"again until a later {self._floor_display(source_floor_id)} run."
-            )
+        result = self._story_discovery_workflow.select_searcher(
+            self.game_state,
+            view,
+            session_input,
+            save_port=self._save_port_instance(),
+            rng=self._run_event_rng,
+        )
+        self._apply_story_discovery_update(result)
 
     def _select_discovery_target(self, view, session_input):
-        if (
-            view.screen is not OverworldScreen.DISCOVERY_TARGETS
-            or self._discovery_source_id is None
-            or not any(
-                choice.drifter_id == session_input.drifter_id
-                for choice in view.discovery_choices
-            )
-        ):
-            self._notice = "Only an active Drifter can receive this discovery."
-            return
-        target = self.game_state.member_for_drifter_id(session_input.drifter_id)
-        self._discovery_target_id = session_input.drifter_id
-        source = get_permanent_discovery_source(self._discovery_source_id)
-        self._screen = OverworldScreen.DISCOVERY_CONFIRMATION
-        self._adventure_text = (
-            f"Consume the {self._discovery_name(source)} for "
-            f"{target.character.full_display_name}? This permanently grants "
-            f"{self._discovery_reward(source)} to that Drifter only."
+        result = self._story_discovery_workflow.select_target(
+            self.game_state, view, session_input
         )
-        self._notice = None
+        self._apply_story_discovery_update(result)
 
     def _confirm_discovery_claim(self):
-        if (
-            self._screen is not OverworldScreen.DISCOVERY_CONFIRMATION
-            or self._discovery_source_id is None
-            or self._discovery_target_id is None
-        ):
-            self._notice = "That discovery claim is not available."
-            return
-        source = get_permanent_discovery_source(self._discovery_source_id)
-        try:
-            result = PermanentDiscoveryService(
-                (source,),
-                save_port=self._save_port_instance(),
-            ).consume(
-                self.game_state,
-                source.source_id,
-                self._discovery_target_id,
-                confirmed=True,
-            )
-        except (OSError, SavePortError, TypeError, ValueError):
-            result = None
-        if result is not None and result.status is DiscoveryClaimStatus.CLAIMED:
-            reward = self._discovery_reward(source)
-            target = result.game_state.member_for_drifter_id(
-                self._discovery_target_id
-            )
-            self._game_state = result.game_state
-            self._screen = OverworldScreen.REST
-            self._notice = (
-                f"{self._discovery_name(source)} claimed by "
-                f"{target.character.full_display_name}: {reward}."
-            )
-            self._discovery_source_id = None
-            self._discovery_target_id = None
-            return
-        if result is not None and result.status is DiscoveryClaimStatus.SAVE_FAILED:
-            self._notice = "The discovery could not be saved. Nothing changed."
-            return
-        self._screen = OverworldScreen.REST
-        self._discovery_source_id = None
-        self._discovery_target_id = None
-        self._notice = "That discovery is no longer available."
+        result = self._story_discovery_workflow.confirm_claim(
+            self.game_state,
+            self._screen,
+            save_port=self._save_port_instance(),
+            adventure_text=self._adventure_text,
+        )
+        self._apply_story_discovery_update(result)
 
     @staticmethod
     def _discovery_name(source):
-        return {
-            "ancient_well": "Ancient Well",
-            "forgotten_altar": "Forgotten Altar",
-            "spirit_relic": "Spirit Relic",
-        }[source.discovery_type.value]
+        return StoryDiscoveryWorkflow.discovery_name(source)
 
     @staticmethod
     def _discovery_reward(source):
-        return {
-            "ancient_well": f"+{source.amount} Max HP",
-            "forgotten_altar": f"+{source.amount} Max Mana",
-            "spirit_relic": f"+{source.amount} Growth Points",
-        }[source.discovery_type.value]
+        return StoryDiscoveryWorkflow.discovery_reward(source)
 
     @staticmethod
     def _floor_display(floor_id):
-        return {
-            "floor_two": "Floor II",
-            "floor_four": "Floor IV",
-            "floor_five": "Floor V",
-        }.get(floor_id, "dungeon")
+        return StoryDiscoveryWorkflow.floor_display(floor_id)
 
     def _start_floor_two(self):
         party_state = self.game_state.party_state
@@ -3026,8 +2082,9 @@ class OverworldSession:
                 self._close_story_scene()
                 return None
             if self._screen is OverworldScreen.ALCHEMY_CONFIRMATION:
-                self._screen = self._alchemy_return_screen
-                self._alchemy_preview = None
+                self._screen = self._hub_workflow.cancel_alchemy_craft(
+                    screen=self._screen
+                )
                 self._adventure_text = None
                 self._notice = "Cancelled. Nothing changed."
                 return None
@@ -3390,7 +2447,7 @@ class OverworldSession:
             return
         if self._screen is OverworldScreen.DISCOVERY_CONFIRMATION:
             self._screen = OverworldScreen.DISCOVERY_TARGETS
-            self._discovery_target_id = None
+            self._story_discovery_workflow.cancel_claim()
             self._adventure_text = (
                 "Choose one active Drifter to receive the Ancient Well's "
                 "permanent +5 Max HP."
@@ -3402,8 +2459,7 @@ class OverworldSession:
             OverworldScreen.DISCOVERY_TARGETS,
         }:
             self._screen = OverworldScreen.REST
-            self._discovery_source_id = None
-            self._discovery_target_id = None
+            self._story_discovery_workflow.cancel_search()
             self._adventure_text = None
             self._notice = None
             return
@@ -3414,9 +2470,7 @@ class OverworldSession:
             self._adventure_text = None
             return
         if self._screen is OverworldScreen.EQUIPMENT_CONFIRMATION:
-            self._screen = self._equipment_return_screen
-            self._equipment_preview = None
-            self._equipment_pending_input = None
+            self._screen = self._equipment_workflow.cancel_confirmation()
             self._notice = "Cancelled. Nothing changed."
             return
         if self._screen in {
@@ -3961,43 +3015,18 @@ class OverworldSession:
                 raise RuntimeError(
                     "Battle reported victory before every enemy was defeated"
                 )
-            next_node_id = get_route_successor_id(current_node_id)
-            candidate = self.game_state.clone()
-            candidate.party_state._mark_encounter_progress()
-            if current_node.kind is not RouteNodeKind.BOSS:
-                if next_node_id is None:
-                    raise RuntimeError(
-                        "a Floor 2 encounter must have an authored successor"
-                    )
-                next_node = get_route_node_spec(next_node_id)
-                candidate.overworld_state.advance_to(
-                    next_node_id,
-                    contextual_phase=self._contextual_phase_for_node(
-                        next_node.kind
-                    ),
-                )
-
-            from app.game.run_events import RunEventService, RunEventStatus
-
-            rng = self._run_event_rng
-            if rng is None:
-                from app import randomness
-
-                rng = randomness
-            service = RunEventService(
-                save_port=self._save_port_instance(),
-                rng=rng,
-            )
-            result = service.resolve_encounter_rewards(
-                candidate,
+            resolution = RouteSettlementWorkflow.resolve_victory(
+                self.game_state,
                 node_id=current_node_id,
+                encounter_id=encounter_id,
                 experience=exp_reward,
                 gold=gold_reward,
-                enemy_drop_tables=get_encounter_item_drop_tables(
-                    encounter_id,
-                    tier=1,
-                ),
+                tier=1,
+                save_port=self._save_port_instance(),
+                rng=self._run_event_rng,
             )
+            next_node_id = resolution.next_node_id
+            result = resolution.result
             if result.status not in {
                 RunEventStatus.RESOLVED,
                 RunEventStatus.ALREADY_RESOLVED,
@@ -4127,41 +3156,18 @@ class OverworldSession:
                 raise RuntimeError(
                     "Battle reported victory before every enemy was defeated"
                 )
-            next_node_id = get_route_successor_id(current_node_id)
-            candidate = self.game_state.clone()
-            candidate.party_state._mark_encounter_progress()
-            if current_node.kind is not RouteNodeKind.BOSS:
-                if next_node_id is None:
-                    raise RuntimeError(
-                        "a Floor 3 encounter must have an authored successor"
-                    )
-                next_node = get_route_node_spec(next_node_id)
-                candidate.overworld_state.advance_to(
-                    next_node_id,
-                    contextual_phase=self._contextual_phase_for_node(
-                        next_node.kind
-                    ),
-                )
-
-            rng = self._run_event_rng
-            if rng is None:
-                from app import randomness
-
-                rng = randomness
-            service = RunEventService(
-                save_port=self._save_port_instance(),
-                rng=rng,
-            )
-            result = service.resolve_encounter_rewards(
-                candidate,
+            resolution = RouteSettlementWorkflow.resolve_victory(
+                self.game_state,
                 node_id=current_node_id,
+                encounter_id=encounter_id,
                 experience=exp_reward,
                 gold=gold_reward,
-                enemy_drop_tables=get_encounter_item_drop_tables(
-                    encounter_id,
-                    tier=2,
-                ),
+                tier=2,
+                save_port=self._save_port_instance(),
+                rng=self._run_event_rng,
             )
+            next_node_id = resolution.next_node_id
+            result = resolution.result
             if result.status not in {
                 RunEventStatus.RESOLVED,
                 RunEventStatus.ALREADY_RESOLVED,
@@ -4252,40 +3258,18 @@ class OverworldSession:
                 raise RuntimeError(
                     "Battle reported victory before every enemy was defeated"
                 )
-            next_node_id = get_route_successor_id(current_node_id)
-            candidate = self.game_state.clone()
-            candidate.party_state._mark_encounter_progress()
-            if current_node.kind is not RouteNodeKind.BOSS:
-                if next_node_id is None:
-                    raise RuntimeError(
-                        "a Floor 4 encounter must have an authored successor"
-                    )
-                next_node = get_route_node_spec(next_node_id)
-                candidate.overworld_state.advance_to(
-                    next_node_id,
-                    contextual_phase=self._contextual_phase_for_node(
-                        next_node.kind
-                    ),
-                )
-
-            rng = self._run_event_rng
-            if rng is None:
-                from app import randomness
-
-                rng = randomness
-            result = RunEventService(
-                save_port=self._save_port_instance(),
-                rng=rng,
-            ).resolve_encounter_rewards(
-                candidate,
+            resolution = RouteSettlementWorkflow.resolve_victory(
+                self.game_state,
                 node_id=current_node_id,
+                encounter_id=encounter_id,
                 experience=exp_reward,
                 gold=gold_reward,
-                enemy_drop_tables=get_encounter_item_drop_tables(
-                    encounter_id,
-                    tier=3,
-                ),
+                tier=3,
+                save_port=self._save_port_instance(),
+                rng=self._run_event_rng,
             )
+            next_node_id = resolution.next_node_id
+            result = resolution.result
             if result.status not in {
                 RunEventStatus.RESOLVED,
                 RunEventStatus.ALREADY_RESOLVED,
@@ -4378,44 +3362,31 @@ class OverworldSession:
                 raise RuntimeError(
                     "Battle reported victory before every enemy was defeated"
                 )
-            next_node_id = get_route_successor_id(current_node_id)
             if is_final_encounter:
+                next_node_id = get_route_successor_id(current_node_id)
                 if next_node_id is not None:
                     raise RuntimeError("the Floor V approach must end at encounter 06")
-            else:
-                if next_node_id is None:
-                    raise RuntimeError("a Floor 5 encounter must have a successor")
-                next_node = get_route_node_spec(next_node_id)
-                candidate = self.game_state.clone()
-                candidate.party_state._mark_encounter_progress()
-                candidate.overworld_state.advance_to(
-                    next_node_id,
-                    contextual_phase=self._contextual_phase_for_node(
-                        next_node.kind
-                    ),
-                )
-
-            if is_final_encounter:
-                candidate = self.game_state.clone()
-                candidate.party_state._mark_encounter_progress()
-
-            rng = self._run_event_rng
-            if rng is None:
-                from app import randomness
-
-                rng = randomness
-            result = RunEventService(
-                save_port=self._save_port_instance(),
-                rng=rng,
-            ).resolve_encounter_rewards(
-                candidate,
+            resolution = RouteSettlementWorkflow.resolve_victory(
+                self.game_state,
                 node_id=current_node_id,
+                encounter_id=encounter_id,
                 experience=exp_reward,
                 gold=gold_reward,
+                tier=3,
+                save_port=self._save_port_instance(),
+                rng=self._run_event_rng,
+                advance_to_successor=not is_final_encounter,
                 enemy_drop_tables=tuple(
                     () for _ in get_encounter_spec(encounter_id).enemy_archetype_ids
                 ),
             )
+            next_node_id = resolution.next_node_id
+            next_node = (
+                get_route_node_spec(next_node_id)
+                if next_node_id is not None
+                else None
+            )
+            result = resolution.result
             if result.status not in {
                 RunEventStatus.RESOLVED,
                 RunEventStatus.ALREADY_RESOLVED,
@@ -4514,26 +3485,17 @@ class OverworldSession:
                 raise RuntimeError(
                     "Battle reported victory before every enemy was defeated"
                 )
-            candidate = self.game_state.clone()
-            candidate.party_state._mark_encounter_progress()
-            rng = self._run_event_rng
-            if rng is None:
-                from app import randomness
-
-                rng = randomness
-            result = RunEventService(
-                save_port=self._save_port_instance(),
-                rng=rng,
-            ).resolve_encounter_rewards(
-                candidate,
+            resolution = RouteSettlementWorkflow.resolve_victory(
+                self.game_state,
                 node_id=current_node_id,
+                encounter_id=encounter_id,
                 experience=exp_reward,
                 gold=gold_reward,
-                enemy_drop_tables=get_encounter_item_drop_tables(
-                    encounter_id,
-                    tier=3,
-                ),
+                tier=3,
+                save_port=self._save_port_instance(),
+                rng=self._run_event_rng,
             )
+            result = resolution.result
             if result.status not in {
                 RunEventStatus.RESOLVED,
                 RunEventStatus.ALREADY_RESOLVED,

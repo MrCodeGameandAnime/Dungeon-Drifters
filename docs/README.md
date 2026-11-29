@@ -208,3 +208,6 @@ For questions or support, please get in touch with the maintainer:
   scaffolding and validation workflow.
 - `root/tools/balance_probe.py` provides deterministic combat simulations and
   reproducible balance artifacts.
+- `root/tools/campaign_measurement.py template` prints a versioned record for
+  observed campaign runs; use `validate <file>` before comparing captures.
+  This records observations only and does not run or change gameplay.

@@ -419,8 +419,8 @@ def test_required_runtime_owners_query_the_content_catalog_directly():
     for relative_path in paths:
         source = (ROOT / relative_path).read_text(encoding="utf-8")
         assert "app.content.catalog" in source
-        assert "app.game.overworld_route" not in source
-        assert "app.game.encounter_manifest" not in source
+        assert "from app.game.overworld_route import" not in source
+        assert "from app.game.encounter_manifest import" not in source
 
 
 def test_global_route_node_lookup_and_successors_match_authored_order():

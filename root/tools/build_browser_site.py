@@ -115,7 +115,12 @@ def build_site(source_root, output_root, shell_root=None, bridge_path=None):
         shell_root / "js" / "pyd4_startup.js",
         shell_root / "js" / "pyd4_audio.js",
         shell_root / "js" / "pyd4_viewport.js",
-        shell_root / "js" / "pyd4_renderers.js",
+        shell_root / "js" / "pyd4_renderer_shared.js",
+        shell_root / "js" / "pyd4_character_renderer.js",
+        shell_root / "js" / "pyd4_hub_renderer.js",
+        shell_root / "js" / "pyd4_route_renderer.js",
+        shell_root / "js" / "pyd4_overworld_renderer.js",
+        shell_root / "js" / "pyd4_battle_renderer.js",
         shell_root / "js" / "pyd4.js",
         shell_root / "python" / "boot.py",
         bridge_path,
@@ -142,10 +147,18 @@ def build_site(source_root, output_root, shell_root=None, bridge_path=None):
     _copy(shell_root / "js" / "pyd4_startup.js", output_root / "js" / "pyd4_startup.js")
     _copy(shell_root / "js" / "pyd4_audio.js", output_root / "js" / "pyd4_audio.js")
     _copy(shell_root / "js" / "pyd4_viewport.js", output_root / "js" / "pyd4_viewport.js")
-    _copy(
-        shell_root / "js" / "pyd4_renderers.js",
-        output_root / "js" / "pyd4_renderers.js",
-    )
+    for script_name in (
+        "pyd4_renderer_shared.js",
+        "pyd4_character_renderer.js",
+        "pyd4_hub_renderer.js",
+        "pyd4_route_renderer.js",
+        "pyd4_overworld_renderer.js",
+        "pyd4_battle_renderer.js",
+    ):
+        _copy(
+            shell_root / "js" / script_name,
+            output_root / "js" / script_name,
+        )
     _copy(shell_root / "js" / "pyd4.js", output_root / "js" / "pyd4.js")
     _copy(shell_root / "python" / "boot.py", output_root / "python" / "boot.py")
     _copy(bridge_path, output_root / "python" / "dd_bridge.py")

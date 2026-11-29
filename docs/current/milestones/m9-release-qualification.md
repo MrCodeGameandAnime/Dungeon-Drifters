@@ -2,7 +2,7 @@
 
 > Implementation method: use `superpowers:executing-plans` for native gate-by-gate execution. No payment product, live-service system, or new distribution target is authorized by this planning document.
 
-**Status:** Draft for review, 2026-10-29. Final release/content decisions and current repository evidence must be revalidated at entry.
+**Status:** Not started. This draft was first written on 2026-10-29; M1-M8, including M7 and the finite M8 manifest, are now closed and sealed. Revalidate current repository evidence and obtain separate M9 authorization before beginning implementation.
 
 **Goal:** Tune and qualify the accepted finite gameplay release, give every included future-design requirement an explicit disposition, and preserve a defensible exact-revision closure record.
 
@@ -17,10 +17,10 @@
 - [Economy](../../future/dungeon-progression-difficulty-and-economy.md), free access, soft walls, monetization, optional endgame/services and preparation risk.
 - [Character growth](../../future/character-growth-and-stat-scaling.md), provisional curves and earned power fantasy.
 - [Enemy design](../../future/enemy-archetypes-scaling-and-capability-progression.md), authored capabilities and selected content; [Armor](../../future/armor.md), early-piece viability.
-- [Momentum](../../future/momentum.md), only if accepted into release; [website report](../../future/website-profile-report.md), historical W1 measurement, not current performance proof.
+- [Momentum](../../future/momentum.md), implemented and sealed under M7; [website report](../../future/website-profile-report.md), historical W1 measurement, not current performance proof.
 - The accepted implementation/evidence records for [M1](m1-permanent-roster.md), [M2](m2-preparation-trading-escape.md), [M3](m3-character-advancement.md), [M4](m4-enemy-progression.md), [M5](m5-armor-accessories.md), [M6](m6-expeditions.md), [M7](m7-momentum.md) if selected, and [M8](m8-region-content-loop.md).
 
-Entry means the agreed gameplay loops are already playable, not just unit-test green or planned. Resolve M8's finite manifest and remaining category consumers before measuring a release. M4A/M4B and Floor III boss evidence must be distinct; M6 expedition-system unlock follows the existing Floor III clear/four-recruit gate, while individual destinations still require their own completed-floor state. M6 does not depend on or prove a Floor IV route.
+At M9 entry, verify that the agreed gameplay loops are playable, not merely unit-test green or planned. M8's finite manifest and reward consumers are closed; use their qualification records as evidence instead of reopening them. M4A/M4B and Floor III boss evidence remain distinct; M6 expedition-system unlock follows the existing Floor III clear/four-recruit gate, while each destination requires its own completed-floor state. M6 does not depend on or prove a Floor IV route.
 
 `docs/future/longterm.md` and all `docs/future/exe/` work are excluded. This milestone does not promise console certification, mobile app packaging, an executable, an unbounded campaign, multiplayer/PvP, or every illustrative seasonal/cosmetic/payment system. Exclusion from this release is not a claim that those features were implemented.
 

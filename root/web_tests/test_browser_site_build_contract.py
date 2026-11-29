@@ -30,7 +30,7 @@ def test_site_builder_stages_only_the_static_playtest_and_runtime(tmp_path):
         output_root=output,
     )
 
-    assert result.runtime_file_count == 242
+    assert result.runtime_file_count == 249
     assert (output / "index.html").is_file()
     assert (output / "styles.css").is_file()
     for script_name in (
@@ -38,7 +38,12 @@ def test_site_builder_stages_only_the_static_playtest_and_runtime(tmp_path):
         "pyd4_startup.js",
         "pyd4_audio.js",
         "pyd4_viewport.js",
-        "pyd4_renderers.js",
+        "pyd4_renderer_shared.js",
+        "pyd4_character_renderer.js",
+        "pyd4_hub_renderer.js",
+        "pyd4_route_renderer.js",
+        "pyd4_overworld_renderer.js",
+        "pyd4_battle_renderer.js",
         "pyd4.js",
     ):
         assert (output / "js" / script_name).is_file()
@@ -57,6 +62,28 @@ def test_site_builder_stages_only_the_static_playtest_and_runtime(tmp_path):
     assert (output / ".nojekyll").is_file()
     assert (output / "build-metadata.json").is_file()
     assert not (output / "app").exists()
+
+
+def test_browser_rendering_is_split_by_screen_family_and_combat_boundary():
+    javascript = ROOT / "web" / "play" / "js"
+    character = (javascript / "pyd4_character_renderer.js").read_text(
+        encoding="utf-8"
+    )
+    hub = (javascript / "pyd4_hub_renderer.js").read_text(encoding="utf-8")
+    route = (javascript / "pyd4_route_renderer.js").read_text(encoding="utf-8")
+    battle = (javascript / "pyd4_battle_renderer.js").read_text(
+        encoding="utf-8"
+    )
+    overworld = (javascript / "pyd4_overworld_renderer.js").read_text(
+        encoding="utf-8"
+    )
+
+    assert "function renderEquipment(view)" in character
+    assert "function renderHubEconomy(view)" in hub
+    assert "function renderExpeditions(view)" in route
+    assert "function renderBattle(view)" in battle
+    assert "function renderOverworld(view)" in overworld
+    assert "renderBattle" not in overworld
 
 
 def test_custom_repository_build_output_requires_preview_opt_in(monkeypatch):
@@ -199,7 +226,7 @@ def test_site_builder_metadata_and_archive_are_deterministic(tmp_path):
     metadata = json.loads((first / "build-metadata.json").read_text())
     assert metadata == {
         "pyodide_version": "314.0.7",
-        "runtime_file_count": 242,
+        "runtime_file_count": 249,
         "shell": "play",
     }
 

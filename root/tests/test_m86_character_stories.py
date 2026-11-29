@@ -248,7 +248,7 @@ def test_pair_scene_uses_active_pair_identity_independent_of_selection_order(
     )
 
     assert story_view.screen is OverworldScreen.STORY_SCENE
-    assert session._active_story_scene_id == scene_id
+    assert session._story_discovery_workflow.story_scene_id == scene_id
     assert all(
         drifter_id in story_view.adventure_text.lower()
         for drifter_id in pair
