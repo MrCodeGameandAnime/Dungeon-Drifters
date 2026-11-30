@@ -23,14 +23,8 @@ class EncounterSpec:
             raise ValueError("enemy_archetype_ids must not be empty")
         if len(self.enemy_archetype_ids) > 4:
             raise ValueError("encounters support at most four enemies")
-        object.__setattr__(
-            self,
-            "enemy_archetype_ids",
-            tuple(
-                validate_content_id("enemy archetype ID", archetype_id)
-                for archetype_id in self.enemy_archetype_ids
-            ),
-        )
+        for archetype_id in self.enemy_archetype_ids:
+            validate_content_id("enemy archetype ID", archetype_id)
         if self.cave_in_power is not None:
             if isinstance(self.cave_in_power, bool) or not isinstance(
                 self.cave_in_power,

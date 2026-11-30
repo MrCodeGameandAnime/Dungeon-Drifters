@@ -118,6 +118,32 @@ def test_game_snapshot_has_required_shape_and_schema_version():
     assert_strict_json(snapshot)
 
 
+def test_game_snapshot_validates_child_payloads_without_copying_them_again(
+    monkeypatch,
+):
+    import app.game.game_state as game_state_module
+
+    _, game_state = create_populated_game_state()
+    game_state.set_metadata("nested", {"items": [1]})
+    copied_paths = []
+    original_to_plain_value = game_state_module.to_plain_value
+
+    def track_top_level_copy(value, path="snapshot"):
+        copied_paths.append(path)
+        return original_to_plain_value(value, path)
+
+    monkeypatch.setattr(game_state_module, "to_plain_value", track_top_level_copy)
+
+    snapshot = game_state.snapshot()
+
+    assert copied_paths == ["game.metadata"]
+    snapshot["metadata"]["nested"]["items"].append(2)
+    snapshot["story"]["story_flags"].append("snapshot-only")
+    assert game_state.metadata["nested"]["items"] == [1]
+    assert "snapshot-only" not in game_state.story_state.story_flags
+    assert_strict_json(snapshot)
+
+
 def test_runtime_snapshot_keeps_active_pair_separate_from_roster():
     game = hub_game()
     snapshot = game.snapshot()
@@ -261,3 +287,15 @@ def test_plain_value_conversion_and_validation_treat_tuples_differently():
     with pytest.raises(TypeError) as nested_error:
         validate_plain_value({"outer": [{"inner": (1, 2)}]})
     assert "snapshot.outer[0].inner" in str(nested_error.value)
+
+
+def test_to_plain_value_normalizes_dict_subclasses_to_plain_dicts():
+    from collections import OrderedDict
+
+    value = OrderedDict((('nested', OrderedDict((('count', 2),))),))
+
+    result = to_plain_value(value)
+
+    assert type(result) is dict
+    assert type(result["nested"]) is dict
+    assert result == {"nested": {"count": 2}}

@@ -16,19 +16,19 @@ def to_plain_value(value, path="snapshot"):
         return value
 
     if isinstance(value, tuple):
-        return [
-            to_plain_value(item, f"{path}[{index}]")
-            for index, item in enumerate(value)
-        ]
+        plain = list(value)
+        for index, item in enumerate(value):
+            plain[index] = to_plain_value(item, f"{path}[{index}]")
+        return plain
 
     if isinstance(value, list):
-        return [
-            to_plain_value(item, f"{path}[{index}]")
-            for index, item in enumerate(value)
-        ]
+        plain = list(value)
+        for index, item in enumerate(value):
+            plain[index] = to_plain_value(item, f"{path}[{index}]")
+        return plain
 
     if isinstance(value, dict):
-        plain = {}
+        plain = value.copy() if type(value) is dict else {}
         for key, item in value.items():
             if not isinstance(key, str):
                 raise TypeError(f"{path} contains a non-string dictionary key: {key!r}")

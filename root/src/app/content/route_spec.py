@@ -71,7 +71,9 @@ class RouteNodeSpec:
                 ),
             )
 
-        requires_encounter = self.kind in {RouteNodeKind.COMBAT, RouteNodeKind.BOSS}
+        requires_encounter = (
+            self.kind is RouteNodeKind.COMBAT or self.kind is RouteNodeKind.BOSS
+        )
         if requires_encounter != (self.encounter_id is not None):
             raise ValueError("only combat and Boss route nodes reference encounters")
 
@@ -93,16 +95,17 @@ class RouteSpec:
             raise ValueError("nodes must not be empty")
         if any(not isinstance(node, RouteNodeSpec) for node in self.nodes):
             raise TypeError("nodes must contain only RouteNodeSpec values")
-        node_ids = tuple(node.node_id for node in self.nodes)
-        if len(node_ids) != len(set(node_ids)):
-            raise ValueError("route node IDs must be unique")
-        dungeon_indices = tuple(
-            index
-            for index, node in enumerate(self.nodes)
-            if node.kind is RouteNodeKind.DUNGEON_ENTRANCE
-        )
-        if dungeon_indices and dungeon_indices != (len(self.nodes) - 1,):
-            raise ValueError("a dungeon entrance must be unique and final")
+        for index, node in enumerate(self.nodes):
+            for previous_index in range(index):
+                if self.nodes[previous_index].node_id == node.node_id:
+                    raise ValueError("route node IDs must be unique")
+        entrance_found = False
+        last_index = len(self.nodes) - 1
+        for index, node in enumerate(self.nodes):
+            if node.kind is RouteNodeKind.DUNGEON_ENTRANCE:
+                if entrance_found or index != last_index:
+                    raise ValueError("a dungeon entrance must be unique and final")
+                entrance_found = True
 
 
 __all__ = [

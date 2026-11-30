@@ -1,18 +1,25 @@
+from copy import deepcopy
+
+import pytest
+
 from app.content.catalog import (
     get_enemy_spec,
     get_encounter_rewards,
     get_encounter_spec,
     get_route_node_spec,
+    get_route_spec,
 )
 from app.game.run_event_validation import run_event_key, validate_run_event_history
 
 
-def _encounter_history(*, floor_id, node_id, encounter_id, run_id="b1_history"):
+def _encounter_history(
+    *, floor_id, node_id, encounter_id, run_id="b1_history", tier=3
+):
     encounter = get_encounter_spec(encounter_id)
     events = []
     aggregate = {}
     for position, archetype_id in enumerate(encounter.enemy_archetype_ids):
-        drops = get_enemy_spec(archetype_id).item_drop_table_for_tier(3)
+        drops = get_enemy_spec(archetype_id).item_drop_table_for_tier(tier)
         entries = []
         items = {}
         for drop in drops:
@@ -85,6 +92,75 @@ def test_historical_and_current_floor_four_drop_evidence_remain_valid():
             run_id=f"floor4_{'legacy' if legacy else 'current'}",
         )
         assert validate_run_event_history(history, require_complete=True) == tuple(history)
+
+
+def test_full_floor_two_route_history_normalizes_without_mutating_input():
+    run_id = "floor_two_full_history"
+    history = []
+    for node in get_route_spec("floor_two").nodes:
+        if node.encounter_id is None:
+            continue
+        history.extend(
+            _encounter_history(
+                floor_id="floor_two",
+                node_id=node.node_id,
+                encounter_id=node.encounter_id,
+                run_id=run_id,
+                tier=1,
+            )
+        )
+    original = deepcopy(history)
+
+    normalized = validate_run_event_history(
+        history,
+        active_run_id=run_id,
+        active_floor_id="floor_two",
+        require_active_run_scope=True,
+        require_complete=True,
+    )
+
+    assert len(normalized) > 30
+    assert normalized == tuple(history)
+    assert history == original
+
+
+def test_internal_history_validation_can_reuse_private_normalized_events():
+    run_id = "floor_two_private_history"
+    history = _encounter_history(
+        floor_id="floor_two",
+        node_id="floor_two_battle_01",
+        encounter_id="b1_floor_two_battle_01",
+        run_id=run_id,
+        tier=1,
+    )
+    original = deepcopy(history)
+
+    validated = validate_run_event_history(
+        history,
+        active_run_id=run_id,
+        active_floor_id="floor_two",
+        require_active_run_scope=True,
+        require_complete=True,
+        copy_events=False,
+    )
+
+    assert validated is history
+    assert history == original
+    invalid = deepcopy(history)
+    invalid[0]["result"]["entries"][0]["quantity"] = 0
+    with pytest.raises(ValueError, match="must be positive"):
+        validate_run_event_history(invalid, copy_events=False)
+
+
+def test_run_event_history_still_rejects_duplicate_keys():
+    event = _encounter_history(
+        floor_id="floor_two",
+        node_id="floor_two_battle_01",
+        encounter_id="b1_floor_two_battle_01",
+    )[0]
+
+    with pytest.raises(ValueError, match="keys must be unique"):
+        validate_run_event_history((event, deepcopy(event)), require_complete=False)
 
 
 def test_floor_four_rejects_drop_evidence_mixed_across_old_and_new_compositions():

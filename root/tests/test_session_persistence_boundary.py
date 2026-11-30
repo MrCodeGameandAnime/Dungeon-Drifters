@@ -107,6 +107,40 @@ def test_injected_save_port_bypasses_default_constructor(monkeypatch):
     assert save_port.inspect_calls == 1
 
 
+def test_saved_candidate_publication_transfers_party_without_reconstruction(
+    monkeypatch,
+):
+    from app.content.catalog import get_drifter_spec
+    from app.game.game_state import GameState
+    from app.game.party_state import PartyState
+
+    game = GameState(
+        PlayerState(get_drifter_spec("branoc").create_character())
+    )
+    session = OverworldSession(
+        game,
+        battle_factory=lambda *args, **kwargs: None,
+        enemy_factory=lambda *args, **kwargs: None,
+        ui=None,
+        battle_ui_factory=None,
+    )
+    original_game = session.game_state
+    original_party = original_game.party_state
+    candidate = original_game.clone()
+    candidate.party_state.add_shared_gold(17)
+
+    def unexpected_reconstruction(*args, **kwargs):
+        raise AssertionError("publication reconstructed an already validated party")
+
+    monkeypatch.setattr(PartyState, "from_snapshot", unexpected_reconstruction)
+
+    session._publish_saved_candidate(original_game, candidate)
+
+    assert session.game_state is original_game
+    assert original_game.party_state is original_party
+    assert original_party.shared_gold == 17
+
+
 @pytest.mark.parametrize(
     "save_port",
     [

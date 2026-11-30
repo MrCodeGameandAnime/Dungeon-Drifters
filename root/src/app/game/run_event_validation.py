@@ -6,48 +6,82 @@ from app.items.equipment import EquipmentInstance
 from app.snapshot import to_plain_value
 
 
+_RUN_EVENT_KEYS = (
+    "event_key",
+    "run_id",
+    "floor_id",
+    "node_id",
+    "kind",
+    "position",
+    "result",
+)
+_VALID_RUN_FLOORS = ("floor_two", "floor_three", "floor_four", "floor_five")
+_VALID_RUN_EVENT_KINDS = (
+    "enemy_drop",
+    "encounter_rewards",
+    "discovery_search",
+    "armor_reward",
+    "fixed_item_reward",
+    "boss_helper_selection",
+)
+_ENEMY_DROP_RESULT_KEYS = ("entries", "items")
+_ENEMY_DROP_ENTRY_KEYS = ("item_id", "quantity", "chance_bps", "roll", "awarded")
+_ENEMY_DROP_ENTRY_SOURCE_KEYS = _ENEMY_DROP_ENTRY_KEYS + ("source_id",)
+_ARMOR_REWARD_RESULT_KEYS = ("template_id", "floor", "source_id", "instance")
+_FIXED_ITEM_REWARD_RESULT_KEYS = ("source_id", "item_id", "quantity")
+_BOSS_HELPER_RESULT_KEYS = ("drifter_id",)
+_ENCOUNTER_REWARD_RESULT_KEYS = (
+    "experience", "gold", "items", "enemy_count", "drop_event_keys"
+)
+_ENCOUNTER_REWARD_SOURCE_RESULT_KEYS = _ENCOUNTER_REWARD_RESULT_KEYS + (
+    "reward_source_ids",
+)
+_DISCOVERY_RESULT_KEYS = (
+    "source_id",
+    "searcher_drifter_id",
+    "effective_chance_bps",
+    "roll",
+    "found",
+)
+
+
+def _has_exact_keys(mapping, expected_keys):
+    if len(mapping) != len(expected_keys):
+        return False
+    for key in expected_keys:
+        if key not in mapping:
+            return False
+    return True
+
+
 def valid_run_id(value):
-    return (
-        isinstance(value, str)
-        and 1 <= len(value) <= 80
-        and (value[0].islower() or value[0].isdigit())
-        and all(character.islower() or character.isdigit() or character in "-_" for character in value)
-    )
+    if not isinstance(value, str) or not 1 <= len(value) <= 80:
+        return False
+    if not (value[0].islower() or value[0].isdigit()):
+        return False
+    for character in value:
+        if not (
+            character.islower()
+            or character.isdigit()
+            or character == "-"
+            or character == "_"
+        ):
+            return False
+    return True
 
 
-def _run_event(value):
+def _run_event(value, *, copy_event=True):
     if not isinstance(value, dict):
         raise TypeError("run event must be a mapping")
-    expected = {
-        "event_key",
-        "run_id",
-        "floor_id",
-        "node_id",
-        "kind",
-        "position",
-        "result",
-    }
-    if set(value) != expected:
+    if not _has_exact_keys(value, _RUN_EVENT_KEYS):
         raise ValueError("run event has an invalid shape")
     if not valid_run_id(value["run_id"]):
         raise ValueError("run event ID is invalid")
-    if value["floor_id"] not in {
-        "floor_two",
-        "floor_three",
-        "floor_four",
-        "floor_five",
-    }:
+    if value["floor_id"] not in _VALID_RUN_FLOORS:
         raise ValueError("run event floor is invalid")
     if not _valid_event_part(value["node_id"]):
         raise ValueError("run event node_id is invalid")
-    if value["kind"] not in {
-        "enemy_drop",
-        "encounter_rewards",
-        "discovery_search",
-        "armor_reward",
-        "fixed_item_reward",
-        "boss_helper_selection",
-    }:
+    if value["kind"] not in _VALID_RUN_EVENT_KINDS:
         raise ValueError("run event kind is invalid")
     position = value["position"]
     if position is not None and (
@@ -69,23 +103,22 @@ def _run_event(value):
     if value["event_key"] != event_key:
         raise ValueError("run event key is inconsistent with its identity")
     _validate_run_event_result(value["kind"], value["result"], value)
-    return to_plain_value(value, "party.run_event")
+    if copy_event:
+        return to_plain_value(value, "party.run_event")
+    return value
 
 
 def _validate_run_event_result(kind, result, event):
     if kind == "enemy_drop":
-        if set(result) != {"entries", "items"}:
+        if not _has_exact_keys(result, _ENEMY_DROP_RESULT_KEYS):
             raise ValueError("enemy-drop event result has an invalid shape")
         if not isinstance(result["entries"], list):
             raise TypeError("enemy-drop entries must be a list")
         item_totals = {}
         for entry in result["entries"]:
-            if not isinstance(entry, dict) or set(entry) not in (
-                {"item_id", "quantity", "chance_bps", "roll", "awarded"},
-                {
-                    "item_id", "quantity", "chance_bps", "roll", "awarded",
-                    "source_id",
-                },
+            if not isinstance(entry, dict) or not (
+                _has_exact_keys(entry, _ENEMY_DROP_ENTRY_KEYS)
+                or _has_exact_keys(entry, _ENEMY_DROP_ENTRY_SOURCE_KEYS)
             ):
                 raise ValueError("enemy-drop entry has an invalid shape")
             if not _valid_event_part(entry["item_id"]):
@@ -111,7 +144,7 @@ def _validate_run_event_result(kind, result, event):
         return
 
     if kind == "armor_reward":
-        if set(result) != {"template_id", "floor", "source_id", "instance"}:
+        if not _has_exact_keys(result, _ARMOR_REWARD_RESULT_KEYS):
             raise ValueError("armor reward result has an invalid shape")
         if not _valid_event_part(result["template_id"]):
             raise ValueError("armor reward template ID is invalid")
@@ -150,7 +183,7 @@ def _validate_run_event_result(kind, result, event):
         return
 
     if kind == "fixed_item_reward":
-        if set(result) != {"source_id", "item_id", "quantity"}:
+        if not _has_exact_keys(result, _FIXED_ITEM_REWARD_RESULT_KEYS):
             raise ValueError("fixed item reward result has an invalid shape")
         from app.content.catalog import get_fixed_item_reward_source
 
@@ -171,17 +204,19 @@ def _validate_run_event_result(kind, result, event):
         return
 
     if kind == "boss_helper_selection":
-        if event["floor_id"] != "floor_two" or set(result) != {"drifter_id"}:
+        if event["floor_id"] != "floor_two" or not _has_exact_keys(
+            result, _BOSS_HELPER_RESULT_KEYS
+        ):
             raise ValueError("boss-helper result has an invalid shape")
         if result["drifter_id"] not in {"zhaivra", "joruun"}:
             raise ValueError("boss-helper Drifter ID is invalid")
         return
 
     if kind == "encounter_rewards":
-        expected_result_keys = {
-            "experience", "gold", "items", "enemy_count", "drop_event_keys"
-        }
-        if set(result) not in (expected_result_keys, expected_result_keys | {"reward_source_ids"}):
+        if not (
+            _has_exact_keys(result, _ENCOUNTER_REWARD_RESULT_KEYS)
+            or _has_exact_keys(result, _ENCOUNTER_REWARD_SOURCE_RESULT_KEYS)
+        ):
             raise ValueError("encounter reward result has an invalid shape")
         nonnegative_int("encounter experience", result["experience"])
         nonnegative_int("encounter gold", result["gold"])
@@ -190,53 +225,56 @@ def _validate_run_event_result(kind, result, event):
         keys = result["drop_event_keys"]
         if not isinstance(keys, list) or len(keys) != result["enemy_count"]:
             raise ValueError("encounter reward event keys do not match enemy count")
-        expected_keys = [
-            run_event_key(
+        for index in range(result["enemy_count"]):
+            if keys[index] != run_event_key(
                 event["run_id"],
                 event["node_id"],
                 "enemy_drop",
                 index,
                 floor_id=event["floor_id"],
-            )
-            for index in range(result["enemy_count"])
-        ]
-        if keys != expected_keys:
-            raise ValueError("encounter reward event keys are invalid")
-        if any(not _valid_event_part(item_id) for item_id in items):
-            raise ValueError("encounter reward item ID is invalid")
+            ):
+                raise ValueError("encounter reward event keys are invalid")
+        for item_id in items:
+            if not _valid_event_part(item_id):
+                raise ValueError("encounter reward item ID is invalid")
         if "reward_source_ids" in result:
             reward_source_ids = result["reward_source_ids"]
-            if (
-                not isinstance(reward_source_ids, list)
-                or any(not _valid_event_part(source_id) for source_id in reward_source_ids)
-                or len(reward_source_ids) != len(set(reward_source_ids))
-            ):
+            if not isinstance(reward_source_ids, list):
                 raise ValueError("encounter reward source IDs are invalid")
+            for index, source_id in enumerate(reward_source_ids):
+                if not _valid_event_part(source_id):
+                    raise ValueError("encounter reward source IDs are invalid")
+                for previous_index in range(index):
+                    if reward_source_ids[previous_index] == source_id:
+                        raise ValueError("encounter reward source IDs are invalid")
             from app.content.catalog import (
                 get_armor_reward_sources_for_event,
                 get_fixed_item_reward_sources_for_event,
             )
-
-            expected_source_ids = tuple(
-                source.source_id
-                for source in get_armor_reward_sources_for_event(
-                    event["floor_id"], event["node_id"]
-                )
-                + get_fixed_item_reward_sources_for_event(
-                    event["floor_id"], event["node_id"]
-                )
+            armor_sources = get_armor_reward_sources_for_event(
+                event["floor_id"], event["node_id"]
             )
-            if tuple(reward_source_ids) != expected_source_ids:
+            fixed_sources = get_fixed_item_reward_sources_for_event(
+                event["floor_id"], event["node_id"]
+            )
+            if len(reward_source_ids) != len(armor_sources) + len(fixed_sources):
                 raise ValueError("encounter rewards disagree with authored reward sources")
+            source_index = 0
+            for source in armor_sources:
+                if reward_source_ids[source_index] != source.source_id:
+                    raise ValueError(
+                        "encounter rewards disagree with authored reward sources"
+                    )
+                source_index += 1
+            for source in fixed_sources:
+                if reward_source_ids[source_index] != source.source_id:
+                    raise ValueError(
+                        "encounter rewards disagree with authored reward sources"
+                    )
+                source_index += 1
         return
 
-    if set(result) != {
-        "source_id",
-        "searcher_drifter_id",
-        "effective_chance_bps",
-        "roll",
-        "found",
-    }:
+    if not _has_exact_keys(result, _DISCOVERY_RESULT_KEYS):
         raise ValueError("discovery search result has an invalid shape")
     if not is_valid_permanent_discovery_source_id(result["source_id"]):
         raise ValueError("discovery source ID is invalid")
@@ -255,21 +293,26 @@ def _validate_run_event_result(kind, result, event):
 def _event_item_stacks(items):
     if not isinstance(items, dict):
         raise TypeError("event item totals must be a mapping")
-    normalized = {}
     for item_id, quantity in items.items():
         if not isinstance(item_id, str) or not item_id:
             raise ValueError("event item ID must be a non-empty string")
-        normalized[item_id] = positive_int("event item quantity", quantity)
-    return normalized
+        positive_int("event item quantity", quantity)
+    return items
 
 
 def _valid_event_part(value):
-    return (
-        isinstance(value, str)
-        and 1 <= len(value) <= 80
-        and "a" <= value[0] <= "z"
-        and all("a" <= char <= "z" or "0" <= char <= "9" or char == "_" for char in value)
-    )
+    if not isinstance(value, str) or not 1 <= len(value) <= 80:
+        return False
+    if not "a" <= value[0] <= "z":
+        return False
+    for character in value:
+        if not (
+            "a" <= character <= "z"
+            or "0" <= character <= "9"
+            or character == "_"
+        ):
+            return False
+    return True
 
 
 def run_event_key(run_id, node_id, kind, position=None, *, floor_id="floor_two"):
@@ -283,30 +326,28 @@ def validate_run_event(value):
     return _run_event(value)
 
 
-def _encounters_for_route_node(node, get_encounter_spec):
-    encounter_ids = (node.encounter_id, node.legacy_encounter_id)
-    return tuple(
-        get_encounter_spec(encounter_id)
-        for encounter_id in encounter_ids
-        if encounter_id is not None
-    )
+def _find_event_by_key(events, event_key):
+    for event in events:
+        if event["event_key"] == event_key:
+            return event
+    return None
 
 
 def _matches_tier_three_drop_table(event, archetype_id, get_enemy_spec):
-    expected = tuple(
-        (drop.item_id, drop.quantity, drop.chance_bps, drop.source_id)
-        for drop in get_enemy_spec(archetype_id).item_drop_table_for_tier(3)
-    )
-    actual = tuple(
-        (
-            entry["item_id"],
-            entry["quantity"],
-            entry["chance_bps"],
-            entry.get("source_id"),
-        )
-        for entry in event["result"]["entries"]
-    )
-    return actual == expected
+    expected = get_enemy_spec(archetype_id).item_drop_table_for_tier(3)
+    actual = event["result"]["entries"]
+    if len(actual) != len(expected):
+        return False
+    for index, drop in enumerate(expected):
+        entry = actual[index]
+        if (
+            entry["item_id"] != drop.item_id
+            or entry["quantity"] != drop.quantity
+            or entry["chance_bps"] != drop.chance_bps
+            or entry.get("source_id") != drop.source_id
+        ):
+            return False
+    return True
 
 
 def _matches_authored_encounter_evidence(
@@ -314,13 +355,67 @@ def _matches_authored_encounter_evidence(
 ):
     if len(encounter.enemy_archetype_ids) != result["enemy_count"]:
         return False
-    return all(
-        drop["position"] == position
-        and _matches_tier_three_drop_table(drop, archetype_id, get_enemy_spec)
-        for position, (archetype_id, drop) in enumerate(
-            zip(encounter.enemy_archetype_ids, drop_events)
-        )
+    for position, archetype_id in enumerate(encounter.enemy_archetype_ids):
+        drop = drop_events[position]
+        if (
+            drop["position"] != position
+            or not _matches_tier_three_drop_table(drop, archetype_id, get_enemy_spec)
+        ):
+            return False
+    return True
+
+
+def _matches_route_node_drop_table(
+    node, event, position, get_encounter_spec, get_enemy_spec
+):
+    if node.encounter_id is not None:
+        encounter = get_encounter_spec(node.encounter_id)
+        if (
+            position < len(encounter.enemy_archetype_ids)
+            and _matches_tier_three_drop_table(
+                event,
+                encounter.enemy_archetype_ids[position],
+                get_enemy_spec,
+            )
+        ):
+            return True
+    if node.legacy_encounter_id is not None:
+        encounter = get_encounter_spec(node.legacy_encounter_id)
+        if (
+            position < len(encounter.enemy_archetype_ids)
+            and _matches_tier_three_drop_table(
+                event,
+                encounter.enemy_archetype_ids[position],
+                get_enemy_spec,
+            )
+        ):
+            return True
+    return False
+
+
+def _matches_route_node_evidence(
+    node, result, drop_events, get_encounter_spec, get_enemy_spec
+):
+    if node.encounter_id is not None and _matches_authored_encounter_evidence(
+        get_encounter_spec(node.encounter_id), result, drop_events, get_enemy_spec
+    ):
+        return True
+    return node.legacy_encounter_id is not None and _matches_authored_encounter_evidence(
+        get_encounter_spec(node.legacy_encounter_id),
+        result,
+        drop_events,
+        get_enemy_spec,
     )
+
+
+def _matches_route_node_enemy_count(node, enemy_count, get_encounter_spec):
+    if node.encounter_id is not None and len(
+        get_encounter_spec(node.encounter_id).enemy_archetype_ids
+    ) == enemy_count:
+        return True
+    return node.legacy_encounter_id is not None and len(
+        get_encounter_spec(node.legacy_encounter_id).enemy_archetype_ids
+    ) == enemy_count
 
 
 def validate_run_event_history(
@@ -332,15 +427,23 @@ def validate_run_event_history(
     active_route_id=None,
     require_active_run_scope=False,
     require_complete=True,
+    copy_events=True,
     allow_m8_4_discovery_sources=True,
     allow_m8_8_reunion=True,
 ):
     if not isinstance(events, (tuple, list)):
         raise TypeError("resolved run events must be a sequence")
-    normalized = tuple(_run_event(event) for event in events)
-    by_key = {event["event_key"]: event for event in normalized}
-    if len(by_key) != len(normalized):
-        raise ValueError("resolved run event keys must be unique")
+    if copy_events:
+        normalized = tuple(_run_event(event) for event in events)
+    else:
+        normalized = events
+        for event in normalized:
+            _run_event(event, copy_event=False)
+    for index, event in enumerate(normalized):
+        event_key = event["event_key"]
+        for previous_index in range(index):
+            if normalized[previous_index]["event_key"] == event_key:
+                raise ValueError("resolved run event keys must be unique")
     if require_active_run_scope and normalized:
         if active_run_id is None or active_floor_id is None:
             raise ValueError("resolved run events require an active run and floor")
@@ -354,7 +457,6 @@ def validate_run_event_history(
         get_armor_reward_sources_for_event,
         get_enemy_spec,
         get_encounter_spec,
-        get_fixed_item_reward_sources_for_event,
         get_known_permanent_discovery_source,
         get_permanent_discovery_search_floor_id,
         get_permanent_discovery_search_node_id,
@@ -380,26 +482,21 @@ def validate_run_event_history(
                 "floor_five_reunion",
             }:
                 raise ValueError("active Floor V run has no authored route identity")
-            route_node_ids = tuple(
-                route_node.node_id
-                for route_node in get_route_spec(active_route_id).nodes
-            )
-            if node_id not in route_node_ids:
+            route = get_route_spec(active_route_id)
+            node_belongs_to_route = False
+            for route_node in route.nodes:
+                if route_node.node_id == node_id:
+                    node_belongs_to_route = True
+                    break
+            if not node_belongs_to_route:
                 raise ValueError("Floor V run event belongs to the other route")
         node = get_route_node_spec(node_id)
-        route_encounters = _encounters_for_route_node(node, get_encounter_spec)
         if event["kind"] == "enemy_drop" and event["floor_id"] == "floor_four":
             if node.encounter_id is None:
                 raise ValueError("Floor 4 drop evidence requires an encounter node")
             position = event["position"]
-            if not any(
-                position < len(encounter.enemy_archetype_ids)
-                and _matches_tier_three_drop_table(
-                    event,
-                    encounter.enemy_archetype_ids[position],
-                    get_enemy_spec,
-                )
-                for encounter in route_encounters
+            if not _matches_route_node_drop_table(
+                node, event, position, get_encounter_spec, get_enemy_spec
             ):
                 raise ValueError("Floor 4 drop evidence disagrees with authored content")
         elif event["kind"] == "enemy_drop" and event["floor_id"] == "floor_five":
@@ -407,14 +504,8 @@ def validate_run_event_history(
                 raise ValueError("Floor 5 drop evidence requires an encounter node")
             if node_id == "floor_five_reunion_battle_01":
                 position = event["position"]
-                if not any(
-                    position < len(encounter.enemy_archetype_ids)
-                    and _matches_tier_three_drop_table(
-                        event,
-                        encounter.enemy_archetype_ids[position],
-                        get_enemy_spec,
-                    )
-                    for encounter in route_encounters
+                if not _matches_route_node_drop_table(
+                    node, event, position, get_encounter_spec, get_enemy_spec
                 ):
                     raise ValueError(
                         "Floor 5 reunion drop evidence disagrees with authored content"
@@ -437,12 +528,12 @@ def validate_run_event_history(
             ):
                 raise ValueError("combat event references a non-encounter route node")
             if event["floor_id"] == "floor_five" and event["kind"] == "encounter_rewards":
-                encounter_counts = tuple(
-                    len(encounter.enemy_archetype_ids)
-                    for encounter in route_encounters
-                )
                 if (
-                    event["result"]["enemy_count"] not in encounter_counts
+                    not _matches_route_node_enemy_count(
+                        node,
+                        event["result"]["enemy_count"],
+                        get_encounter_spec,
+                    )
                     or (
                         node_id != "floor_five_reunion_battle_01"
                         and event["result"]["items"]
@@ -494,10 +585,10 @@ def validate_run_event_history(
             ):
                 raise ValueError("boss helper duplicates an active Drifter")
 
-    referenced_drop_keys = set()
     for event in normalized:
         if event["kind"] == "fixed_item_reward":
-            encounter_event = by_key.get(
+            encounter_event = _find_event_by_key(
+                normalized,
                 run_event_key(
                     event["run_id"],
                     event["node_id"],
@@ -512,7 +603,8 @@ def validate_run_event_history(
                 raise ValueError("fixed item reward is absent from encounter evidence")
             continue
         if event["kind"] == "armor_reward" and event["floor_id"] == "floor_four":
-            encounter_event = by_key.get(
+            encounter_event = _find_event_by_key(
+                normalized,
                 run_event_key(
                     event["run_id"],
                     event["node_id"],
@@ -527,22 +619,19 @@ def validate_run_event_history(
         if event["kind"] != "encounter_rewards":
             continue
         node = get_route_node_spec(event["node_id"])
-        route_encounters = _encounters_for_route_node(node, get_encounter_spec)
         result = event["result"]
         if "reward_source_ids" in result and require_complete:
             for source_id in result["reward_source_ids"]:
-                armor_source_ids = tuple(
-                    source.source_id
-                    for source in get_armor_reward_sources_for_event(
-                        event["floor_id"], event["node_id"]
-                    )
+                armor_sources = get_armor_reward_sources_for_event(
+                    event["floor_id"], event["node_id"]
                 )
-                source_kind = (
-                    "armor_reward"
-                    if source_id in armor_source_ids
-                    else "fixed_item_reward"
-                )
-                reward_event = by_key.get(
+                source_kind = "fixed_item_reward"
+                for armor_source in armor_sources:
+                    if source_id == armor_source.source_id:
+                        source_kind = "armor_reward"
+                        break
+                reward_event = _find_event_by_key(
+                    normalized,
                     run_event_key(
                         event["run_id"],
                         event["node_id"],
@@ -555,7 +644,10 @@ def validate_run_event_history(
                     or reward_event["result"]["source_id"] != source_id
                 ):
                     raise ValueError("encounter reward source evidence is missing")
-        drop_events = [by_key.get(key) for key in result["drop_event_keys"]]
+        drop_events = [
+            _find_event_by_key(normalized, key)
+            for key in result["drop_event_keys"]
+        ]
         if any(drop is None for drop in drop_events):
             raise ValueError("encounter reward evidence is missing an enemy drop")
         aggregate = {}
@@ -566,16 +658,12 @@ def validate_run_event_history(
                 or drop["node_id"] != event["node_id"]
             ):
                 raise ValueError("encounter reward references unrelated drop evidence")
-            referenced_drop_keys.add(drop["event_key"])
             for item_id, quantity in drop["result"]["items"].items():
                 aggregate[item_id] = aggregate.get(item_id, 0) + quantity
         if aggregate != result["items"]:
             raise ValueError("encounter rewards disagree with enemy drop evidence")
-        if event["floor_id"] == "floor_four" and not any(
-            _matches_authored_encounter_evidence(
-                encounter, result, drop_events, get_enemy_spec
-            )
-            for encounter in route_encounters
+        if event["floor_id"] == "floor_four" and not _matches_route_node_evidence(
+            node, result, drop_events, get_encounter_spec, get_enemy_spec
         ):
             raise ValueError(
                 "Floor 4 reward evidence disagrees with authored composition"
@@ -583,20 +671,29 @@ def validate_run_event_history(
         if (
             event["floor_id"] == "floor_five"
             and event["node_id"] == "floor_five_reunion_battle_01"
-            and not any(
-                _matches_authored_encounter_evidence(
-                    encounter, result, drop_events, get_enemy_spec
-                )
-                for encounter in route_encounters
+            and not _matches_route_node_evidence(
+                node, result, drop_events, get_encounter_spec, get_enemy_spec
             )
         ):
             raise ValueError("Floor 5 reunion evidence disagrees with authored composition")
 
-    actual_drop_keys = {
-        event["event_key"] for event in normalized if event["kind"] == "enemy_drop"
-    }
-    if require_complete and actual_drop_keys != referenced_drop_keys:
-        raise ValueError("enemy drop evidence must belong to a resolved encounter")
+    if require_complete:
+        for event in normalized:
+            if event["kind"] != "enemy_drop":
+                continue
+            referenced = False
+            for candidate in normalized:
+                if (
+                    candidate["kind"] == "encounter_rewards"
+                    and event["event_key"]
+                    in candidate["result"]["drop_event_keys"]
+                ):
+                    referenced = True
+                    break
+            if not referenced:
+                raise ValueError(
+                    "enemy drop evidence must belong to a resolved encounter"
+                )
     return normalized
 
 

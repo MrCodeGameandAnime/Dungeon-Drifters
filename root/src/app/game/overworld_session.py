@@ -2235,12 +2235,9 @@ class OverworldSession:
         published_members.extend(candidate_members.values())
 
         original_party = original_game.party_state
-        replacement_party = PartyState.from_snapshot(
-            candidate.party_state.snapshot(),
-            companions=tuple(published_members[1:]),
-            active_drifter_ids=candidate.party_state.active_drifter_ids,
-        )
-        _replace_instance_attributes(original_party, replacement_party)
+        candidate_party = candidate.party_state
+        candidate_party._companions = tuple(published_members[1:])
+        _replace_instance_attributes(original_party, candidate_party)
         if self._active_battle is not None:
             self._active_battle._party_state = original_party
 

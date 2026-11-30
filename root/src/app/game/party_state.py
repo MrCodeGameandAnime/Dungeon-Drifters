@@ -1069,6 +1069,7 @@ class PartyState:
             active_floor_id=self.active_run_floor_id,
             active_route_id=self.active_run_route_id,
             require_complete=False,
+            copy_events=False,
         )
         self._resolved_run_events.append(normalized)
         return True
@@ -1616,8 +1617,9 @@ class PartyState:
         companions,
         active_drifter_ids=None,
         require_active_run_scope=True,
+        _share_run_events=False,
     ):
-        state = cls()
+        state = object.__new__(cls)
         state._companions = tuple(companions)
         raw_equipment = snapshot.get("equipment_instances", [])
         if not isinstance(raw_equipment, list):
@@ -1778,15 +1780,15 @@ class PartyState:
         raw_events = snapshot.get("resolved_run_events", [])
         if not isinstance(raw_events, list):
             raise TypeError("resolved_run_events must be a list")
-        state._resolved_run_events = [validate_run_event(event) for event in raw_events]
-        validate_run_event_history(
-            state._resolved_run_events,
+        state._resolved_run_events = list(validate_run_event_history(
+            raw_events,
             active_drifter_ids=state._active_drifter_ids,
             active_run_id=state.active_run_id,
             active_floor_id=state.active_run_floor_id,
             active_route_id=state.active_run_route_id,
             require_active_run_scope=require_active_run_scope,
-        )
+            copy_events=not _share_run_events,
+        ))
         if not require_active_run_scope:
             if state.active_run_id is None:
                 state._resolved_run_events = []
@@ -1809,6 +1811,17 @@ class PartyState:
         return state
 
     def snapshot(self):
+        return self._snapshot()
+
+    def _snapshot_for_clone(self):
+        return self._snapshot(for_internal_clone=True)
+
+    def _snapshot(self, *, for_internal_clone=False):
+        hub_economy_snapshot = (
+            self._hub_economy._state
+            if for_internal_clone
+            else self.hub_economy
+        )
         snapshot = {
             "companions": [member.snapshot() for member in self.companions],
             "equipment_instances": [
@@ -1819,12 +1832,24 @@ class PartyState:
             ],
             "active_drifter_ids": list(self.active_drifter_ids),
             "shared_gold": self.shared_gold,
-            "shared_items": self.shared_items,
-            "carried_items": self.carried_items,
+            "shared_items": (
+                self._shared_items if for_internal_clone else self.shared_items
+            ),
+            "carried_items": (
+                self._carried_items if for_internal_clone else self.carried_items
+            ),
             "crafting_experience": self.crafting_experience,
             "tutorial_complete": self.tutorial_complete,
             "phase": self.phase.value,
-            "outing_rewards": self.outing_rewards.snapshot(),
+            "outing_rewards": (
+                {
+                    "experience": self._outing_rewards.experience,
+                    "gold": self._outing_rewards.gold,
+                    "items": self._outing_rewards._items,
+                }
+                if for_internal_clone
+                else self.outing_rewards.snapshot()
+            ),
             "floor_one_cleared": self.floor_one_cleared,
             "floor_one_runs_started_after_clear": (
                 self.floor_one_runs_started_after_clear
@@ -1860,8 +1885,15 @@ class PartyState:
             "region_two_unlocked": self.region_two_unlocked,
             "floor_five_approach_run_id": self.floor_five_approach_run_id,
             "floor_five_reunion_run_id": self.floor_five_reunion_run_id,
-            "resolved_run_events": list(self.resolved_run_events),
-            "hub_economy": self.hub_economy,
+            "resolved_run_events": (
+                list(self._resolved_run_events)
+                if for_internal_clone
+                else [
+                    to_plain_value(event, "party.resolved_run_events")
+                    for event in self._resolved_run_events
+                ]
+            ),
+            "hub_economy": hub_economy_snapshot,
         }
         return snapshot
 

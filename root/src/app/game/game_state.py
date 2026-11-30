@@ -7,7 +7,7 @@ from app.game.party_state import DungeonPhase
 from app.game.world_state import WorldState
 from app.game.expedition_state import ExpeditionState
 from app.player.player_state import PlayerState
-from app.snapshot import STATE_SCHEMA_VERSION, to_plain_value
+from app.snapshot import STATE_SCHEMA_VERSION, to_plain_value, validate_plain_value
 
 
 class GameState:
@@ -147,9 +147,10 @@ class GameState:
             companion.clone() for companion in self.party_state.companions
         )
         party = PartyState.from_snapshot(
-            self.party_state.snapshot(),
+            self.party_state._snapshot_for_clone(),
             companions=companions,
             active_drifter_ids=self.party_state.active_drifter_ids,
+            _share_run_events=True,
         )
         return self.from_persistent_parts(
             player,
@@ -245,19 +246,18 @@ class GameState:
             raise ValueError("active Drifter IDs must refer to recruited members")
 
     def snapshot(self):
-        return to_plain_value(
-            {
-                "schema_version": STATE_SCHEMA_VERSION,
-                "player": self.player_state.snapshot(),
-                "story": self.story_state.snapshot(),
-                "world": self.world_state.snapshot(),
-                "overworld": self.overworld_state.snapshot(),
-                "party": self.party_state.snapshot(),
-                "expedition": self.expedition_state.snapshot(),
-                "metadata": self.metadata,
-            },
-            "game",
-        )
+        snapshot = {
+            "schema_version": STATE_SCHEMA_VERSION,
+            "player": self.player_state.snapshot(),
+            "story": self.story_state.snapshot(),
+            "world": self.world_state.snapshot(),
+            "overworld": self.overworld_state.snapshot(),
+            "party": self.party_state.snapshot(),
+            "expedition": self.expedition_state.snapshot(),
+            "metadata": to_plain_value(self.metadata, "game.metadata"),
+        }
+        validate_plain_value(snapshot, "game")
+        return snapshot
 
 
 def _canonical_drifter_id(player_state):
