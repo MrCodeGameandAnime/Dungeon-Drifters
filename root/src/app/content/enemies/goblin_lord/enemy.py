@@ -11,19 +11,19 @@ from app.combat.move import (
 )
 from app.content.enemy_spec import EnemySpec, EnemyTierSpec, StatBlockSpec
 from app.enemies.definition import EnemyBehavior, EnemyCapability, EnemyRank, EnemyRole
-
+from app.content.enemy_spec import ItemDropSpec
 
 ENEMY = EnemySpec(
-    archetype_id="goblin_lord",
-    name="Goblin Lord",
+    archetype_id='goblin_lord',
+    name='Goblin Lord',
     stats=StatBlockSpec(
-        constitution=10,
-        spirit=7,
-        intelligence=7,
-        strength=11,
-        dexterity=6,
-        intuition=9,
-    ),
+                constitution=10,
+                spirit=7,
+                intelligence=7,
+                strength=11,
+                dexterity=6,
+                intuition=9,
+            ),
     hp=220,
     mana=30,
     exp_reward=200,
@@ -31,14 +31,12 @@ ENEMY = EnemySpec(
     rank=EnemyRank.BOSS,
     role=EnemyRole.BOSS,
     behavior=EnemyBehavior.AGGRESSIVE,
-    capabilities=frozenset(
-        {EnemyCapability.BASIC_ATTACKS, EnemyCapability.MAGIC}
-    ),
-    supported_tiers=(0, 1, 2),
+    capabilities=frozenset({EnemyCapability.BASIC_ATTACKS, EnemyCapability.MAGIC}),
+    supported_tiers=(0, 1, 2, 3),
     tier_profiles=(
         EnemyTierSpec(
-            tier=1,
-            stats=StatBlockSpec(
+                tier=1,
+                stats=StatBlockSpec(
                 constitution=12,
                 spirit=8,
                 intelligence=8,
@@ -46,12 +44,13 @@ ENEMY = EnemySpec(
                 dexterity=7,
                 intuition=10,
             ),
-            hp=265,
-            mana=35,
-        ),
+                hp=265,
+                mana=35,
+                item_drops=(ItemDropSpec('grade_ii_cores', 1, 10000),)
+            ),
         EnemyTierSpec(
-            tier=2,
-            stats=StatBlockSpec(
+                tier=2,
+                stats=StatBlockSpec(
                 constitution=14,
                 spirit=9,
                 intelligence=9,
@@ -59,9 +58,24 @@ ENEMY = EnemySpec(
                 dexterity=8,
                 intuition=11,
             ),
-            hp=330,
-            mana=40,
-        ),
+                hp=330,
+                mana=40,
+                item_drops=(ItemDropSpec('grade_iii_cores', 1, 10000),)
+            ),
+        EnemyTierSpec(
+                tier=3,
+                stats=StatBlockSpec(
+                constitution=16,
+                spirit=10,
+                intelligence=10,
+                strength=17,
+                dexterity=9,
+                intuition=12,
+            ),
+                hp=396,
+                mana=48,
+                item_drops=(ItemDropSpec('grade_iv_cores', 1, 10000),)
+            )
     ),
     moves=(
         Move(
@@ -131,7 +145,7 @@ ENEMY = EnemySpec(
             description="The Goblin Lord combines raw physical force with unstable sorcery in one devastating assault.",
         ),
     ),
-    item_drops=(("goblin_scrap", 2), ("goblin_lord_core", 1)),
+    item_drops=(('goblin_scrap', 2), ('goblin_lord_core', 1)),
 )
 
 

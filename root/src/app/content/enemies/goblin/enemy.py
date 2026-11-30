@@ -9,18 +9,17 @@ from app.combat.move import (
 from app.content.enemy_spec import EnemySpec, EnemyTierSpec, ItemDropSpec, StatBlockSpec
 from app.enemies.definition import EnemyBehavior, EnemyCapability, EnemyRank, EnemyRole
 
-
 ENEMY = EnemySpec(
-    archetype_id="goblin",
-    name="Goblin",
+    archetype_id='goblin',
+    name='Goblin',
     stats=StatBlockSpec(
-        constitution=2,
-        spirit=1,
-        intelligence=1,
-        strength=3,
-        dexterity=1,
-        intuition=1,
-    ),
+                constitution=2,
+                spirit=1,
+                intelligence=1,
+                strength=3,
+                dexterity=1,
+                intuition=1,
+            ),
     hp=60,
     mana=0,
     exp_reward=40,
@@ -29,11 +28,11 @@ ENEMY = EnemySpec(
     role=EnemyRole.MELEE_SKIRMISHER,
     behavior=EnemyBehavior.AGGRESSIVE,
     capabilities=frozenset({EnemyCapability.BASIC_ATTACKS}),
-    supported_tiers=(0, 1, 2),
+    supported_tiers=(0, 1, 2, 3),
     tier_profiles=(
         EnemyTierSpec(
-            tier=1,
-            stats=StatBlockSpec(
+                tier=1,
+                stats=StatBlockSpec(
                 constitution=3,
                 spirit=1,
                 intelligence=1,
@@ -41,13 +40,13 @@ ENEMY = EnemySpec(
                 dexterity=2,
                 intuition=1,
             ),
-            hp=75,
-            mana=0,
-            item_drops=(ItemDropSpec("grade_ii_metal", 1, 2000),),
-        ),
+                hp=75,
+                mana=0,
+                item_drops=(ItemDropSpec('grade_ii_metal', 1, 2000),)
+            ),
         EnemyTierSpec(
-            tier=2,
-            stats=StatBlockSpec(
+                tier=2,
+                stats=StatBlockSpec(
                 constitution=4,
                 spirit=1,
                 intelligence=1,
@@ -55,10 +54,24 @@ ENEMY = EnemySpec(
                 dexterity=3,
                 intuition=1,
             ),
-            hp=90,
-            mana=0,
-            item_drops=(ItemDropSpec("grade_iii_metal", 1, 2000),),
-        ),
+                hp=90,
+                mana=0,
+                item_drops=(ItemDropSpec('grade_iii_metal', 1, 2000),)
+            ),
+        EnemyTierSpec(
+                tier=3,
+                stats=StatBlockSpec(
+                constitution=5,
+                spirit=1,
+                intelligence=1,
+                strength=6,
+                dexterity=4,
+                intuition=1,
+            ),
+                hp=108,
+                mana=0,
+                item_drops=(ItemDropSpec('grade_iv_metal', 1, 2000),)
+            )
     ),
     moves=(
         Move(
@@ -88,7 +101,7 @@ ENEMY = EnemySpec(
             description="A committed leaping slash.",
         ),
     ),
-    item_drops=(("goblin_scrap", 1),),
+    item_drops=(('goblin_scrap', 1),),
 )
 
 

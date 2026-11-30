@@ -3595,7 +3595,7 @@ class OverworldSession:
                 self._publish_saved_candidate(self.game_state, saved_state)
                 self._screen = OverworldScreen.HUB
                 self._adventure_text = (
-                    "The Goblin Lord is defeated. Floor 1 is cleared; all run "
+                    f"Victory over {current_node.display_label} clears Floor 1; all run "
                     + "rewards are secured and your recruited party returns to the Hub. "
                     + _item_reward_text(secured_items, prefix="Items secured:")
                 )

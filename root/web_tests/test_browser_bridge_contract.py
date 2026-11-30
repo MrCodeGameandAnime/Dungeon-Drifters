@@ -330,7 +330,7 @@ def test_browser_shortcut_f01ba_starts_after_branoc_and_azhvielle_clear_floor_on
     assert runtime._game.party_state.phase is DungeonPhase.HUB
     assert runtime._game.party_state.tutorial_complete is True
     assert runtime._game.party_state.floor_one_cleared is True
-    assert runtime._game.party_state.shared_gold == 106
+    assert runtime._game.party_state.shared_gold == 114
     assert runtime._game.party_state.shared_items
     assert runtime._game.party_state.outing_rewards.snapshot() == {
         "experience": 0,
@@ -1445,7 +1445,9 @@ def test_bridge_completes_floor_one_through_semantic_actions():
     assert "Death means returning to the Hub" in warning["adventure_text"]
     view = runtime.submit({"kind": "overworld_action", "action": "set_out"})
     floor_route = get_route_spec("floor_one")
-    assert len(runtime._session.active_battle.enemies) == 4
+    assert tuple(
+        enemy.archetype_id for enemy in runtime._session.active_battle.enemies
+    ) == ("goblin", "cave_skitterer")
     completed_battles = 0
     recovered_at_midway = False
     skipped_pre_boss_rest = False
@@ -1505,7 +1507,7 @@ def test_bridge_completes_floor_one_through_semantic_actions():
     assert completed_battles == 10
     assert recovered_at_midway and skipped_pre_boss_rest
     assert game.party_state.floor_one_cleared is True
-    assert game.party_state.shared_gold == 115
+    assert game.party_state.shared_gold == 123
     assert game.party_state.outing_rewards.experience == 0
     assert game.party_state.outing_rewards.gold == 0
     assert game.world_state.defeated_encounters == surface_history

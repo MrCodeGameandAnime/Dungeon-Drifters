@@ -403,16 +403,16 @@ def _qualify_route():
         raise AssertionError("active Battle remained after the first extraction")
 
     floor_one_compositions = (
-        ("goblin", "goblin", "goblin", "goblin"),
-        ("goblin", "goblin", "goblin"),
-        ("goblin", "goblin"),
-        ("goblin",),
-        ("goblin", "goblin", "goblin", "goblin"),
-        ("goblin", "goblin"),
-        ("goblin", "goblin", "goblin"),
-        ("goblin", "goblin", "goblin", "goblin"),
-        ("goblin", "goblin", "goblin"),
-        ("goblin_lord", "goblin", "goblin_warrior"),
+        ("goblin", "cave_skitterer"),
+        ("goblin_warrior", "goblin"),
+        ("venomfang_spider", "cave_skitterer"),
+        ("goblin_shaman", "goblin"),
+        ("stoneback_lurker", "goblin", "cave_skitterer"),
+        ("goblin_warrior", "venomfang_spider"),
+        ("goblin_elite", "goblin"),
+        ("gloomfang_ravager", "cave_skitterer"),
+        ("goblin_warrior", "goblin_shaman", "venomfang_spider"),
+        ("burrowmaw", "cave_skitterer"),
     )
     floor_one_battle_start = len(battle_factory.battles)
     party_members = (game.player_state, companion)
@@ -496,7 +496,7 @@ def _qualify_route():
             enemy.archetype_id for enemy in session.active_battle.enemies
         )
         if actual_composition != expected_composition:
-            raise AssertionError("Floor 1 Goblin composition changed")
+            raise AssertionError("Floor 1 authored composition changed")
         battle_view = _complete_battle(session, battle_view)
         if battle_index in (4, 8):
             if battle_view.screen is not OverworldScreen.REST:
@@ -506,16 +506,16 @@ def _qualify_route():
 
     floor_one_hub = battle_view
     if floor_one_hub.screen is not OverworldScreen.HUB:
-        raise AssertionError("Goblin Lord victory did not return to the Hub")
+        raise AssertionError("Floor I boss victory did not return to the Hub")
     if not game.party_state.floor_one_cleared:
-        raise AssertionError("Goblin Lord victory did not clear Floor 1")
-    if game.party_state.shared_gold != 115:
-        raise AssertionError("Floor 1 rewards did not secure 96 gold")
+        raise AssertionError("Floor I boss victory did not clear the floor")
+    if game.party_state.shared_gold != 123:
+        raise AssertionError("Floor 1 rewards did not secure 104 gold")
     floor_one_xp_each = tuple(
         _total_experience(member) - before
         for member, before in zip(party_members, floor_one_xp_before)
     )
-    if floor_one_xp_each != _expected_secured_xp_awards(party_members, 1340):
+    if floor_one_xp_each != _expected_secured_xp_awards(party_members, 1700):
         raise AssertionError("Floor 1 personal secured-XP awards changed")
     if game.world_state.defeated_encounters != floor_one_world_history:
         raise AssertionError("Floor 1 polluted Surface encounter history")

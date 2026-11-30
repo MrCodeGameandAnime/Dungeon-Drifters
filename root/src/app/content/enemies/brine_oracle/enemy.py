@@ -8,19 +8,19 @@ from app.combat.move import (
 )
 from app.content.enemy_spec import EnemySpec, EnemyTierSpec, StatBlockSpec
 from app.enemies.definition import EnemyBehavior, EnemyCapability, EnemyRank, EnemyRole
-
+from app.content.enemy_spec import ItemDropSpec
 
 ENEMY = EnemySpec(
-    archetype_id="brine_oracle",
-    name="Brine Oracle",
+    archetype_id='brine_oracle',
+    name='Brine Oracle',
     stats=StatBlockSpec(
-        constitution=5,
-        spirit=10,
-        intelligence=12,
-        strength=3,
-        dexterity=7,
-        intuition=8,
-    ),
+                constitution=5,
+                spirit=10,
+                intelligence=12,
+                strength=3,
+                dexterity=7,
+                intuition=8,
+            ),
     hp=120,
     mana=36,
     exp_reward=160,
@@ -29,6 +29,51 @@ ENEMY = EnemySpec(
     role=EnemyRole.CASTER,
     behavior=EnemyBehavior.AGGRESSIVE,
     capabilities=frozenset({EnemyCapability.BASIC_ATTACKS, EnemyCapability.MAGIC}),
+    supported_tiers=(0, 1, 2, 3),
+    tier_profiles=(
+        EnemyTierSpec(
+                tier=1,
+                stats=StatBlockSpec(
+                constitution=6,
+                spirit=11,
+                intelligence=13,
+                strength=3,
+                dexterity=8,
+                intuition=9,
+            ),
+                hp=107,
+                mana=41,
+                item_drops=(ItemDropSpec('grade_ii_cores', 1, 1500),)
+            ),
+        EnemyTierSpec(
+                tier=2,
+                stats=StatBlockSpec(
+                constitution=7,
+                spirit=12,
+                intelligence=13,
+                strength=4,
+                dexterity=9,
+                intuition=11,
+            ),
+                hp=93,
+                mana=45,
+                item_drops=(ItemDropSpec('grade_iii_cores', 1, 1500),)
+            ),
+        EnemyTierSpec(
+                tier=3,
+                stats=StatBlockSpec(
+                constitution=8,
+                spirit=13,
+                intelligence=14,
+                strength=4,
+                dexterity=10,
+                intuition=12,
+            ),
+                hp=80,
+                mana=50,
+                item_drops=(ItemDropSpec('grade_iv_cores', 1, 1500),)
+            )
+    ),
     moves=(
         Move(
             name="Reedpoint",
@@ -70,22 +115,7 @@ ENEMY = EnemySpec(
             description="The Oracle releases a forceful wave of written sorcery.",
         ),
     ),
-    supported_tiers=(0, 3),
-    tier_profiles=(
-        EnemyTierSpec(
-            tier=3,
-            stats=StatBlockSpec(
-                constitution=8,
-                spirit=13,
-                intelligence=14,
-                strength=4,
-                dexterity=10,
-                intuition=12,
-            ),
-            hp=80,
-            mana=50,
-        ),
-    ),
+    item_drops=(),
 )
 
 

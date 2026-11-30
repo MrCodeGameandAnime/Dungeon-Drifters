@@ -179,12 +179,10 @@ def test_encounter_packages_match_the_independent_authored_contract():
         (encounter_id, get_encounter_spec(encounter_id).enemy_archetype_ids)
         for encounter_id, _composition in EXPECTED_ENCOUNTERS
     ) == EXPECTED_ENCOUNTERS
-    assert {spec.encounter_id for spec in ENCOUNTER_SPECS} == {
-        encounter_id for encounter_id, _composition in EXPECTED_ENCOUNTERS
-    }
-    assert set(discover_encounter_ids()) == {
-        encounter_id for encounter_id, _composition in EXPECTED_ENCOUNTERS
-    }
+    assert {spec.encounter_id for spec in ENCOUNTER_SPECS} == set(
+        discover_encounter_ids()
+    )
+    assert len(ENCOUNTER_SPECS) == 75
 
 
 def test_route_order_compositions_and_successors_are_derived_without_drift():
@@ -507,12 +505,20 @@ def test_floor_one_route_matches_the_approved_ten_battle_contract():
         get_encounter_spec(node.encounter_id).enemy_archetype_ids
         for node in combat_nodes
     )
-    assert tuple(map(len, compositions)) == (4, 3, 2, 1, 4, 2, 3, 4, 3)
-    assert all(composition == ("goblin",) * len(composition) for composition in compositions)
+    assert tuple(map(len, compositions)) == (2, 2, 2, 2, 3, 2, 2, 2, 3)
     assert tuple(
         node.node_id for node in route.nodes if node.kind is RouteNodeKind.REST
     ) == ("floor_one_midway_rest", "floor_one_pre_boss_rest")
-    assert route.nodes[-1].encounter_id == "surface_goblin_lord"
+    assert tuple(
+        node.node_id
+        for node in route.nodes
+        if node.kind in {RouteNodeKind.COMBAT, RouteNodeKind.BOSS}
+    ) == tuple(f"floor_one_battle_{index:02d}" for index in range(1, 11))
+    assert route.nodes[-1].encounter_id == "b1_floor_one_battle_10"
+    assert get_encounter_spec(route.nodes[-1].encounter_id).enemy_archetype_ids == (
+        "burrowmaw",
+        "cave_skitterer",
+    )
 
 
 def test_floor_two_route_matches_the_approved_ten_battle_contract():
@@ -538,10 +544,20 @@ def test_floor_two_route_matches_the_approved_ten_battle_contract():
     ) == ("floor_two_midway_rest", "floor_two_pre_boss_rest")
     assert tuple(
         node.encounter_id for node in route.nodes if node.kind is RouteNodeKind.BOSS
-    ) == ("surface_goblin_lord",)
-    assert sum(
-        node.encounter_id == "floor_two_cave_in" for node in route.nodes
-    ) == 1
+    ) == ("b1_floor_two_battle_10",)
+    cave_in = route.nodes[4]
+    assert cave_in.encounter_id == "b1_floor_two_battle_05"
+    assert cave_in.legacy_encounter_id == "floor_two_cave_in"
+    assert get_encounter_spec(cave_in.encounter_id).enemy_archetype_ids == (
+        "goblin_warrior",
+        "stoneback_lurker",
+    )
+    assert get_encounter_spec(cave_in.encounter_id).cave_in_power == 20
+    assert get_encounter_spec("b1_floor_two_battle_10").enemy_archetype_ids == (
+        "varkh_overlord",
+        "varkh_scout",
+        "varkh_lancer",
+    )
 
 
 def test_floor_three_route_matches_the_bounded_full_roster_boss_contract():
@@ -569,23 +585,12 @@ def test_floor_three_route_matches_the_bounded_full_roster_boss_contract():
         node.encounter_id
         for node in route.nodes
         if node.kind is RouteNodeKind.BOSS
-    ) == ("surface_goblin_lord",)
+    ) == ("b1_floor_three_battle_10",)
     assert tuple(
         node.encounter_id
         for node in route.nodes
         if node.kind in {RouteNodeKind.COMBAT, RouteNodeKind.BOSS}
-    ) == (
-        "surface_goblin_pair",
-        "surface_warrior_solo",
-        "dungeon_goblin_trio",
-        "surface_shaman_solo",
-        "surface_elite_patrol",
-        "surface_warrior_pair",
-        "dungeon_goblin_quad",
-        "surface_elite_patrol",
-        "surface_shaman_pair",
-        "surface_goblin_lord",
-    )
+    ) == tuple(f"b1_floor_three_battle_{index:02d}" for index in range(1, 11))
     assert sum(
         node.kind in {RouteNodeKind.COMBAT, RouteNodeKind.BOSS}
         for node in route.nodes

@@ -283,6 +283,46 @@ def validate_run_event(value):
     return _run_event(value)
 
 
+def _encounters_for_route_node(node, get_encounter_spec):
+    encounter_ids = (node.encounter_id, node.legacy_encounter_id)
+    return tuple(
+        get_encounter_spec(encounter_id)
+        for encounter_id in encounter_ids
+        if encounter_id is not None
+    )
+
+
+def _matches_tier_three_drop_table(event, archetype_id, get_enemy_spec):
+    expected = tuple(
+        (drop.item_id, drop.quantity, drop.chance_bps, drop.source_id)
+        for drop in get_enemy_spec(archetype_id).item_drop_table_for_tier(3)
+    )
+    actual = tuple(
+        (
+            entry["item_id"],
+            entry["quantity"],
+            entry["chance_bps"],
+            entry.get("source_id"),
+        )
+        for entry in event["result"]["entries"]
+    )
+    return actual == expected
+
+
+def _matches_authored_encounter_evidence(
+    encounter, result, drop_events, get_enemy_spec
+):
+    if len(encounter.enemy_archetype_ids) != result["enemy_count"]:
+        return False
+    return all(
+        drop["position"] == position
+        and _matches_tier_three_drop_table(drop, archetype_id, get_enemy_spec)
+        for position, (archetype_id, drop) in enumerate(
+            zip(encounter.enemy_archetype_ids, drop_events)
+        )
+    )
+
+
 def validate_run_event_history(
     events,
     *,
@@ -347,61 +387,35 @@ def validate_run_event_history(
             if node_id not in route_node_ids:
                 raise ValueError("Floor V run event belongs to the other route")
         node = get_route_node_spec(node_id)
+        route_encounters = _encounters_for_route_node(node, get_encounter_spec)
         if event["kind"] == "enemy_drop" and event["floor_id"] == "floor_four":
             if node.encounter_id is None:
                 raise ValueError("Floor 4 drop evidence requires an encounter node")
-            encounter = get_encounter_spec(node.encounter_id)
             position = event["position"]
-            if position >= len(encounter.enemy_archetype_ids):
-                raise ValueError("enemy-drop position exceeds encounter composition")
-            archetype_id = encounter.enemy_archetype_ids[position]
-            expected_drops = tuple(
-                (
-                    drop.item_id,
-                    drop.quantity,
-                    drop.chance_bps,
-                    drop.source_id,
+            if not any(
+                position < len(encounter.enemy_archetype_ids)
+                and _matches_tier_three_drop_table(
+                    event,
+                    encounter.enemy_archetype_ids[position],
+                    get_enemy_spec,
                 )
-                for drop in get_enemy_spec(archetype_id).item_drop_table_for_tier(3)
-            )
-            actual_drops = tuple(
-                (
-                    entry["item_id"],
-                    entry["quantity"],
-                    entry["chance_bps"],
-                    entry.get("source_id"),
-                )
-                for entry in event["result"]["entries"]
-            )
-            if actual_drops != expected_drops:
+                for encounter in route_encounters
+            ):
                 raise ValueError("Floor 4 drop evidence disagrees with authored content")
         elif event["kind"] == "enemy_drop" and event["floor_id"] == "floor_five":
             if node.encounter_id is None:
                 raise ValueError("Floor 5 drop evidence requires an encounter node")
-            encounter = get_encounter_spec(node.encounter_id)
-            if event["position"] >= len(encounter.enemy_archetype_ids):
-                raise ValueError("enemy-drop position exceeds encounter composition")
             if node_id == "floor_five_reunion_battle_01":
-                archetype_id = encounter.enemy_archetype_ids[event["position"]]
-                expected_drops = tuple(
-                    (
-                        drop.item_id,
-                        drop.quantity,
-                        drop.chance_bps,
-                        drop.source_id,
+                position = event["position"]
+                if not any(
+                    position < len(encounter.enemy_archetype_ids)
+                    and _matches_tier_three_drop_table(
+                        event,
+                        encounter.enemy_archetype_ids[position],
+                        get_enemy_spec,
                     )
-                    for drop in get_enemy_spec(archetype_id).item_drop_table_for_tier(3)
-                )
-                actual_drops = tuple(
-                    (
-                        entry["item_id"],
-                        entry["quantity"],
-                        entry["chance_bps"],
-                        entry.get("source_id"),
-                    )
-                    for entry in event["result"]["entries"]
-                )
-                if actual_drops != expected_drops:
+                    for encounter in route_encounters
+                ):
                     raise ValueError(
                         "Floor 5 reunion drop evidence disagrees with authored content"
                     )
@@ -423,15 +437,20 @@ def validate_run_event_history(
             ):
                 raise ValueError("combat event references a non-encounter route node")
             if event["floor_id"] == "floor_five" and event["kind"] == "encounter_rewards":
-                encounter = get_encounter_spec(node.encounter_id)
+                encounter_counts = tuple(
+                    len(encounter.enemy_archetype_ids)
+                    for encounter in route_encounters
+                )
                 if (
-                    event["result"]["enemy_count"] != len(encounter.enemy_archetype_ids)
-                        or (
-                            node_id != "floor_five_reunion_battle_01"
-                            and event["result"]["items"]
-                        )
+                    event["result"]["enemy_count"] not in encounter_counts
+                    or (
+                        node_id != "floor_five_reunion_battle_01"
+                        and event["result"]["items"]
+                    )
                 ):
-                    raise ValueError("Floor 5 reward evidence disagrees with authored encounter")
+                    raise ValueError(
+                        "Floor 5 reward evidence disagrees with authored encounter"
+                    )
         elif event["kind"] == "discovery_search":
             result = event["result"]
             try:
@@ -507,6 +526,8 @@ def validate_run_event_history(
                 raise ValueError("Floor 4 armor is not tied to encounter victory")
         if event["kind"] != "encounter_rewards":
             continue
+        node = get_route_node_spec(event["node_id"])
+        route_encounters = _encounters_for_route_node(node, get_encounter_spec)
         result = event["result"]
         if "reward_source_ids" in result and require_complete:
             for source_id in result["reward_source_ids"]:
@@ -550,6 +571,26 @@ def validate_run_event_history(
                 aggregate[item_id] = aggregate.get(item_id, 0) + quantity
         if aggregate != result["items"]:
             raise ValueError("encounter rewards disagree with enemy drop evidence")
+        if event["floor_id"] == "floor_four" and not any(
+            _matches_authored_encounter_evidence(
+                encounter, result, drop_events, get_enemy_spec
+            )
+            for encounter in route_encounters
+        ):
+            raise ValueError(
+                "Floor 4 reward evidence disagrees with authored composition"
+            )
+        if (
+            event["floor_id"] == "floor_five"
+            and event["node_id"] == "floor_five_reunion_battle_01"
+            and not any(
+                _matches_authored_encounter_evidence(
+                    encounter, result, drop_events, get_enemy_spec
+                )
+                for encounter in route_encounters
+            )
+        ):
+            raise ValueError("Floor 5 reunion evidence disagrees with authored composition")
 
     actual_drop_keys = {
         event["event_key"] for event in normalized if event["kind"] == "enemy_drop"

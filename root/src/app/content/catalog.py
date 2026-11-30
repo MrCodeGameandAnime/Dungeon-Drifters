@@ -244,6 +244,14 @@ def _build_route_catalog(records, *, encounter_catalog=None):
                     f"route {spec.route_id!r} references unknown encounter: "
                     f"{node.encounter_id!r}"
                 )
+            if (
+                node.legacy_encounter_id is not None
+                and node.legacy_encounter_id not in encounter_catalog
+            ):
+                raise ValueError(
+                    f"route {spec.route_id!r} references unknown legacy encounter: "
+                    f"{node.legacy_encounter_id!r}"
+                )
             nodes_by_id[node.node_id] = node
             successors_by_node_id[node.node_id] = (
                 spec.nodes[index + 1].node_id

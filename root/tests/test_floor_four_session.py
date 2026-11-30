@@ -3,7 +3,12 @@ import json
 from dataclasses import replace
 
 from app.combat.battle import Battle
-from app.content.catalog import create_enemy_state, get_drifter_spec, get_route_spec
+from app.content.catalog import (
+    create_enemy_state,
+    get_drifter_spec,
+    get_route_node_spec,
+    get_route_spec,
+)
 from app.content.route_spec import RouteNodeKind
 from app.game.game_state import GameState
 import app.game.overworld_session as overworld_session_module
@@ -341,13 +346,10 @@ def test_floor_four_ordinary_victory_persists_provenance_without_immediate_xp():
 
     assert event["floor_id"] == "floor_four"
     assert event["node_id"] == "floor_four_battle_01"
-    assert source_ids == {
-        "m8_floor_four_metal_drop_01",
-        "m8_floor_four_fiber_drop_01",
-    }
+    assert source_ids == {"m8_floor_four_metal_drop_01"}
     assert party.outing_rewards.items == {
-        "grade_iv_fiber": 1,
         "grade_iv_metal": 1,
+        "grade_iv_timber": 1,
     }
     assert all(
         member.exp_state.current == experience_before[
@@ -386,6 +388,23 @@ def test_test_only_route_policy_reuses_session_settlement_and_registered_save_id
         "standard_encounter_policy",
         test_policy_lookup,
     )
+    current_node_lookup = overworld_session_module.get_route_node_spec
+
+    def historical_node_lookup(node_id):
+        node = current_node_lookup(node_id)
+        if node_id == "floor_four_battle_01" and node.legacy_encounter_id:
+            return replace(
+                node,
+                encounter_id=node.legacy_encounter_id,
+                legacy_encounter_id=None,
+            )
+        return node
+
+    monkeypatch.setattr(
+        overworld_session_module,
+        "get_route_node_spec",
+        historical_node_lookup,
+    )
 
     original_start = PartyState.start_floor_four_run
 
@@ -400,6 +419,9 @@ def test_test_only_route_policy_reuses_session_settlement_and_registered_save_id
     game = floor_four_ready_game()
     save_port = RecordingSavePort()
     session = start_floor_four_session(game, save_port)
+    assert tuple(
+        enemy.archetype_id for enemy in session.active_battle.enemies
+    ) == ("reliquary_sentinel", "drowned_stalker")
     for enemy in session.active_battle.enemies:
         enemy.health.take_damage(enemy.health.current)
 
@@ -451,13 +473,10 @@ def test_floor_four_replay_can_award_repeatable_grade_four_materials():
         if "source_id" in entry
     }
 
-    assert source_ids == {
-        "m8_floor_four_metal_drop_01",
-        "m8_floor_four_fiber_drop_01",
-    }
+    assert source_ids == {"m8_floor_four_metal_drop_01"}
     assert party.outing_rewards.items == {
-        "grade_iv_fiber": 1,
         "grade_iv_metal": 1,
+        "grade_iv_timber": 1,
     }
 
 

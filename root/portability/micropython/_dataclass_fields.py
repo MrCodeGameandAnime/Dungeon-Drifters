@@ -86,7 +86,7 @@ FIELD_MANIFEST = {
     ('app.content.recruitment_event_spec', 'RecruitmentEventSpec'): ('event_id', 'route_id', 'route_node_id', 'candidate_drifter_ids', 'cost'),
     ('app.content.region_progression_spec', 'DestinationSpec'): ('destination_id', 'display_name', 'region_id', 'route_id', 'required_floor_clear', 'knowledge_fact_id', 'requires_tutorial', 'requires_full_roster', 'portal_visible'),
     ('app.content.region_progression_spec', 'RegionSpec'): ('region_id', 'display_name', 'destination_ids'),
-    ('app.content.route_spec', 'RouteNodeSpec'): ('node_id', 'display_label', 'kind', 'encounter_id'),
+    ('app.content.route_spec', 'RouteNodeSpec'): ('node_id', 'display_label', 'kind', 'encounter_id', 'legacy_encounter_id'),
     ('app.content.route_spec', 'RouteSpec'): ('route_id', 'nodes'),
     ('app.content.run_event_reward_spec', 'ArmorRewardSourceSpec'): ('source_id', 'floor_id', 'node_id', 'floor', 'template_id'),
     ('app.content.run_event_reward_spec', 'FixedItemRewardSourceSpec'): ('source_id', 'floor_id', 'node_id', 'item_id', 'quantity'),

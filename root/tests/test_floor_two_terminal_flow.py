@@ -192,7 +192,7 @@ def test_terminal_can_start_and_complete_floor_two_with_temporary_helper_and_dis
     assert session.run() is OverworldSessionResult.QUIT
 
     assert len(encounters) == 10
-    assert encounters[-1] == "Goblin Lord"
+    assert encounters[-1] == "Varkh Overlord, Varkh Scout, and Varkh Lancer"
     assert session.game_state.party_state.floor_two_cleared
     assert tuple(
         member.character.profile.drifter_id

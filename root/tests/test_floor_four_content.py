@@ -9,37 +9,37 @@ from app.content.vendor_catalog import FIRST_CLEAR_REWARDS
 
 
 EXPECTED_NODES = (
-    ("floor_four_battle_01", RouteNodeKind.COMBAT, "m8_floor_four_encounter_01"),
-    ("floor_four_battle_02", RouteNodeKind.COMBAT, "m8_floor_four_encounter_02"),
-    ("floor_four_battle_03", RouteNodeKind.COMBAT, "m8_floor_four_encounter_03"),
-    ("floor_four_battle_04", RouteNodeKind.COMBAT, "m8_floor_four_encounter_04"),
-    ("floor_four_battle_05", RouteNodeKind.COMBAT, "m8_floor_four_encounter_05"),
+    ("floor_four_battle_01", RouteNodeKind.COMBAT, "b1_floor_four_battle_01"),
+    ("floor_four_battle_02", RouteNodeKind.COMBAT, "b1_floor_four_battle_02"),
+    ("floor_four_battle_03", RouteNodeKind.COMBAT, "b1_floor_four_battle_03"),
+    ("floor_four_battle_04", RouteNodeKind.COMBAT, "b1_floor_four_battle_04"),
+    ("floor_four_battle_05", RouteNodeKind.COMBAT, "b1_floor_four_battle_05"),
     ("floor_four_rest_midpoint", RouteNodeKind.REST, None),
-    ("floor_four_battle_06", RouteNodeKind.COMBAT, "m8_floor_four_encounter_06"),
-    ("floor_four_battle_07", RouteNodeKind.COMBAT, "m8_floor_four_encounter_07"),
-    ("floor_four_battle_08", RouteNodeKind.COMBAT, "m8_floor_four_encounter_08"),
-    ("floor_four_battle_09", RouteNodeKind.COMBAT, "m8_floor_four_encounter_09"),
+    ("floor_four_battle_06", RouteNodeKind.COMBAT, "b1_floor_four_battle_06"),
+    ("floor_four_battle_07", RouteNodeKind.COMBAT, "b1_floor_four_battle_07"),
+    ("floor_four_battle_08", RouteNodeKind.COMBAT, "b1_floor_four_battle_08"),
+    ("floor_four_battle_09", RouteNodeKind.COMBAT, "b1_floor_four_battle_09"),
     ("floor_four_rest_pre_boss", RouteNodeKind.REST, None),
-    ("floor_four_battle_10", RouteNodeKind.BOSS, "m8_tidebound_curator_boss"),
+    ("floor_four_battle_10", RouteNodeKind.BOSS, "b1_floor_four_battle_10"),
 )
 
 EXPECTED_COMPOSITIONS = {
-    "m8_floor_four_encounter_01": ("reliquary_sentinel", "drowned_stalker"),
-    "m8_floor_four_encounter_02": ("brine_oracle", "drowned_stalker"),
-    "m8_floor_four_encounter_03": ("reliquary_sentinel", "reliquary_sentinel"),
-    "m8_floor_four_encounter_04": ("brine_oracle", "reliquary_sentinel"),
-    "m8_floor_four_encounter_05": ("ashbound_hound", "drowned_stalker"),
-    "m8_floor_four_encounter_06": ("reliquary_sentinel", "brine_oracle"),
-    "m8_floor_four_encounter_07": (
-        "drowned_stalker", "drowned_stalker", "brine_oracle"
+    "b1_floor_four_battle_01": ("reliquary_servitor", "reliquary_sentinel"),
+    "b1_floor_four_battle_02": ("brine_oracle", "drowned_stalker"),
+    "b1_floor_four_battle_03": ("reliquary_bulwark", "reliquary_servitor"),
+    "b1_floor_four_battle_04": ("reliquary_scribe", "reliquary_sentinel"),
+    "b1_floor_four_battle_05": ("ashbound_hound", "drowned_stalker"),
+    "b1_floor_four_battle_06": ("reliquary_sentinel", "brine_oracle"),
+    "b1_floor_four_battle_07": (
+        "graveguard", "drowned_stalker", "reliquary_servitor"
     ),
-    "m8_floor_four_encounter_08": (
-        "reliquary_sentinel", "ashbound_hound", "brine_oracle"
+    "b1_floor_four_battle_08": (
+        "reliquary_sentinel", "ashbound_hound", "reliquary_scribe"
     ),
-    "m8_floor_four_encounter_09": (
-        "brine_oracle", "brine_oracle", "drowned_stalker"
+    "b1_floor_four_battle_09": (
+        "brine_oracle", "reliquary_scribe", "cinder_wretch"
     ),
-    "m8_tidebound_curator_boss": ("tidebound_curator", "reliquary_sentinel"),
+    "b1_floor_four_battle_10": ("tidebound_curator", "reliquary_sentinel"),
 }
 
 

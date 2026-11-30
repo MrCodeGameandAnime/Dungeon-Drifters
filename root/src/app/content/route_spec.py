@@ -38,6 +38,7 @@ class RouteNodeSpec:
     display_label: str
     kind: RouteNodeKind
     encounter_id: str | None = None
+    legacy_encounter_id: str | None = None
 
     def __post_init__(self):
         object.__setattr__(
@@ -57,6 +58,17 @@ class RouteNodeSpec:
                 self,
                 "encounter_id",
                 validate_content_id("encounter_id", self.encounter_id),
+            )
+        if self.legacy_encounter_id is not None:
+            if self.encounter_id is None:
+                raise ValueError("only encounter nodes can retain legacy encounter IDs")
+            object.__setattr__(
+                self,
+                "legacy_encounter_id",
+                validate_content_id(
+                    "legacy_encounter_id",
+                    self.legacy_encounter_id,
+                ),
             )
 
         requires_encounter = self.kind in {RouteNodeKind.COMBAT, RouteNodeKind.BOSS}

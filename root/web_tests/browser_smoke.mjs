@@ -1268,7 +1268,7 @@ try {
   await page.locator("#overworld-screen").waitFor({ state: "visible" });
   requireCondition(
     (await page.locator("#adventure-text").innerText()).includes("Floor 1 is cleared") &&
-      (await page.locator("#hub-shared-gold").innerText()).includes("106"),
+      (await page.locator("#hub-shared-gold").innerText()).includes("114"),
     "the Floor 1 shortcut did not load its Branoc/Azhvielle clear state",
   );
   await restartForNewGame(page);
@@ -2855,7 +2855,7 @@ try {
   );
 
   const metalStockRow = page.locator("#merchant-supplies .hub-supply-row")
-    .filter({ hasText: "Grade I Metal" });
+    .filter({ hasText: "Scrap metal" });
   requireCondition(
     await metalStockRow.count() === 1 &&
       (await metalStockRow.innerText()).includes("Stock 2 | 4 gold"),
@@ -2866,7 +2866,7 @@ try {
     await metalStockRow.getByRole("button", { name: "Buy", exact: true }).click();
     await page.waitForFunction((prior) => {
       const row = [...document.querySelectorAll("#merchant-supplies .hub-supply-row")]
-        .find((candidate) => candidate.innerText.includes("Grade I Metal"));
+        .find((candidate) => candidate.innerText.includes("Scrap metal"));
       return row && row.innerText !== prior;
     }, previous);
   }
@@ -3183,6 +3183,20 @@ try {
       .find((candidate) => candidate.innerText.includes("Goblin Lord Core"));
     return !row || row.innerText !== previous;
   }, coreBeforeDismantle);
+  const cordRow = supplyRow("Cord");
+  const goldBeforeCordSale = Number(
+    (await page.locator("#merchant-storage-summary").innerText()).match(/Shared gold:\s*(\d+)/)?.[1] || 0,
+  );
+  await cordRow.locator('input[aria-label="Cord sale quantity"]').fill("4");
+  await updateSupply("Cord", "Sell");
+  const goldAfterCordSale = Number(
+    (await page.locator("#merchant-storage-summary").innerText()).match(/Shared gold:\s*(\d+)/)?.[1] || 0,
+  );
+  requireCondition(
+    await quantityInSupplyRow("Cord", "Stored") === 4 &&
+      goldAfterCordSale === goldBeforeCordSale + 8,
+    `Blacksmith material sale did not consume four Cord for 8 gold: ${JSON.stringify({ goldBeforeCordSale, goldAfterCordSale })}`,
+  );
 
   await clickVisibleOption(page, "#merchant-options", "Back");
   await page.locator("#merchant-panel").waitFor({ state: "hidden" });
@@ -3447,11 +3461,15 @@ try {
   console.log("M3_BROWSER|ADVANCEMENT_MOVE_USED|PASS");
   const firstEncounterRewards = await page.locator("#adventure-text").innerText();
   requireCondition(
-    firstEncounterRewards.includes("Unsecured rewards:") && firstEncounterRewards.includes("Items: 4 Goblin Scrap"),
+    firstEncounterRewards.includes("Unsecured rewards:") &&
+      firstEncounterRewards.includes("Items: 1 Goblin Scrap, 1 Grade I Fiber"),
     `Floor 1 did not display the unsecured item drop: ${firstEncounterRewards}`,
   );
   const smokeNode = await page.locator("#location-label").innerText();
-  requireCondition(smokeNode === "Goblin Patrol", `expected the next encounter after the first clear, got ${smokeNode}`);
+  requireCondition(
+    smokeNode === "Goblin Warrior and Goblin",
+    `expected the B1 second encounter after the first clear, got ${smokeNode}`,
+  );
 
   const partyStatus = () => page.locator("#party-members .party-member").evaluateAll((members) =>
     members.map((member) => `${member.dataset.targetId}|${member.querySelector(".party-member-status").textContent.trim()}`),
@@ -3469,7 +3487,10 @@ try {
   await clickVisibleOption(page, "#route-actions", "Enter Encounter");
   await page.locator("#party-panel").waitFor({ state: "visible" });
   const freshEnemyStatus = await enemyStatus();
-  requireCondition(freshEnemyStatus.length === 3, `Goblin Patrol did not create three fresh enemies: ${JSON.stringify(freshEnemyStatus)}`);
+  requireCondition(
+    freshEnemyStatus.length === 2,
+    `B1 second encounter did not create its two authored enemies: ${JSON.stringify(freshEnemyStatus)}`,
+  );
   const freshEnemyHealth = await enemyHealthTotal();
   let damagedEnemyHealth = freshEnemyHealth;
   for (let attempt = 0; attempt < 12 && damagedEnemyHealth >= freshEnemyHealth; attempt += 1) {
@@ -3487,7 +3508,7 @@ try {
   }
   requireCondition(
     damagedEnemyHealth < freshEnemyHealth,
-    `bounded attacks did not damage Goblin Patrol before smoke escape: ${freshEnemyHealth} -> ${damagedEnemyHealth}`,
+    `bounded attacks did not damage ${smokeNode} before smoke escape: ${freshEnemyHealth} -> ${damagedEnemyHealth}`,
   );
   const partyBeforeSmoke = await partyStatus();
   const damagedEnemyStatus = await enemyStatus();
@@ -3693,6 +3714,7 @@ try {
   console.log("M4_BROWSER|LOAD_QUALIFYING_SAVE|PASS");
 
   const floorTwoPotionUses = [];
+  let floorThreeHealingPotionUsesBeforeRest = 0;
   let floorFourHealingPotionUsesBeforeRest = 0;
   let floorFourManaPotionUsesBeforeRest = 0;
   const floorTwoBattleLogs = new Map();
@@ -3776,11 +3798,16 @@ try {
       const labels = await targets.allInnerTexts();
       const priority = (label) => {
         if (floorLabel === "Floor IV") {
-          if (/Brine Oracle/i.test(label)) return 0;
-          if (/Drowned Stalker/i.test(label)) return 1;
-          if (/Ashbound Hound/i.test(label)) return 2;
-          if (/Reliquary Sentinel/i.test(label)) return 3;
-          if (/Tidebound Curator/i.test(label)) return 4;
+          if (/Reliquary Scribe/i.test(label)) return 0;
+          if (/Brine Oracle/i.test(label)) return 1;
+          if (/Drowned Stalker/i.test(label)) return 2;
+          if (/Ashbound Hound/i.test(label)) return 3;
+          if (/Reliquary Sentinel/i.test(label)) return 4;
+          if (/Tidebound Curator/i.test(label)) return 5;
+        }
+        if (floorLabel === "Floor III") {
+          if (/Crypt Wraith/i.test(label)) return 0;
+          if (/Grave Revenant/i.test(label)) return 1;
         }
         if (/\bGoblin\b/i.test(label) && !/\b(Lord|Warrior|Shaman)\b/i.test(label)) return 0;
         if (/\bGoblin Warrior\b/i.test(label)) return 1;
@@ -3937,17 +3964,15 @@ try {
           const match = status.textContent.match(/HP\s+(\d+)\/(\d+)/);
           return match ? Number(match[1]) / Number(match[2]) : 1;
         })));
-        const activePartyHealth = await page.locator(
-          "#party-members .party-member.is-active .party-member-status",
-        ).evaluate((status) => {
-          const match = status.textContent.match(/HP\s+(\d+)\/(\d+)/);
-          return match ? Number(match[1]) / Number(match[2]) : 1;
-        });
+        const remainingEnemyCount = await page.locator("#enemy-panel .enemy")
+          .evaluateAll((enemies) => enemies.filter((enemy) => !enemy.innerText.includes("Defeated")).length);
         const potion = page.locator("#actions button").filter({ hasText: "Healing Potion" });
         const potionOffered = await potion.count() > 0;
+        const floorThreeMidpoint = floorLabel === "Floor III" && battleNumber === 5;
         const floorFourFirstHalf = floorLabel === "Floor IV" && battleNumber <= 5;
-        const healingAllowed = !floorFourFirstHalf || floorFourHealingPotionUsesBeforeRest < 3;
-        // The midpoint Rest restores HP, so reserve carried healing for later encounters.
+        const healingAllowed = (!floorThreeMidpoint || floorThreeHealingPotionUsesBeforeRest < 2) &&
+          (!floorFourFirstHalf || floorFourHealingPotionUsesBeforeRest < 4);
+        // A midpoint Rest restores HP, so reserve carried healing for later encounters.
         const healingThreshold = floorLabel === "Floor IV"
           ? (floorFourFirstHalf ? 0.35 : 0.5)
           : 0.5;
@@ -3981,6 +4006,7 @@ try {
             before: healthBeforePotion,
             after: await page.locator("#party-members .party-member-status").allInnerTexts(),
           });
+          if (floorThreeMidpoint) floorThreeHealingPotionUsesBeforeRest += 1;
           if (floorFourFirstHalf) floorFourHealingPotionUsesBeforeRest += 1;
         } else {
           const lowestPartyMana = await page.locator(
@@ -3990,7 +4016,7 @@ try {
             return match ? Number(match[1]) / Number(match[2]) : 1;
           })));
           const manaPotion = page.locator("#actions button").filter({ hasText: "Mana Potion" });
-          const manaThreshold = floorLabel === "Floor IV" ? 0.35 : 0.2;
+          const manaThreshold = floorLabel === "Floor IV" ? 0.6 : 0.2;
           const manaAllowed =
             floorLabel !== "Floor IV" || battleNumber > 5 ||
             floorFourManaPotionUsesBeforeRest < 1;
@@ -4027,9 +4053,8 @@ try {
             if (await superAction.count() && await superAction.isEnabled()) {
               await clickVisibleOption(page, "#actions", "Super");
               await resolveFloorTwoAttackChoice();
-            } else if (activePartyHealth <= (floorLabel === "Floor IV" ? 0.5 : 0.35)) {
-              await defendAndWait();
             } else {
+              // Against multiple enemies, focus fire limits the enemy action economy.
               await attackWithFloorTwoTargeting();
             }
             await captureBattleLog();
@@ -6687,9 +6712,9 @@ try {
   requireCondition(result.includes("Hub: hub"), "full Pyodide route did not transition into the Hub");
   requireCondition(result.includes("Tutorial: 2 Drifters, 3 Goblins"), "full Pyodide route did not complete the two-Drifter tutorial Battle");
   requireCondition(result.includes("Extraction: 60 EXP each, 19 shared gold"), "full Pyodide route did not secure the first extraction");
-  requireCondition(result.includes("Floor 1: 10 battles, personal XP awards 670 / 671, 115 shared gold"), "Pyodide did not complete and secure the full Floor 1 route");
+  requireCondition(result.includes("Floor 1: 10 battles, personal XP awards 850 / 851, 123 shared gold"), "Pyodide did not complete and secure the full Floor 1 route");
   requireCondition(result.includes("FLOOR_ONE_BATTLE_10|PASS") && result.includes("FLOOR_ONE_BOSS_CLEAR|PASS"), "Pyodide qualification omitted the Floor 1 boss clear");
-  requireCondition(result.includes("Replay: 50% EXP, 140 secured XP (70 / 70 awarded) | 21 gold, 136 shared gold"), "Pyodide did not qualify the early replay extraction");
+  requireCondition(result.includes("Replay: 50% EXP, 154 secured XP (77 / 77 awarded) | 20 gold, 143 shared gold"), "Pyodide did not qualify the early replay extraction");
   requireCondition(result.includes("FLOOR_ONE_REPLAY_MIDWAY_REST|PASS") && result.includes("FLOOR_ONE_REPLAY_EXTRACT|PASS"), "Pyodide qualification omitted the replay midway extraction");
   requireCondition(errors.length === 0, `browser page errors: ${errors.join("; ")}`);
 

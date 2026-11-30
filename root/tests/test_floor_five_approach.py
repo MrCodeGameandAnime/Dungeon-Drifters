@@ -166,11 +166,11 @@ def test_floor_five_approach_has_the_approved_seven_nodes_and_compositions():
     )
     expected = (
         ("ashbound_hound", "drowned_stalker"),
-        ("brine_oracle", "ashbound_hound"),
-        ("reliquary_sentinel", "reliquary_sentinel"),
-        ("ashbound_hound", "ashbound_hound"),
+        ("brine_oracle", "cinder_wretch"),
+        ("reliquary_bulwark", "reliquary_sentinel"),
+        ("ashbound_hound", "cinder_wretch"),
         ("reliquary_sentinel", "brine_oracle", "drowned_stalker"),
-        ("brine_oracle", "brine_oracle", "ashbound_hound"),
+        ("brine_oracle", "ashbound_hound", "reliquary_scribe"),
     )
     battle_nodes = tuple(
         node for node in route.nodes if node.kind is RouteNodeKind.COMBAT

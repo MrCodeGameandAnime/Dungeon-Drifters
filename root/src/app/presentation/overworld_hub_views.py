@@ -112,7 +112,7 @@ class HubViewBuilder:
         dismantle_items = tuple(
             MerchantDismantleView(
                 item_id=spec.item_id,
-                display_name=spec.item_id.replace("_", " ").title(),
+                display_name=_shared_item_display_name(spec.item_id),
                 quantity=stock_by_id[spec.item_id],
                 output_material_names=tuple(
                     get_material_spec(item_id).display_name
@@ -257,7 +257,7 @@ class HubViewBuilder:
             )
             carried = party.carried_items.get(item_id, 0)
             if spec is None:
-                display_name = item_id.replace("_", " ").title()
+                display_name = _shared_item_display_name(item_id)
                 description = (
                     "Blacksmith component"
                     if merchandise is not None and merchandise.category == "component"
@@ -399,7 +399,7 @@ class HubViewBuilder:
                     if unique_equipment
                     else supply.display_name
                     if supply is not None
-                    else record["item_id"].replace("_", " ").title()
+                    else _shared_item_display_name(record["item_id"])
                 )
                 buybacks.append(
                     HubBuybackView(

@@ -31,8 +31,8 @@ _FLOOR_ONE_ENCOUNTER_NODE_IDS = (
     "floor_one_battle_09",
     "floor_one_battle_10",
 )
-_FLOOR_ONE_EXPECTED_REWARDS = (1340, 96)
-_FLOOR_ONE_EXPECTED_REWARD_PER_DRIFTER = 670
+_FLOOR_ONE_EXPECTED_REWARDS = (1700, 104)
+_FLOOR_ONE_EXPECTED_REWARD_PER_DRIFTER = 850
 
 
 def _recruit_companion(state):
@@ -482,7 +482,7 @@ def _complete_floor_one_battle(state, complete_battle, battle_number):
         if view.screen is not expected_screen:
             raise AssertionError("Floor 1 Battle returned an unexpected screen")
     elif view.screen is not OverworldScreen.HUB:
-        raise AssertionError("Goblin Lord victory did not return to the Hub")
+        raise AssertionError("Floor I boss victory did not return to the Hub")
 
     rewards = state["floor_one_route_rewards"]
     encounter_rewards = state["catalog"].get_encounter_rewards(node.encounter_id)
@@ -610,7 +610,7 @@ def _assert_floor_one_final_state(state):
     party = game.party_state
     members = (game.player_state,) + party.companions
     if party.phase is not DungeonPhase.HUB or not party.floor_one_cleared:
-        raise AssertionError("Goblin Lord victory did not clear Floor 1")
+        raise AssertionError("Floor I boss victory did not clear the floor")
     if party.floor_one_runs_started_after_clear != 0:
         raise AssertionError("the first Floor 1 clear counted as a replay")
     if party.outing_xp_multiplier_percent != 100:
@@ -697,14 +697,19 @@ def _dismantle_weapon_materials(state):
 
 
 def _craft_weapon_component(state):
+    party = state["route_game"].party_state
+    metal_before = party.shared_items.get("grade_i_metal", 0)
     result = state["weapon_progression_service"].craft_component(
         target_drifter_id="branoc",
         component_id="sunder_spire_blade_reinforced",
     )
-    if not result.success or result.slot_id != "blade_guard":
+    if (
+        not result.success
+        or result.slot_id != "blade_guard"
+        or result.material_id != "grade_i_metal"
+        or metal_before - party.shared_items.get("grade_i_metal", 0) != 1
+    ):
         raise AssertionError("the Grade-I weapon component could not be crafted")
-    if state["route_game"].party_state.shared_items.get("grade_i_metal", 0) != 1:
-        raise AssertionError("component crafting spent an unexpected material cost")
     if state["route_game"].player_state.signature_weapon_state.components[
         "blade_guard"
     ] != "sunder_spire_blade_reinforced":
@@ -873,7 +878,7 @@ def _prepare_m2_supplies(state):
     if restored.snapshot() != snapshot:
         raise AssertionError("prepared supplies changed during save round-trip")
     state["m2_expected_shared_gold"] = party.shared_gold
-    if party.shared_gold != 91:
+    if party.shared_gold != 99:
         raise AssertionError("approved Slice A M2 supply prices changed")
     state["route_game"] = game
     session.submit(ChooseOverworldAction(OverworldAction.BACK))
