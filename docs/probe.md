@@ -775,3 +775,58 @@ the memory limit. This qualification applies to the exact pinned executable
 and probe contract only. It does not replace or rewrite the historical M8.2,
 M8.7, or M8.8 evidence, establish a hardware-wide runtime ceiling, or define a
 product memory budget. Hosted exact-SHA qualification is tracked separately.
+
+## B1 Pinned Runtime Memory Investigation (2026-11-30)
+
+The bounded B1 memory correction is commit
+`259f100f151bca1dd3c9f68875f6147e64b0bbaa`, based on the qualified R0-R12
+tree `0ca551a281d4a7a0f5d58908ffeb80227be9f3ad`. The exact pinned Windows
+MicroPython v1.29.0 executable was independently verified before qualification:
+488,960 bytes, SHA-256
+`6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`.
+
+Comparable stage snapshots show the memory cost of the expanded B1 catalog
+and runtime state. Values are free heap / allocated bytes:
+
+| Probe stage | R0-R12 baseline | B1 candidate | Difference in allocated bytes |
+|---|---:|---:|---:|
+| Catalog initialized | 1,087,664 / 385,104 | 985,264 / 487,504 | +102,400 |
+| Session constructed | 330,112 / 1,142,656 | 195,696 / 1,277,072 | +134,416 |
+| Floor II launch, before route action | 256,256 / 1,216,512 | 153,264 / 1,319,504 | +102,992 |
+| Floor II launch, after route action | 251,568 / 1,221,200 | 148,176 / 1,324,592 | +103,392 |
+
+The baseline used source files from exact commit `0ca551a`; it retains the
+same earlier M8.8 profile. The table is a comparative diagnostic, not a claim
+that B1 content was removed or that the current catalog can fit the baseline's
+heap footprint. It shows the larger catalog's retained cost separately from
+temporary validation churn.
+
+Run-event validation was traced on the B1 candidate with temporary diagnostic
+instrumentation, removed before commit. Historical encounter checks no longer
+materialize temporary tuples, sets, or generator-derived copies. The
+append-only path validates a new event without re-normalizing existing private
+history. In a trace near 33 recorded events, post-collection free heap was
+approximately 104,016 bytes (1,384,752 allocated); measured validator net
+allocation after collection was approximately 64-160 bytes per call. These
+are diagnostic values, not a separate official probe stage, and no matched
+historical per-call baseline trace was retained.
+
+The candidate's complete runtime matrix passed native CPython,
+forced-overlay CPython, default MicroPython, and semantic parity. At the
+unchanged 1472 KiB stable point, repeated pinned runs were intermittent: 2/3
+passed and one failed from allocation pressure. Therefore the approved 1472
+KiB stable gate is **not passed**. At 1488 KiB, the complete raw MicroPython
+probe passed 3/3; at 1216 KiB, the expected `MemoryError` classification
+passed 3/3. The 1488 KiB result is a measured candidate only, pending owner
+approval; neither heap threshold was changed by the correction. Do not
+substitute the 1488 result for qualification of the currently approved
+1472/1216 profile.
+
+Exact-SHA hosted CI for `259f100f151bca1dd3c9f68875f6147e64b0bbaa` passed in
+[Actions run 46511640593](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46511640593):
+2,869 root tests, 99 web tests, 57 profile-service tests, content validation,
+compile, browser build, full cumulative browser smoke, PostgreSQL integration,
+migration-from-zero, and Alembic parity. Hosted CI does not execute the pinned
+MicroPython binary. This remains separate from the local memory qualification
+above. The historical B0 reference and all earlier timestamped probe results
+remain unchanged.

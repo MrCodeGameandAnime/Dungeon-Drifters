@@ -40,10 +40,24 @@ new runtime qualification separately in `docs/probe.md`.
 
 ## Qualification Record
 
-The local candidate checks on 2026-11-30 passed 2,861 root tests and 99 web
+The original B1 content implementation, `1510bff36fd9544a90d8d92461bb9cef8eec05d6`,
+passed exact-SHA hosted CI in [Actions run
+46481588518](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46481588518).
+The bounded memory correction is `259f100f151bca1dd3c9f68875f6147e64b0bbaa`.
+Its exact-SHA hosted CI passed in [Actions run
+46511640593](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46511640593):
+2,869 root tests, 99 web tests, 57 profile-service tests, authored-content
+validation, compilation, browser build and the cumulative Playwright smoke
+passed. PostgreSQL integration, migration-from-zero and Alembic parity also
+passed. The smoke ended with `PYD7|PASS` and included the cumulative campaign
+journeys.
+
+Local checks on the correction candidate passed 186 focused tests, 99 web
 tests, authored-content validation (30 enemies, 75 encounters, 7 routes),
-Python compilation, the 385-file browser build, and the complete Playwright
-smoke journey.
+compilation, the 385-file browser build and full Playwright smoke. The local
+Python 3.12 root run reported 2,857 passed and 12 failures in forced-overlay
+compatibility tests because this interpreter lacks `annotationlib`; the
+hosted Python 3.14 root suite passed all 2,869 tests.
 
 The exact pinned executable was verified at
 `C:\Users\User\AppData\Local\Packages\OpenAI.Codex_2p2nqsd0c76g0\LocalCache\Local\DungeonDrifters\micropython\v1.29.0\source\ports\windows\build-standard\micropython.exe`:
@@ -52,15 +66,22 @@ MicroPython v1.29.0, 488,960 bytes, SHA-256
 regular `%LOCALAPPDATA%` path was absent. The `enum_980` executable is a
 different 486,912-byte build and was not used.
 
-Native and forced-overlay CPython passed the runtime matrix. The pinned
-MicroPython run at the approved 1472 KiB profile failed at
-`M4_FLOOR_TWO_PROBE` with a `MemoryError` while validating run-event history.
-The matrix stopped there; it did not run the 1472 KiB repeatability check or
-the 1216 KiB expected-limit check. Pinned qualification is therefore
-**incomplete and not passed**. Preserve the approved 1472/1216 KiB profile;
-do not raise either threshold without owner approval. Exact-SHA hosted
-qualification is pending after this candidate is pushed.
+The correction removed avoidable temporary containers from content and
+historical event validation, avoided re-normalizing trusted private event
+history during append-only operations, and reduced redundant snapshot and
+candidate-state allocations. Public validation remains strict; content,
+authored encounter/reward data, historical compatibility, schemas and heap
+thresholds are unchanged.
 
-Do not seal B1 until both exact-SHA hosted qualification and the pinned
-MicroPython requirements are resolved. Preserve the historical B0 reference
-and timestamped probe outputs unchanged.
+The approved 1472 KiB stable profile remains **unqualified**: the candidate's
+exact-pinned run passed the initial stages but classified stability as 2/3
+after one intermittent allocation failure. A separate complete raw-probe
+measurement at 1488 KiB passed 3/3; this is evidence for an owner decision,
+not an adopted threshold or completed official matrix. The 1216 KiB expected
+memory-limit result was observed 3/3. The active 1472/1216 KiB contract stays
+unchanged until the owner decides whether to accept 1488 KiB as the new stable
+point. B1 remains open and must not be sealed on hosted CI alone.
+
+See the B1 comparison and pinned-runtime measurements in `docs/probe.md`.
+Preserve the historical B0 reference and all earlier timestamped probe
+outputs unchanged.
