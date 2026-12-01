@@ -1,13 +1,15 @@
 # B2 Integrated Campaign Balance
 
-**Status:** B2.1 measurement complete; B2.2 findings submitted for owner review. B2.3 is NOT AUTHORIZED.
+**Status:** B2.1, B2.2A and B2.2B measurement complete; all-starter Surface viability remains unestablished. Owner disposition pending. B2 remains OPEN. B2.3 and M9 are NOT AUTHORIZED.
 **Baseline:** B1 implementation `0ec9ac9dd971a8c8d9905073c544ecb7cdfb5ebf`
 **Baseline hosted CI:** [46560722663](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46560722663)
-**Report date:** 2026-11-30
+**Report date:** 2026-12-01
 
 ## Decision Boundary
 
 B1 is closed and sealed. This report records measurement and candidate adjustments only. No gameplay, authored-content, progression, reward, economy, or runtime value has been changed. Explicit owner approval is required before B2.3.
+
+The owner clarified that Levels 75-100 should be demanding to attain, not necessarily difficult against early-campaign enemies once attained; overpowering earlier content through investment is intentional. The owner rejected blanket Tier III HP multipliers and reducing Growth Points. Those decisions are reflected below; the existing XP curve, three Growth Points per level, enemy profiles, Tier V rarity, Drifter differentiation, and Momentum remain unchanged.
 
 The qualified MicroPython identity is v1.29.0, 488,960 bytes, SHA-256 `6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`. The accepted profile remains 1488 KiB stable 3/3, 1216 KiB expected memory limit 3/3, and semantic parity PASS. Earlier B0, R0-R12, M8 and B1 measurements remain historical evidence and were not replaced.
 
@@ -17,6 +19,13 @@ The qualified MicroPython identity is v1.29.0, 488,960 bytes, SHA-256 `6345EFFEE
 - The uncompressed JSON representation was byte-verified against the archive before cleanup. SHA-256: `50908717d19052fa780c4db03a68b595b0a94806cb2367339214c7c9fc70f0d2`.
 - [Measurement harness](../../../root/tools/b2_campaign_audit.py), SHA-256 `8164ef5183cfeb4efc2d0126a11aa9f4e49e675ad95dc9a8b4b091ca48ab6947`; focused tests: `root/tests/test_b2_campaign_audit.py`.
 - Measurement code used the exact B1 runtime/content tree: the diff from qualified B1 `0ec9ac9` to pre-audit HEAD `7c4151fe778a7a64c807bed8bc65b72804d1c3cf` contained no changes under `root/src` or `root/content`.
+- [B2.2A chronological campaign evidence](b2-chronological-campaign-evidence.json.gz), SHA-256 `c2aafc2ab1058455440d151bbf68ba6521fb56ed4b911fc951e2a95532f5ccfa`. It contains the three fresh-start matrices, the detailed Branoc supply/extraction/replay/Floor I journey, and selected source cases for the corrected Level 25 count. Its metadata preserves the original harness SHA `ecb21719ebc9d51b95ab9c17a4ae4a69382fa3b4a07fdec2c13721942604c6cb` and test SHA `dfcbb9c25cd1de778374567f888646242251f2980ea77a6e8f8146e2228f1e10`.
+- [Extended chronological audit harness](../../../root/tools/b2_chronological_campaign_audit.py), SHA-256 `709fef52e352c772e64afce6d16a4441337914f102717d60dc4b00eb5da947cf`; current focused test SHA `a46469e9ad008615b177aa513bc95b40f8dd80651e656c029ee669039c44747f` (10 passed).
+- B2.2B evidence: [current authored-boss policy search](b2-starting-viability-current-search.json.gz), SHA-256 `36e310f8d2fdb8a5c385b33761bba94fcb63af11819d8585e9e6e071a7eb4c5c`; [Azhvielle frost search](b2-azh-freeze-search.json.gz), SHA-256 `32c219ecad4d45f8a08e3c06b61e7771ef121468cf8a2d6eb09b34087c41a923`; [Zhaivra prepared-shot search](b2-zhaivra-current-search.json.gz), SHA-256 `9920ffe8c3ff049f132385d97ca0b266cd0cfee8be001b45db8b1c7a6a01a1ef`; and [Surface boss composition sensitivity](b2-surface-boss-sensitivity-current.json.gz), SHA-256 `1254ea2d6ed02984b760dc24f60eb6c3edde9024ca7c1cf2d59368af7c43a747`.
+- The separately retained [single-seed Floor V campaign trace](b2-full-campaign-evidence.json.gz), SHA-256 `a14ee8830d00446349e9230f3ba93f0042e1b5e26f8d56d6d676cc5072f9a9f1`, uses New Game and authoritative gameplay, but is supplementary only: the all-starter viability condition has not been met, so this does not substitute for the requested later chronological campaign measurement.
+- [Starting-viability audit harness](../../../root/tools/b2_starting_viability_audit.py), SHA-256 `d6d11c5989cbb31b3dd1998cc6d46820cc4135076c250640a06d237492b64a34`; focused test SHA `4ec577521d6075e86c9cf06799ae1b88a713741816a5ca370d452949dbbb552e` (24 passed).
+- Local cumulative verification on Python 3.14.6: `python -m pytest` — 2,917 passed. No production or authored gameplay files changed.
+- Current repository HEAD at measurement was `a618d093aeff0028c850eb65e546e87bea0eac23`; comparison from qualified B1 `0ec9ac9` to that HEAD again showed no changes under `root/src` or `root/content`. The working changes are measurement tooling, tests, and evidence only.
 
 ## Method
 
@@ -32,14 +41,129 @@ The harness uses the authored catalog, real `Battle` and `CombatResolver` behavi
 
 Policies are deliberately distinct stress policies: `burst` uses Super when the authoritative view offers it, otherwise its strongest power-times-accuracy move; `cautious` uses Super below 55% HP or in a boss fight and Defends at or below 35% HP; `mana_saver` uses Super against at least three living enemies and otherwise minimizes Mana use. The policy harness was regression-tested to observe the real Super-meter offer; its tests pass (13/13).
 
+### B2.2A Fresh-Start Campaign Measurement
+
+The follow-up creates a new game for each starting Drifter and drives the authoritative Python `OverworldSession`, battle, advancement, recruitment, vendor, supply, equipment, route, settlement, and save/load paths. The matrices use seeds `20261201`-`20261203`, the three combat policies above, and two Growth Point allocation profiles. A retry cap counts failed attempts at the current encounter; it is a measurement bound, not a gameplay limit.
+
+| Matrix | Scenarios | Growth allocation | Failed-attempt cap per encounter | Purpose |
+| --- | ---: | --- | ---: | --- |
+| Fresh starts, specialist | 36 | Authored role-priority stats and available skills | 15 | Initial bounded pass across four starters × three policies × three seeds |
+| Fresh starts, specialist | 36 | Same | 50 | Check whether additional legitimate retries/progression change Surface access |
+| Fresh starts, tempered | 36 | Role-specific three-stat cycle (Branoc: Constitution/Constitution/Strength; others: two role-primary allocations, then Constitution) | 50 | Allocation sensitivity only; not a proposed character rule |
+
+The same three policy identities retain their combat intent, now expressed through the real session's available actions: all use actual Healing/Mana Potions when enabled at policy HP/Mana thresholds; `burst` spends an offered Super immediately, `cautious` uses it at low HP or against a boss and Defends at low HP, and `mana_saver` uses Super against at least three enemies while preferring efficient Mana use. Eligible basic Heal actions are also selected at policy thresholds. Move and target choices use the authoritative offered options, selecting by power/accuracy/resource policy and focusing the lowest-HP enabled enemy. The longer Branoc journey uses seed `20261201`, `cautious`, and the specialist allocation. It records actual view-driven actions and durable session snapshots; no gold, XP, item, party member, or equipment was injected. Generated equipment instance UUIDs are identity metadata, not gameplay inputs.
+
+| Starting Drifter | Cap-15 specialist reached Hub | Cap-15 stopping nodes | Cap-50 specialist reached Hub | Cap-50 specialist stopping nodes | Cap-50 tempered reached Hub |
+| --- | ---: | --- | ---: | --- | ---: |
+| Branoc | 9/9 | None | 9/9 | None | 8/9; one stopped at Goblin Lord |
+| Azhvielle | 0/9 | Goblin Lord 2; Goblin Pair 7 | 0/9 | Goblin Lord 4; Goblin Pair 5 | 0/9; same node counts |
+| Zhaivra | 0/9 | Shaman Pair 5; Goblin Lord 4 | 0/9 | Goblin Lord 7; Shaman Pair 2 | 0/9; Goblin Lord 9 |
+| Joruun | 0/9 | Goblin Lord 6; Elite Patrol 3 | 0/9 | Goblin Lord 8; Elite Patrol 1 | 0/9; Goblin Lord 9 |
+
+Each denominator is the nine policy/seed combinations, not an estimated population success rate. Across the 27 non-Branoc scenarios, every specialist cap-50 and tempered cap-50 run stopped at its current Surface encounter after reaching the retry cap. This is a repeated, material **fresh-start progression risk**: these runs did not reach Hub access for recruitment, ordinary vendor purchases, or supply preparation. It is not proof of an impossible route: the sample covers three seeds, three deterministic policies, two allocation patterns, and a fixed retry bound, not all player decisions or strategies. Branoc reaching Hub consistently confirms the outcome is starter-dependent in this sample.
+
+The successful Branoc journey began at Level 1 and won all eight Surface encounters, reaching Hub at Level 9 with 75 shared gold, 15 Goblin Scrap, and one Goblin Lord Core. It recruited Azhvielle for 65 gold, leaving 10. A real tutorial battle then settled 120 XP, 9 gold, and 3 Scrap; the save/reload retained the two-member roster and settled state.
+
+At the Alchemist, the journey bought one Healing Potion for 9 gold (Merchant offer: 12), loaded it into the six-unit carry capacity, and used the actual Save/reload boundary to persist packing. On Floor I, it won five encounters, recovered at the midpoint Rest (Branoc 196/263 HP to 263/263; Azhvielle 52/91 HP and 0/56 Mana to full), and extracted. The authoritative receipt secured 310 XP, 20 gold, 6 Goblin Scrap, 4 Grade-I Fiber, and 1 Grade-I Metal. Reload preserved the settlement; the unused carried potion returned to storage, was packed again, and survived another explicit save/reload.
+
+The same pair replayed Floor I from its first node and won all ten encounters, including the boss, on the first attempt in this journey. The pre-boss Rest restored both members. Across the partial outing and replay, Floor I therefore took two outings, 15 wins, and zero battle defeats; one Healing Potion was used. The full clear settled normally and persisted a final shared balance of 134 gold and materials including 2 Goblin Lord Cores, 35 Goblin Scrap, 12 Grade-I Fiber, 2 Grade-I Metal, 1 Grade-I Timber, and 1 Grade-I Magic Crystal.
+
+After the clear, actual Skills interactions spent the accumulated Growth Points and purchased eligible skills; Branoc was Level 14 and Azhvielle Level 9, with zero unspent GP each after the audit's spending policy. The Blacksmith crafted and installed `needle_focus_fitted` for Azhvielle, consuming one of the two Grade-I Metals and awarding the existing 10 Crafting XP. The party then bought a secured Field Helm for 24 gold, equipped that exact instance to Branoc, and saved/reloaded with the instance identity and equipment reference intact (ending balance: 110 gold, 1 Grade-I Metal).
+
+At the time of B2.2A, this was a chronological **Floor I** proof journey only. A separate one-seed Branoc New Game trace through Floor V is retained below as supplementary evidence. Because starting viability for all four characters is not established, that trace does not satisfy the requested post-viability chronological campaign follow-up or represent all-starter campaign balance.
+
+### B2.2B Starting Drifter Viability
+
+This investigation reran the actual New Game Surface route through `OverworldSession`, authored battles, combat resolution, character progression, rests, and retry behavior. No starter receives injected gold, XP, equipment, supplies, or recruits. The entry profiles below are Level 1, with no body/head armor and no carried supplies; weapon bonuses are listed separately from the authored attributes.
+
+| Starter | HP / Mana | Attributes (Con / Str / Spirit / Dex / Int / Intuition) | Starting weapon and bonuses | Starting moves |
+| --- | ---: | --- | --- | --- |
+| Branoc | 116 / 46 | 14 / 15 / 6 / 10 / 5 / 10 | Sunder-Spire; +1 Con, +3 Str | Crestgrave Reaping, Cinderlung Vesper, Brace, Ironwake Dismemberment |
+| Azhvielle | 91 / 56 | 7 / 5 / 13 / 8 / 15 / 12 | Needle of Plain Iron; +3 Int, +1 Spirit | Scepter Sweep, Gloamweight Sepulcher, Mournglass Bloom, Gravemantle Rupture |
+| Zhaivra | 94 / 47 | 8 / 6 / 7 / 15 / 10 / 14 | Sathren; +3 Dex, +1 Intuition | Mournpoint Verdict, Hollowstring Trine, Nightskein Deluge, Infused Barb |
+| Joruun | 100 / 50 | 10 / 7 / 10 / 12 / 13 / 8 | Sky-Needle; +1 Dex, +1 Intuition, +2 Spirit | Bring the Horse to Water, Lightning Palm, Tempest Surge, Hydro Whip |
+
+Surface has a Rest after the solo Warrior, another after the Shaman Pair, and one immediately before the Goblin Lord. There is no Rest before the early Goblin Pair. Vendor purchases, recruitment, and supply packing are unavailable until the Hub.
+
+#### Exact Stall Conditions
+
+The cap-50 matrix contains nine policy/seed journeys per Drifter (three policies x three seeds), with specialist Growth Point allocation and an upper bound of 50 defeats at a single encounter. Every non-Branoc journey reached its cap and stopped before Hub. The stopping-node distribution and first-attempt entry state at that final node were:
+
+| Starter | Stopped at cap 50 | Entry at the relevant stopping node | Authored enemy composition |
+| --- | --- | --- | --- |
+| Azhvielle | Goblin Pair 5/9; Goblin Lord 4/9 | Pair: Level 1, 41-56/91 HP and 8-56/56 Mana. Lord: Level 7, 115/115 HP and 62/62 Mana; Con 7, Str 5, Spirit 13, Dex 8, Int 28, Intuition 12; A01 and P01 purchased. | Pair: two Goblins, 60 HP each. Lord: Goblin Lord 220 HP + Goblin 60 + Goblin Warrior 85. |
+| Zhaivra | Shaman Pair 2/9; Goblin Lord 7/9 | Pair: Level 4, 13-17/106 HP and 2-50/50 Mana. Lord: Level 7, 118/118 HP and 53/53 Mana; Con 8, Str 6, Spirit 7, Dex 28, Int 10, Intuition 14; A01 and P01 purchased. | Pair: two Goblin Shamans, 65 HP and 25 Mana each. Lord: same 220 + 60 + 85 HP trio. |
+| Joruun | Elite Patrol 1/9; Goblin Lord 8/9 | Patrol: Level 5, 116/116 HP and 68/68 Mana. Lord: Level 7, 124/124 HP and 88/88 Mana; Con 10, Str 7, Spirit 23, Dex 12, Int 13, Intuition 8; A01 and P01 purchased. | Patrol: Goblin Elite 130 HP + Goblin 60. Lord: same 220 + 60 + 85 HP trio. |
+
+The Goblin Lord trio therefore presents 365 combined enemy HP and three opposing action sources at the final boss, even after the preceding Rest. Its authored moves include the Lord's 18-power cleaver and 25-power heavy strike, plus 17- and 26-power Mana attacks; the Goblin adds 8/12-power attacks and the Warrior adds 10/15-power attacks. The Shaman Pair contributes two independent casters, each with free 7-power staff damage, 11-power Cinder Hex (5 Mana), and 16-power Blight Spark (10 Mana).
+
+The failure is not simply that retry consumes resources or that a character cannot progress. The source records show that each defeat adds no XP; failed-attempt before/after XP values are equal. Retry restores the encounter-entry HP/Mana checkpoint, and prior victorious encounters still supply XP. The three characters reached Levels 4-7 and spent Growth Points before their final stalls. At the boss, retries repeatedly began from full HP/Mana after the Rest but the 50 failed attempts did not create more progression. In the detailed authored-composition runs, every recorded defeat restored checkpoint resources. None of these starts could buy supplies, armor, or another Drifter before clearing Surface.
+
+#### Strategy Search
+
+The regenerated 144-case grid used 16 character-specific combinations per Drifter, three seeds (`20261201`-`20261203`), and an 8-defeat-per-encounter bound, all on the authored Surface composition:
+
+| Starter | Hub reaches | Final stops across 48 cases |
+| --- | ---: | --- |
+| Azhvielle | 0/48 | Goblin Lord 18; Goblin Pair 16; Elite Patrol 6; Shaman Pair 4; Warrior Pair 4 |
+| Zhaivra | 0/48 | Goblin Lord 40; Shaman Pair 8 |
+| Joruun | 2/48 | Goblin Lord 40; Elite Patrol 6; Hub reached 2 |
+
+The additional 72-run Azhvielle search (24 configurations x three seeds) varied Frost-cycle strategy, target order, action pressure/control, and Growth Point allocation. It found no Hub clear: 38 runs stopped at the Goblin Lord, 20 at the Warrior Pair, 12 at the Shaman Pair, and 2 at the Elite Patrol. It did use the authored Frost mechanic: build charges on a target, use the frozen window, and preserve Mana with non-Frost attacks. The move description hints that Bloom encases enemies in ice, but the three-charge sequence and target rotation are not taught explicitly.
+
+Zhaivra's authored-lineup search used prepared poison/fire payloads, Infused Barb, target-order variants, and pressure policies. No authored-lineup run in the 48-case grid reached Hub. The action trace confirms the policies exercised preparation and the 5-Mana Infused Barb rather than treating her as a generic archer. The description calls it a prepared alchemical arrow, which gives a clue, but the inventory combination and when to spend the payload still require experimentation.
+
+Joruun's two authored-lineup clears were both `storm_full`, with a boss-pressure action policy and Constitution-first Growth Point allocation. Both used the distinct Conductive/Turbulence setup followed by Lightning Palm, and both eventually defeated the full trio: one after five boss defeats and one after three. They reached Hub at Level 9. The other 46/48 grid runs did not. His move text signals water and storm themes but does not plainly explain that both status conditions on the same target enable the payoff. A 17-Mana setup/payoff sequence, target discipline, and three to five boss retries are not a reliably discoverable first-run expectation.
+
+Branoc remains the clear comparator. In the 9-case cap-50 specialist matrix, all 9 reached Hub (72 wins and 12 defeats total); the same authored policy family reached Hub in 9/9 specialist and 8/9 tempered cap-50 journeys. The viable route does not require uncovering a multi-status combo to get beyond the opening campaign.
+
+#### Surface-Only Counterfactual
+
+The strongest narrowly scoped tested candidate is to remove the Goblin Warrior add from only `surface_goblin_lord`, leaving Goblin Lord + Goblin. This is a counterfactual measurement, not an approved or implemented change.
+
+| Measure | Current authored trio | Candidate two-enemy lineup | Difference |
+| --- | ---: | ---: | ---: |
+| Enemies / combined HP | 3 / 365 | 2 / 280 | -1 enemy, -85 HP (-23.3%) |
+| Potential encounter XP | 300 | 240 | -60 XP |
+| Potential encounter gold | 18g | 13g | -5g |
+| Goblin Scrap / Goblin Lord Core | 4 / 1 | 3 / 1 | -1 Scrap; Core preserved |
+
+These values are derived from the existing enemy definitions. The candidate removes the Warrior's 85 HP, 60 XP, 5g, and one Scrap while preserving the authored boss, Goblin add, and Core. Starting Hub gold would fall from 75g to 70g; after the 65g Azhvielle recruitment, 5g remains instead of 10g, still enough for recruitment. The later tutorial reward would bring that to 14g, leaving 5g after the measured 9g Healing Potion purchase. Progression would be 60 XP lower at that encounter.
+
+The three-seed boss-composition sensitivity used one authored strategy plan per Drifter. Current trio results were Azhvielle 0/3, Zhaivra 0/3, Joruun 1/3. With Goblin Lord + Goblin, results were 3/3, 2/3, and 3/3 respectively; with Lord + Warrior they were 3/3, 0/3, and 3/3; Lord alone was 3/3 for all three. A separate 24-configuration Zhaivra search on Lord + Goblin reached Hub in 17/24, with the seven failures still at the boss. These are bounded deterministic results, not player-population rates.
+
+This single boss edit is **not a complete correction**: Azhvielle still stalled at the early Goblin Pair before the first Rest in five of nine cap-50 cases, and Zhaivra stalled at the Shaman Pair in two of nine. Those entry states are evidence for separate Surface-local review; this pass did not test alternative Rest placements or those encounters' counterfactual compositions. No global Drifter, XP, Growth Point, enemy-tier, Momentum, or reward change is proposed.
+
+**Discoverability assessment:** Joruun has a rare viable strategy under the current lineup; Azhvielle and Zhaivra did not produce a current-lineup Hub clear in these bounded searches. The relevant mechanics have some textual/status cues, but the successful sequences are specialized and retry-heavy. An ordinary player may discover them through observation, but the current evidence does not support relying on that as the only route to basic Hub access. Surface-specific simplification is the best-supported correction direction; owner approval is required before any implementation.
+
+### Supplementary Single-Seed Campaign Trace
+
+The continuation begins from the actual saved Branoc-started campaign after the B2.2A Floor I clear and equipment transactions. It uses seed `20261201`, the `cautious` combat policy, specialist Growth Point allocation, a 20-failed-attempt per-encounter bound, and real purchase, recruitment, combat, settlement, save/load, outing, and report-claim services. The one 20-minute expedition interval uses an injected audit clock to advance elapsed time deterministically; combat and rewards are not simulated by the clock.
+
+| Stage | Authoritative result |
+| --- | --- |
+| Surface / Hub | Branoc reaches Hub at Level 9 with 75g; recruits Azhvielle for 65g. Tutorial victory banks 120 XP, 9g and 3 Scrap. |
+| Floor I | One partial outing wins five encounters, rests and extracts for secured rewards; a second outing clears all ten encounters. Branoc/Azhvielle finish Level 14/9. One 9g Healing Potion was purchased, packed, save/reload verified and used. Azhvielle's Grade-I component was crafted through the Blacksmith; a 24g Field Helm instance was bought, equipped to Branoc and reloaded with its identity intact. |
+| Floor II and recruitment | Ten wins, no defeats; Branoc/Azhvielle finish Level 16/14 and shared gold is 269g. Zhaivra and Joruun are separately recruited for 65g each, leaving 139g. The legal Zhaivra/Joruun Floor I replay completes after nine wins and one failed attempt; replay rules leave both at Level 1. |
+| Floor III | Ten wins, no defeats; Branoc/Azhvielle reach Level 19/17, the other pair reaches Level 3/3, and gold is 370g. |
+| Floor IV | Ten wins, no defeats; the active Branoc/Azhvielle pair completes the floor while Zhaivra/Joruun are assigned to a Floor I Training expedition. The report freezes 3,480 secured base XP, claims once after exactly 20 elapsed minutes, and reloads; the shared expedition pool is 696 XP, split 349/347 after individual Intuition adjustments. Gold is 671g. |
+| Floor V Approach | Six wins, no defeats; all four Drifters remain deployed, end Levels are 22/21/6/6 and gold is 849g. |
+| Four-Drifter reunion | One boss victory; the Floor V clear and Region II unlock are durable. End Levels are 23/21/7/7 and gold is 921g. |
+
+Across the complete proof journey there are 71 battle attempts: 70 victories and one defeat, on the newcomer Floor I replay. There are eight dungeon outings after Hub (two Floor I outings plus the six later route entries); the pre-Hub Surface route and tutorial battle are recorded separately. No resources were injected. The party finishes with 921g, one Healing Potion in shared inventory, the exact Field Helm still equipped, and the archived Grade-I-IV materials and Mythril Plate listed in the evidence. This demonstrates one achievable route through Floor V, not repeatability, average retries, or campaign-wide economy balance.
+
+The Level 25 isolated-loss discrepancy is reconciled against the original 36 source cases: the total is 21 losses, split 3 burst, 7 cautious, and 11 Mana-saver. The earlier narrative split of 9/5/11 was incorrect; no source outcomes were regenerated from the current implementation.
+
 ### Limits
 
 - Three paired seeds show reproducible scenarios, not a statistical proof of every random outcome.
-- The sequential model does not use carried potions, Smoke Bombs, Return Talismans, vendor purchases, sale proceeds, or expedition reports. It restores HP/Mana only at authored Rests.
+- The B2.1 sequential route-stress model does not use carried potions, Smoke Bombs, Return Talismans, vendor purchases, sale proceeds, or expedition reports. It restores HP/Mana only at authored Rests. B2.2A separately exercised one real Healing Potion purchase, pack, use, extraction return, repack, and save/reload in the detailed Floor I journey.
 - XP is not awarded inside an outing in the route model, so level and stats do not rise between nodes. The isolated level profiles do not model a chronological campaign save or character recruitment schedule.
-- Battle matrices do not execute `OverworldSession` settlement, extraction/death banking, persistence, inventory transactions, first-clear rewards, or expedition timers/claims.
+- B2.1 isolated battle and route matrices do not execute `OverworldSession` settlement, extraction/death banking, persistence, inventory transactions, first-clear rewards, or expedition timers/claims. Those boundaries were exercised only to the extent documented in the single B2.2A Floor I journey.
 - Static reward/drop expectations assume every encounter is won and use authored probabilities; they are not observed acquisition rates.
 - High-level builds are transparent role-priority comparison builds, not optimized player builds. They use minimum-stat common field armor and no upgraded armor, accessories, or non-starting components.
+- The chronological matrix is a bounded policy exploration. Its failures identify an early-route concern, but it cannot determine whether a different human strategy would pass Surface.
+- At B2.2A close, only the Branoc-started journey had reached Floor I. One separate Branoc trace through Floor V is included as supplemental context, but the all-starter viability prerequisite remains unresolved; comparative post-viability campaign measurement, repeated-seed balance, and long-run economy remain unmeasured.
 
 ## Combat Results
 
@@ -102,7 +226,7 @@ Across 885 isolated encounter/deployment/seed cases per policy and level:
 | 100 | 885/885 | 885/885 | 885/885 |
 | 250 | 885/885 | 885/885 | 885/885 |
 
-All 21 Level 25 losses were isolated single-Drifter trials against the Surface Goblin Lord (9 burst, 5 cautious, 11 Mana-saver losses). No pair-route campaign failed in the one-seed Level 25 route sample because of that boss. All Level 75+ isolated fights won in this sample. The Floor III, Floor IV and Floor V content is authored at Tier II/III; these results show that repeat-grinded, developed parties can overpower its current tiers, but do not by themselves establish a defect.
+All 21 Level 25 losses were isolated single-Drifter trials against the Surface Goblin Lord across 36 cases (four Drifters × three policies × three seeds): 3 burst, 7 cautious, and 11 Mana-saver losses. This corrects the earlier narrative split of 9/5/11; the aggregate of 21 was correct. No pair-route campaign failed in the one-seed Level 25 route sample because of that boss. All Level 75+ isolated fights won in this sample. This is consistent with the owner's clarification that later overleveling can intentionally overwhelm earlier content; no high-level difficulty correction is proposed.
 
 ### Sequential Attrition
 
@@ -143,7 +267,7 @@ Current growth remains 3 points per level. Raw authored XP/gold for a full route
 | Floor V approach | 2,030 | 178 |
 | Floor V reunion | 1,030 | 72 |
 
-The first two dungeon clears yield 263 raw gold in this full-victory projection. Recruiting D3 and D4 costs 130 combined; one 100g Return Talisman would leave 33g before other purchases. This is a tight early budget, but the audit found no buy/sell arbitrage in the authored half-price resale rule and does not classify the intended purchase tradeoff as a defect.
+The first two dungeon clears yield 263 raw gold in this full-victory projection. Recruiting D3 and D4 costs 130 combined; one 100g Return Talisman would leave 33g before other purchases. This is a tight early budget, but the audit found no buy/sell arbitrage in the authored half-price resale rule and does not classify the intended purchase tradeoff as a defect. The supplementary single-seed campaign paid all three recruitment fees, bought a 9g Healing Potion and a 24g Field Helm, and finished the Floor V reunion with 921g. This establishes one affordable path, not robustness across seeds or purchase policies.
 
 The authored role baselines are distinct: Branoc (Heavy Vanguard: 14 Constitution, 15 Strength); Azhvielle (Elemental Controller: 15 Intelligence, 13 Spirit); Zhaivra (Alchemical Marksman: 15 Dexterity, 14 Intuition); Joruun (Elemental Skirmisher: 13 Intelligence, 12 Dexterity). Full six-stat inputs and each move are retained in the evidence archive.
 
@@ -172,41 +296,42 @@ These averages show uneven recipe-family supply by floor, particularly Grade-II 
 
 ### Supplies and Expeditions
 
-Current carry capacity is six items. Healing Potion restores 40% maximum HP; Mana Potion restores 30% maximum Mana. Smoke Bomb and Return Talisman are existing extraction tools. The combat policies do not consume any of these items, so the sequential attrition results are conservative for supply use but cannot quantify their sustainability or purchase affordability.
+Current carry capacity is six items. Healing Potion restores 40% maximum HP; Mana Potion restores 30% maximum Mana. Smoke Bomb and Return Talisman are existing extraction tools. The B2.1 combat/route stress policies did not consume supplies, so those attrition results are conservative for supply use. B2.2A exercised a real purchase, pack, use, extraction return, repack and save/reload; the supplementary campaign trace used that system and finished with one later Healing Potion reward. Neither one-run trace quantifies long-term supply sustainability or economy variability.
 
-Expedition contracts remain 100 maximum energy, 10 per assignment, one energy per 540 seconds, 20-minute duration, and Training rewards 20% of secured base XP collectively. This measurement audits those values and eligibility statically; it does not wait through timers or claim expedition reports. No energy/reward change is proposed.
+Expedition contracts remain 100 maximum energy, 10 per assignment, one energy per 540 seconds, 20-minute duration, and Training rewards 20% of secured base XP collectively. The supplementary campaign trace exercised one Floor IV-compatible Training assignment with the real launch, energy deduction, elapsed-time calculation, outing settlement, report claim and reload path. Its audit clock advanced the required 20 minutes deterministically; it did not wait in real time. One assignment does not qualify offline regeneration, clock rollback, or report-economy balance. No energy/reward change is proposed.
 
 ## Findings
 
 | ID | Severity | Finding | Disposition |
 | --- | --- | --- | --- |
-| B2-F1 | P2, conditional | Level 75-250 builds overpower the tested B1 campaign: every isolated fight won, and route sequences completed all sampled combinations. This may conflict with “Levels 75-100 remain deliberately demanding,” but only if that intent applies to the current Tier III content after extensive replay/grinding. | Requires owner definition of “demanding”; not a proven progression defect. |
-| B2-F2 | P2, evidence gap | Level 1 attrition is severe, and the Level 25 Floor III sequence missed completion in 1/6, 2/6, and 3/6 runs by policy. The model carries no items, never uses supplies, and uses one seed without mid-outing XP. | Do not tune from this sample. A supply-aware, extraction/replay progression journey is needed if the owner wants a stronger scarcity conclusion. |
+| B2-F1 | Resolved by owner clarification | Level 75-250 builds overpower the tested early-campaign content after extensive development. | Intentional overleveling reward. Preserve the XP curve, three GP per level, enemy profiles, Tier V rarity, and Momentum; no gameplay change. |
+| B2-F2 | P2, material risk; not proven impossible | Across the 50-failure chronological matrix, all 27 non-Branoc runs stopped at Surface while Branoc reached Hub in 9/9. Follow-up strategy searches found 0/48 Azhvielle, 0/48 Zhaivra and 2/48 Joruun authored-lineup Hub reaches. Stalls included Azhvielle at the Goblin Pair before the first Rest and all three at the final boss; two Zhaivra cases stopped at the Shaman Pair. | Material starter disparity remains. A Surface-local Goblin Lord add reduction is the strongest measured candidate, but does not resolve the earlier Azhvielle/Zhaivra stalls in every policy. Owner must decide whether to approve that candidate, request a separate early-node counterfactual, or accept the challenge as designed. No implementation is authorized. |
 | B2-F3 | P3, watch | Some legal pairs are weaker in the Floor III ordinary-fight sample; all six still won at least 12/27 trials there under the tested policy. | Differentiation is present; no pair-lock or numerical correction is justified by three seeds. |
-| B2-F4 | Informational | Early gold leaves little surplus after recruitment and one Return Talisman; Grade-family drop expectations vary substantially by route; Tier V has a geometric long tail. | No exploit or confirmed economy defect found. The purchase priorities and rarity may be intended. |
+| B2-F4 | Informational; one campaign trace | Static projections show uneven grade-family supply and a Tier V geometric long tail. B2.2A verified early transactions; a separate Branoc-started trace reached Floor V through real recruitment, potion purchase, equipment, component crafting, and a Training report claim. | No exploit or confirmed economy defect found. One seed ended with 921g and adequate rewards, but does not establish long-run balance or average affordability. |
 
-No P0 or P1 finding was identified. In particular, the audit found no pair that is empirically impossible in required pair content under all tested conditions, no dominant infinite vendor arbitrage, and no failure of the authored Tier V rarity contract. This is bounded evidence, not proof for untested player strategies or random outcomes.
+No confirmed P0/P1 gameplay defect was identified. The fresh-start Surface disparity is nevertheless material: bounded policies repeatedly fail to give Azhvielle or Zhaivra Hub access, and only rare Joruun policies do so on the authored lineup. This does not prove an impossible route, but the counterfactual and decision traces support an owner-level Surface review. The audit also found no dominant infinite vendor arbitrage and no failure of the authored Tier V rarity contract. All conclusions remain bounded by the stated policies and seeds.
 
-## Candidate Adjustment Table (Not Approved)
+## Adjustment Disposition
 
-The options below are sensitivity evidence for review, not recommendations to change sealed values automatically.
+No global gameplay adjustment is recommended. The owner has explicitly settled the overleveling intent and rejected both blanket Tier III HP multipliers and reducing Growth Points. The earlier sensitivities remain closed; the Surface-only candidate below is new measurement evidence for owner review, not authorization to implement.
 
-| Topic | Current value | Candidate | Measured consequence / tradeoff | Recommendation |
+| Topic | Current value | Candidate / prior sensitivity | Measured consequence / tradeoff | Disposition |
 | --- | --- | --- | --- | --- |
-| Preserve current B1 | Authored Tier III enemy HP unchanged; 3 GP per level | No change | L75+ wins 100% of 2,655 isolated encounters per level across the three policies, and 105/105 route-policy samples per level clear. Preserves B1/M3 contracts and overleveling as a reward. | Preferred unless the owner confirms that current Tier III content must challenge heavily replayed Level 75-100 parties. |
-| Tier III durability sensitivity A | Each authored Tier III HP value unchanged (observed range 70-528) | Multiply Tier III enemy HP by 1.5, rounding up (range 105-792) | Shadow-only, one-seed route test: Level 25 Floor IV completion was 5/6 burst, 1/6 cautious, 2/6 Mana-saver; Level 75 remained 6/6 for all policies. It worsens moderate-level attrition without making high-level routes demanding. | Not recommended as a global fix. |
-| Tier III durability sensitivity B | Same baseline | Multiply Tier III enemy HP by 2, rounding up (range 140-1,056) | Shadow-only, one-seed route test: Level 25 Floor IV completion was 3/6 burst and 0/6 for the other policies; Level 75 still 6/6. Level 25 Floor V approach was 6/6 burst, 4/6 cautious and 4/6 Mana-saver. | Reject as a blanket correction; severe low-level impact and still fails the high-level objective. |
-| Growth-point sensitivity | 3 Growth Points per level | 2 per level (calculation only; not battle-tested) | GP totals would change from 72/222/297/747 to 48/148/198/498 at Levels 25/75/100/250. This changes sealed M3 character advancement and would affect every campaign tier. | Not recommended without a separate owner decision and full progression remeasurement. |
-| Supply/outing attrition | Six-item carry capacity and current supply effects/prices | No value proposed | Current route model doesn't use the six-item supply pack or simulate extraction, sales, purchases, and retries. | Measure before proposing a supply or economy change. |
+| Preserve current B1 | Existing XP curve, three GP per level, authored enemy profiles | No change | Overleveling earlier content is an intentional reward under the owner's clarification. | Preserve; no high-level correction. |
+| Tier III HP sensitivity A | Authored HP unchanged | Historical 1.5x HP sensitivity | One-seed shadow test worsened Level 25 Floor IV attrition and still did not make Level 75 routes demanding. | Rejected by owner. |
+| Tier III HP sensitivity B | Authored HP unchanged | Historical 2x HP sensitivity | One-seed shadow test severely worsened Level 25 completion and still left Level 75 routes successful. | Rejected by owner. |
+| Growth-point sensitivity | 3 GP per level | Historical 2 GP arithmetic | Would change the sealed M3 progression curve across every campaign tier. | Rejected by owner; preserve 3 GP per level. |
+| Surface starter access | Goblin Lord + Goblin + Goblin Warrior; 365 combined HP; 300 XP/18g/4 Scrap + Core | Remove the Warrior only: Lord + Goblin; 280 combined HP; 240 XP/13g/3 Scrap + Core | Three-seed sensitivity improved Azh 0/3 to 3/3, Zha 0/3 to 2/3, Jor 1/3 to 3/3; a targeted Zha search reached 17/24. Earlier Azh and Zha stalls remain. | Owner review only; not approved for implementation and not a complete correction. |
+| Supply/outing economy | Six-item carry capacity and current prices/effects | No numerical proposal | One supplementary Branoc trace paid 195g in recruitment, bought/used a Healing Potion, bought/equipped a Field Helm, completed Floors II-V, and claimed Training XP. It finished with 921g and one Potion in storage. | No price or capacity change proposed; repeat-seed and long-run economy remain unmeasured. |
 
-The HP sensitivities changed only in-memory enemy instances inside the measurement run; no catalog, source value, or test fixture was modified. The Growth Point row is arithmetic against the current per-level rule, not a gameplay simulation.
+The HP sensitivities changed only in-memory enemy instances inside the historical measurement run; no catalog, source value, or test fixture was modified. The Growth Point row is arithmetic against the existing per-level rule, not a gameplay simulation. Both are closed as rejected options.
 
-## Owner Approval Gate
+## Owner Disposition Gate
 
-B2.1 and B2.2 are complete. Please decide:
+B2.1, B2.2A, and B2.2B measurement are complete. B2 remains OPEN; B2.3 and M9 remain unauthorized. The Surface evidence has two distinct unresolved parts: repeated boss stalls across all three non-Branoc starters, plus earlier Goblin Pair/Shaman Pair stalls for Azhvielle and Zhaivra. The tested removal of the Goblin Warrior from the boss is a promising but incomplete candidate.
 
-1. Is “Levels 75-100 remain deliberately demanding” intended to apply against the current authored Tier III campaign after substantial replay and level grinding, or is it an aspirational principle for future higher-tier content?
-2. Should the B1 baseline remain unchanged while the supply-aware repeat/extraction campaign journey is measured, or should a particular sensitivity be developed into a bounded B2.3 proposal? The tested global Tier III HP multipliers are not recommended.
-3. Do you want any follow-up economy measurement before B2.3, especially a chronological run that spends, replenishes and claims actual supplies/rewards?
+Owner review should determine whether to continue with this narrowly measured boss-composition candidate, authorize a separate bounded counterfactual for the earlier Azhvielle/Zhaivra encounter stalls, or direct another Surface-local solution. The composition candidate reduces XP, gold, and Scrap as documented; any additional Rest placement or encounter edit has not been measured here.
 
-**STOP:** No B2.3 change is authorized by this report. Do not edit gameplay or authored values until explicit owner approval identifies the accepted adjustment(s). M9 remains separate and has not started.
+The one-seed Branoc journey demonstrates that current progression, supply, expedition, and Floor V systems can complete a campaign; it does not settle Surface viability for the other three starts or establish statistical campaign balance. Keep the XP curve, 3 GP/level, Tier V rarity, Momentum, and unrelated global values unchanged.
+
+**STOP:** This report authorizes no gameplay or numerical changes. Keep B2 open pending owner disposition. B2.3 remains unauthorized; M9 remains separate and has not started.
