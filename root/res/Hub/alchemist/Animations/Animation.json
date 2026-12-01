@@ -1,0 +1,154 @@
+{
+  "vendor": "alchemist",
+  "action": "Continuous cauldron stir",
+  "canvas": [
+    1920,
+    1080
+  ],
+  "static_master": "../Alchemist MASTER.png",
+  "base": "../Layers/Clean Plate.png",
+  "portrait": "Dialogue Portrait.png",
+  "preview": "Loop Preview.gif",
+  "loop": {
+    "frames": 24,
+    "frame_ms": 100,
+    "order": "row-major, zero-based",
+    "repeat": true
+  },
+  "tracks": [
+    {
+      "name": "Cauldron Fire",
+      "file": "../../../environments/_shared/Animations/Campfire/Campfire Flame.png",
+      "origin": [
+        1108,
+        895
+      ],
+      "cell": [
+        136,
+        148
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "drawn_size": [
+        95,
+        53
+      ],
+      "opacity": 0.39,
+      "frame_indices": [
+        5,
+        5,
+        6,
+        7,
+        7,
+        8,
+        9,
+        9,
+        10,
+        11,
+        11,
+        12,
+        13,
+        13,
+        14,
+        15,
+        15,
+        0,
+        1,
+        1,
+        2,
+        3,
+        3,
+        4
+      ]
+    },
+    {
+      "name": "Rising Vapor",
+      "file": "../../../environments/_shared/Animations/Smoke/Campfire Smoke.png",
+      "origin": [
+        1151,
+        434
+      ],
+      "cell": [
+        108,
+        214
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "drawn_size": [
+        125,
+        256
+      ],
+      "opacity": 0.83,
+      "frame_indices": [
+        10,
+        10,
+        11,
+        12,
+        12,
+        13,
+        14,
+        14,
+        15,
+        0,
+        0,
+        1,
+        2,
+        2,
+        3,
+        4,
+        4,
+        5,
+        6,
+        6,
+        7,
+        8,
+        8,
+        9
+      ],
+      "alpha_gain": 2.6,
+      "tint": [
+        224,
+        222,
+        205
+      ]
+    },
+    {
+      "name": "Bubbling Liquid",
+      "file": "Bubbling Liquid.png",
+      "origin": [
+        1064,
+        683
+      ],
+      "cell": [
+        176,
+        22
+      ],
+      "grid": [
+        6,
+        4
+      ],
+      "opacity": 1.0
+    },
+    {
+      "name": "Cauldron Stir",
+      "file": "Cauldron Stir.png",
+      "origin": [
+        814,
+        349
+      ],
+      "cell": [
+        357,
+        378
+      ],
+      "grid": [
+        6,
+        4
+      ],
+      "opacity": 1.0
+    }
+  ]
+}
