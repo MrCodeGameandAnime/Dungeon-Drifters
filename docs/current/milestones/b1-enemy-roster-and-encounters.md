@@ -1,6 +1,6 @@
 # B1 Enemy Roster and Encounters
 
-**Status:** Approved; implementation and qualification in progress
+**Status:** Implementation and qualification complete; review and sealing pending
 **Baseline:** `0ca551a281d4a7a0f5d58908ffeb80227be9f3ad`
 **Authority:** Owner-supplied `DD-B1-Enemy-Roster-and-Encounter-Specification.md`
 
@@ -73,14 +73,24 @@ candidate-state allocations. Public validation remains strict; content,
 authored encounter/reward data, historical compatibility, schemas and heap
 thresholds are unchanged.
 
-The approved 1472 KiB stable profile remains **unqualified**: the candidate's
-exact-pinned run passed the initial stages but classified stability as 2/3
-after one intermittent allocation failure. A separate complete raw-probe
-measurement at 1488 KiB passed 3/3; this is evidence for an owner decision,
-not an adopted threshold or completed official matrix. The 1216 KiB expected
-memory-limit result was observed 3/3. The active 1472/1216 KiB contract stays
-unchanged until the owner decides whether to accept 1488 KiB as the new stable
-point. B1 remains open and must not be sealed on hosted CI alone.
+The 1472 KiB stable point was intermittent (2/3) and is retained as historical
+evidence. The owner approved 1488 KiB stable / 1216 KiB expected memory limit.
+The profile update is commit
+`0ec9ac9dd971a8c8d9905073c544ecb7cdfb5ebf`; its exact pinned matrix passed
+CPython native, forced-overlay CPython, MicroPython v1.29.0, semantic parity,
+1488 KiB stable 3/3, and 1216 KiB expected limit 3/3, ending with
+`MYP20|RESULT|CLOSURE_COMPLETE`.
+
+Exact-SHA hosted CI for the profile update passed in [Actions run
+46560722663](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46560722663):
+2,870 root tests, 99 web tests, 57 profile-service tests, authored-content
+validation, compilation, browser build, cumulative Playwright smoke, PostgreSQL
+integration, migration-from-zero and Alembic parity. The pinned runtime matrix
+was executed locally against the exact same implementation SHA because hosted
+CI does not run the pinned Windows executable.
+
+B1 implementation and qualification are complete. Independent review and
+formal sealing remain pending; do not begin B2 before they are complete.
 
 See the B1 comparison and pinned-runtime measurements in `docs/probe.md`.
 Preserve the historical B0 reference and all earlier timestamped probe

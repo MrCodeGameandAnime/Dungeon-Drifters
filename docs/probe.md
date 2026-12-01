@@ -817,10 +817,11 @@ unchanged 1472 KiB stable point, repeated pinned runs were intermittent: 2/3
 passed and one failed from allocation pressure. Therefore the approved 1472
 KiB stable gate is **not passed**. At 1488 KiB, the complete raw MicroPython
 probe passed 3/3; at 1216 KiB, the expected `MemoryError` classification
-passed 3/3. The 1488 KiB result is a measured candidate only, pending owner
-approval; neither heap threshold was changed by the correction. Do not
-substitute the 1488 result for qualification of the currently approved
-1472/1216 profile.
+passed 3/3. At the time of this initial investigation, 1488 KiB was only a
+measured candidate and awaited owner approval. The owner subsequently approved
+1488/1216 KiB; its final exact-SHA qualification is recorded below. The
+intermittent 1472 KiB result remains historical and is not represented as a
+pass.
 
 Exact-SHA hosted CI for `259f100f151bca1dd3c9f68875f6147e64b0bbaa` passed in
 [Actions run 46511640593](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46511640593):
@@ -830,3 +831,36 @@ migration-from-zero, and Alembic parity. Hosted CI does not execute the pinned
 MicroPython binary. This remains separate from the local memory qualification
 above. The historical B0 reference and all earlier timestamped probe results
 remain unchanged.
+
+### Owner-Approved B1 Profile Qualification (2026-11-30)
+
+The owner approved the measured 1488 KiB stable point while retaining the
+1216 KiB expected memory-limit point. The profile and qualification-matrix
+update is commit `0ec9ac9dd971a8c8d9905073c544ecb7cdfb5ebf`. Before running the
+matrix, the exact pinned executable was reverified as MicroPython v1.29.0 on
+Windows, 488,960 bytes, SHA-256
+`6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`.
+
+```text
+CPython 3.12.14 native              PASS
+CPython 3.12.14 forced overlay      PASS
+MicroPython v1.29.0 at 1488K        PASS
+MicroPython semantic parity         PASS
+1488 KiB stable profile             PASS, 3/3
+1216 KiB expected memory limit      PASS, 3/3
+Final marker                       MYP20|RESULT|CLOSURE_COMPLETE
+```
+
+Exact-SHA hosted CI for `0ec9ac9dd971a8c8d9905073c544ecb7cdfb5ebf` passed in
+[Actions run 46560722663](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46560722663):
+2,870 root tests, 99 web tests, 57 profile-service tests, content validation,
+compile, browser build, full cumulative browser smoke, PostgreSQL integration,
+migration-from-zero, and Alembic parity. Hosted CI does not execute the pinned
+MicroPython binary; the matrix above was run locally against the same exact
+implementation SHA.
+
+The 1472 KiB 2/3 result remains historical evidence and is not presented as a
+pass. The owner-approved active profile is now 1488 KiB stable / 1216 KiB
+expected memory limit. B1's implementation and qualification are complete;
+independent review and formal sealing remain pending. The historical B0
+reference and all earlier timestamped probe records remain unchanged.
