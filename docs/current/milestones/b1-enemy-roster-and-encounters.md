@@ -1,7 +1,8 @@
 # B1 Enemy Roster and Encounters
 
-**Status:** Implementation and qualification complete; review and sealing pending
-**Baseline:** `0ca551a281d4a7a0f5d58908ffeb80227be9f3ad`
+**Status:** CLOSED AND SEALED
+**Qualified implementation:** `0ec9ac9dd971a8c8d9905073c544ecb7cdfb5ebf`
+**Pre-B1 architecture baseline:** `0ca551a281d4a7a0f5d58908ffeb80227be9f3ad`
 **Authority:** Owner-supplied `DD-B1-Enemy-Roster-and-Encounter-Specification.md`
 
 ## Purpose
@@ -89,8 +90,19 @@ integration, migration-from-zero and Alembic parity. The pinned runtime matrix
 was executed locally against the exact same implementation SHA because hosted
 CI does not run the pinned Windows executable.
 
-B1 implementation and qualification are complete. Independent review and
-formal sealing remain pending; do not begin B2 before they are complete.
+B1 was independently reviewed and formally accepted. The owner closed and
+sealed the milestone against implementation
+`0ec9ac9dd971a8c8d9905073c544ecb7cdfb5ebf`. Exact-SHA hosted CI passed in
+[Actions run 46560722663](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46560722663),
+and the owner independently verified the following documentation-head CI was
+green. Preserve the recorded runtime qualification profile: 1488 KiB stable
+3/3, 1216 KiB expected memory limit 3/3, and semantic parity PASS. Historical
+1472 KiB and earlier B0, architecture, and runtime evidence remain unchanged.
+
+B2.1 measurement and B2.2 findings/proposals are authorized against this
+qualified baseline only. Gameplay, authored content, progression, rewards,
+and economy changes remain unauthorized until explicit owner approval at the
+B2.2 gate. M9 remains separate and has not started.
 
 See the B1 comparison and pinned-runtime measurements in `docs/probe.md`.
 Preserve the historical B0 reference and all earlier timestamped probe

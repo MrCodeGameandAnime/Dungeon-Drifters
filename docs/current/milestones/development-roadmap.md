@@ -1,10 +1,10 @@
 # Development Roadmap
 
-**Current status:** Updated 2026-11-30. M1-M8, including M6.5, are closed and sealed. R0-R12 architectural refinement is accepted and sealed at implementation `0ca551a281d4a7a0f5d58908ffeb80227be9f3ad`, qualified by hosted CI [46296216765](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46296216765). B1 Enemy Roster and Encounter implementation is the approved current content initiative. M9 has not started and remains deferred until B1 is implemented and qualified. This roadmap does not authorize implementation of examples in future design documents.
+**Current status:** Updated 2026-11-30. M1-M8, including M6.5, are closed and sealed. R0-R12 architectural refinement is accepted and sealed at implementation `0ca551a281d4a7a0f5d58908ffeb80227be9f3ad`, qualified by hosted CI [46296216765](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46296216765). B1 Enemy Roster and Encounters is CLOSED AND SEALED at qualified implementation `0ec9ac9dd971a8c8d9905073c544ecb7cdfb5ebf`, with exact-SHA hosted CI [46560722663](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46560722663) and owner-approved 1488/1216 KiB MicroPython profiles. The current authorized work is B2.1 autonomous measurement and B2.2 findings/proposals only; B2.3 gameplay changes require explicit owner approval. M9 has not started and remains a separate deferred milestone. This roadmap does not authorize implementation of examples in future design documents.
 
 **Historical planning baseline:** The inventory and sequencing notes below were drafted against `hub` at `8099b895f0d6f2e7d0415909d3d98e83216a2f0f` on 2026-10-29. They are retained as planning history, not as a description of the current implementation. Current behavior and closed contracts are owned by the linked milestone records and `docs/probe.md`.
 
-**Goal:** Keep the accepted gameplay roadmap, future work, and independent website lane distinguishable. Complete and qualify B1 before beginning M9 integrated balance tuning. The architectural refinement baseline is closed and does not authorize additional refactoring.
+**Goal:** Keep the accepted gameplay roadmap, future work, and independent website lane distinguishable. Preserve sealed B1 and conduct B2 measurement/reporting without changing gameplay until the owner approves a specific B2.3 adjustment. M9 remains separate. The architectural refinement baseline is closed and does not authorize additional refactoring.
 
 **Architecture:** Preserve the Python-authoritative domain, shared session/presenter contracts, content catalog, and persistence boundaries. Terminal and browser consume the same legal actions. Do not replace the save architecture or signature-weapon ownership model.
 
@@ -16,8 +16,9 @@
 | M7 | Closed and sealed | [M7 Momentum](m7-momentum.md) |
 | M8 | Closed and sealed; owner acceptance recorded | [M8 region and content loop](m8-region-content-loop.md), final record `745ea4fd91f1affeb5ee2d7c6b11afc1ebfca747`, hosted run [46138482393](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46138482393) |
 | R0-R12 architectural refinement | Closed and accepted | `0ca551a281d4a7a0f5d58908ffeb80227be9f3ad`; hosted CI [46296216765](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46296216765) |
-| B1 Enemy Roster and Encounters | Approved; implementation and qualification in progress | [B1 Enemy Roster and Encounter](b1-enemy-roster-and-encounters.md); supplied specification governs |
-| M9 | Not started; deferred until B1 is qualified | [M9 release qualification](m9-release-qualification.md); revalidate at entry and obtain separate authorization |
+| B1 Enemy Roster and Encounters | CLOSED AND SEALED at `0ec9ac9`; owner acceptance recorded | [B1 Enemy Roster and Encounter](b1-enemy-roster-and-encounters.md); exact-SHA CI and approved runtime profile recorded there |
+| B2.1-B2.2 Balance audit | Authorized measurement and reporting only; stop for owner approval | [B2 Integrated Campaign Balance](b2-integrated-campaign-balance.md); qualified B1 baseline captured; B2.3 is not authorized |
+| M9 | Not started; separate future milestone | [M9 release qualification](m9-release-qualification.md); revalidate at entry and obtain separate authorization |
 
 The B0 preliminary balance snapshot and all existing timestamped probe outputs
 are historical reference material. Preserve them unchanged; use new run IDs and
@@ -384,19 +385,19 @@ python tools/runtime_qualification_matrix.py --python <configured-cpython> --mic
 Use the exact executable identity in `docs/probe.md`, not a similarly named
 stock binary. Cover changed semantic paths in native/overlay modes and semantic
 parity, and record the current approved three-run stable and expected-limit
-profiles. M8.8's accepted profile is 1472K stable / 1216K expected memory limit;
-that is a probe contract for the pinned Windows executable, not a product
-memory budget. Revalidate harness expectations from observed evidence, preserve
-historical measurements, and leave a skipped runtime check explicitly open.
+profiles. The historical M8.8 1472K candidate was intermittent; the owner later
+approved 1488K stable / 1216K expected limit for B1. The B1 profile is the
+current approved pinned-runtime contract, not a product memory budget. Preserve
+both historical and current measurements, and leave a skipped runtime check
+explicitly open.
 
 Finish with `git diff --check`, content/manifest drift checks, a scoped cumulative review, and exact totals/SHA/CI links. Require green applicable hosted workflows for the pushed implementation SHA before sealing; a local test result or a prior SHA's green run is not final hosted evidence. Keep doc-only follow-ups distinguishable from runtime changes. These planning documents do not themselves execute any qualification or certify future behavior.
 
 ## Immediate Next Step
 
-Complete B1's authored roster and route manifest, preserve legacy save and
-reward evidence, and finish cumulative qualification on the exact pushed SHA.
-Do not begin M9 integrated balance tuning before B1 is implemented and
-qualified. M9 entry still requires a current source audit, an approved finite
-release scope, and explicit authorization. Preserve the historical B0
-preliminary balance snapshot and all existing probe outputs; use new versioned
-campaign measurements rather than editing or regenerating those artifacts.
+Complete the authorized B2.1 measurement and B2.2 report against sealed B1,
+then stop at the owner approval gate. Do not implement B2.3 adjustments until
+the owner explicitly approves them. Preserve the historical B0 preliminary
+balance snapshot and all existing probe outputs; use the separately versioned
+B2 campaign evidence. M9 remains a distinct future milestone requiring its
+own current source audit, finite scope, and authorization.
