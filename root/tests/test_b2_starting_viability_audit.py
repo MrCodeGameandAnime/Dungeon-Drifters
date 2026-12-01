@@ -341,6 +341,60 @@ def test_surface_boss_counterfactual_compositions_are_test_only_and_exact():
     ]
 
 
+def test_surface_encounter_override_replaces_only_requested_enemy_states():
+    from app.content.catalog import create_enemy_state
+
+    authored = (
+        create_enemy_state("goblin_warrior"),
+        create_enemy_state("goblin_warrior"),
+    )
+
+    adjusted = b2_starting_viability_audit._counterfactual_encounter_enemies(
+        authored,
+        ("goblin", "goblin_warrior"),
+    )
+
+    assert tuple(enemy.archetype_id for enemy in adjusted) == (
+        "goblin",
+        "goblin_warrior",
+    )
+    assert adjusted[1] is authored[1]
+    assert adjusted[0] is not authored[0]
+    assert tuple(enemy.archetype_id for enemy in authored) == (
+        "goblin_warrior",
+        "goblin_warrior",
+    )
+    assert adjusted[0].tier == authored[0].tier
+
+
+def test_surface_lord_counterfactual_removes_only_the_authored_warrior():
+    from app.content.catalog import create_enemy_state
+
+    authored = (
+        create_enemy_state("goblin_lord"),
+        create_enemy_state("goblin"),
+        create_enemy_state("goblin_warrior"),
+    )
+
+    adjusted = b2_starting_viability_audit._counterfactual_encounter_enemies(
+        authored,
+        ("goblin_lord", "goblin"),
+    )
+
+    assert tuple(enemy.archetype_id for enemy in adjusted) == (
+        "goblin_lord",
+        "goblin",
+    )
+    assert adjusted == authored[:2]
+    assert adjusted[0] is authored[0]
+    assert adjusted[1] is authored[1]
+    assert tuple(enemy.archetype_id for enemy in authored) == (
+        "goblin_lord",
+        "goblin",
+        "goblin_warrior",
+    )
+
+
 def test_viability_study_uses_authored_character_specific_plans(monkeypatch, tmp_path):
     calls = []
 

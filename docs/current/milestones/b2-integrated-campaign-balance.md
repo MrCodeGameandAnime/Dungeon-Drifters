@@ -492,3 +492,66 @@ The archives were generated against B1 baseline `fdfa0a9b3ddc9dcf1ef41680ce411c3
 The supplemental archive embeds the exact generator/harness SHA-256 values, source archive digest, run command, runtime version, scenario summaries, and full traces. Measurement changes are confined to audit tools, their tests, this report, and generated evidence; no gameplay or authored numerical source changed. MicroPython qualification is not applicable because the shared runtime and production code were untouched.
 
 **STOP:** B2 remains OPEN. This evidence authorizes no production adjustment. B2.3 and M9 remain unauthorized pending owner disposition.
+
+## B2.2E | Surface Encounter Pressure
+
+**Status:** Diagnostic evidence delivered for owner review. No gameplay or authored content changed.
+
+The study used the approved B2.2D evidence baseline `8ceb955dc6b11e925a27f686cbe2942156b24fc4`, the live Python `create_new_game` / `OverworldSession` / `Battle` / reward / recruitment paths, skills-first specialist advancement, Surface Momentum disabled for both factions, paired seeds `20261201`-`20261203`, and an eight-failure-per-encounter cap. The temporary 20% Protection overlay was applied only to the Surface diagnostic scenarios and was not persisted.
+
+The 258 scenarios comprise 120 four-Drifter composition cases, 30 Azhvielle experimental-cost cases, 60 Arcane Loop pressure cases comparing current and experimental Mana costs, and 48 focused Arcane target/action cases. The primary Azhvielle viability policy is the previously measured `freeze_budgeted` policy; Arcane-specific measurements use `arcane_loop`. This separates a reasonable Frost-control route from explicit testing of Arcane setup/payoff and targeting.
+
+### Hub Access
+
+Each cell is Hub arrivals out of three paired seeds, ordered Branoc / Azhvielle / Zhaivra / Joruun. All primary cases use the current authored Mana costs; `Protection` is the diagnostic 20% incoming-damage candidate.
+
+| Counterfactual roster | No Protection | Protection |
+| --- | --- | --- |
+| Authored | 2/3, 0/3, 0/3, 0/3 | 3/3, 0/3, 0/3, 0/3 |
+| Warrior Pair: one Warrior replaced by Goblin | 3/3, 0/3, 0/3, 0/3 | 3/3, 0/3, 0/3, 0/3 |
+| Shaman Pair: one Shaman replaced by Goblin | 2/3, 0/3, 0/3, 0/3 | 3/3, 0/3, 0/3, 0/3 |
+| Goblin Lord: Warrior removed | 2/3, 0/3, 0/3, 0/3 | 3/3, 0/3, 2/3, 0/3 |
+| All three changes | 3/3, 0/3, 0/3, 0/3 | 3/3, 0/3, 1/3, 1/3 |
+
+Every Hub arrival in this table had the real 65g first-recruitment offer available and affordable under the test-only battle override. No composition package met the requirement for credible access by all four starters. The Warrior Pair change did not improve non-Branoc Hub access in these paired runs. The Shaman Pair change alone showed no non-Branoc Hub arrival. Removing the Lord's Warrior produced the strongest isolated result for Zhaivra under Protection, but did not resolve Azhvielle or Joruun in the primary policy.
+
+### Azhvielle Audit
+
+The primary Frost-budgeted skills-first policy reached the Goblin Lord in many cases but won none of 152 recorded Lord attempts at current costs; the same policy with the experimental 3/2/5 costs also produced no Hub arrival in its 30 scenarios. Failures elsewhere included the Warrior Pair, Shaman Pair, and Elite Patrol. The experimental costs therefore did not repair the measured access problem.
+
+The separate Arcane Loop audit verified that the harness actually selects Gravemantle Rupture to establish its authored setup, then consumes Overcharge with another spell. The authored move profile is Gloamweight Sepulcher (15 power, 86% accuracy, 8 Mana), Mournglass Bloom (12, 90%, 6 Mana), Gravemantle Rupture (17, 80%, 12 Mana), and Causality Nullwake (30, 100%, Super). The Goblin Lord's tested base mitigation is 1 against magical and 2 against hybrid damage; this is not unusually high. Observed Arcane Loop hit rates were close to authored accuracy: roughly 80-81% for Gravemantle, 85-88% for Gloamweight, and 94-99% for Causality Nullwake. Misses contribute, but the evidence does not identify them as the sole bottleneck.
+
+Target selection materially changed output. In the authored Lord encounter, Arcane Loop damage per player attack averaged 18.5-19.5 with adds-first targeting and 24.0-26.4 with Lord-first targeting, depending on the action policy. Lord-first attacks still did not defeat the authored boss in the paired target comparison. For the two-enemy Lord roster plus Protection, Lord-first pressure produced one Hub arrival in six paired journeys (seed `20261202`); it is an isolated success, not robust viability.
+
+The experiment also compared guarded/control-first play with an aggressive pressure policy that Defends zero times and heals at a lower HP threshold. Guarded Arcane cases spent actions on healing and Defend; removing Defend increased offensive output but did not clear the authored Lord. Arcane setup and payoff were repeatedly triggered, and Lord-first targeting improved their practical focus. Some setup/payoff target changes occur after the setup target has already fallen, so they are not all wasted actions. This indicates a real target-priority opportunity, while leaving survivability and total enemy pressure unresolved.
+
+Across 120 Arcane pressure Lord attempts per Mana profile, current costs averaged 19.5 HP damage per attack and about 110 Mana spent per attempt, with no victories. Experimental costs averaged 20.4 damage per attack and about 67 Mana spent, also with no victories. Lower costs improve resource efficiency but did not establish a reliable kill. The level-7 Azhvielle boss attempts had about 28 Intelligence after skill-first advancement; the result is not explained by failing to invest in her role or by a complete lack of Arcane execution. The measured issue is the combination of incoming pressure, time needed to remove enemies, and targeting/action choices. No spell-power change is supported by this study alone.
+
+### Reward and Economy Consequences
+
+The following are base per-enemy catalog totals if the canonical encounter roster is changed. XP recipients still receive existing individual Intuition adjustments.
+
+| Encounter | Authored roster payout | Proposed roster payout | Base change |
+| --- | --- | --- | --- |
+| Warrior Pair | 120 XP, 10g, 2 Goblin Scrap | 100 XP, 8g, 2 Goblin Scrap | -20 XP, -2g, no item change |
+| Shaman Pair | 180 XP, 14g, 2 Goblin Scrap | 130 XP, 10g, 2 Goblin Scrap | -50 XP, -4g, no item change |
+| Goblin Lord | 300 XP, 18g, 4 Goblin Scrap, 1 Goblin Lord Core | 240 XP, 13g, 3 Goblin Scrap, 1 Goblin Lord Core | -60 XP, -5g, -1 Goblin Scrap |
+| All three | - | - | -130 XP, -11g, -1 Goblin Scrap |
+
+The test-only override replaced battle participants but deliberately left the canonical `EncounterSpec` unchanged. Actual encounter payout therefore stayed authored, as required for a combat-isolation experiment. In production, `get_encounter_rewards()` and `get_encounter_item_rewards()` derive payout from that canonical roster; changing it would apply the base deltas above without any separate reward edit. The current Surface return banks 75g and first recruitment costs 65g. The all-three roster change projects 64g, one gold short of recruitment; the individual changes project 73g, 71g, and 70g respectively. This is a material progression/economy consequence, not a reason to silently increase rewards.
+
+### Disposition
+
+No complete adjustment package is recommended for implementation: all-starter access remains unmet. The smallest promising partial candidate for further owner review is the Lord Warrior removal with the existing 20% Protection sensitivity; it reached 5/12 primary cases (Branoc 3/3, Zhaivra 2/3, Azhvielle 0/3, Joruun 0/3), plus the single separate Azhvielle Lord-first success. It does not meet the stated acceptance target. The combined three-composition package with Protection also reached only 5/12 and would reduce the first-outing gold projection below the 65g recruitment cost.
+
+Further work should stay Surface-local and focus on the remaining starter-specific stalls, especially the Goblin Lord/Warrior Pair pressure and the early-route failures seen under Arcane targeting. Any next proposal must preserve early skill investment and demonstrate all-four access without making Constitution-only investment mandatory. No production changes, reward adjustments, or new relic/equipment mechanics were made. B2 remains OPEN; B2.3 and M9 remain unauthorized.
+
+### Evidence
+
+- Deterministic full-trace archive: `docs/current/milestones/b2-2e-surface-encounter-pressure.json.gz`; SHA-256 `15E24A78FF5516954F81353A911CD9C2A4FBB718BFE0BAB924E94387AF5974FA`.
+- 258 scenarios; three paired seeds; eight failures per encounter; Python 3.12.14.
+- Reproduction: `python root/tools/b2_2e_surface_encounter_pressure.py --output docs/current/milestones/b2-2e-surface-encounter-pressure.json.gz`.
+- The archive records the exact measurement-tool and harness digests, scenario settings, progression, battles, retries, actual reward settlements, recruitment eligibility, and Azhvielle spell/Arcane traces.
+- Focused audit tests: 35 passed. No MicroPython matrix was required because production/shared-runtime files were not changed.
+
+**STOP:** This is measurement evidence only. B2 remains OPEN; B2.3 and M9 remain unauthorized pending owner disposition.

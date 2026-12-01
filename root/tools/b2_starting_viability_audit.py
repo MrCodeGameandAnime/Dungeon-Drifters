@@ -42,8 +42,12 @@ from app.commands.battle import (
     GoBack,
 )
 from app.commands.overworld import ChooseOverworldAction, OverworldAction
-from app.content.catalog import create_enemy_state, get_route_node_spec
+from app.content.catalog import (
+    create_enemy_state,
+    get_route_node_spec,
+)
 from app.game.new_game import create_new_game
+from app.game.recruitment import available_recruitment_event
 from app.game.overworld_session import OverworldSession
 from app.persistence.bootstrap import build_default_save_port
 from app.player.progression import xp_required_for_next_level
@@ -975,6 +979,43 @@ def _counterfactual_boss_enemies(enemies, composition_policy):
     raise ValueError(f"unknown Surface boss composition: {composition_policy}")
 
 
+def _counterfactual_encounter_enemies(enemies, archetype_ids):
+    if not isinstance(archetype_ids, (tuple, list)):
+        raise TypeError("counterfactual archetype IDs must be a sequence")
+    remaining = list(enumerate(enemies))
+    adjusted = []
+    for index, archetype_id in enumerate(archetype_ids):
+        match = next(
+            (
+                position
+                for position, (original_index, enemy) in enumerate(remaining)
+                if original_index == index and enemy.archetype_id == archetype_id
+            ),
+            None,
+        )
+        if match is None:
+            match = next(
+                (
+                    position
+                    for position, (_, enemy) in enumerate(remaining)
+                    if enemy.archetype_id == archetype_id
+                ),
+                None,
+            )
+        if match is not None:
+            _, enemy = remaining.pop(match)
+            adjusted.append(enemy)
+            continue
+        tier_source = enemies[min(index, len(enemies) - 1)] if enemies else None
+        adjusted.append(
+            create_enemy_state(
+                archetype_id,
+                tier=tier_source.tier if tier_source is not None else 0,
+            )
+        )
+    return tuple(adjusted)
+
+
 def _cumulative_experience(player):
     level = player.level_state.current
     earned_before_level = sum(
@@ -994,6 +1035,7 @@ def _run_surface_viability_scenario(
     target_policy="threat_rank",
     action_policy="guarded",
     boss_composition="authored",
+    encounter_composition_overrides=None,
     experiment_id=None,
     surface_momentum_enabled=True,
     mana_cost_profile="current",
@@ -1014,6 +1056,29 @@ def _run_surface_viability_scenario(
     if experiment_id is not None and experiment_id != resolved_experiment_id:
         raise ValueError("experiment_id does not match its Surface settings")
     experiment_id = resolved_experiment_id
+    encounter_composition_overrides = dict(encounter_composition_overrides or {})
+    for encounter_id, archetype_ids in encounter_composition_overrides.items():
+        if encounter_id not in {
+            "surface_warrior_pair",
+            "surface_shaman_pair",
+            "surface_goblin_lord",
+        }:
+            raise ValueError(
+                f"unsupported Surface encounter override: {encounter_id!r}"
+            )
+        if not isinstance(archetype_ids, (tuple, list)):
+            raise TypeError("counterfactual archetype IDs must be a sequence")
+        if not all(isinstance(value, str) for value in archetype_ids):
+            raise TypeError("counterfactual archetype IDs must be strings")
+        allowed_overrides = {
+            "surface_warrior_pair": {("goblin", "goblin_warrior")},
+            "surface_shaman_pair": {("goblin", "goblin_shaman")},
+            "surface_goblin_lord": {("goblin_lord", "goblin")},
+        }
+        if tuple(archetype_ids) not in allowed_overrides[encounter_id]:
+            raise ValueError(
+                f"unsupported counterfactual roster for {encounter_id!r}"
+            )
     scenario_id = f"{drifter_id}-{strategy_id}-{seed}"
     game_state = create_new_game(drifter_id)
     _relic_overlay.attach(game_state.player_state)
@@ -1085,6 +1150,10 @@ def _run_surface_viability_scenario(
         "target_policy": target_policy,
         "action_policy": action_policy,
         "boss_composition": boss_composition,
+        "encounter_composition_overrides": {
+            key: list(value)
+            for key, value in encounter_composition_overrides.items()
+        },
         "growth_profile": growth_profile,
         "advancement_policy": advancement_policy,
         "start": {"source": "create_new_game", **chronological._summary(game_state)},
@@ -1136,7 +1205,17 @@ def _run_surface_viability_scenario(
             gold_before = session.game_state.player_state.gold
             original_battle_factory = session._battle_factory
             launch_profile_index = len(battle_launch_profiles)
-            if node_id == "surface_goblin_lord" and boss_composition != "authored":
+            override_ids = encounter_composition_overrides.get(node.encounter_id)
+            if override_ids is not None:
+                def counterfactual_factory(player, enemies, **kwargs):
+                    return original_battle_factory(
+                        player,
+                        _counterfactual_encounter_enemies(enemies, override_ids),
+                        **kwargs,
+                    )
+
+                session._battle_factory = counterfactual_factory
+            elif node_id == "surface_goblin_lord" and boss_composition != "authored":
                 def counterfactual_factory(player, enemies, **kwargs):
                     return original_battle_factory(
                         player,
@@ -1254,6 +1333,26 @@ def _run_surface_viability_scenario(
         if any(move_name in profile["relevant_move_costs"] for profile in battle_launch_profiles)
     }
     result["end"] = chronological._summary(session.game_state)
+    first_recruitment_offer = available_recruitment_event(session.game_state)
+    shared_gold = result["end"]["shared_gold"]
+    result["first_recruitment"] = {
+        "event_id": (
+            first_recruitment_offer.event_id
+            if first_recruitment_offer is not None
+            else None
+        ),
+        "offered": first_recruitment_offer is not None,
+        "cost": (
+            first_recruitment_offer.cost
+            if first_recruitment_offer is not None
+            else None
+        ),
+        "shared_gold": shared_gold,
+        "affordable": (
+            first_recruitment_offer is not None
+            and shared_gold >= first_recruitment_offer.cost
+        ),
+    }
     result["end_member"] = _serialize_combatant(session.game_state.player_state)
     result["surface_relic_evidence"] = _relic_overlay.report()
     result["level_events"] = [
