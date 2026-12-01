@@ -409,3 +409,86 @@ Owner review should determine whether to continue with this narrowly measured bo
 The one-seed Branoc journey demonstrates that current progression, supply, expedition, and Floor V systems can complete a campaign; it does not settle Surface viability for the other three starts or establish statistical campaign balance. Keep the XP curve, 3 GP/level, Tier V rarity, Momentum, and unrelated global values unchanged.
 
 **STOP:** This report authorizes no gameplay or numerical changes. Keep B2 open pending owner disposition. B2.3 remains unauthorized; M9 remains separate and has not started.
+
+## B2.2D Starting Survivability and Advancement Sensitivity
+
+**Status:** Supplementary diagnostic measurement complete; all-starter viability remains unresolved. No production values were changed. B2 remains OPEN; B2.3 and M9 remain unauthorized.
+
+### Method and Scope
+
+The study restarted from `create_new_game()` for each run and used the qualified B1 session, Battle, combat resolver, level progression, retry recovery, and settlement paths. It recorded the actual level, unspent Growth Points, attributes, purchased stat points, skills, HP, Mana, equipment, enemy composition, combat events, and resource states at encounter entry and exit. Same seeds were paired across configurations. No starting resources, rewards, or progression were fabricated.
+
+The main archive contains 360 C0-C3 advancement/combat scenarios, 30 single-relic sensitivity scenarios, and 23 selected 50-defeat extensions. Its advancement policies are `skills_first`, `constitution_only`, `attributes_first_specialist`, and `attributes_first_balanced`. Skills-first has three Growth Point profiles; the non-skill policies use the profile appropriate to their definition. Azhvielle has two representative strategies in the main matrix, so some denominators differ. The supplement adds a 48-run C1 Protection policy matrix (three seeds for every Drifter/policy), six Branoc Brace comparisons, three matched Azhvielle C0 Protection runs, six Azhvielle C2/C3 skills-first cost comparisons, and 36 selected retry extensions. The 50 limit is per encounter; total defeat counts can include losses at earlier nodes.
+
+Configuration meanings are unchanged: C0 = Surface Momentum on/current Mana costs; C1 = Surface Momentum off/current costs; C2 = Momentum on/experimental Azhvielle costs; C3 = Momentum off/experimental costs. Momentum-off applies to both factions on the Surface only; the real runtime returns to the normal shared Momentum system on Floor I. Experimental Azhvielle costs are diagnostic only: Gloamweight Sepulcher 3, Mournglass Bloom 2, Gravemantle Rupture 5 Mana, versus current costs 8/6/12.
+
+The temporary diagnostic overlays were independent: Vitality adds 30 current/maximum HP; Protection reduces incoming Drifter damage by 20% after existing mitigation, including enemy-attributed DoT, with a one-damage minimum; Arcane Reserve adds 40 current/maximum Mana. Combined Vitality+Protection was tested separately. Overlays were removed at the Surface outing boundary, did not alter permanent stats or saved state, and were never added to production equipment.
+
+### Advancement and C0-C3 Findings
+
+The repeated early stalls remain sensitive to advancement. The table shows the Constitution-only policy without a relic, matched over the three seeds. Each cell is Hub arrivals / scenarios, with total defeats in parentheses. Azhvielle has six cases per cell because both her freeze and arcane plans were included; the other Drifters have three.
+
+| Drifter | C0 | C1 | C2 | C3 |
+| --- | ---: | ---: | ---: | ---: |
+| Branoc | 3/3 (0) | 3/3 (0) | 3/3 (0) | 3/3 (0) |
+| Azhvielle | 0/6 (64) | 0/6 (52) | 1/6 (75) | 0/6 (62) |
+| Zhaivra | 1/3 (24) | 2/3 (21) | 1/3 (24) | 2/3 (21) |
+| Joruun | 3/3 (7) | 3/3 (2) | 3/3 (7) | 3/3 (2) |
+
+For the policy-matched C1/no-relic cases, Branoc and Joruun cleared the Surface in 3/3 seeds; Zhaivra reached the Hub in 2/3; Azhvielle's arcane-loop plan reached the final boss in only one of three seeds and failed there. Azhvielle's other C1 skills-first runs also stopped at the Warrior Pair, Goblin Pair, or Warrior Solo depending on strategy and seed. Turning Surface Momentum off reduced several defeat totals, but did not alone resolve the early-starter disparity. Experimental Mana costs alone likewise did not produce reliable all-starter access.
+
+The Constitution-only policy is diagnostic, not a progression recommendation. At the first Warrior Pair, the Drifter had reached Level 2, spent all three available Growth Points on Constitution, and had bought no new skill. That changed Constitution as follows: Branoc 14→17, Azhvielle 7→10, Zhaivra 8→11, and Joruun 10→13; other base attributes were unchanged. This allocation materially improves the test outcomes, but the fact that it is required for the only across-the-board 8-defeat success is itself a discoverability and build-diversity concern.
+
+### C1 Protection Policy Matrix
+
+The following matched-seed results use C1, current Azhvielle costs, and the 20% Surface Protection overlay. Each cell is Hub arrivals / 3 runs, unique target-encounter victories / 12, total defeats. The representative strategies were Branoc Brace/Ironwake, Azhvielle Arcane Loop, Zhaivra Prepared Poison, and Joruun Storm Full.
+
+| Advancement policy | Branoc | Azhvielle | Zhaivra | Joruun |
+| --- | --- | --- | --- | --- |
+| Skills-first | 3/3; 12/12; 1 | 0/3; 9/12; 37 | 0/3; 9/12; 28 | 0/3; 9/12; 25 |
+| Constitution-only | 3/3; 12/12; 0 | 3/3; 12/12; 5 | 3/3; 12/12; 0 | 3/3; 12/12; 0 |
+| Attributes-first specialist | 3/3; 12/12; 0 | 0/3; 7/12; 39 | 1/3; 10/12; 27 | 0/3; 9/12; 27 |
+| Attributes-first balanced | 3/3; 12/12; 0 | 0/3; 9/12; 31 | 2/3; 11/12; 18 | 0/3; 9/12; 24 |
+
+Extending promising final-boss stalls to 50 failed attempts per encounter did not rescue skills-first Azhvielle, Zhaivra, or Joruun: each remained 0/3 Hub arrivals. Azhvielle's three specialist/balanced attribute-first cases also remained incomplete at that bound. Zhaivra's balanced build reached 3/3 only after the extended run, with 11 total defeats in the rescued seed. Joruun's balanced build reached 2/3 within eight defeats and 2/3 after extension; the remaining seed was still capped. Thus the Protection overlay is meaningful but not sufficient for ordinary advancement policies.
+
+Under the tested Constitution-only policy, the smallest successful lab package was C1 plus the 20% Surface Protection overlay, with current Mana costs: all four Drifters reached the Hub and cleared all 12 target encounters in all three seeds, within the eight-defeat bound. That is a reproducible success condition, not yet a credible product resolution: it depends on spending every early Growth Point on Constitution and, for Azhvielle, the successful route still required five total defeats across three seeds. C0 plus Protection and Constitution-only also produced Azhvielle Hub arrival in all three seeds only after extending one seed to 50; the defeat totals were 3, 4, and 10. C1 substantially reduced retries for her in this build.
+
+### Relic and Character-Mechanic Results
+
+The initial single-relic comparison used each Drifter's policy selected from paired C0 no-relic runs; it did not force the same advancement policy across characters. Under that selection, Vitality did not resolve the non-Branoc failures. Protection produced Hub arrival in 3/3 seeds for Zhaivra and Joruun, while their Vitality results were 0/3 and 1/3 respectively. Branoc arrived 3/3 with either Vitality or Protection. Azhvielle reached 0/3 with Vitality, Protection, or Arcane Reserve under her selected skills-first policy. Her C0 Vitality+Protection combination also failed to provide reliable access. Arcane Reserve was tested for Azhvielle and Joruun only; it yielded 0/3 and 2/3 Hub arrivals respectively under those selected policies.
+
+The expanded Protection matrix verified class-specific combat choices in the actual runtime. The added Branoc Brace policy used 29 Brace actions and 58 Ironwake Dismemberment actions in each three-seed Surface set and reached the Hub 3/3 without any relic or defeats. The candidate-path controllers used Azhvielle's Arcane Loop, Zhaivra's Prepared Poison/Infused Barb, and Joruun's full Storm setup/payoff. These are distinct tactical routes; the evidence does not show that their successful advancement policy is obvious to a new player.
+
+### Azhvielle Resource and Pressure Check
+
+With Protection and Constitution-only advancement, current-cost C1 Azhvielle reached the Hub 3/3 with five total defeats. Paired C3 runs (Momentum off, experimental 3/2/5 costs) reached 3/3 with one total defeat. Neither arm recorded insufficient-Mana actions or zero-Mana turns. In the C1 skills-first Protection matrix, Azhvielle entered the final boss with full Mana and repeatedly failed to defeat its first enemy; the three-seed set remained incomplete after 50 attempts per boss encounter. The C2 skills-first seed that stopped at Elite Patrol was not extended because it had only cleared two target encounters; its two final-boss stalls were extended to 50 and remained incomplete. All three C3 final-boss stalls were extended to 50 and remained incomplete. The cost reduction therefore improves the successful Con-only route's effort but does not repair the skills-first bottleneck. The evidence does not justify adopting the experimental spell prices as the solution.
+
+Across the C1+Protection, Constitution-only boss attempts, mean resolved incoming damage per enemy action phase / outgoing HP damage per player attack / attacks to first enemy defeat / healing restored per attempt were approximately: Branoc 9.6 / 14.6 / 25 / 137; Azhvielle 10.7 / 8.6 / 41 / 655; Zhaivra 11.8 / 14.7 / 24 / 206; Joruun 6.4 / 19.0 / 7 / 109. These averages include retry attempts where present; Azhvielle's boss average includes four attempts across the three runs. Maximum consecutive Defend actions were three for Azhvielle and Joruun in at least one attempt, and zero for Branoc reference and Zhaivra in this selected policy. The separate Brace policy exercised Branoc's authored defense/payoff. The largest remaining disparity is Azhvielle's slow boss damage and substantial healing demand, not inability to purchase or spend Mana.
+
+The archive also records per-encounter entry/exit HP and Mana, Growth Point expenditure, skills, move/event counts, first-enemy kills, healing, defenses, enemy action phases, and failed/retried attempts. DoT and direct-damage accounting follows the resolved combat events, rather than a parallel simulator.
+
+### Adjustment Ledger and Disposition
+
+| Candidate | Exact diagnostic value | Evidence | Assessment |
+| --- | --- | --- | --- |
+| Surface Momentum boundary | Disabled on Surface for both factions; normal M7 Momentum remains from Floor I | C1 reduced retry pressure in some comparisons; with Protection and Con-only, four characters reached 3/3 within the cap | Consistent with the intended Surface-to-Floor-I boundary, but not sufficient without a highly defensive allocation |
+| Temporary Surface protection | 20% incoming damage reduction, one-damage minimum; no persistent stat or save change | Strongest single relic sensitivity; improved Zhaivra/Joruun C0 access and supports the C1 Con-only path for all four | Smallest successful lab package when combined with Con-only Growth Point spending; still not enough for skills-first viability |
+| Vitality | +30 maximum/current HP, Surface-only | Generally weaker than Protection for Zhaivra and Joruun; did not rescue Azhvielle's selected policy | Do not prefer over Protection on this evidence |
+| Arcane Reserve | +40 maximum/current Mana, Surface-only | Did not provide reliable Azhvielle access; Joruun 2/3 under selected C0 policy | No broad need demonstrated |
+| Azhvielle Mana costs | Gloamweight 3, Mournglass 2, Gravemantle 5 | Reduced losses in a Con-only+Protection comparison, but skills-first remained 0/3 even with the experimental costs and 50-attempt extension | Keep as a diagnostic candidate only; not a viability fix |
+| Early Growth Point behavior | Spend all three level-up points on Constitution | Only tested advancement policy with 3/3 completion for every starter under C1+Protection | Not a product adjustment; the shared optimization signal is a warning that skill-first/specialist builds lack credible Surface access |
+
+**Disposition:** B2.2D found no adjustment set that demonstrates credible, reasonably discoverable all-starter viability across the tested advancement policies. The smallest bounded success condition is C1 + 20% Surface Protection + Constitution-only early advancement, but this is not recommended for implementation as a completed fix because it suppresses early skill investment and leaves Azhvielle's boss slow. The 3/2/5 Mana costs do not resolve that underlying problem. No starting attributes, resource scaling, encounter compositions, rewards, Rest positions, or production mechanics were changed. Further Surface-local design or counterfactual work requires owner direction; the prior Goblin Warrior removal candidate was not retested or expanded under this authorization.
+
+### Evidence and Qualification
+
+The archives were generated against B1 baseline `fdfa0a9b3ddc9dcf1ef41680ce411c35e4b1ff92` using Python 3.12.14 and paired seeds `20261201`, `20261202`, and `20261203`.
+
+- Main 360-run advancement/C0-C3/relic archive: `docs/current/milestones/b2-2d-surface-advancement-relic-experiment.json.gz`; SHA-256 `D42D6A0EAFB17F4B868F91B130E6BA09413CA6DDDA11A913FA28B121C38BCEA5`.
+- Fixed-policy combined Vitality+Protection follow-up: `docs/current/milestones/b2-2d-azh-vitality-protection-followup.json.gz`; SHA-256 `7EE733D165166E4423B9BBE29C4431EC0569AEC73E10EA7DDC82A86B58624E07`.
+- Expanded policy/retry follow-up: `docs/current/milestones/b2-2d-azh-vitality-protection-policy-followup.json.gz`; SHA-256 `3E67216AAA7C4FDB7DA84B7F60713E5E81BF25C38A1870BBEDEB2D2921EC72F7`.
+
+The supplemental archive embeds the exact generator/harness SHA-256 values, source archive digest, run command, runtime version, scenario summaries, and full traces. Measurement changes are confined to audit tools, their tests, this report, and generated evidence; no gameplay or authored numerical source changed. MicroPython qualification is not applicable because the shared runtime and production code were untouched.
+
+**STOP:** B2 remains OPEN. This evidence authorizes no production adjustment. B2.3 and M9 remain unauthorized pending owner disposition.

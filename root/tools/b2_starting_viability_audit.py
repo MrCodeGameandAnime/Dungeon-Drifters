@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 from dataclasses import replace
 import gzip
 import hashlib
@@ -23,8 +24,11 @@ for path in (TOOL_DIR, SOURCE_ROOT):
 
 import b2_chronological_campaign_audit as chronological
 from app.combat.battle import Battle
+from app.combat.combatant import is_enemy_combatant
 from app.combat.move import ResourceType
 from app.combat.momentum import MomentumState
+from app.combat import resolver as combat_resolver
+from app.combat.status_state import StatusState
 from app.commands.battle import (
     ActionIntent,
     ChooseAction,
@@ -50,7 +54,7 @@ from app.presentation.overworld_models import OverworldScreen
 
 BASELINE_SHA = chronological.QUALIFIED_B1_BASELINE_SHA
 STRATEGIES = {
-    "branoc": ("reference",),
+    "branoc": ("reference", "brace_ironwake"),
     "azhvielle": ("freeze_control", "freeze_budgeted", "arcane_loop", "freeze_cycle"),
     "zhaivra": ("prepared_poison", "prepared_fire"),
     "joruun": ("storm_single", "storm_full"),
@@ -86,6 +90,169 @@ AZHVIELLE_EXPERIMENTAL_MANA_COSTS = {
     "Gravemantle Rupture": 5,
 }
 AZHVIELLE_MANA_MOVE_NAMES = frozenset(AZHVIELLE_EXPERIMENTAL_MANA_COSTS)
+SURFACE_RELICS = {
+    "none": {"max_hp": 0, "damage_reduction_percent": 0, "max_mana": 0},
+    "vitality": {"max_hp": 30, "damage_reduction_percent": 0, "max_mana": 0},
+    "protection": {"max_hp": 0, "damage_reduction_percent": 20, "max_mana": 0},
+    "arcane_reserve": {"max_hp": 0, "damage_reduction_percent": 0, "max_mana": 40},
+    "vitality_protection": {
+        "max_hp": 30,
+        "damage_reduction_percent": 20,
+        "max_mana": 0,
+    },
+}
+
+
+class _SurfaceRelicOverlay:
+    """Test-only, nonpersistent Surface sensitivity overlay."""
+
+    def __init__(self, relic_id):
+        if relic_id not in SURFACE_RELICS:
+            raise ValueError(f"unknown Surface relic experiment: {relic_id!r}")
+        self.relic_id = relic_id
+        self.values = SURFACE_RELICS[relic_id]
+        self.player = None
+        self.active = False
+        self._original_recalculate = None
+        self.damage = {
+            "opposing_damage_before": 0,
+            "opposing_damage_after": 0,
+            "direct_hit_count": 0,
+            "status_tick_count": 0,
+        }
+        self.removal_reason = None
+
+    def attach(self, player):
+        self.player = player
+        self.active = self.relic_id != "none"
+        if not self.active:
+            return
+        self._original_recalculate = player._recalculate_resource_maximums
+        original = self._original_recalculate
+        overlay = self
+
+        def recalculate(*, increase_current=False):
+            original(increase_current=increase_current)
+            if not overlay.active:
+                return
+            hp_bonus = overlay.values["max_hp"]
+            mana_bonus = overlay.values["max_mana"]
+            if hp_bonus:
+                player.health.maximum += hp_bonus
+            if mana_bonus:
+                player.mana_resource.maximum += mana_bonus
+
+        player._recalculate_resource_maximums = recalculate
+        hp_bonus = self.values["max_hp"]
+        mana_bonus = self.values["max_mana"]
+        if hp_bonus:
+            player.health.maximum += hp_bonus
+            player.health.current += hp_bonus
+        if mana_bonus:
+            player.mana_resource.maximum += mana_bonus
+            player.mana_resource.current += mana_bonus
+
+    def protect_damage(self, target, damage, *, source_kind):
+        if not self.active or target is not self.player or not damage:
+            return damage
+        reduction = self.values["damage_reduction_percent"]
+        if not reduction:
+            return damage
+        mitigated = max(1, damage * (100 - reduction) // 100)
+        self.damage["opposing_damage_before"] += damage
+        self.damage["opposing_damage_after"] += mitigated
+        self.damage["direct_hit_count" if source_kind == "direct" else "status_tick_count"] += 1
+        return mitigated
+
+    def remove(self, reason):
+        if not self.active:
+            self.removal_reason = self.removal_reason or reason
+            return
+        self.active = False
+        if self.player is not None and self._original_recalculate is not None:
+            if "_recalculate_resource_maximums" in self.player.__dict__:
+                del self.player._recalculate_resource_maximums
+            self._original_recalculate(increase_current=False)
+        self.removal_reason = reason
+
+    def close(self):
+        self.remove("scenario_end")
+
+    def report(self):
+        return {
+            "relic_id": self.relic_id,
+            "diagnostic_only": True,
+            "persistent_bonus_state_changed": False,
+            "resource_snapshot_temporarily_differs": self.relic_id != "none",
+            "permanent_attributes_changed": False,
+            "active_at_stop": self.active,
+            "removal_reason": self.removal_reason,
+            "values": dict(self.values),
+            "protection_accounting": dict(self.damage),
+        }
+
+
+@contextmanager
+def _surface_relic_scope(relic_id):
+    overlay = _SurfaceRelicOverlay(relic_id)
+    original_mitigation = combat_resolver._momentum_incoming_mitigation
+    original_status_methods = {
+        name: getattr(StatusState, name)
+        for name in ("_advance_burn", "_advance_poison", "_advance_frostbite")
+    }
+
+    def protected_mitigation(target, damage, combat_state, *, minimum_damage):
+        resolved = original_mitigation(
+            target,
+            damage,
+            combat_state,
+            minimum_damage=minimum_damage,
+        )
+        return overlay.protect_damage(target, resolved, source_kind="direct")
+
+    combat_resolver._momentum_incoming_mitigation = protected_mitigation
+
+    for name, original in original_status_methods.items():
+        def status_tick(status_state, actor, *, _name=name, _original=original):
+            finder = {
+                "_advance_burn": status_state._find_burn,
+                "_advance_poison": status_state._find_poison,
+                "_advance_frostbite": status_state._find_frostbite,
+            }[_name]
+            status = finder(actor)
+            if (
+                actor is not overlay.player
+                or status is None
+                or not is_enemy_combatant(status.source)
+                or not overlay.active
+            ):
+                return _original(status_state, actor)
+            health = actor.health
+            original_take_damage = health.take_damage
+
+            def protected_tick_damage(amount):
+                adjusted = overlay.protect_damage(
+                    actor,
+                    amount,
+                    source_kind="status",
+                )
+                return original_take_damage(adjusted)
+
+            health.take_damage = protected_tick_damage
+            try:
+                return _original(status_state, actor)
+            finally:
+                del health.take_damage
+
+        setattr(StatusState, name, status_tick)
+
+    try:
+        yield overlay
+    finally:
+        overlay.close()
+        combat_resolver._momentum_incoming_mitigation = original_mitigation
+        for name, original in original_status_methods.items():
+            setattr(StatusState, name, original)
 
 
 class _DisabledMomentumState(MomentumState):
@@ -167,6 +334,35 @@ def choose_strategy_move(drifter_id, strategy_id, battle, view, target_policy="t
     enabled_names = {option.selection_key for option in enabled}
     player = battle.player_state
     moves = {move.name: move for move in player.combat_moves}
+
+    if drifter_id == "branoc" and strategy_id == "brace_ironwake":
+        if battle.combat_state.brace_incoming_protection_active(player):
+            heavy_follow_up = next(
+                (
+                    option.selection_key
+                    for option in enabled
+                    if getattr(moves.get(option.selection_key), "mechanic", None)
+                    == "heavy_attack"
+                    and battle.combat_state.brace_follow_up_damage_bonus_percent(
+                        player,
+                        moves[option.selection_key].mechanic,
+                    )
+                ),
+                None,
+            )
+            if heavy_follow_up is not None:
+                return heavy_follow_up
+        brace_move = next(
+            (
+                option.selection_key
+                for option in enabled
+                if getattr(moves.get(option.selection_key), "mechanic", None)
+                == "brace"
+            ),
+            None,
+        )
+        if brace_move is not None:
+            return brace_move
 
     if drifter_id == "azhvielle" and strategy_id == "freeze_budgeted":
         used = (move_counts or {}).get("Mournglass Bloom", 0)
@@ -677,6 +873,12 @@ def _serialize_log(entry):
         "actor": entry.actor_name,
         "target": entry.target_name,
         "action": entry.action_name,
+        "reason": entry.reason,
+        "rejection_reason": (
+            entry.rejection_reason.value
+            if entry.rejection_reason is not None
+            else None
+        ),
         "accepted": entry.accepted,
         "hit": entry.hit,
         "amount": entry.amount,
@@ -782,24 +984,29 @@ def _cumulative_experience(player):
     return earned_before_level + player.exp_state.current
 
 
-def run_surface_viability_scenario(
+def _run_surface_viability_scenario(
     drifter_id,
     strategy_id,
     *,
     seed,
     growth_profile="specialist",
+    advancement_policy="skills_first",
     target_policy="threat_rank",
     action_policy="guarded",
     boss_composition="authored",
     experiment_id=None,
     surface_momentum_enabled=True,
     mana_cost_profile="current",
+    surface_relic="none",
     max_battle_attempts=100,
     max_failures_per_encounter=8,
     storage_root,
+    _relic_overlay,
 ):
     if drifter_id not in STRATEGIES or strategy_id not in STRATEGIES[drifter_id]:
         raise ValueError(f"unsupported strategy {strategy_id!r} for {drifter_id!r}")
+    if advancement_policy not in chronological.ADVANCEMENT_POLICY_IDS:
+        raise ValueError(f"unknown advancement policy: {advancement_policy}")
     resolved_experiment_id = _resolve_experiment_id(
         surface_momentum_enabled,
         mana_cost_profile,
@@ -809,6 +1016,7 @@ def run_surface_viability_scenario(
     experiment_id = resolved_experiment_id
     scenario_id = f"{drifter_id}-{strategy_id}-{seed}"
     game_state = create_new_game(drifter_id)
+    _relic_overlay.attach(game_state.player_state)
     original_moves = _apply_mana_cost_profile(game_state.player_state, mana_cost_profile)
     battle_rng = random.Random(seed)
     run_event_rng = random.Random(seed ^ 0xB202612)
@@ -836,6 +1044,7 @@ def run_surface_viability_scenario(
             "enemies": _enemy_composition(enemies),
         }
         battle = Battle(player, enemies, rng=battle_rng, **kwargs)
+        launch_profile["enemy_labels"] = list(battle.enemy_display_labels)
         battle.combat_state.momentum = momentum
         launch_profile["momentum_mode"] = (
             "enabled"
@@ -862,6 +1071,7 @@ def run_surface_viability_scenario(
         "experiment_id": experiment_id,
         "surface_momentum_enabled": surface_momentum_enabled,
         "mana_cost_profile": mana_cost_profile,
+        "surface_relic": surface_relic,
         "experimental_azh_mana_costs": (
             dict(AZHVIELLE_EXPERIMENTAL_MANA_COSTS)
             if drifter_id == "azhvielle" and mana_cost_profile == "experimental"
@@ -876,6 +1086,7 @@ def run_surface_viability_scenario(
         "action_policy": action_policy,
         "boss_composition": boss_composition,
         "growth_profile": growth_profile,
+        "advancement_policy": advancement_policy,
         "start": {"source": "create_new_game", **chronological._summary(game_state)},
         "start_member": _serialize_combatant(game_state.player_state),
         "battles": [],
@@ -887,6 +1098,7 @@ def run_surface_viability_scenario(
     for _ in range(max_battle_attempts * 20):
         view = session.current_view()
         if view.screen is OverworldScreen.HUB:
+            _relic_overlay.remove("surface_completed_hub_return")
             result["stop_reason"] = "hub_reached"
             break
         if view.screen is OverworldScreen.REST:
@@ -908,6 +1120,7 @@ def run_surface_viability_scenario(
                     drifter_id,
                     result["progression_events"],
                     growth_profile=growth_profile,
+                    advancement_policy=advancement_policy,
                 )
                 view = session.current_view()
         option = view.contextual_route_option
@@ -975,6 +1188,20 @@ def run_surface_viability_scenario(
                     ],
                 ),
                 "state_before": state_before,
+                "advancement_at_entry": {
+                    "level": state_before["level"],
+                    "growth_points": state_before["growth_points"],
+                    "attributes": dict(state_before["stats"]),
+                    "purchased_stat_points": dict(
+                        state_before["advancement"]["purchased_stat_points"]
+                    ),
+                    "active_skill_ids": list(
+                        state_before["advancement"]["purchased_active_skill_ids"]
+                    ),
+                    "passive_skill_ids": list(
+                        state_before["advancement"]["purchased_passive_skill_ids"]
+                    ),
+                },
                 "state_after": state_after,
                 "xp_delta": _cumulative_experience(session.game_state.player_state) - xp_before,
                 "gold_delta": session.game_state.player_state.gold - gold_before,
@@ -1028,6 +1255,7 @@ def run_surface_viability_scenario(
     }
     result["end"] = chronological._summary(session.game_state)
     result["end_member"] = _serialize_combatant(session.game_state.player_state)
+    result["surface_relic_evidence"] = _relic_overlay.report()
     result["level_events"] = [
         {
             "node_id": row["node_id"],
@@ -1039,6 +1267,27 @@ def run_surface_viability_scenario(
         }
         for row in result["battles"]
     ]
+    return result
+
+
+def run_surface_viability_scenario(
+    drifter_id,
+    strategy_id,
+    *,
+    surface_relic="none",
+    **scenario_options,
+):
+    with _surface_relic_scope(surface_relic) as overlay:
+        result = _run_surface_viability_scenario(
+            drifter_id,
+            strategy_id,
+            surface_relic=surface_relic,
+            _relic_overlay=overlay,
+            **scenario_options,
+        )
+    result["surface_relic_evidence"]["active_after_scenario"] = overlay.active
+    result["surface_relic_evidence"]["overlay_restored_after_scenario"] = not overlay.active
+    result["surface_relic_evidence"]["removal_reason_after_scenario"] = overlay.removal_reason
     return result
 
 
@@ -1255,6 +1504,8 @@ def run_character_viability_study(
     seeds,
     compositions,
     growth_profile="specialist",
+    advancement_policy="skills_first",
+    surface_relic="none",
     max_failures_per_encounter=8,
     storage_root,
 ):
@@ -1268,9 +1519,11 @@ def run_character_viability_study(
                         strategy_id,
                         seed=seed,
                         growth_profile=growth_profile,
+                        advancement_policy=advancement_policy,
                         target_policy=target_policy,
                         action_policy=action_policy,
                         boss_composition=composition,
+                        surface_relic=surface_relic,
                         max_failures_per_encounter=max_failures_per_encounter,
                         storage_root=storage_root,
                     )
@@ -1281,6 +1534,8 @@ def run_character_viability_study(
         "runtime": "authoritative Python session, Battle, resolver, progression, and settlement",
         "scope": "Surface starting-character viability and explicitly labeled boss-only counterfactuals",
         "growth_profile": growth_profile,
+        "advancement_policy": advancement_policy,
+        "surface_relic": surface_relic,
         "action_policies": {
             drifter_id: action_policy
             for drifter_id, (_, _, action_policy) in CHARACTER_STRATEGY_PLANS.items()
@@ -1301,6 +1556,16 @@ def main(argv=None):
     parser.add_argument("--experiment", action="store_true")
     parser.add_argument("--seeds", default="20261201,20261202,20261203")
     parser.add_argument("--growth-profile", choices=chronological.GROWTH_PROFILE_IDS, default="specialist")
+    parser.add_argument(
+        "--advancement-policy",
+        choices=chronological.ADVANCEMENT_POLICY_IDS,
+        default="skills_first",
+    )
+    parser.add_argument(
+        "--surface-relic",
+        choices=tuple(SURFACE_RELICS),
+        default="none",
+    )
     parser.add_argument(
         "--growth-profiles",
         default=",".join(EXPERIMENT_GROWTH_PROFILES),
@@ -1328,6 +1593,8 @@ def main(argv=None):
                 seeds=seeds,
                 compositions=compositions,
                 growth_profile=args.growth_profile,
+                advancement_policy=args.advancement_policy,
+                surface_relic=args.surface_relic,
                 max_failures_per_encounter=args.retry_cap,
                 storage_root=temporary,
             )

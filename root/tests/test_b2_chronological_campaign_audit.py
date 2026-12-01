@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from app.player.progression import xp_required_for_next_level
 
 
 TOOL_PATH = Path(__file__).parents[1] / "tools" / "b2_chronological_campaign_audit.py"
@@ -57,6 +58,64 @@ def test_campaign_measurement_uses_new_game_session_and_authored_rest(tmp_path):
         if event["type"] == "stat_increase"
     ]
     assert stat_events[0] == "constitution"
+
+
+@pytest.mark.parametrize(
+    ("drifter_id", "policy", "expected"),
+    (
+        ("branoc", "skills_first", "constitution"),
+        ("azhvielle", "constitution_only", "constitution"),
+        ("azhvielle", "attributes_first_specialist", "intelligence"),
+        ("azhvielle", "attributes_first_balanced", "constitution"),
+    ),
+)
+def test_advancement_policy_selects_its_authored_stat_order(
+    drifter_id,
+    policy,
+    expected,
+):
+    assert b2_chronological_campaign_audit._stat_for_advancement_policy(
+        drifter_id,
+        policy,
+        0,
+        {"constitution", "intelligence", "strength"},
+        growth_profile="specialist",
+    ) == expected
+
+
+def test_attributes_first_advancement_spends_points_without_buying_skills(tmp_path):
+    module = b2_chronological_campaign_audit
+    game = module.create_new_game("branoc")
+    player = game.player_state
+    player.gain_experience(xp_required_for_next_level(1))
+    initial_constitution = player.stats.effective_stat("constitution")
+    initial_strength = player.stats.effective_stat("strength")
+    session = module.OverworldSession(
+        game,
+        battle_factory=lambda player, enemies, **kwargs: module.Battle(
+            player,
+            enemies,
+            **kwargs,
+        ),
+        enemy_factory=module.create_enemy_state,
+        save_port=module._build_save_port(tmp_path, "attributes-first"),
+    )
+    events = []
+
+    module._spend_growth_points(
+        session,
+        "branoc",
+        events,
+        growth_profile="specialist",
+        advancement_policy="attributes_first_balanced",
+    )
+
+    stat_events = [event["stat"] for event in events if event["type"] == "stat_increase"]
+    assert stat_events == ["constitution", "strength", "constitution"]
+    assert not [event for event in events if event["type"] == "skill_purchase"]
+    assert player.growth_points == 0
+    assert player.stats.effective_stat("constitution") == initial_constitution + 2
+    assert player.stats.effective_stat("strength") == initial_strength + 1
 
 
 @pytest.mark.parametrize("policy_id", ("burst", "cautious", "mana_saver"))

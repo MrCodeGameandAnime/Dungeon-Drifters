@@ -67,6 +67,12 @@ ROLE_STAT_PRIORITIES = {
     "joruun": ("spirit", "intelligence", "constitution", "dexterity", "strength", "intuition"),
 }
 POLICY_IDS = ("burst", "cautious", "mana_saver")
+ADVANCEMENT_POLICY_IDS = (
+    "skills_first",
+    "constitution_only",
+    "attributes_first_specialist",
+    "attributes_first_balanced",
+)
 GROWTH_PROFILE_IDS = (
     "specialist",
     "tempered",
@@ -334,7 +340,38 @@ def _growth_stat_for_point(drifter_id, growth_profile, point_index, available_st
     )
 
 
-def _spend_growth_points(session, drifter_id, events, *, growth_profile):
+def _stat_for_advancement_policy(
+    drifter_id,
+    advancement_policy,
+    point_index,
+    available_stats,
+    *,
+    growth_profile="specialist",
+):
+    if advancement_policy not in ADVANCEMENT_POLICY_IDS:
+        raise ValueError(f"unknown advancement policy: {advancement_policy}")
+    if advancement_policy == "constitution_only":
+        return "constitution" if "constitution" in available_stats else None
+    if advancement_policy == "attributes_first_specialist":
+        growth_profile = "specialist"
+    elif advancement_policy == "attributes_first_balanced":
+        growth_profile = "balanced"
+    return _growth_stat_for_point(
+        drifter_id,
+        growth_profile,
+        point_index,
+        available_stats,
+    )
+
+
+def _spend_growth_points(
+    session,
+    drifter_id,
+    events,
+    *,
+    growth_profile,
+    advancement_policy="skills_first",
+):
     player = next(
         member
         for member in session.game_state.recruited_members
@@ -342,6 +379,8 @@ def _spend_growth_points(session, drifter_id, events, *, growth_profile):
     )
     if not player.growth_points:
         return
+    if advancement_policy not in ADVANCEMENT_POLICY_IDS:
+        raise ValueError(f"unknown advancement policy: {advancement_policy}")
 
     origin_screen = session.current_view().screen
 
@@ -349,32 +388,33 @@ def _spend_growth_points(session, drifter_id, events, *, growth_profile):
     view = session.submit(ChooseOverworldAction(OverworldAction.SKILLS))
     if view.skills.selected_target_id != drifter_id:
         view = session.submit(ChooseCharacterTarget(drifter_id))
-    for skill_id in (f"{drifter_id}_a01", f"{drifter_id}_p01"):
-        view = session.current_view()
-        option = next(
-            (
-                entry
-                for entry in view.skills.advancement_options
-                if entry.skill_id == skill_id and entry.can_purchase
-            ),
-            None,
-        )
-        if option is None:
-            continue
-        before = _member_summaries(session.game_state)
-        session.submit(ChooseAdvancementPurchase(drifter_id, skill_id))
-        if skill_id.endswith("_a01"):
-            session.submit(
-                ChooseAdvancementEquip(drifter_id, skill_id, slot=0)
+    if advancement_policy == "skills_first":
+        for skill_id in (f"{drifter_id}_a01", f"{drifter_id}_p01"):
+            view = session.current_view()
+            option = next(
+                (
+                    entry
+                    for entry in view.skills.advancement_options
+                    if entry.skill_id == skill_id and entry.can_purchase
+                ),
+                None,
             )
-        events.append(
-            {
-                "type": "skill_purchase",
-                "skill_id": skill_id,
-                "before": before,
-                "after": _member_summaries(session.game_state),
-            }
-        )
+            if option is None:
+                continue
+            before = _member_summaries(session.game_state)
+            session.submit(ChooseAdvancementPurchase(drifter_id, skill_id))
+            if skill_id.endswith("_a01"):
+                session.submit(
+                    ChooseAdvancementEquip(drifter_id, skill_id, slot=0)
+                )
+            events.append(
+                {
+                    "type": "skill_purchase",
+                    "skill_id": skill_id,
+                    "before": before,
+                    "after": _member_summaries(session.game_state),
+                }
+            )
 
     point_index = sum(
         event["type"] == "stat_increase" for event in events
@@ -384,15 +424,16 @@ def _spend_growth_points(session, drifter_id, events, *, growth_profile):
         if view.skills is None:
             break
         stats = {row.stat_name: row for row in view.skills.stats}
-        stat = _growth_stat_for_point(
+        stat = _stat_for_advancement_policy(
             drifter_id,
-            growth_profile,
+            advancement_policy,
             point_index,
             {
                 stat_name
                 for stat_name, row in stats.items()
                 if row.increase_enabled
             },
+            growth_profile=growth_profile,
         )
         if stat is None:
             break

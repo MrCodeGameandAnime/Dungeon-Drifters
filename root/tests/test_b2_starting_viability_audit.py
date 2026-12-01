@@ -70,6 +70,50 @@ def test_joruun_single_setup_policy_uses_turbulence_then_lightning_payoff():
     ) == "Lightning Palm"
 
 
+def test_branoc_brace_policy_sets_up_defense_and_ironwake_follow_up():
+    from app.combat.move import ResourceType
+
+    battle = _battle("branoc")
+    battle.player_state.combat_moves = (
+        SimpleNamespace(
+            name="Brace",
+            mechanic="brace",
+            resource_type=ResourceType.MANA,
+            resource_cost=5,
+            power=0,
+            accuracy=100,
+        ),
+        SimpleNamespace(
+            name="Ironwake Dismemberment",
+            mechanic="heavy_attack",
+            resource_type=ResourceType.NONE,
+            resource_cost=0,
+            power=14,
+            accuracy=82,
+        ),
+    )
+    battle.combat_state.brace_incoming_protection_active = lambda actor: False
+    battle.combat_state.brace_follow_up_damage_bonus_percent = lambda actor, mechanic: 0
+
+    assert b2_starting_viability_audit.choose_strategy_move(
+        "branoc",
+        "brace_ironwake",
+        battle,
+        _options("Brace", "Ironwake Dismemberment"),
+    ) == "Brace"
+
+    battle.combat_state.brace_incoming_protection_active = lambda actor: True
+    battle.combat_state.brace_follow_up_damage_bonus_percent = lambda actor, mechanic: (
+        30 if mechanic == "heavy_attack" else 0
+    )
+    assert b2_starting_viability_audit.choose_strategy_move(
+        "branoc",
+        "brace_ironwake",
+        battle,
+        _options("Brace", "Ironwake Dismemberment"),
+    ) == "Ironwake Dismemberment"
+
+
 def test_joruun_full_storm_policy_builds_both_statuses_before_payoff():
     battle = _battle("joruun")
     choices = lambda: b2_starting_viability_audit.choose_strategy_move(
@@ -312,6 +356,8 @@ def test_viability_study_uses_authored_character_specific_plans(monkeypatch, tmp
     result = b2_starting_viability_audit.run_character_viability_study(
         seeds=(101, 202),
         compositions=("authored",),
+        advancement_policy="attributes_first_balanced",
+        surface_relic="vitality",
         storage_root=tmp_path,
     )
 
@@ -319,6 +365,8 @@ def test_viability_study_uses_authored_character_specific_plans(monkeypatch, tmp
     assert calls[0][0:2] == ("branoc", "reference")
     assert calls[2][0:2] == ("azhvielle", "freeze_budgeted")
     assert calls[2][2]["target_policy"] == "boss_adds_first"
+    assert calls[0][2]["advancement_policy"] == "attributes_first_balanced"
+    assert calls[0][2]["surface_relic"] == "vitality"
     assert calls[4][0:2] == ("zhaivra", "prepared_poison")
     assert calls[6][0:2] == ("joruun", "storm_full")
     assert calls[6][2]["target_policy"] == "boss_lord_first"
@@ -503,6 +551,111 @@ def test_combatant_evidence_separates_base_and_effective_attributes():
         profile["attributes"]["intelligence"]
         + weapon.stat_bonuses.get("intelligence", 0)
     )
+
+
+def test_surface_vitality_overlay_is_temporary_and_does_not_change_attributes():
+    from app.game.new_game import create_new_game
+
+    player = create_new_game("azhvielle").player_state
+    original_stats = player.stats.as_dict()
+    original_hp = (player.health.current, player.health.maximum)
+    original_bonus = player.character.permanent_max_hp_bonus
+    overlay = b2_starting_viability_audit._SurfaceRelicOverlay("vitality")
+
+    overlay.attach(player)
+    assert (player.health.current, player.health.maximum) == (
+        original_hp[0] + 30,
+        original_hp[1] + 30,
+    )
+    player._recalculate_resource_maximums(increase_current=True)
+    assert player.health.maximum == original_hp[1] + 30
+    assert player.stats.as_dict() == original_stats
+    assert player.character.permanent_max_hp_bonus == original_bonus
+
+    overlay.remove("surface_completed_hub_return")
+
+    assert player.health.maximum == original_hp[1]
+    assert player.health.current <= player.health.maximum
+    assert player.stats.as_dict() == original_stats
+    assert player.character.permanent_max_hp_bonus == original_bonus
+    assert overlay.report()["active_at_stop"] is False
+
+
+def test_surface_scenario_restores_relic_overlay_after_bounded_exit(tmp_path):
+    from app.game.new_game import create_new_game
+
+    original = create_new_game("branoc").player_state
+    result = b2_starting_viability_audit.run_surface_viability_scenario(
+        "branoc",
+        "reference",
+        seed=20261201,
+        surface_relic="vitality",
+        max_battle_attempts=1,
+        storage_root=tmp_path,
+    )
+
+    assert result["start_member"]["hp"]["maximum"] == original.health.maximum + 30
+    assert result["start_member"]["attributes"] == original.stats.as_dict()
+    assert result["surface_relic_evidence"]["active_at_stop"] is True
+    assert result["surface_relic_evidence"]["active_after_scenario"] is False
+    assert result["surface_relic_evidence"]["overlay_restored_after_scenario"] is True
+    assert result["surface_relic_evidence"]["removal_reason_after_scenario"] == "scenario_end"
+
+
+def test_surface_arcane_reserve_and_protection_overlays_use_authored_values():
+    from app.game.new_game import create_new_game
+
+    player = create_new_game("joruun").player_state
+    original_mana_max = player.mana_resource.maximum
+    arcane = b2_starting_viability_audit._SurfaceRelicOverlay("arcane_reserve")
+    arcane.attach(player)
+    assert player.mana_resource.maximum == original_mana_max + 40
+    assert player.mana_resource.current == original_mana_max + 40
+    arcane.remove("test")
+    assert player.mana_resource.maximum == original_mana_max
+
+    protection = b2_starting_viability_audit._SurfaceRelicOverlay("protection")
+    protection.attach(player)
+    assert protection.protect_damage(player, 20, source_kind="direct") == 16
+    assert protection.protect_damage(player, 4, source_kind="status") == 3
+    assert protection.damage == {
+        "opposing_damage_before": 24,
+        "opposing_damage_after": 19,
+        "direct_hit_count": 1,
+        "status_tick_count": 1,
+    }
+    protection.remove("test")
+    assert protection.protect_damage(player, 20, source_kind="direct") == 20
+
+
+def test_surface_vitality_protection_overlay_combines_only_diagnostic_benefits():
+    from app.game.new_game import create_new_game
+
+    player = create_new_game("azhvielle").player_state
+    original_stats = player.stats.as_dict()
+    original_hp = (player.health.current, player.health.maximum)
+    original_bonus = player.character.permanent_max_hp_bonus
+    overlay = b2_starting_viability_audit._SurfaceRelicOverlay(
+        "vitality_protection"
+    )
+
+    overlay.attach(player)
+
+    assert overlay.protect_damage(player, 20, source_kind="direct") == 16
+    assert (player.health.current, player.health.maximum) == (
+        original_hp[0] + 30,
+        original_hp[1] + 30,
+    )
+    assert overlay.report()["values"] == {
+        "max_hp": 30,
+        "damage_reduction_percent": 20,
+        "max_mana": 0,
+    }
+    overlay.remove("surface_completed_hub_return")
+
+    assert player.health.maximum == original_hp[1]
+    assert player.stats.as_dict() == original_stats
+    assert player.character.permanent_max_hp_bonus == original_bonus
 
 
 def test_zhaivra_uses_ready_super_while_infusion_is_prepared():
