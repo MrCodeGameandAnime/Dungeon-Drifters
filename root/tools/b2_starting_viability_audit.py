@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import replace
 import gzip
+import hashlib
+import io
 import json
 import random
 import sys
@@ -21,6 +24,7 @@ for path in (TOOL_DIR, SOURCE_ROOT):
 import b2_chronological_campaign_audit as chronological
 from app.combat.battle import Battle
 from app.combat.move import ResourceType
+from app.combat.momentum import MomentumState
 from app.commands.battle import (
     ActionIntent,
     ChooseAction,
@@ -57,7 +61,102 @@ CHARACTER_STRATEGY_PLANS = {
     "zhaivra": ("prepared_poison", "boss_adds_first", "boss_pressure"),
     "joruun": ("storm_full", "boss_lord_first", "control_first"),
 }
+EXPERIMENT_STRATEGY_PLANS = {
+    **CHARACTER_STRATEGY_PLANS,
+    "azhvielle": (
+        CHARACTER_STRATEGY_PLANS["azhvielle"],
+        ("arcane_loop", "boss_adds_first", "control_first"),
+    ),
+}
 MAX_TURN_COMMANDS = 16
+EXPERIMENT_CONFIGS = {
+    "C0": {"surface_momentum_enabled": True, "mana_cost_profile": "current"},
+    "C1": {"surface_momentum_enabled": False, "mana_cost_profile": "current"},
+    "C2": {"surface_momentum_enabled": True, "mana_cost_profile": "experimental"},
+    "C3": {"surface_momentum_enabled": False, "mana_cost_profile": "experimental"},
+}
+EXPERIMENT_GROWTH_PROFILES = (
+    "constitution_first",
+    "specialist",
+    "balanced",
+)
+AZHVIELLE_EXPERIMENTAL_MANA_COSTS = {
+    "Gloamweight Sepulcher": 3,
+    "Mournglass Bloom": 2,
+    "Gravemantle Rupture": 5,
+}
+AZHVIELLE_MANA_MOVE_NAMES = frozenset(AZHVIELLE_EXPERIMENTAL_MANA_COSTS)
+
+
+class _DisabledMomentumState(MomentumState):
+    def shift(self, delta):
+        if isinstance(delta, bool) or not isinstance(delta, int):
+            raise TypeError("momentum shift must be an integer")
+        return self.NEUTRAL_POSITION
+
+
+def _momentum_for_experiment(route_id, surface_momentum_enabled):
+    if not isinstance(surface_momentum_enabled, bool):
+        raise TypeError("surface_momentum_enabled must be a bool")
+    if route_id == "surface" and not surface_momentum_enabled:
+        return _DisabledMomentumState()
+    return MomentumState()
+
+
+def _apply_mana_cost_profile(player_state, profile_id):
+    if profile_id not in {"current", "experimental"}:
+        raise ValueError(f"unknown Mana cost profile: {profile_id!r}")
+    if profile_id == "current" or player_state.drifter_id != "azhvielle":
+        return None
+
+    original_moves = tuple(player_state.character.combat_moves)
+    player_state.character.combat_moves = [
+        replace(move, resource_cost=AZHVIELLE_EXPERIMENTAL_MANA_COSTS[move.name])
+        if move.name in AZHVIELLE_EXPERIMENTAL_MANA_COSTS
+        else move
+        for move in original_moves
+    ]
+    return original_moves
+
+
+def _restore_mana_cost_profile(player_state, original_moves):
+    if original_moves is not None:
+        player_state.character.combat_moves = list(original_moves)
+
+
+def _resolve_experiment_id(surface_momentum_enabled, mana_cost_profile):
+    for experiment_id, config in EXPERIMENT_CONFIGS.items():
+        if config == {
+            "surface_momentum_enabled": surface_momentum_enabled,
+            "mana_cost_profile": mana_cost_profile,
+        }:
+            return experiment_id
+    raise ValueError("Surface Momentum and Mana settings must match C0-C3")
+
+
+def _momentum_snapshot(trace, mode, positions_at_start):
+    positions = list(positions_at_start)
+    for turn in trace:
+        positions.extend((turn["before"]["momentum"], turn["after"]["momentum"]))
+    compact = []
+    for position in positions:
+        if not compact or compact[-1] != position:
+            compact.append(position)
+    return {"mode": mode, "positions": compact}
+
+
+def _spell_resource_summary(turns):
+    summary = {name: {"casts": 0, "mana_spent": 0} for name in AZHVIELLE_MANA_MOVE_NAMES}
+    for turn in turns:
+        for command in turn.get("commands", ()):
+            move_name = command.get("move")
+            if move_name in summary:
+                summary[move_name]["casts"] += 1
+        for event in turn.get("events", ()):
+            if event.get("action") not in summary or not event.get("accepted"):
+                continue
+            summary[event["action"]]["mana_spent"] += event.get("mana_spent", 0)
+    return summary
 
 
 def choose_strategy_move(drifter_id, strategy_id, battle, view, target_policy="threat_rank", move_counts=None):
@@ -692,27 +791,60 @@ def run_surface_viability_scenario(
     target_policy="threat_rank",
     action_policy="guarded",
     boss_composition="authored",
+    experiment_id=None,
+    surface_momentum_enabled=True,
+    mana_cost_profile="current",
     max_battle_attempts=100,
     max_failures_per_encounter=8,
     storage_root,
 ):
     if drifter_id not in STRATEGIES or strategy_id not in STRATEGIES[drifter_id]:
         raise ValueError(f"unsupported strategy {strategy_id!r} for {drifter_id!r}")
+    resolved_experiment_id = _resolve_experiment_id(
+        surface_momentum_enabled,
+        mana_cost_profile,
+    )
+    if experiment_id is not None and experiment_id != resolved_experiment_id:
+        raise ValueError("experiment_id does not match its Surface settings")
+    experiment_id = resolved_experiment_id
     scenario_id = f"{drifter_id}-{strategy_id}-{seed}"
     game_state = create_new_game(drifter_id)
+    original_moves = _apply_mana_cost_profile(game_state.player_state, mana_cost_profile)
     battle_rng = random.Random(seed)
     run_event_rng = random.Random(seed ^ 0xB202612)
     save_port = _save_port(storage_root, scenario_id)
 
     battle_launch_profiles = []
     battle_objects = []
+    session_ref = [None]
 
     def tracked_battle_factory(player, enemies, **kwargs):
+        route_id = session_ref[0].game_state.overworld_state.active_route_id
+        momentum = _momentum_for_experiment(
+            route_id,
+            surface_momentum_enabled,
+        )
+        kwargs["defer_start"] = True
         launch_profile = {
+            "route_id": route_id,
             "player": _serialize_combatant(player),
+            "relevant_move_costs": {
+                move.name: move.resource_cost
+                for move in player.character.combat_moves
+                if move.name in AZHVIELLE_MANA_MOVE_NAMES
+            },
             "enemies": _enemy_composition(enemies),
         }
         battle = Battle(player, enemies, rng=battle_rng, **kwargs)
+        battle.combat_state.momentum = momentum
+        launch_profile["momentum_mode"] = (
+            "enabled"
+            if type(momentum) is MomentumState
+            else "disabled"
+        )
+        launch_profile["momentum_before_start"] = momentum.position
+        battle.current_view()
+        launch_profile["momentum_after_start"] = momentum.position
         battle_launch_profiles.append(launch_profile)
         battle_objects.append(battle)
         return battle
@@ -724,8 +856,17 @@ def run_surface_viability_scenario(
         save_port=save_port,
         run_event_rng=run_event_rng,
     )
+    session_ref[0] = session
     result = {
         "scenario_id": scenario_id,
+        "experiment_id": experiment_id,
+        "surface_momentum_enabled": surface_momentum_enabled,
+        "mana_cost_profile": mana_cost_profile,
+        "experimental_azh_mana_costs": (
+            dict(AZHVIELLE_EXPERIMENTAL_MANA_COSTS)
+            if drifter_id == "azhvielle" and mana_cost_profile == "experimental"
+            else None
+        ),
         "baseline_sha": BASELINE_SHA,
         "runtime": "authoritative Python session, Battle, resolver, progression, and settlement",
         "seed": seed,
@@ -825,6 +966,14 @@ def run_surface_viability_scenario(
                 "battle_start": battle_start,
                 "driver_start": entry,
                 "turns": trace,
+                "momentum": _momentum_snapshot(
+                    trace,
+                    battle_start["momentum_mode"],
+                    [
+                        battle_start["momentum_before_start"],
+                        battle_start["momentum_after_start"],
+                    ],
+                ),
                 "state_before": state_before,
                 "state_after": state_after,
                 "xp_delta": _cumulative_experience(session.game_state.player_state) - xp_before,
@@ -853,6 +1002,30 @@ def run_surface_viability_scenario(
         session.submit(ChooseOverworldAction(action))
     if result["stop_reason"] is None:
         result["stop_reason"] = "step_limit"
+    _restore_mana_cost_profile(session.game_state.player_state, original_moves)
+    result["mana_cost_override_restored"] = (
+        tuple(session.game_state.player_state.character.combat_moves)
+        == tuple(original_moves)
+        if original_moves is not None
+        else True
+    )
+    result["spell_usage"] = _spell_resource_summary(
+        turn
+        for battle in result["battles"]
+        for turn in battle["turns"]
+    )
+    result["spell_costs_seen"] = {
+        move_name: next(
+            (
+                profile["relevant_move_costs"][move_name]
+                for profile in battle_launch_profiles
+                if move_name in profile["relevant_move_costs"]
+            ),
+            None,
+        )
+        for move_name in AZHVIELLE_MANA_MOVE_NAMES
+        if any(move_name in profile["relevant_move_costs"] for profile in battle_launch_profiles)
+    }
     result["end"] = chronological._summary(session.game_state)
     result["end_member"] = _serialize_combatant(session.game_state.player_state)
     result["level_events"] = [
@@ -893,6 +1066,86 @@ def run_strategy_search(*, seeds, drifter_ids=None, max_failures_per_encounter=8
         "qualification_scope": "Surface starting-character viability only",
         "failure_cap_per_node": max_failures_per_encounter,
         "seeds": list(seeds),
+        "scenarios": scenarios,
+    }
+
+
+def run_momentum_mana_experiment(
+    *,
+    seeds,
+    growth_profiles,
+    max_failures_per_encounter=8,
+    storage_root,
+):
+    seeds = tuple(seeds)
+    growth_profiles = tuple(growth_profiles)
+    if not seeds or not growth_profiles:
+        raise ValueError("the experiment requires at least one seed and growth profile")
+    unknown_profiles = set(growth_profiles) - set(chronological.GROWTH_PROFILE_IDS)
+    if unknown_profiles:
+        raise ValueError("unknown Growth Point profiles: {}".format(sorted(unknown_profiles)))
+
+    scenarios = []
+    for experiment_id, config in EXPERIMENT_CONFIGS.items():
+        for drifter_id, plan_set in EXPERIMENT_STRATEGY_PLANS.items():
+            if drifter_id in CHARACTER_STRATEGY_PLANS and isinstance(plan_set[0], str):
+                plan_set = (plan_set,)
+            for strategy_id, target_policy, action_policy in plan_set:
+                for growth_profile in growth_profiles:
+                    for seed in seeds:
+                        scenario_storage = (
+                            Path(storage_root)
+                            / experiment_id
+                            / drifter_id
+                            / strategy_id
+                            / growth_profile
+                            / str(seed)
+                        )
+                        scenario = run_surface_viability_scenario(
+                            drifter_id,
+                            strategy_id,
+                            seed=seed,
+                            growth_profile=growth_profile,
+                            target_policy=target_policy,
+                            action_policy=action_policy,
+                            experiment_id=experiment_id,
+                            surface_momentum_enabled=config["surface_momentum_enabled"],
+                            mana_cost_profile=config["mana_cost_profile"],
+                            max_failures_per_encounter=max_failures_per_encounter,
+                            storage_root=scenario_storage,
+                        )
+                        scenarios.append(scenario)
+    return {
+        "format": "dd-b2-surface-momentum-mana-experiment-v1",
+        "baseline_sha": BASELINE_SHA,
+        "measurement_tool_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+        "chronological_tool_sha256": hashlib.sha256(
+            Path(chronological.__file__).read_bytes()
+        ).hexdigest(),
+        "python_runtime": sys.version,
+        "command": list(sys.argv),
+        "runtime": "authoritative New Game, OverworldSession, Battle, combat resolver, progression, inventory, and settlement",
+        "scope": "Surface starting viability; diagnostic-only Momentum and Azhvielle Mana-cost overlays",
+        "paired_comparison": True,
+        "surface_momentum_scope": "disabled only for route_id=surface; standard MomentumState is restored on every later route",
+        "growth_profiles": list(growth_profiles),
+        "seeds": list(seeds),
+        "failure_cap_per_encounter": max_failures_per_encounter,
+        "configs": {key: dict(value) for key, value in EXPERIMENT_CONFIGS.items()},
+        "strategy_plans": {
+            drifter_id: [
+                {
+                    "strategy_id": strategy_id,
+                    "target_policy": target_policy,
+                    "action_policy": action_policy,
+                }
+                for strategy_id, target_policy, action_policy in (
+                    (plan_set,) if isinstance(plan_set[0], str) else plan_set
+                )
+            ]
+            for drifter_id, plan_set in EXPERIMENT_STRATEGY_PLANS.items()
+        },
+        "experimental_azh_mana_costs": dict(AZHVIELLE_EXPERIMENTAL_MANA_COSTS),
         "scenarios": scenarios,
     }
 
@@ -1045,8 +1298,14 @@ def run_character_viability_study(
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--experiment", action="store_true")
     parser.add_argument("--seeds", default="20261201,20261202,20261203")
     parser.add_argument("--growth-profile", choices=chronological.GROWTH_PROFILE_IDS, default="specialist")
+    parser.add_argument(
+        "--growth-profiles",
+        default=",".join(EXPERIMENT_GROWTH_PROFILES),
+        help="comma-separated profiles used with --experiment",
+    )
     parser.add_argument("--retry-cap", type=int, default=8)
     parser.add_argument("--compositions", default="authored,lord_plus_goblin,lord_only")
     parser.add_argument("--output", type=Path, required=True)
@@ -1054,17 +1313,35 @@ def main(argv=None):
     seeds = tuple(int(value.strip()) for value in args.seeds.split(","))
     compositions = tuple(value.strip() for value in args.compositions.split(","))
     with tempfile.TemporaryDirectory(prefix="dd-b2-starting-viability-") as temporary:
-        result = run_character_viability_study(
-            seeds=seeds,
-            compositions=compositions,
-            growth_profile=args.growth_profile,
-            max_failures_per_encounter=args.retry_cap,
-            storage_root=temporary,
-        )
+        if args.experiment:
+            growth_profiles = tuple(
+                value.strip() for value in args.growth_profiles.split(",")
+            )
+            result = run_momentum_mana_experiment(
+                seeds=seeds,
+                growth_profiles=growth_profiles,
+                max_failures_per_encounter=args.retry_cap,
+                storage_root=temporary,
+            )
+        else:
+            result = run_character_viability_study(
+                seeds=seeds,
+                compositions=compositions,
+                growth_profile=args.growth_profile,
+                max_failures_per_encounter=args.retry_cap,
+                storage_root=temporary,
+            )
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    with gzip.open(args.output, "wt", encoding="utf-8", compresslevel=9) as stream:
-        json.dump(result, stream, indent=2, sort_keys=True)
-        stream.write("\n")
+    with args.output.open("wb") as raw_output:
+        with gzip.GzipFile(
+            fileobj=raw_output,
+            mode="wb",
+            compresslevel=9,
+            mtime=0,
+        ) as compressed:
+            with io.TextIOWrapper(compressed, encoding="utf-8") as stream:
+                json.dump(result, stream, indent=2, sort_keys=True)
+                stream.write("\n")
 
 
 if __name__ == "__main__":

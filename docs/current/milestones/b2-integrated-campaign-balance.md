@@ -1,6 +1,6 @@
 # B2 Integrated Campaign Balance
 
-**Status:** B2.1, B2.2A and B2.2B measurement complete; all-starter Surface viability remains unestablished. Owner disposition pending. B2 remains OPEN. B2.3 and M9 are NOT AUTHORIZED.
+**Status:** B2.1 and B2.2A-C measurement complete; all-starter Surface viability remains unestablished. Owner disposition pending. B2 remains OPEN. B2.3 and M9 are NOT AUTHORIZED.
 **Baseline:** B1 implementation `0ec9ac9dd971a8c8d9905073c544ecb7cdfb5ebf`
 **Baseline hosted CI:** [46560722663](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46560722663)
 **Report date:** 2026-12-01
@@ -153,6 +153,80 @@ The continuation begins from the actual saved Branoc-started campaign after the 
 Across the complete proof journey there are 71 battle attempts: 70 victories and one defeat, on the newcomer Floor I replay. There are eight dungeon outings after Hub (two Floor I outings plus the six later route entries); the pre-Hub Surface route and tutorial battle are recorded separately. No resources were injected. The party finishes with 921g, one Healing Potion in shared inventory, the exact Field Helm still equipped, and the archived Grade-I-IV materials and Mythril Plate listed in the evidence. This demonstrates one achievable route through Floor V, not repeatability, average retries, or campaign-wide economy balance.
 
 The Level 25 isolated-loss discrepancy is reconciled against the original 36 source cases: the total is 21 losses, split 3 burst, 7 cautious, and 11 Mana-saver. The earlier narrative split of 9/5/11 was incorrect; no source outcomes were regenerated from the current implementation.
+
+### B2.2C Surface Momentum and Drifter Resource Economy
+
+**Disposition:** Measurement complete; the all-starter viability checkpoint remains unmet. No production values, encounter content, progression, or gameplay code changed. B2 remains open; B2.3 and M9 remain unauthorized.
+
+**Starting point:** Accepted B2.2B evidence commit `f7a5047f9ef22836260ce5822fef1ffce49ebb66`, hosted Tests run [46687282191](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46687282191). The gameplay/content reference remains qualified B1 `0ec9ac9dd971a8c8d9905073c544ecb7cdfb5ebf`. Earlier B2.2B reports and archives remain intact.
+
+The controlled cohort contains 180 real New Game runs: four configurations, three seeds (`20261201`-`20261203`), three Growth Point plans (`constitution_first`, `specialist`, `balanced`), one representative policy for Branoc/Zhaivra/Joruun, and both `freeze_budgeted` and `arcane_loop` for Azhvielle. Each encounter retains the existing eight-defeat bound. Each configuration reuses the same character, policy, growth plan, and seed. The harness uses real `OverworldSession`, `Battle`, combat resolution, rests, progression, inventory, and settlement. C1/C3 substitute a neutral, non-accumulating Momentum state only while route ID is `surface`; neither faction receives Momentum modifiers, and later routes use the unchanged `MomentumState`. Experimental Azhvielle costs are temporary copies of her move definitions and are restored before the scenario ends.
+
+| Configuration | Surface Momentum | Azhvielle costs |
+| --- | --- | --- |
+| C0 | Existing M7 enabled | Current: 8 / 6 / 12 Mana |
+| C1 | Disabled for both factions on Surface only | Current: 8 / 6 / 12 Mana |
+| C2 | Existing M7 enabled | Candidate: 3 / 2 / 5 Mana |
+| C3 | Disabled for both factions on Surface only | Candidate: 3 / 2 / 5 Mana |
+
+Cost order is Gloamweight Sepulcher / Mournglass Bloom / Gravemantle Rupture. Spell power, accuracy, scaling, Arcane Overcharge, Gravemantle Break, backlash, Instability, and all other mechanics remained authored. `constitution_first` prioritizes Constitution then role priorities; `specialist` follows role priorities; `balanced` alternates Constitution and role-primary attributes. The listed seeds were used; no stat, resource, or equipment was injected.
+
+#### Surface Outcomes
+
+Each row below represents three seeds × three growth plans (9 runs); Azhvielle has separate rows for each tested strategy. “Hub” counts successful Surface completions. Stop counts are terminal route nodes after the retry cap; they are not population success rates.
+
+| Config | Branoc: Hub / stops | Azhvielle freeze: Hub / stops | Azhvielle Arcane: Hub / stops | Zhaivra: Hub / stops | Joruun: Hub / stops |
+| --- | --- | --- | --- | --- | --- |
+| C0 | 7/9; Goblin Lord 2 | 0/9; Shaman Pair 2, Goblin Lord 7 | 0/9; Goblin Pair 6, Elite Patrol 1, Goblin Lord 2 | 0/9; Goblin Lord 9 | 0/9; Goblin Lord 9 |
+| C1 | 7/9; Goblin Lord 2 | 0/9; Warrior Pair 6, Goblin Lord 3 | 0/9; Goblin Pair 6, Warrior Solo 3 | 0/9; Warrior Pair 3, Shaman Pair 1, Goblin Lord 5 | 1/9; Goblin Lord 8 |
+| C2 | 7/9; Goblin Lord 2 | 0/9; Shaman Pair 2, Goblin Lord 7 | 0/9; Warrior Solo 3, Warrior Pair 6 | 0/9; Goblin Lord 9 | 0/9; Goblin Lord 9 |
+| C3 | 7/9; Goblin Lord 2 | 0/9; Warrior Pair 6, Goblin Lord 3 | 0/9; Warrior Pair 9 | 0/9; Warrior Pair 3, Shaman Pair 1, Goblin Lord 5 | 1/9; Goblin Lord 8 |
+
+No configuration makes all four starters viable. Branoc reaches the Hub in 7/9 runs in every arm. Joruun reaches it once under each Surface-disabled arm, but remains at the Goblin Lord in the other eight. Zhaivra reaches no Hub in any arm. Azhvielle reaches no Hub under either tested policy or cost profile. Turning Surface Momentum off is not a universal viability fix.
+
+For the 45 matched policy/seed/growth keys, deepest-node comparisons were: C1 vs C0, 1 deeper / 13 earlier / 31 tied; C2 vs C0, 6 deeper / 3 earlier / 36 tied; C3 vs C1, 9 deeper / 0 earlier / 36 tied; C3 vs C2, 4 deeper / 10 earlier / 31 tied. “Deeper” compares the farthest authored route node reached, not total wins or combat quality. A paired seed controls the starting point, but changed actions can alter later RNG consumption.
+
+The toggle behaved as specified: all 595 C1 and 637 C3 battle attempts remained exactly at neutral Momentum 5. Enabled C0/C2 meters moved across 0-10; enemy maximum was reached in 555/771 C0 and 566/776 C2 attempts, and Drifter maximum in 40 attempts in each. This confirms the experiment removed both factions’ accumulation and associated bonuses, not only enemy Momentum.
+
+#### Healing and Azhvielle Mana
+
+The owner’s exact 23-HP-heal / 22-damage sequence was not reproduced. A close C0 reproduction occurred in Azhvielle’s `arcane_loop`, seed `20261202`, on a Goblin Pair retry: Heal restored 23 HP, then two Goblin Jumping Slashes dealt 9 each (18 total); Momentum moved from 1 to the enemy maximum of 0 during that action phase. Across the 18 C0 Azhvielle strategy/growth/seed runs, the harness recorded 692 successful ordinary Heal actions restoring 15,367 HP. These totals include retries and are descriptive event counts, not unique-player rates.
+
+The candidate cost reduction substantially increases spell access but does not by itself clear Surface:
+
+| Azhvielle policy | Comparison | Selected spells and Mana spent across 9 runs | Hub clears |
+| --- | --- | --- | ---: |
+| `freeze_budgeted` | C0 current vs C2 candidate | 486 Mournglass casts each; 2,916 vs 972 Mana | 0 vs 0 |
+| `arcane_loop` | C0 current vs C2 candidate | Current: 144 Rupture + 109 Gloamweight, 2,600 Mana; candidate: 204 + 123 casts, 1,389 Mana | 0 vs 0 |
+| `arcane_loop` | C1 current vs C3 candidate | Current: 72 Rupture + 60 Gloamweight, 1,344 Mana; candidate: 240 + 147 casts, 1,641 Mana, with more encounters reached | 0 vs 0 |
+
+With the C3 Arcane policy, all nine runs reached the Rest after the solo Warrior, entering it at 52/37/41 HP and 5/10/2 Mana, then recovering to 95/95 HP and 57/57 Mana. All nine subsequently hit the eight-defeat cap at the Warrior Pair despite beginning that encounter at full HP and Mana. Lower costs help Azhvielle reach the Rest and execute more Arcane Overcharge sequences, but the post-Rest blocker is not simply depleted entry resources. Under current Momentum, C0 reached that Rest in 3/9 Arcane runs; C2 reached it in 6/9. The candidate values are promising for Azhvielle’s resource access, not proof of all-starter viability.
+
+#### Zhaivra and Joruun Resource/Setup Evidence
+
+The representative Zhaivra policy used its prepared-poison sequence: 72 preparations from Deep Coal + Night Berry and 72 Infused Barb selections in each enabled-Momentum arm; Surface-disabled arms recorded 40 of each because fewer attempts reached that setup. Hollowstring Trine was selected 795 times in C0/C2 and 560 in C1/C3, with the existing 4-Mana cost reflected in the trace. These are retry-inclusive event counts, not net persistent ingredient consumption.
+
+Joruun’s `storm_full` policy exercised Conductive/Turbulence setup and payoff: C0 recorded 189 Hydro Whips (756 Mana), 153 Tempest Surges (918 Mana), and 278 Lightning Palms (1,050 Mana spent in accepted events); the matched C1 sample recorded 175 (700), 149 (894), and 245 (847). The event log is authoritative for actual spend; selected commands can include commands that do not ultimately spend a resource. Under C0, Zhaivra and Joruun both reached the pre-boss Rest and entered the Goblin Lord at full HP/Mana (Zhaivra 171/171 HP and 53/53 Mana; Joruun 185/185 HP and 56/56 Mana), yet all nine runs for each starter still capped at the boss. This points to sustained encounter pressure as well as setup/resource cost. No Zhaivra/Joruun authored values are proposed for change.
+
+#### Adjustment Ledger for Owner Review
+
+| Candidate | Exact tested change | Evidence | Recommendation |
+| --- | --- | --- | --- |
+| Surface Momentum boundary | Disable shared M7 Momentum only on `surface` (neutral 5 for both factions); restore existing M7 behavior from Floor I onward | One additional Joruun Hub clear, but 13/45 matched runs reached a shallower node and only 1/45 a deeper node vs C0; Azhvielle and Zhaivra remain blocked | Retain as the stated design direction for owner decision, but do not treat it as a viability fix by itself. Test with the remaining Surface-specific blocker. |
+| Azhvielle starting Mana costs | Gloamweight 8→3; Mournglass 6→2; Rupture 12→5 | Lower costs materially increased spell casts and advanced several Arcane runs, but no Azhvielle run reached Hub; nine C3 post-Rest Warrior Pair attempts still failed at full HP/Mana | Keep 3/2/5 as the exact candidate ledger for owner adjudication. Do not implement without approval or represent it as sufficient. |
+| Other Drifter/enemy values | No changes tested | C1/C3 reduced enemy Momentum but also removed player Momentum benefits; starter-specific outcomes remained unequal | No numerical recommendation from this pass. Keep XP, GP, enemy tiers, stats, encounter composition, Rest placement, and non-Azhvielle moves unchanged. |
+
+The evidence does not support a global HP, XP, Growth Point, enemy-tier, or Momentum-rule change. No encounter composition, starting item, equipment, currency, or Rest placement was changed. All-starter viability remains open, so the post-viability all-starter campaign measurement through Floor V has not started. The previously archived Branoc Floor V trace remains supplementary only.
+
+**Evidence:** [Compressed 180-scenario experiment archive](b2-2c-surface-momentum-mana-experiment.json.gz), SHA-256 `C4A29BAF19BDE8AEDE131C395FAB22733249CE754EC1CCA4CE448A2C09325B44`. It contains encounter turns/events, resource snapshots, rests, retries, Momentum trajectories, applied costs, strategy/seed/profile, baseline, runtime, and tool fingerprint. Recorded measurement-tool SHA-256: `0cb3bde3400d307a948f9a0570c4d52285182ee1e54860b62d08e5f17bf75bbd`.
+
+The primary reproducible invocation is:
+
+```powershell
+python root/tools/b2_starting_viability_audit.py --experiment --seeds 20261201,20261202,20261203 --growth-profiles constitution_first,specialist,balanced --retry-cap 8 --output docs/current/milestones/b2-2c-surface-momentum-mana-experiment.json.gz
+```
+
+The original B2.2B reports and archives remain intact. Focused B2.2C regressions passed (57 tests). The cumulative root suite on the bundled Python 3.12.14 completed with 2,915 passed and 12 forced-overlay portability subprocess failures; all 12 stop because this interpreter lacks `annotationlib`, which is available in the project's Python 3.14 hosted test runtime. Exact-SHA hosted CI is triggered by the evidence push and is reported with this delivery.
 
 ### Limits
 

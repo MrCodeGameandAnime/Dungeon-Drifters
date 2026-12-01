@@ -67,12 +67,23 @@ ROLE_STAT_PRIORITIES = {
     "joruun": ("spirit", "intelligence", "constitution", "dexterity", "strength", "intuition"),
 }
 POLICY_IDS = ("burst", "cautious", "mana_saver")
-GROWTH_PROFILE_IDS = ("specialist", "tempered", "constitution_first")
+GROWTH_PROFILE_IDS = (
+    "specialist",
+    "tempered",
+    "constitution_first",
+    "balanced",
+)
 TEMPERED_STAT_CYCLES = {
     "branoc": ("constitution", "constitution", "strength"),
     "azhvielle": ("intelligence", "intelligence", "constitution"),
     "zhaivra": ("dexterity", "dexterity", "constitution"),
     "joruun": ("spirit", "spirit", "constitution"),
+}
+BALANCED_STAT_CYCLES = {
+    "branoc": ("constitution", "strength"),
+    "azhvielle": ("constitution", "intelligence"),
+    "zhaivra": ("constitution", "dexterity"),
+    "joruun": ("constitution", "spirit"),
 }
 
 
@@ -309,6 +320,10 @@ def _growth_stat_for_point(drifter_id, growth_profile, point_index, available_st
         candidates = priority
     elif growth_profile == "constitution_first":
         candidates = ("constitution",) + priority
+    elif growth_profile == "balanced":
+        cycle = BALANCED_STAT_CYCLES[drifter_id]
+        offset = point_index % len(cycle)
+        candidates = cycle[offset:] + cycle[:offset] + priority
     else:
         cycle = TEMPERED_STAT_CYCLES[drifter_id]
         offset = point_index % len(cycle)
