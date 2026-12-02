@@ -733,3 +733,89 @@ Only the three authored `resource_cost` values change. Spell power, accuracy, sc
 Historical B2.2 measurements and archives remain immutable records of the costs in effect when measured. Their diagnostic 3/2/5 experiment and references to the former 8/6/12 authored costs are not current product values.
 
 **Boundary:** This approval covers only the three costs above. B2 remains OPEN; all other B2.3 adjustments, B2 closure, and M9 remain unauthorized.
+
+## B2.3B | Mournglass Bloom AoE Feasibility Study
+
+**Status:** Diagnostic study complete; no production AoE change is recommended. B2 remains OPEN.
+
+The study uses the B2.3A baseline at `8a170b987f4b3e1425017dd5e8fad59b420e7ccb`, including the approved global Azhvielle Mana costs of 4/3/6 and Mournglass Bloom at 3 Mana. It evaluates the unchanged canonical control, a 33% secondary-damage / 25% secondary-Frost profile, and a 50% / 25% profile.
+
+### Method
+
+Phase 1 ran 18 authoritative New Game journeys: three profiles × 65% and 75% retained enemy-attributed Surface damage × paired seeds `20261201`–`20261203`. Both factions had Surface Momentum disabled. All journeys used Azhvielle's existing `freeze_budgeted` policy, skills-first balanced advancement, authored enemy HP/compositions/rewards, no relic, and the existing eight-defeat-per-encounter cap. The journey harness handled combat, healing, retries, recovery, rewards, and progression.
+
+The control leaves Mournglass on the canonical resolver. Experimental casts retain that same primary resolution, then apply secondary damage through the existing `_apply_damage` path with the coefficient applied to scaled power before target defenses. Secondary hits cannot independently crit or add Mana, Super, or Momentum. Frost rolls are deterministic per scenario, cast, target, and purpose, isolated from the canonical battle RNG, and paired across profiles so extra splash checks cannot shift later primary hit/critical draws. An initial pilot with a shared random stream was discarded; only the isolated-stream rerun below is evidence.
+
+Phase 2 contains 120 bounded cases: 36 single-cast AoE cases over levels 1/25/75 and one-to-four enemies; 36 same-level comparisons with Scepter Sweep, Gloamweight Sepulcher, and Gravemantle Rupture; 36 three-cast, no-enemy-response saturation cases over two-to-four enemies at neutral and maximum Drifter Momentum; and 12 passive/component sensitivity cases. It uses actual PlayerState XP, Growth Point, passive-purchase, equipment, and combat services. Enemies retain authored mitigation; their live HP is raised only to prevent a one-cast measurement from ending early. The three-cast cases are an upper-bound stress lens, not a normal battle simulation.
+
+### Surface Outcomes
+
+All six profile/damage groups reached the retry cap at `surface_goblin_lord`; none reached the Hub. Each group had 24 Goblin Lord attempts across three journeys, all losses, and no boss victory. Total defeats can exceed 24 because some journeys also lost an earlier encounter before reaching the Lord.
+
+| Damage retained | Profile | Hub arrivals | Defeats total (mean/journey) | Mean primary damage/journey | Mean splash damage/journey | Mean damage/player action |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 65% | Control | 0/3 | 24 (8.0) | 618.3 | 0.0 | 3.67 |
+| 65% | Conservative | 0/3 | 25 (8.3) | 673.0 | 258.3 | 4.27 |
+| 65% | Moderate | 0/3 | 25 (8.3) | 632.3 | 408.7 | 4.33 |
+| 75% | Control | 0/3 | 24 (8.0) | 622.0 | 0.0 | 4.11 |
+| 75% | Conservative | 0/3 | 27 (9.0) | 686.3 | 264.7 | 4.81 |
+| 75% | Moderate | 0/3 | 28 (9.3) | 675.3 | 428.3 | 5.09 |
+
+| Damage retained | Profile | Mean enemy action phases | Mean healing actions / HP restored | First enemy defeated | Mean actions to first defeat* | Mournglass Mana / all-combat Mana per journey |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 65% | Control | 238.3 | 43.0 / 1,109.3 | 21/45 battles | 6.10 | 135 / 768.3 |
+| 65% | Conservative | 280.7 | 54.0 / 1,397.7 | 21/46 battles | 7.81 | 138 / 1,071.3 |
+| 65% | Moderate | 313.3 | 61.0 / 1,599.7 | 21/46 battles | 7.52 | 138 / 1,104.7 |
+| 75% | Control | 183.7 | 32.3 / 786.3 | 21/45 battles | 5.67 | 135 / 1,201.7 |
+| 75% | Conservative | 187.7 | 32.3 / 794.0 | 21/48 battles | 8.38 | 144 / 910.7 |
+| 75% | Moderate | 202.7 | 35.0 / 857.3 | 21/49 battles | 8.48 | 147 / 913.7 |
+
+`*` Conditional mean among battle entries where the tracked first enemy was defeated; Azhvielle has one player command per turn. The two Mana figures are mean Mournglass-only spending and mean total player combat-action Mana spending per journey. Full per-battle measures remain in the archive.
+
+Splash raised total damage, but did not increase the number of recorded first-enemy kills: each group killed the tracked first enemy in 21 battles. Conditional turns to that kill were higher in both experimental profiles. At 65%, experimental groups also recorded more enemy action phases, healing, and HP restoration than control. The added damage therefore did not translate into reduced pressure or successful Surface progression under this policy.
+
+| Damage retained | Profile | Secondary Frost attempts / applications / triggers | Primary Frost triggers | Peak enemies frozen together | Backlash checks / events |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 65% | Control | 0 / 0 / 0 | 32 | 1 | 32 / 3 |
+| 65% | Conservative | 176 / 37 / 0 | 40 | 1 | 40 / 4 |
+| 65% | Moderate | 166 / 36 / 0 | 34 | 1 | 34 / 3 |
+| 75% | Control | 0 / 0 / 0 | 34 | 1 | 34 / 7 |
+| 75% | Conservative | 181 / 40 / 0 | 41 | 1 | 41 / 3 |
+| 75% | Moderate | 174 / 40 / 0 | 36 | 1 | 36 / 2 |
+
+The secondary Frost application rate was near its authored experimental 25% chance. No secondary Frost application triggered a freeze during these journeys. The observed campaign maximum was one simultaneously frozen enemy; the primary Frost effects continued to operate as authored. The table counts the canonical primary check and any eligible single secondary backlash check once per cast; it shows no per-target backlash multiplication.
+
+### Goblin Lord
+
+Every group made 24 Lord attempts and lost all 24. Across those attempts, control dealt 1,040/1,008 primary damage at 65%/75% and no splash; conservative dealt 1,120/1,104 primary plus 630/621 splash; moderate dealt 1,040/1,040 primary plus 975/975 splash. Lord-attempt healing actions were respectively 104/55 for control, 129/55 for conservative, and 155/57 for moderate. Each group spent 216 Mournglass Mana on the Lord attempts. Neither experimental profile converted its extra damage into a Lord clear.
+
+### Scaling Guardrails
+
+With a successful, noncritical cast against authored Goblin mitigation and no passive/component bonus, the base primary damage was 14 at level 1, 19 at level 25, and 25 at level 75; every Mournglass cast cost 3 Mana. AoE columns show total damage across four enemies; other moves show one-target damage:
+
+| Level | Control | Conservative | Moderate | Scepter Sweep | Gloamweight | Gravemantle |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 14 | 26 | 35 | 7 / 0 Mana | 18 / 4 Mana | 20 / 6 Mana |
+| 25 | 19 | 37 | 46 | 7 / 0 Mana | 24 / 4 Mana | 27 / 6 Mana |
+| 75 | 25 | 49 | 61 | 7 / 0 Mana | 32 / 4 Mana | 36 / 6 Mana |
+
+On one target, Gloamweight and Gravemantle deal higher damage than Mournglass, while the free Scepter Sweep remains a no-Mana fallback; the primary hit also preserves a reason to use the Arcane route. Splash supplies a growing multi-target advantage, as intended. At level 75, the moderate four-target case deals 61 total damage for 3 Mana, versus 32/4 for Gloamweight and 36/6 for Gravemantle. With the authored P01/P04 passives and Grade-IV haft sensitivity combined, that moderate case reached 91 total damage across four targets (37 primary); the Grade-IV component remains progression-gated. This is a material later-game crowd-output guardrail, not an observed Surface journey result.
+
+In the three-cast stress cases, three accepted casts spent 9 Mana, Super gain was at most 30 and remained once per cast rather than per target, and Momentum changed only through the primary attacks. The maximum simultaneous freeze observed was two of three enemies at level 25; the four-enemy cases peaked at one, not a routinely frozen formation. No enemy responses or status-duration progression were included, so these results bound immediate saturation rather than prove normal combat uptime.
+
+### Disposition
+
+Neither candidate meets the feasibility target. The 33%/25% profile added damage but produced no Hub arrival, no Lord victory, no additional first-enemy kills, and no secondary freeze triggers at either tested damage setting. The 50%/25% profile produced more splash damage but the same progression outcome; it also increased healing and enemy action phases in the 65% group. The scaling pass confirms that higher coefficients amplify the intended crowd benefit and that endgame passive/component combinations deserve care, but it does not justify escalating beyond the authorized profiles.
+
+**Recommendation:** Do not advance either profile to production from this study. No stronger coefficient or Frost probability is proposed. The control's identical 0/3 Hub access in every group confirms the existing Azhvielle stall under these exact Surface settings; splash alone did not resolve it. B2 remains OPEN. No production combat, authored content, reward, progression, or balance values were modified; B2.3 production AoE and M9 remain unauthorized.
+
+### Evidence and Qualification
+
+- Reproducible full-trace archive: `docs/current/milestones/b2-3b-mournglass-aoe-feasibility.json.gz`; SHA-256 `98E3D04F8E28DE149A846CD2088C771E14B38B8A5CBF6BBAE0F13237B10CD9F6` (572,028 bytes).
+- 18 chronological New Game journeys plus 120 Phase 2 cases; Python 3.14.6; paired seeds `20261201`–`20261203`.
+- Reproduction: `python root/tools/b2_3b_mournglass_aoe_feasibility.py --output docs/current/milestones/b2-3b-mournglass-aoe-feasibility.json.gz`.
+- The archive contains scenario traces, per-battle records, per-cast splash/Frost evidence, resource use, scaling cases, and SHA-256 digests for the diagnostic tool and authoritative source modules.
+- Focused diagnostic tests: 12 passed, including canonical-control equivalence, target mitigation ordering, missed/defeated primary behavior, no independent crit/resource/Super/Momentum, single-backlash behavior, paired isolated Frost rolls, and injection cleanup.
+- No production/shared-runtime files changed; the MicroPython runtime matrix is not applicable to these diagnostic tools, tests, and planning record.
+
+**STOP:** Measurement evidence only. B2 remains OPEN; no production AoE implementation or M9 work is authorized.
