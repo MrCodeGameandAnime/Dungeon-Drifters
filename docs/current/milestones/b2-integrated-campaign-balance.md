@@ -650,3 +650,66 @@ The 50% Surface damage candidate now has repeatable evidence for one ordinary mi
 - The archive includes every seed's skill purchases, attribute expenditures, encounters, defeats/retries, recruitment offer and balance, damage application evidence, full gameplay traces, and source digests.
 
 **STOP:** B2 remains OPEN. No numerical changes are approved. B2.3 and M9 remain unauthorized.
+
+## B2.2G | Difficulty Refinement
+
+**Status:** Paired diagnostic evidence delivered for owner review. No production gameplay or authored values changed.
+
+The study used the qualified B1 gameplay baseline `0ec9ac9dd971a8c8d9905073c544ecb7cdfb5ebf` and the accepted skill-plus-balanced advancement policy from B2.2F. Each New Game journey purchased the eligible A01/P01 skills through the real advancement service, then followed the balanced seven-Constitution / six role-stat Growth Point allocation. The four existing character-specific combat strategies and paired seeds `20261201`-`20261212` were held constant.
+
+The core matrix contains 192 journeys: 75%, 70%, 65%, and the established 50% Surface enemy-damage reference × four starters × twelve seeds. A separate 36-journey Azhvielle arm repeats the 75%, 70%, and 65% cases with the diagnostic 3/2/5 Mana costs. Surface Momentum remained disabled for both sides, enemy HP stayed at authored values, no relic was used, rewards and encounter compositions were unchanged, and the existing eight-defeat-per-encounter cap remained in force.
+
+The diagnostic multiplier is applied only to enemy-attributed resolved damage to Drifters during the Surface, after combat resolution and before HP removal; the existing source-aware instrumentation also covers enemy-attributed status damage. It does not change enemy profiles, the canonical damage resolver, dungeon encounters, or production values. All four starters retained the real 75g Surface return and 65g first-recruitment offer.
+
+### Hub Access and Pressure
+
+Each cell reports affordable Hub arrivals / 12, median and maximum total defeats per seed, runs reaching the eight-defeat cap at one encounter, mean healing actions per journey, pooled actual HP damage per enemy action phase, and median current HP / Mana at Hub for successful arrivals. The pressure measure includes retries and reflects this particular character strategy and paired sample; it is not a standalone enemy-damage value.
+
+| Enemy damage retained | Drifter | Hub / affordable | Defeats median / max; cap runs | Healing actions / journey | HP damage / enemy phase | Median Hub HP / Mana |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 75% | Branoc | 11/12 | 2.5 / 8; 1 | 51.42 | 8.79 | 89 / 4 |
+| 75% | Azhvielle | 0/12 | 8 / 10; 12 | 33.00 | 11.27 | — |
+| 75% | Zhaivra | 0/12 | 8 / 9; 12 | 21.08 | 12.19 | — |
+| 75% | Joruun | 4/12 | 8 / 9; 8 | 27.50 | 11.65 | 112 / 4 |
+| 70% | Branoc | 12/12 | 0 / 2; 0 | 26.33 | 6.86 | 91 / 4 |
+| 70% | Azhvielle | 0/12 | 8 / 9; 12 | 36.92 | 10.68 | — |
+| 70% | Zhaivra | 2/12 | 8 / 8; 10 | 22.00 | 10.98 | 36.5 / 2 |
+| 70% | Joruun | 10/12 | 2.5 / 8; 2 | 18.42 | 9.98 | 100.5 / 5 |
+| 65% | Branoc | 12/12 | 0 / 0; 0 | 15.42 | 5.65 | 90 / 4 |
+| 65% | Azhvielle | 0/12 | 8 / 8; 12 | 45.92 | 9.78 | — |
+| 65% | Zhaivra | 7/12 | 4 / 8; 5 | 21.17 | 9.55 | 29 / 2 |
+| 65% | Joruun | 12/12 | 3 / 5; 0 | 17.00 | 8.68 | 106.5 / 2 |
+| 50% reference | Branoc | 12/12 | 0 / 0; 0 | 11.17 | 4.62 | 114.5 / 4 |
+| 50% reference | Azhvielle | 12/12 | 0 / 2; 0 | 21.17 | 6.18 | 63.5 / 46 |
+| 50% reference | Zhaivra | 12/12 | 0 / 1; 0 | 8.17 | 6.05 | 41.5 / 2 |
+| 50% reference | Joruun | 12/12 | 0 / 1; 0 | 6.33 | 4.92 | 108.5 / 2 |
+
+Every failed journey in the 75%, 70%, and 65% core groups stopped at the authored Goblin Lord after reaching the per-encounter retry cap. At 75%, only Branoc reached the Hub in most seeds; at 70%, Branoc and Joruun did; at 65%, Branoc and Joruun reached 12/12, while Zhaivra reached 7/12 and Azhvielle 0/12. The 50% reference again reached the Hub with an affordable recruitment offer in all 48 core journeys, with zero to two defeats per run and no retry-cap cases. Branoc had no defeats in any of those twelve runs, showing the concern that this shared profile is comparatively forgiving for him.
+
+### Azhvielle Mana-Cost Arm
+
+All 36 experimental-cost journeys also reached the Goblin Lord and hit the retry cap: 0/12 Hub arrivals at each damage setting, identical to the paired current-cost cases. The 3/2/5 costs were applied and recorded, but the existing `freeze_budgeted` policy used only Mournglass Bloom; it did not cast Gloamweight Sepulcher or Gravemantle Rupture.
+
+| Enemy damage retained | Hub current / experimental | Retry-cap runs current / experimental | Mournglass casts current / experimental | Mournglass Mana spent current → experimental |
+| ---: | ---: | ---: | ---: | ---: |
+| 75% | 0/12 / 0/12 | 12 / 12 | 554 / 554 | 3,324 → 1,108 |
+| 70% | 0/12 / 0/12 | 12 / 12 | 543 / 543 | 3,258 → 1,086 |
+| 65% | 0/12 / 0/12 | 12 / 12 | 540 / 540 | 3,240 → 1,080 |
+
+The reduced costs cut recorded Mournglass Mana expenditure by two-thirds, but did not change spell casts, healing frequency, encounter outcomes, or Hub access. Neither profile produced a Mana-depleted turn or an action rejected for insufficient Mana in these scenarios. Thus these results do not support Mana cost as the cause of Azhvielle's measured stall, nor do they support 3/2/5 as a viability fix. This conclusion is limited to the tested strategy: the other two spells were not exercised in this arm.
+
+### Disposition
+
+No setting from 65% through 75% provided credible all-starter Hub access under this established skill-plus-balanced policy. The closest higher-difficulty result, 65%, left Azhvielle at 0/12 and Zhaivra at 7/12; the Azhvielle Mana-cost experiment did not change either outcome. The only tested setting with 12/12 affordable access for every starter remains the 50% reference, but it also produced no Branoc defeats and low defeat counts for the other starters. These data expose the intended difficulty-versus-viability tradeoff; they do not establish a satisfactory new shared percentage.
+
+**Recommendation:** Do not select 65%, 70%, or 75% as an all-starter Surface profile on this evidence, and do not treat Azhvielle's Mana discount as a remedy for her present stall. Retain 50% solely as the viable comparison point while the owner decides whether that tradeoff is acceptable or whether a narrower Surface-local investigation is needed. No production setting or numerical change is approved. B2 remains OPEN; B2.3 and M9 remain unauthorized.
+
+### Evidence and Qualification
+
+- Deterministic full-trace archive: `docs/current/milestones/b2-2g-surface-difficulty-refinement.json.gz`; SHA-256 `6BF257005858BD40AF40306E44053EA4DCB4765774D2DDBFF141CD5F4DEDCACA` (9,802,833 bytes).
+- 228 journeys: 192 core and 36 paired Azhvielle cost experiments; twelve seeds; Python 3.14.6.
+- Reproduction: `python root/tools/b2_2g_surface_difficulty_refinement.py --output docs/current/milestones/b2-2g-surface-difficulty-refinement.json.gz`.
+- The archive contains per-seed session/combat traces, progression, battle-entry and post-settlement resources, healing events, damage-source evidence, retry/Hub results, spell costs and usage, and exact tool/harness digests.
+- Focused B2.2G tests: 2 passed. The root suite and exact hosted qualification are run against the final evidence candidate. No MicroPython matrix is required because production/shared-runtime code was not changed.
+
+**STOP:** This is diagnostic evidence only. B2 remains OPEN; no production changes, B2.3 implementation, or M9 work are authorized.
