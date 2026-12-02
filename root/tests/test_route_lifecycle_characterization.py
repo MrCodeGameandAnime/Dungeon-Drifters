@@ -65,6 +65,21 @@ _ROUTE_CASES = (
 )
 
 
+def _pre_r9_snapshot_payload(party):
+    snapshot = party.snapshot()
+    prior_azhvielle_costs = {
+        "Gloamweight Sepulcher": 8,
+        "Mournglass Bloom": 6,
+        "Gravemantle Rupture": 12,
+    }
+    for companion in snapshot["companions"]:
+        for move in companion["combat"]["moves"]:
+            prior_cost = prior_azhvielle_costs.get(move["name"])
+            if prior_cost is not None:
+                move["resource_cost"] = prior_cost
+    return snapshot
+
+
 def _game_ready_for(route_id):
     game = completed_hub_game()
     party = game.party_state
@@ -146,7 +161,11 @@ def test_pre_r9_active_run_snapshot_golden(
         "gold": 7,
         "items": {"goblin_scrap": 2},
     }
-    payload = json.dumps(party.snapshot(), sort_keys=True, separators=(",", ":"))
+    # Keep this historical lifecycle golden independent of the approved B2.3A
+    # move-cost change; the current costs have their own focused regression.
+    payload = json.dumps(
+        _pre_r9_snapshot_payload(party), sort_keys=True, separators=(",", ":")
+    )
     assert hashlib.sha256(payload.encode("utf-8")).hexdigest() == expected_digest
 
 

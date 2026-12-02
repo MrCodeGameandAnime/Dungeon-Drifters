@@ -32,6 +32,8 @@ For split-damage moves, the existing deterministic component-power projection co
 
 `Cinderlung Vesper` costs 3 Mana before component effects. Its authored component deltas keep its effective cost at 1 for all three new grades; Grades III and IV also add the approved power bonuses. The other two cost-profile moves retain the approved flat deltas: `Gloamweight Sepulcher` (8 Mana -> 6/5/4) and `Lightning Palm` (7 Mana -> 5/4/3). No global resource-cost rule changes.
 
+**B2.3A supersession note:** The preceding Gloamweight absolute-cost example records the pre-B2.3A 8-Mana base. Its sealed component modifiers remain unchanged; the current 4-Mana base projects to 2/1/0 Mana for Grades II/III/IV under the existing zero-cost clamp. This is the direct result of the separately approved global Azhvielle base-cost correction, not a change to M8.2 recipes. Cinderlung Vesper, Lightning Palm, and all other component values are unaffected.
+
 ### The 48 Recipe Definitions
 
 The IDs in the last column are exact: prepend `m8_` to the base ID, then append the listed grade suffix. For every row, the material family is the existing slot family; cost is 2 units of that grade's family material at Grade II, 3 at Grade III, and 4 at Grade IV. All three grades retain the existing component-crafting award of 10 Crafting XP.

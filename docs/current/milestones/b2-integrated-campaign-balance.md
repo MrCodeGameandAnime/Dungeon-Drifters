@@ -713,3 +713,23 @@ No setting from 65% through 75% provided credible all-starter Hub access under t
 - Focused B2.2G tests: 2 passed. The root suite and exact hosted qualification are run against the final evidence candidate. No MicroPython matrix is required because production/shared-runtime code was not changed.
 
 **STOP:** This is diagnostic evidence only. B2 remains OPEN; no production changes, B2.3 implementation, or M9 work are authorized.
+
+## B2.3A | Azhvielle Starting Spell Economy Correction
+
+**Status:** Owner-authorized, narrowly scoped production correction. This does not close B2 or authorize any other B2.3 work.
+
+The canonical Azhvielle move costs are globally corrected as follows:
+
+| Ability | Previous Mana cost | Approved Mana cost |
+| --- | ---: | ---: |
+| Gloamweight Sepulcher | 8 | 4 |
+| Mournglass Bloom | 6 | 3 |
+| Gravemantle Rupture | 12 | 6 |
+
+The lower costs support the intended Frost and Arcane mechanics: three successful Mournglass applications now cost 9 Mana total, and Gravemantle Rupture followed by Gloamweight Sepulcher costs 10 Mana total. The change applies wherever these authored moves are used, not only on the Dungeon Approach.
+
+Only the three authored `resource_cost` values change. Spell power, accuracy, scaling, Frost accumulation, Arcane Overcharge, Gravemantle Break, backlash, Instability, all resource capacities, starting attributes, other Drifter kits, enemy content, Momentum, Surface settings, progression, rewards, and economy remain unchanged. Existing weapon-component modifiers are not rebalanced; their effect is derived from the corrected canonical move costs under the existing projection rules. The sealed M8.2 component deltas remain intact, with their updated Gloamweight effective-cost consequence recorded in that package.
+
+Historical B2.2 measurements and archives remain immutable records of the costs in effect when measured. Their diagnostic 3/2/5 experiment and references to the former 8/6/12 authored costs are not current product values.
+
+**Boundary:** This approval covers only the three costs above. B2 remains OPEN; all other B2.3 adjustments, B2 closure, and M9 remain unauthorized.

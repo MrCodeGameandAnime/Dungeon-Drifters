@@ -170,9 +170,11 @@ def test_campaign_continuation_uses_destination_start_and_records_final_clear(
     ] is True
 
     routes = later["routes"]
+    # The approved lower Azhvielle costs alter this live campaign path; archived
+    # B2 measurements remain unchanged snapshots of their original rules.
     expected_battles = {
         "floor_two": 10,
-        "newcomer_floor_one_replay": 10,
+        "newcomer_floor_one_replay": 8,
         "floor_three": 10,
         "floor_four": 10,
         "floor_five_approach": 6,
@@ -189,8 +191,8 @@ def test_campaign_continuation_uses_destination_start_and_records_final_clear(
         + campaign["floor_one"]["battle_attempts"]
         + [battle for route in routes.values() for battle in route["battle_attempts"]]
     )
-    assert len(all_campaign_battles) == 71
-    assert sum(battle["winner"] == "player" for battle in all_campaign_battles) == 70
+    assert len(all_campaign_battles) == 69
+    assert sum(battle["winner"] == "player" for battle in all_campaign_battles) == 68
     assert sum(battle["winner"] == "enemy" for battle in all_campaign_battles) == 1
     assert sum(
         battle["winner"] == "enemy"
@@ -285,10 +287,11 @@ def test_new_game_campaign_uses_real_recruitment_tutorial_and_supply_transaction
         },
     }
     repack = floor_one["extraction_run"]["supply_repack"]
-    assert repack["stored_before"] == 1
+    # The single carried potion is used during extraction at the new costs.
+    assert repack["stored_before"] == 0
     assert repack["carried_before"] == 0
     assert repack["stored_after"] == 0
-    assert repack["carried_after"] == 1
+    assert repack["carried_after"] == 0
     assert repack["reload_status"] == "loaded"
     assert floor_one["replay_entry"]["route_id"] == "floor_one"
     assert floor_one["replay_entry"]["node_id"] == floor_one["first_node_id"]

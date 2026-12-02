@@ -431,7 +431,7 @@ def test_generic_move_metadata_has_deterministic_fallback():
     gloamweight = _move(view, "Gloamweight Sepulcher")
     assert scepter.tags == ("Normal",)
     assert scepter.rules_summary == "A direct scepter strike aimed at the target."
-    assert gloamweight.tags == ("Normal", "8 Mana")
+    assert gloamweight.tags == ("Normal", "4 Mana")
 
 
 def test_unaffordable_moves_are_disabled_without_hiding_them():

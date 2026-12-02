@@ -5610,6 +5610,7 @@ try {
       activeAssignment: payload.expedition.active_assignment,
     };
   }, floorTwoProfileKey);
+  // The Regent guarantees one core; other boss-party drops can add more.
   requireCondition(
     reunionSettlement.route === "surface" && reunionSettlement.phase === "hub" &&
       reunionSettlement.floorFiveCleared === true &&
@@ -5618,7 +5619,7 @@ try {
       reunionSettlement.completedEvents.filter((event) =>
         event === "m8_ashen_regent_defeated").length === 1 &&
       reunionSettlement.crystalCount === reunionBefore.crystalCount + 1 &&
-      reunionSettlement.coreCount === reunionBefore.coreCount + 1 &&
+      reunionSettlement.coreCount >= reunionBefore.coreCount + 1 &&
       reunionSettlement.activeAssignment === null,
     `Four-Drifter victory did not settle the distinct Floor V clear, Region 2 unlock, and authored rewards: ${JSON.stringify(reunionSettlement)}`,
   );
