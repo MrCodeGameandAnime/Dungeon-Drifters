@@ -819,3 +819,97 @@ Neither candidate meets the feasibility target. The 33%/25% profile added damage
 - No production/shared-runtime files changed; the MicroPython runtime matrix is not applicable to these diagnostic tools, tests, and planning record.
 
 **STOP:** Measurement evidence only. B2 remains OPEN; no production AoE implementation or M9 work is authorized.
+
+## B2.3C | Resource-Aware Mournglass Policy Reassessment
+
+### Scope and predeclared policy
+
+B2.3C repeats the B2.3B 18-journey Surface matrix with a separate, resource-aware Frost policy. The earlier `freeze_budgeted` strategy and its results remain unchanged in the B2.3B archive. This diagnostic policy change is not a production defect correction.
+
+The complete move-selection rules were fixed before collecting the new journeys:
+
+1. Preserve the existing `control_first` action order: Healing Potion at or below 45% HP; Mana Potion at or below 25% Mana; use an offered Super; Heal at or below 52% HP; Defend at or below 38% HP; otherwise Attack.
+2. During move selection, use Scepter Sweep without spending Mana if it can finish the sole remaining enemy under the canonical noncritical scaled-damage estimate after base defense, or if every living enemy is currently Frozen.
+3. Otherwise, if Mournglass Bloom is enabled, complete a Frost sequence on an unfrozen target with at least two charges; if none is pending, apply/advance Frost on an unfrozen target. There is no cast-count ceiling and no reserved-Mana threshold.
+4. If Mournglass is unavailable, use the best enabled Mana attack under the existing authored power/accuracy-per-Mana ranking. If no Mana attack is enabled, use the best enabled non-Mana move.
+5. Target an unfrozen enemy with the most existing Frost charges first, breaking ties by the existing threat rank and HP. With no charged unfrozen target, apply the existing boss-adds-first rule, then select lowest HP and threat rank.
+
+The decisions use current HP and Mana, enemy HP, Frost/Frozen state and authored move data. The policy does not inspect future RNG, enemy intent, or the selected AoE profile. The same rules apply to Control, Conservative and Moderate.
+
+### Measurement matrix
+
+Use the current B2.3A baseline with Azhvielle's approved 4/3/6 Mana costs and the B2.3B diagnostic resolver. Repeat exactly three profiles (Control 0%/none, Conservative 33%/25%, Moderate 50%/25%), retained Surface enemy damage 65% and 75%, and seeds `20261201`–`20261203`: 18 New Game journeys total. Surface Momentum remains disabled for both factions; skills-first balanced advancement, authored HP/compositions/rewards, the eight-defeat encounter cap, isolated secondary Frost RNG and all other B2.3B mechanics remain fixed. B2.3B Phase 2 scaling evidence is retained and is not rerun.
+
+The new report must retain B2.3B journey and combat measures and add per-encounter Mournglass counts; Scepter use while Mournglass remains affordable with its recorded reason; Mana at battle outcomes, depletion and insufficient-Mana events; enemy HP removed and actions to each elimination; Frost-prevented enemy action opportunities; Healing/Defend relative to offense; and secondary Frost applications/freezes. Interpret differences in the control as policy effects and differences among profiles as the AoE effects under this corrected policy.
+
+### Results and Comparison
+
+The resource-aware policy was applied to the authorized 18 journeys only: six profile/damage groups, three paired seeds per group. Per-seed outcomes were:
+
+| Damage retained | Profile | Seed 20261201 | Seed 20261202 | Seed 20261203 |
+| ---: | --- | --- | --- | --- |
+| 65% | Control | Hub, 1 defeat | Hub, 5 defeats | Hub, 0 defeats |
+| 65% | Conservative | Hub, 4 defeats | stopped at Lord, 9 defeats | Hub, 3 defeats |
+| 65% | Moderate | Hub, 4 defeats | Hub, 2 defeats | Hub, 0 defeats |
+| 75% | Control | stopped at Lord, 8 defeats | stopped at Lord, 10 defeats | stopped at Lord, 9 defeats |
+| 75% | Conservative | stopped at Lord, 8 defeats | stopped at Lord, 9 defeats | stopped at Lord, 8 defeats |
+| 75% | Moderate | Hub, 9 defeats | stopped at Lord, 9 defeats | stopped at Lord, 8 defeats |
+
+Every failed journey stopped at the eight-defeat Lord retry cap. B2.3B values below are read from its unchanged archived summary; they were not regenerated. The C values are from the newly captured traces.
+
+| Damage | Profile | Hub arrivals B2.3B → C | Total defeats B2.3B → C | Lord wins/attempts B2.3B → C | Lord Mournglass casts/attempt B2.3B → C |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 65% | Control | 0/3 → 3/3 | 24 → 6 | 0/24 → 3/9 | 3.0 → 11.7 |
+| 75% | Control | 0/3 → 0/3 | 24 → 27 | 0/24 → 0/24 | 3.0 → 5.8 |
+| 65% | Conservative | 0/3 → 2/3 | 25 → 16 | 0/24 → 2/17 | 3.0 → 7.9 |
+| 75% | Conservative | 0/3 → 0/3 | 27 → 25 | 0/24 → 0/24 | 3.0 → 6.0 |
+| 65% | Moderate | 0/3 → 3/3 | 25 → 6 | 0/24 → 3/7 | 3.0 → 11.7 |
+| 75% | Moderate | 0/3 → 1/3 | 28 → 26 | 0/24 → 1/24 | 3.0 → 5.8 |
+
+The policy change is material: at 65%, canonical single-target Control moved from no Hub arrivals and 24 failed Lord attempts to all three journeys reaching the Hub, with three Lord wins in nine attempts. This isolates the arbitrary cast budget as a major suppression of measured viability. At 75%, the corrected Control still reached no Hub and lost all 24 Lord attempts.
+
+| Damage | Profile | Primary/splash damage per journey B2.3B → C | Enemy action phases B2.3B → C | Healing actions B2.3B → C | HP restored B2.3B → C | Damage/action B2.3B → C |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 65% | Control | 618.3/0 → 1,071/0 | 238.3 → 159.3 | 43.0 → 31.0 | 1,109.3 → 816.7 | 3.67 → 4.34 |
+| 75% | Control | 622/0 → 1,228.3/0 | 183.7 → 199.7 | 32.3 → 37.3 | 786.3 → 934.3 | 4.11 → 3.85 |
+| 65% | Conservative | 673/258.3 → 1,178.7/295.3 | 280.7 → 179.0 | 54.0 → 31.7 | 1,397.7 → 821.3 | 4.27 → 5.05 |
+| 75% | Conservative | 686.3/264.7 → 1,198/361.7 | 187.7 → 191.0 | 32.3 → 35.0 | 794.0 → 885.3 | 4.81 → 4.93 |
+| 65% | Moderate | 632.3/408.7 → 948.3/285.3 | 313.3 → 143.7 | 61.0 → 28.7 | 1,599.7 → 740.3 | 4.33 → 5.34 |
+| 75% | Moderate | 675.3/428.3 → 1,242.7/620.7 | 202.7 → 210.7 | 35.0 → 39.7 | 857.3 → 1,020.3 | 5.09 → 5.51 |
+
+The control's 65% improvement is attributable to the corrected decision policy, not AoE. Under the corrected policy, the 65% Moderate group had the same 3/3 Hub arrival rate as Control, but recorded seven rather than nine total Lord attempts across those three journeys, along with fewer overall enemy action phases, healing actions, and HP restoration. Conservative reached only 2/3 and had more enemy action phases than Control. At 75%, Moderate produced one Hub arrival but did not reduce average enemy action phases, healing, or HP restoration relative to Control; that single success is not evidence of consistent pressure reduction.
+
+Across the new policy traces, mean offensive actions to first enemy elimination ranged from 3.18 to 3.50 among battles where that enemy was eliminated. Mean total support actions (Healing plus Defend) per offensive action ranged from 1.14 to 1.55. Mean offensive/healing/Defend actions per battle, and the action count for each enemy elimination, are retained in the archive. Scepter was selected while Mournglass remained affordable only four times: twice at each damage setting in Moderate, always to finish the sole low-HP enemy without spending Mana. No other profile used it while Mournglass was affordable.
+
+| Damage | Profile | Secondary Frost attempts/applications/freezes | Peak simultaneously Frozen | Enemy action opportunities prevented by Frost | Mean Mana at defeat/victory |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 65% | Control | 0/0/0 | 1 | 58 | 36.5 / 18.9 |
+| 75% | Control | 0/0/0 | 1 | 63 | 44.4 / 20.4 |
+| 65% | Conservative | 206/47/1 | 2 | 72 | 41.4 / 23.3 |
+| 75% | Conservative | 250/57/1 | 2 | 76 | 43.7 / 24.0 |
+| 65% | Moderate | 118/35/2 | 2 | 58 | 35.8 / 25.1 |
+| 75% | Moderate | 247/53/0 | 1 | 79 | 45.0 / 25.5 |
+
+Secondary Frost produced only zero to two actual freezes per group, and no group froze more than two enemies simultaneously. This is not evidence of formation-wide freeze saturation. There were no insufficient-Mana events; only one Mana-depletion event in each Control group and none in the AoE groups. Mean Mana remaining at defeat was 35.8–45.0. The Lord-only means likewise show 34.3–45.7 Mana at defeat and 8.0–25.1 Mana at victory. These losses are primarily incoming-damage/survivability failures, not running out of Mana before the fight ends.
+
+### Interpretation
+
+1. **Casting restriction:** Yes. Removing the fixed three-cast cap materially changed 65% Surface viability, including in single-target Control. The 75% Control result remains unsuccessful.
+2. **Canonical single target:** Adequate for Hub access at 65% in these three seeds (3/3 arrivals; three Lord wins in nine attempts), but not at 75% (0/3 arrivals; 0/24 Lord wins).
+3. **AoE pressure and elimination:** Moderate at 65% is a promising efficiency signal relative to corrected Control: fewer Lord attempts, action phases, healing and restored HP, with slightly fewer offensive actions to first elimination. It does not improve the 3/3 arrival rate. Conservative is weaker. At 75%, neither profile consistently reduces incoming pressure.
+4. **Frost saturation:** No material saturation appeared at these settings; secondary freezes were rare and the simultaneous maximum was two.
+5. **Profile comparison:** Conservative is not sufficient to outperform corrected single-target progression. Moderate is a candidate for owner review at 65% only; the 75% sample is mixed and does not establish robust benefit. The sample is three seeds per group, so the result is directional, not a balance guarantee.
+6. **Mana:** Azhvielle generally dies with substantial Mana. The experiment points to incoming pressure as the principal remaining failure condition rather than spell-cost exhaustion.
+
+This is a candidate signal only, not production approval. It does not establish later party-combat balance; the B2.3B Phase 2 scaling evidence remains unchanged and applicable as a separate guardrail. No stronger coefficient or Frost probability is proposed, and no further experiments are authorized here.
+
+### Evidence and Qualification
+
+- Reproducible 18-journey trace archive: `docs/current/milestones/b2-3c-mournglass-policy-reassessment.json.gz`; SHA-256 `D93CE782D5F207ECD2FF8F13C654965889C5D7203F04968CC0EB7BB7E40794E7` (547,441 bytes).
+- The archive contains all 18 per-journey and per-battle traces, per-encounter Mournglass counts, actions and damage for each enemy elimination, Mana-at-outcome flow checks, Frost events, and the exact archived B2.3B aggregate reference. The aggregate correction was recomputed from the stored 18 traces; `summary_reconciliation.journeys_rerun` is `0`.
+- The B2.3B reference archive remains unchanged: SHA-256 `98E3D04F8E28DE149A846CD2088C771E14B38B8A5CBF6BBAE0F13237B10CD9F6`. Its exact-SHA hosted CI run [46915314936](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46915314936) passed.
+- Focused B2.3C/B2.3B/Azhvielle regression tests after the summary correction: 39 passed, including the immutable historical-reference and separated-aggregate checks.
+- Full local root suite on Python 3.14.6 (2,985 tests, run before the final two archive-summary regression cases): 2,942 passed; 43 failed before child-process execution, all at Windows `_winapi.DuplicateHandle` with `OSError: [WinError 6] The handle is invalid`. The failures are subprocess-based tooling/forced-overlay probes, including content scaffolding, forced compatibility overlays, and a session import probe; no gameplay assertion failed. A representative subprocess test passed in isolation under a PTY, while a larger PTY attempt stopped before test collection in Colorama's console-handle probe (`WinError 0xc0000008`), further identifying the local handle environment as the problem. The final B2.3C/B2.3B/Azhvielle focused rerun passed 39/39 after those corrections. Hosted exact-SHA qualification for this candidate remains pending.
+- Diagnostic-only files are the B2.3C tool, its focused tests, this report, and the evidence archive. No production gameplay, combat, authored content, save, or runtime files changed; no MicroPython matrix is applicable.
+
+**STOP:** Measurement evidence only. B2 remains OPEN; no production AoE implementation, further experiments, B2 closure, or M9 work is authorized.
