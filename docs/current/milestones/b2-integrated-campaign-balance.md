@@ -555,3 +555,98 @@ Further work should stay Surface-local and focus on the remaining starter-specif
 - Focused audit tests: 35 passed. No MicroPython matrix was required because production/shared-runtime files were not changed.
 
 **STOP:** This is measurement evidence only. B2 remains OPEN; B2.3 and M9 remain unauthorized pending owner disposition.
+
+## B2.2F | Surface Difficulty Calibration
+
+**Status:** Diagnostic profile returned for owner review. No production gameplay, authored content, rewards, progression, Drifter attributes, or combat kits changed.
+
+The experiment started each journey from New Game and used the qualified B1 gameplay baseline `0ec9ac9dd971a8c8d9905073c544ecb7cdfb5ebf`, with the current B2 measurement worktree at `39f34505704bfb29e8550418f014bc0553fb333c`. All scenarios disabled Surface Momentum for both factions, then used the existing Python session, encounter, combat, recovery, reward, and recruitment paths. Seeds `20261201`-`20261203` were paired across settings. Every scenario was capped at eight defeats per encounter; capped and incomplete journeys remain in the evidence.
+
+The damage-only stage contains 144 journeys: four enemy-attributed resolved-damage settings (100%, 80%, 65%, 50%) × four starting Drifters × three advancement policies × three seeds. The 80% setting uses the same 20% reduction amount as the prior diagnostic Protection candidate, but applies it at the final resolved-damage boundary for a directly comparable percentage test; it is not a production item or a simulation of Protection's earlier mitigation ordering. The other percentages use the same boundary. Positive damage is floored to an integer with a one-damage minimum. The source filter excludes player-attributed damage. An additional 108 journeys tested enemy HP at 80%, 65%, and 50% with enemy damage left at 100%; only live enemy instances were adjusted, not catalog definitions.
+
+Policies retain the prior B2 definitions: `skills_first`; `attributes_first_balanced` (alternating Constitution and role attribute, without purchasing skills); and `constitution_only`. The balanced policy is not a skill-purchasing build. Character strategies were Branoc Brace/Ironwake, Azhvielle budgeted Freeze, Zhaivra prepared Poison/Infusion, and Joruun full Storm setup/payoff, each with its established character-specific target/action policy. The three-defeat-per-encounter threshold below is a diagnostic description of a modest retry profile, not an approved product rule.
+
+### Damage Results
+
+Cells are affordable first-recruitment offers out of three paired seeds, in order Branoc / Azhvielle / Zhaivra / Joruun. “Affordable” means the real offer was available at the recorded shared-gold balance; it does not claim the recruit was purchased.
+
+| Enemy damage remaining | Skills-first | Balanced attributes | Constitution-only |
+| ---: | --- | --- | --- |
+| 100% | 2/3, 0/3, 0/3, 0/3 | 0/3, 0/3, 0/3, 0/3 | 3/3, 0/3, 2/3, 3/3 |
+| 80% | 3/3, 0/3, 0/3, 0/3 | 3/3, 0/3, 2/3, 0/3 | 3/3, 3/3, 3/3, 3/3 |
+| 65% | 3/3, 0/3, 0/3, 0/3 | 3/3, 0/3, 3/3, 3/3 | 3/3, 3/3, 3/3, 3/3 |
+| 50% | 3/3, 0/3, 3/3, 1/3 | **3/3, 3/3, 3/3, 3/3** | 3/3, 3/3, 3/3, 3/3 |
+
+At 50% damage with balanced attributes, all 12 journeys reached the Hub with an affordable 65g first-recruitment offer. Every run retained the authored 75g Surface return, ended at level 9, and had no more than one total defeat (Azhvielle: 1, 1, 0; Branoc, Zhaivra, Joruun: 0 in each of their three runs). No retry cap was reached. Thus 50% is the highest tested damage setting (least reduction) that passed this specific all-starter balanced-policy screen; 65% failed because Azhvielle reached 0/3. At 80%, the balanced policy also failed for Azhvielle and Joruun, while Zhaivra reached only 2/3.
+
+That result does **not** establish reliable access for skills-first advancement. Even at 50%, skills-first produced Azhvielle 0/3 (all three journeys reached the eight-defeat cap at the Goblin Lord), Joruun 1/3 (two cap-reaching runs), and Zhaivra 3/3 but with one seed requiring seven defeats at a single encounter. A stricter diagnostic screen requiring both skills-first and balanced advancement to achieve at least 2/3 affordable arrivals for every starter therefore has **no passing damage setting**. The 50% candidate demonstrates a non-Constitution-only route, but it does not demonstrate that early skill purchases are robustly viable. Constitution-only reached all four 3/3 at 80%, but remains a comparison policy, not a recommended forced build.
+
+### Enemy HP Sensitivity
+
+Reducing only live Surface enemy HP while leaving resolved incoming damage at 100% did not produce all-starter access. Across the 80%, 65%, and 50% HP settings, Azhvielle remained 0/3 in the balanced policy; at 50% enemy HP she reached only 1/3 under Constitution-only. No HP-only setting passed the four-starter screen. This separates a large incoming-damage-pressure effect from simply shortening fights through lower enemy HP. The HP experiment did not combine reduced HP with reduced damage.
+
+### Economy and Scope
+
+At the successful 50%-damage balanced-policy endpoint, the authoritative journey retained 75g and the recruitment offer cost 65g, leaving the established 10g difference. The measurement did not alter or supplement gold, drops, inventory, or recruitment rules. The Surface enemy roster and rewards were unchanged. Normal shared Momentum remains the intended dungeon behavior; this experiment only disables it on the Surface as instructed.
+
+The reported values are diagnostic multipliers applied to enemy-attributed resolved damage for Surface instances only. They are not proposed global enemy-stat changes, and no conclusion is made about their effect on Floor I or later difficulty. The HP sweep similarly changed only scenario-local enemy instances. Enemy status damage was included in the source-aware instrumentation, but no enemy-attributed status-damage ticks occurred in the recorded Surface scenarios.
+
+### Recommendation and Limits
+
+**Candidate for owner consideration:** 50% of current enemy-attributed resolved damage on the Surface, with the existing roster and reward economy unchanged. It is the only tested damage-only setting that delivered 3/3 affordable recruitment access for every starter under the balanced attribute policy, with zero to one defeat per journey. HP reduction alone was insufficient.
+
+This is a severe Surface-only reduction and leaves a meaningful limitation: it does not make skills-first Azhvielle viable, and it does not make skills-first Joruun reliable. If the acceptance target requires early skill purchasing to work credibly for every Drifter, these measurements do not establish a passing profile; additional Surface-specific investigation or a narrower mechanic change would be needed. No production setting is approved by this report. B2 remains OPEN; B2.3 and M9 remain unauthorized.
+
+### Evidence and Qualification
+
+- Deterministic evidence archive: `docs/current/milestones/b2-2f-surface-difficulty-calibration.json.gz`; SHA-256 `07ADF6F81E7DF7CE2710158BDBA81DEB1F3679D44EBF0E5DF281FF7C1CC44CCD` (10,458,581 bytes).
+- Scope: 144 damage-only journeys and 108 HP-only journeys; paired seeds `20261201`-`20261203`; Python 3.14.6.
+- Reproduction: `python root/tools/b2_2f_surface_difficulty_calibration.py --output docs/current/milestones/b2-2f-surface-difficulty-calibration.json.gz`.
+- The archive includes per-seed full session traces, encounter outcomes, progression, recruitment eligibility, local HP overrides, damage application evidence, and tool/harness digests.
+- Focused B2.2 regression suites: 48 passed. No MicroPython matrix is applicable because production/shared-runtime code was not modified.
+
+**STOP:** This is diagnostic evidence only. B2 remains OPEN. No production changes, B2.3 implementation, or M9 work are authorized.
+
+### B2.2F Follow-up | Mixed Advancement Validation
+
+**Status:** Follow-up evidence delivered for owner review. The provisional profile remains diagnostic only; no production values or gameplay code changed.
+
+This follow-up used the same qualified B1 gameplay baseline, Surface-only 50% enemy-attributed resolved damage, disabled Surface Momentum for both factions, current Mana costs, no relic, full authored enemy HP, and unchanged encounters/rewards. It expanded the paired cohort from three to twelve seeds (`20261201`-`20261212`), running both mixed policies for each of the four starters: 96 New Game journeys through the authoritative gameplay/session and settlement path.
+
+Both policies purchased each Drifter's eligible A01 and P01 skills through the real advancement service before investing remaining Growth Points:
+
+- `skill_balanced`: the existing balanced cycle produced seven Constitution increases and six role-stat increases per run: Branoc Strength, Azhvielle Intelligence, Zhaivra Dexterity, Joruun Spirit.
+- `skill_tempered`: the existing tempered cycles produced Branoc 9 Constitution / 4 Strength; Azhvielle 4 Constitution / 9 Intelligence; Zhaivra 4 Constitution / 9 Dexterity; Joruun 4 Constitution / 9 Spirit.
+
+Thus both arms combine early skill purchases with meaningful Constitution and offensive/role-stat investment. The tempered cycle is more role-heavy for Azhvielle, Zhaivra, and Joruun, and more Constitution-heavy for Branoc. The prior `skills_first` result in the initial B2.2F matrix used specialist-only stat growth and was not this mixed policy.
+
+Each cell reports affordable first-recruitment offers / 12 seeds, median total defeats among successful Hub arrivals, maximum total defeats among arrivals, and retry-cap runs.
+
+| Mixed advancement | Drifter | Affordable offers | Median defeats | Maximum defeats | Retry-cap runs |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Skill + balanced | Branoc | 12/12 | 0 | 0 | 0/12 |
+| Skill + balanced | Azhvielle | 12/12 | 0 | 2 | 0/12 |
+| Skill + balanced | Zhaivra | 12/12 | 0 | 1 | 0/12 |
+| Skill + balanced | Joruun | 12/12 | 0 | 1 | 0/12 |
+| Skill + tempered | Branoc | 12/12 | 0 | 0 | 0/12 |
+| Skill + tempered | Azhvielle | 3/12 | 2 | 2 | 9/12 |
+| Skill + tempered | Zhaivra | 12/12 | 0 | 2 | 0/12 |
+| Skill + tempered | Joruun | 11/12 | 4 | 6 | 1/12 |
+
+Every arrival had the unchanged 75g Surface return and an affordable 65g first-recruitment offer. All 96 journeys recorded both skill purchases plus spending in Constitution and the character's role stat. The skill-balanced profile had no retry-cap cases; no individual arrival required more than two total defeats. Under the role-heavier profile, Azhvielle's nine capped runs and Joruun's one capped run ended at the Goblin Lord. Azhvielle's three tempered successes required no more than two total defeats; Joruun's 11 arrivals had a median of four and a maximum of six.
+
+### Follow-up Interpretation
+
+The 50% Surface damage candidate now has repeatable evidence for one ordinary mixed build per starter: investing first in both an active and passive skill, then dividing remaining Growth Points between Constitution and the role stat reached all four Hubs in 12/12 paired runs apiece. This addresses the prior evidence gap where skill purchasing had only been combined with specialist-only stat allocation. It does not establish that every build succeeds: the more offensive tempered path was notably unreliable for Azhvielle and had one Joruun failure. The owner need not require that every allocation succeed, but the tested profile remains a very large Surface-only damage reduction and is not approved for implementation here.
+
+**Recommendation for owner review:** retain 50% enemy-attributed resolved Surface damage as the leading candidate for the stated goal of credible all-starter viability with early skills and balanced survivability/offense investment. Do not change enemy HP, compositions, abilities, rewards, attributes, Mana costs, the 75g Surface return, or the 65g recruitment cost. Approval of the candidate is still a product decision; this evidence authorizes no B2.3 work.
+
+### Follow-up Evidence and Qualification
+
+- Deterministic trace archive: `docs/current/milestones/b2-2f-mixed-advancement-followup.json.gz`; SHA-256 `849D8DF358715F434CF55197394051F3D52298E6ECA37C90A194AC1CB01BA64C` (2,986,891 bytes).
+- 96 scenarios: two mixed policies × four Drifters × twelve paired seeds; Python 3.14.6.
+- Reproduction: `python root/tools/b2_2f_mixed_advancement_followup.py --output docs/current/milestones/b2-2f-mixed-advancement-followup.json.gz`.
+- Focused follow-up tests: 4 passed. The complete root suite is recorded with the final implementation commit and hosted CI.
+- The archive includes every seed's skill purchases, attribute expenditures, encounters, defeats/retries, recruitment offer and balance, damage application evidence, full gameplay traces, and source digests.
+
+**STOP:** B2 remains OPEN. No numerical changes are approved. B2.3 and M9 remain unauthorized.

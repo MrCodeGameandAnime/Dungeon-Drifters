@@ -1016,6 +1016,33 @@ def _counterfactual_encounter_enemies(enemies, archetype_ids):
     return tuple(adjusted)
 
 
+def scale_surface_enemy_health(enemies, percent):
+    """Scale per-battle enemy instances for a diagnostic Surface scenario."""
+    if isinstance(percent, bool) or not isinstance(percent, int) or not 1 <= percent <= 100:
+        raise ValueError("Surface enemy HP percent must be an integer from 1 to 100")
+
+    evidence = []
+    for enemy in enemies:
+        before = {
+            "current": enemy.health.current,
+            "maximum": enemy.health.maximum,
+        }
+        maximum = max(1, before["maximum"] * percent // 100)
+        current = (
+            0
+            if before["current"] <= 0
+            else min(maximum, max(1, before["current"] * percent // 100))
+        )
+        enemy.health.maximum = maximum
+        enemy.health.current = current
+        evidence.append({
+            "archetype_id": enemy.archetype_id,
+            "before": before,
+            "after": {"current": current, "maximum": maximum},
+        })
+    return evidence
+
+
 def _cumulative_experience(player):
     level = player.level_state.current
     earned_before_level = sum(
@@ -1040,6 +1067,7 @@ def _run_surface_viability_scenario(
     surface_momentum_enabled=True,
     mana_cost_profile="current",
     surface_relic="none",
+    surface_enemy_hp_percent=100,
     max_battle_attempts=100,
     max_failures_per_encounter=8,
     storage_root,
@@ -1049,6 +1077,12 @@ def _run_surface_viability_scenario(
         raise ValueError(f"unsupported strategy {strategy_id!r} for {drifter_id!r}")
     if advancement_policy not in chronological.ADVANCEMENT_POLICY_IDS:
         raise ValueError(f"unknown advancement policy: {advancement_policy}")
+    if (
+        isinstance(surface_enemy_hp_percent, bool)
+        or not isinstance(surface_enemy_hp_percent, int)
+        or not 1 <= surface_enemy_hp_percent <= 100
+    ):
+        raise ValueError("Surface enemy HP percent must be an integer from 1 to 100")
     resolved_experiment_id = _resolve_experiment_id(
         surface_momentum_enabled,
         mana_cost_profile,
@@ -1093,6 +1127,11 @@ def _run_surface_viability_scenario(
 
     def tracked_battle_factory(player, enemies, **kwargs):
         route_id = session_ref[0].game_state.overworld_state.active_route_id
+        enemy_hp_scale = (
+            scale_surface_enemy_health(enemies, surface_enemy_hp_percent)
+            if route_id == "surface"
+            else []
+        )
         momentum = _momentum_for_experiment(
             route_id,
             surface_momentum_enabled,
@@ -1107,6 +1146,10 @@ def _run_surface_viability_scenario(
                 if move.name in AZHVIELLE_MANA_MOVE_NAMES
             },
             "enemies": _enemy_composition(enemies),
+            "surface_enemy_hp_percent": (
+                surface_enemy_hp_percent if route_id == "surface" else 100
+            ),
+            "enemy_hp_scale": enemy_hp_scale,
         }
         battle = Battle(player, enemies, rng=battle_rng, **kwargs)
         launch_profile["enemy_labels"] = list(battle.enemy_display_labels)
@@ -1137,6 +1180,7 @@ def _run_surface_viability_scenario(
         "surface_momentum_enabled": surface_momentum_enabled,
         "mana_cost_profile": mana_cost_profile,
         "surface_relic": surface_relic,
+        "surface_enemy_hp_percent": surface_enemy_hp_percent,
         "experimental_azh_mana_costs": (
             dict(AZHVIELLE_EXPERIMENTAL_MANA_COSTS)
             if drifter_id == "azhvielle" and mana_cost_profile == "experimental"
