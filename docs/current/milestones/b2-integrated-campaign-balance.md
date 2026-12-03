@@ -1014,10 +1014,85 @@ Answers to the requested questions:
 
 ### Evidence and qualification
 
-- Reproducible complete-trace archive: `docs/current/milestones/b2-3d-combat-policy-reassessment.json.gz`, 2,085,579 bytes; SHA-256 `70577F3B19A0061FE1C08FAA31194499F58140A1B0A2FD6F8AB56B5CFDA5F001`.
+- Reproducible complete-trace archive: `docs/current/milestones/b2-3d-combat-policy-reassessment.json.gz`, 2,085,580 bytes; SHA-256 `E2F1CFEDF356C96BE577865984ADD40EF268C66ECDACFA94B58C966DF1D1B3D9`. The archive bytes were not regenerated or modified. Reconciliation verified 24 scenarios, 276/276 source fingerprints against the current tree, and exact equality between the stored summary and a fresh `summarize(scenarios)` result.
 - The archive stores all 24 journeys, per-encounter/per-battle traces, choices and leading alternatives, target identity, per-enemy eliminations, resource and status evidence, final state, the 24 matched historical rows, runtime identity, and 276 source SHA-256 fingerprints. Python 3.14.6; baseline `137fcd3daad3b503b8b5f0e6e847b91efb72bc4e`.
 - Reproduce with `PYTHONPATH=root/.venv/Lib/site-packages;root/src;root/tools;root/tests python root/tools/b2_3d_tactical_policy_reassessment.py --output docs/current/milestones/b2-3d-combat-policy-reassessment.json.gz`.
 - Focused diagnostic regression tests: **31 passed**. Full local root suite on Python 3.14.6: **2,975 passed, 43 failed**. The failures are subprocess-based tooling/content/forced-overlay probes blocked at Windows `_winapi.DuplicateHandle` with `OSError: [WinError 6] The handle is invalid`; all B2.3D tests passed in that full run. This environment limitation is not attributed to the diagnostic changes. Compilation and exact-SHA hosted qualification are recorded with the delivery commit. This change contains no production runtime modifications; the pinned MicroPython matrix is not applicable.
 - Historical B2.3C evidence remains unchanged at SHA-256 `D93CE782D5F207ECD2FF8F13C654965889C5D7203F04968CC0EB7BB7E40794E`; B2.2G evidence remains unchanged at `6BF257005858BD40AF40306E44053EA4DCB4765774D2DDBFF141CD5F4DEDCACA`.
 
 **STOP:** Corrected diagnostic policy and bounded reassessment only. B2 remains OPEN. No production balance changes, additional matrix, B2 closure, or M9 work is authorized.
+
+## B2.3E | Diagnostic Integration Qualification and Localized Surface Evaluation
+
+### Scope and integrity corrections
+
+B2.3E is a diagnostic-only evaluation from repository baseline `611dbd4ca78a20eda4be1a225c0667ed41036467`. It preserves the production B2.3A 4/3/6 Azhvielle Mana costs and all other production behavior. B2.3D remains preserved as historical evidence, but its generalized evaluator is not an acceptance authority.
+
+The integration audit corrected the reused diagnostic assumptions and adapters before collecting this cohort:
+
+- Super availability is read from `BattleView.super_meter.activation_offered`, separately from ordinary `action_options`. The adapters submit the offered Super move and legal target through actual Battle commands, then record activation, resource consumption, and combat-log resolution. The final cohort records 75 Super offers, 64 selected activations, and 64 resolutions; every selected activation resolved. Azhvielle's seven unselected offers coincided with the policy completing Frost control; Joruun's four coincided with completing its Storm sequence.
+- Zhaivra uses the established `prepared_poison` policy and `boss_adds_first` targeting with guarded recovery. Recovery, an enabled potion, Defend, or an offered Super takes precedence over optional infusion preparation. The actual inventory selection, combination, confirmation, and use path is exercised. All six Lord attempts prepared Poison, used Infused Barb on an add, and recorded Poison application. Focused integration coverage also exercises both authored Fire and Poison infusion paths.
+- A failed session encounter's post-submit Battle view can already reflect checkpoint restoration. The first B2.3E archive therefore captured restored entry HP/Mana for three Zhaivra failed-battle records. This is a confirmed measurement defect. The final adapter captures the completed `Battle.submit` result before session settlement/restoration and labels that capture boundary in each battle record. The invalidated archive is retained and must not be used for battle-end resource conclusions.
+- Other reviewed paths cover affordability, enabled-action and legal-target checks, Zhaivra guarded healing/Defend, Azhvielle's unrestricted affordable Mournglass policy, actual full-Storm transformation and resource attribution, retries, and diagnostic cleanup. The transformed `Lightning Storm` log is attributed to the authored `Lightning Palm` Mana resource type; Super costs remain separately accounted.
+
+The invalidated pre-capture-fix archive is `docs/current/milestones/b2-3e-localized-surface-evaluation-invalidated-pre-capture-fix.json.gz` (191,832 bytes; SHA-256 `1487C4FEFEC0B39AEAB51EFE493E851C877A5F5A6998205D06E89D7A99059A81`). Only the three failed Zhaivra battle-end resource snapshots were invalid for that purpose; its journey outcomes are preserved as historical diagnostic output, not substituted for the corrected cohort.
+
+### Integration qualification and fixed method
+
+The mandatory interface qualification uses real `Battle` instances, current `BattleView`s, submitted commands, authoritative resolution, and actual `OverworldSession` journeys. Focused tests exercise ordinary attacks, utility/self-targeted choices, four Drifter Supers, healing/cooldown, Defend, available potions, unaffordable Mana moves, legal/defeated targets, victory/defeat, logging/resource accounting, Brace/Ironwake, repeated Mournglass and Frost, Arcane mechanics, Fire/Poison preparation and status, partial/full Joruun Storm, Conductive-only stun, rest/retry/settlement and recruitment. Super is verified for every Drifter through offer, selection, resource consumption, and resolution.
+
+The sole candidate was fixed before measuring: `surface_goblin_solo`, `surface_goblin_pair`, `surface_warrior_solo`, `surface_warrior_pair`, `surface_shaman_solo`, `surface_shaman_pair`, and `surface_elite_patrol` at 65% enemy-attributed resolved damage; `surface_goblin_lord` at 50%; Surface Momentum disabled for both factions; non-Surface damage at 100%; authored enemy HP, composition, moves and rewards; canonical character data and no relics/AoE. Damage is adjusted once after resolution and before HP removal, with positive damage floored and clamped to at least one; zero remains zero. It applies only to enemy-attributed damage against the active Drifter at the registered Surface node. The instrumentation restores patched behavior after each run. No enemy-attributed status damage occurred in these twelve journeys.
+
+Exactly twelve New Game journeys were run: Branoc, Azhvielle, Zhaivra, and Joruun across seeds `20261201`–`20261203`, with the existing skill-balanced advancement service and an eight-defeat per-encounter limit. Character strategies were fixed: historical Brace/Ironwake; B2.3C `freeze_resource_aware`; historical `prepared_poison` with guarded recovery; and historical full-Storm. No tuning or selective reruns occurred. The three Zhaivra seed-20261202 Lord defeats are retained as outcomes, not treated as a reason to change the policy.
+
+### Journey results
+
+All twelve completed all eight authored Surface encounters and reached the Hub. All received the authored 75g return, and the 65g first-recruitment offer was affordable. All 84 ordinary encounter battles were won on the first attempt. The Goblin Lord required 15 attempts total, including three genuine defeats in one Zhaivra journey; no encounter exceeded three defeats, no journey exceeded three total defeats, and the eight-defeat cap was never reached.
+
+| Drifter | Seed | Defeats | Lord attempts / wins | Hub HP / Mana | Recruitment |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Branoc | 20261201 | 0 | 1 / 1 | 111 / 4 | 75g available; 65g affordable |
+| Branoc | 20261202 | 0 | 1 / 1 | 106 / 4 | 75g available; 65g affordable |
+| Branoc | 20261203 | 0 | 1 / 1 | 99 / 4 | 75g available; 65g affordable |
+| Azhvielle | 20261201 | 0 | 1 / 1 | 57 / 10 | 75g available; 65g affordable |
+| Azhvielle | 20261202 | 0 | 1 / 1 | 67 / 7 | 75g available; 65g affordable |
+| Azhvielle | 20261203 | 0 | 1 / 1 | 62 / 4 | 75g available; 65g affordable |
+| Zhaivra | 20261201 | 0 | 1 / 1 | 74 / 2 | 75g available; 65g affordable |
+| Zhaivra | 20261202 | 3 | 4 / 1 | 72 / 2 | 75g available; 65g affordable |
+| Zhaivra | 20261203 | 0 | 1 / 1 | 73 / 2 | 75g available; 65g affordable |
+| Joruun | 20261201 | 0 | 1 / 1 | 103 / 2 | 75g available; 65g affordable |
+| Joruun | 20261202 | 0 | 1 / 1 | 91 / 2 | 75g available; 65g affordable |
+| Joruun | 20261203 | 0 | 1 / 1 | 111 / 2 | 75g available; 65g affordable |
+
+`Lord attempts / wins` records attempts and successful victories at the boss. Zhaivra's seed `20261202` consists of three defeats followed by one victory. Battle-end resources are recorded before settlement or checkpoint restoration.
+
+### Character and pressure summary
+
+| Drifter | Hub / recruitment | Defeats; Lord wins / attempts | Actual enemy HP removed | Incoming direct HP removed | Healing actions; HP restored | Defend | Key use and resource evidence | Super offers / activations / resolutions |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: |
+| Branoc | 3/3; 3/3 | 0; 3 / 3 | 3,555 | 2,013 | 40; 1,282 | 0 | Brace 114; Ironwake 222; Brace Mana 570; Third Gate Super 1,800 | 18 / 18 / 18 |
+| Azhvielle | 3/3; 3/3 | 0; 3 / 3 | 3,555 | 1,647 | 39; 942 | 6 | Mournglass 200 casts / 600 Mana; 111 Frost applications; Causality Nullwake Super 1,800 | 25 / 18 / 18 |
+| Zhaivra | 3/3; 3/3 | 3; 3 / 6 | 3,987 | 2,757 | 65; 1,695 | 75 | Prepare Poison 6; Infused Barb 6 / 30 Mana; Hollowstring Trine 158 / 632 Mana; Starless Meridian Super 1,600 | 16 / 16 / 16 |
+| Joruun | 3/3; 3/3 | 0; 3 / 3 | 3,555 | 1,122 | 21; 549 | 0 | Full Storm completions 18; Lightning Palm 315 Mana; transformed Lightning Storm 112 Mana; Coagulated Torrent Super 1,200 | 16 / 12 / 12 |
+
+Direct damage is actual enemy HP removed, not theoretical damage including overkill. Each ordinary encounter composition and boss attempt has per-action traces, enemy action/phase records, first-elimination timing, actual HP changes, resource use, status outcomes, and battle entry/end snapshots in the archive. The report's healing totals are resolved HP restored. Seven Azhvielle and four Joruun Super offers were not selected when their fixed policies prioritized completing an in-progress Frost/Storm sequence; every selected Super resolved. No resource spend was left unclassified.
+
+Zhaivra's one difficult journey is a meaningful qualification signal, not hidden by the 12/12 arrival result: the Goblin Lord produced the cohort's only defeats and the highest incoming direct HP loss (2,757 across the three journeys, including repeated attempts). Her guarded policy did heal and Defend; the candidate is not uniformly forgiving. Branoc had zero defeats and retained 99–111 HP at the Hub, consistent with remaining the more forgiving introduction. Azhvielle also cleared all seeds without defeats but ended at 57–67 HP, with substantial healing and six Defend actions. Joruun's sequence remained affordable and resolved, with no defeats in this sample.
+
+### Historical comparison and limits
+
+For the same three seeds at 65% with Surface Momentum disabled, preserved B2.2G recorded Branoc at 3/3 Hub arrivals with 0 defeats, Zhaivra at 2/3 (seed outcomes 2 defeats, retry-cap stop at 8, and 5 defeats), and Joruun at 3/3 with 2, 4, and 3 defeats. B2.3E records 3/3 for all three, with Zhaivra's defeats reduced to 0, 3, and 0 and Joruun's to zero. Those comparisons are not isolated estimates of the 50% boss adjustment: B2.3E also corrects Super access and uses guarded Zhaivra recovery with Defend available; the changed action sequences alter later RNG alignment.
+
+For Azhvielle, B2.3C's canonical single-target `freeze_resource_aware` reference at uniform 65% already reached the Hub 3/3, with six total defeats and nine Lord attempts. B2.3E's same named specialized policy reached the Hub 3/3 with zero defeats and three Lord attempts. B2.3E additionally uses the 50% Lord setting and qualified Super activation, and captures final battle resources at the corrected boundary; this is not a causal estimate of any one change. B2.3D remains unsuitable as a balance authority because its Super integration assumption was wrong.
+
+The predeclared primary criteria were met: all starters arrived 3/3, no encounter had more than three defeats, no journey exceeded five defeats, all journeys retained 75g, and all 65g recruitment offers were affordable. The outcome supports **consideration for a production implementation decision**, not automatic implementation or full campaign qualification. The result is directional only: three seeds per starter, diagnostic damage overlay, and simultaneous correction of measurement/policy issues limit attribution and generalization. B2 remains OPEN; no B2.3 production implementation, closure, or M9 work is authorized.
+
+### Evidence and qualification
+
+- Corrected complete-trace archive: `docs/current/milestones/b2-3e-localized-surface-evaluation.json.gz`, 194,800 bytes; SHA-256 `CF06309696515FB1B9EE45EEE855F78300C0AC84CA33E9FDD4CE4F9AC4B1D310`. The archive was reopened and parsed; it contains exactly 12 scenarios and 10 source fingerprints matching the current diagnostic source/test files. The stored summary equals a fresh `summarize(scenarios)` result. A separate trace aggregation confirms 12 Hub arrivals, 12 affordable recruitment offers, 99 battles, three defeats, and 75/64/64 Super offers/activations/resolutions.
+- Reproduce the fixed cohort with `PYTHONPATH=root/.venv/Lib/site-packages;root/src;root/tools;root/tests python root/tools/b2_3e_diagnostic_integration.py --output docs/current/milestones/b2-3e-localized-surface-evaluation.json.gz`. The committed output uses deterministic JSON ordering and gzip metadata.
+- The invalidated pre-capture-fix archive is retained as described above. It is not overwritten or silently discarded.
+- Historical B2.3D archive: 2,085,580 bytes; SHA-256 `E2F1CFEDF356C96BE577865984ADD40EF268C66ECDACFA94B58C966DF1D1B3D9`; 24 scenarios, 276/276 source fingerprints, stored aggregate reconciled. Its committed bytes were not regenerated or modified. Historical B2.3C and B2.2G archives remain unchanged at SHA-256 `D93CE782D5F207ECD2FF8F13C654965889C5D7203F04968CC0EB7BB7E40794E7` and `6BF257005858BD40AF40306E44053EA4DCB4765774D2DDBFF141CD5F4DEDCACA` respectively.
+- Local qualification: **21** focused B2.3E tests passed; **68** tests passed across the B2.2E/B2.3C/B2.3E/starting-viability diagnostic regression set; **374** applicable battle, combat-state/resolver, status, character-route, session, checkpoint, and route-lifecycle tests passed. Python compilation passed and `git diff --check` was clean. The complete hosted Tests and rolling export outcomes are reported against the exact pushed SHA; no MicroPython matrix is applicable because only diagnostic tooling, tests, evidence, and this report changed.
+
+**STOP:** B2.3E measurement and report only. Preserve B2 as OPEN. No production gameplay change, additional matrix, B2 closure, or M9 work is authorized.
