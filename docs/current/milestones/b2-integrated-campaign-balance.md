@@ -913,3 +913,111 @@ This is a candidate signal only, not production approval. It does not establish 
 - Diagnostic-only files are the B2.3C tool, its focused tests, this report, and the evidence archive. No production gameplay, combat, authored content, save, or runtime files changed; no MicroPython matrix is applicable.
 
 **STOP:** Measurement evidence only. B2 remains OPEN; no production AoE implementation, further experiments, B2 closure, or M9 work is authorized.
+
+## B2.3D | Combat Policy Audit, Correction and Qualification
+
+### Scope and preservation
+
+This diagnostic-only package starts from B2.3A at `8a170b9` and repository baseline `137fcd3daad3b503b8b5f0e6e847b91efb72bc4e`. It adds separately named `b2_3d_*` decision policies; historical policies, tools, and evidence remain unchanged. No production gameplay, authored content, save, runtime, or balance files were modified. In particular, the only Azhvielle Mana costs used are the already-approved global 4/3/6 values.
+
+The audit reviewed input/action choice, legal move/target choice, healing and Defend, Super, Mana, consumables and infusion preparation, status application and refresh, available skills, attributes/equipment/passives, setup/payoff, retry/restoration, and advancement. Confirmed limitations in the earlier diagnostic policies were:
+
+| Policy | Confirmed limitation |
+| --- | --- |
+| Shared | Independent move and target heuristics could break a target-specific setup; base power times accuracy omitted actual mitigation, current HP, status value, resource costs, and action denial. Recovery, defense, Super, and offense lacked a consistent state-aware comparison. |
+| Branoc | Brace was selected largely because it was available, with a preferred follow-up coupled to that choice; alternatives and physical versus magical pressure were not consistently compared. |
+| Azhvielle | The earlier cast cap was artificial. The later Frost policy removed it but still forced a Frost-first sequence and separate target choice, without comparing Frost denial to Arcane payoff or immediate elimination. |
+| Zhaivra | Infusions were limited to the Lord and Poison was favored by study configuration; emergency recovery, recipe value, status refresh, free attacks, Mana cost, and Defend were not evaluated consistently. |
+| Joruun | A fixed HP/Shaman threshold and predetermined sequence ignored shorter payoffs, affordability, hit risk, survival cost, and target consistency. |
+
+These are confirmed decision-policy deficiencies, not production defects. Several behaviors also represent legitimate tradeoffs; the audit does not claim an automated policy is a universally optimal player.
+
+### Corrected diagnostic policy
+
+The four policy IDs are `b2_3d_branoc`, `b2_3d_azhvielle`, `b2_3d_zhaivra`, and `b2_3d_joruun`. A shared deterministic evaluator considers currently legal move/target pairs using the authoritative resolver's current hit chance, damage, mitigation, attributes, equipment, passives, statuses, resource affordability, and active modifiers. It evaluates healing, carried potions, Defend, infusion, and an offered Super alongside attacks. Target-specific setup and payoff are scored as one pair and reevaluated after every resolved action. Ties use authored move name and stable target ID.
+
+The evaluator reads only current state, authored definitions, currently available options, and the configured Surface damage profile. Its estimates do not mutate state or draw RNG; no future RNG, undisclosed intent, or future outcome is read. The complete formulas, assumptions, candidate alternatives, and decision trace are retained in the evidence archive.
+
+Character-specific behavior preserves their authored identities: Branoc weighs physical Brace protection and its heavy-attack payoff against immediate elimination; Azhvielle weighs unrestricted Frost control and Arcane setup/payoff against direct damage and survival; Zhaivra values Fire/Poison by incremental authored potency and remaining status value, and prepares only when the expected recipe payoff exceeds alternatives; Joruun compares direct, partial, and full same-target Storm sequences, including affordability and Conductive stun chance.
+
+### Behavioral qualification
+
+Focused policy tests: **31 passed**. They exercise decisions rather than only function presence: free finishing hits, setup versus elimination, active Brace payoff and physical/magical pressure, unrestricted Mournglass and pending Frost control, Arcane payoff and target preservation, contextual infusion/status refresh and emergency recovery, partial/full Storm and same-target payoff, unaffordable actions, Super comparison, deterministic evaluation without state/RNG mutation, and injection cleanup. Archive summary tests cover the actual nested status-outcome shape and exact historical condition matching.
+
+The campaign trace records all selected actions, move/target pairs, the leading alternatives considered, scores/components, per-enemy elimination timing, damage/status outcomes, resources, and session progression. Some tested options (including Brace, Defend, healing, infusion, and Super) need not be selected in a journey; zero observed use is recorded rather than implied as successful use.
+
+### Fixed campaign reassessment
+
+Exactly 24 New Game journeys were run: Branoc, Azhvielle, Zhaivra, and Joruun; 65% and 75% retained Surface enemy-attributed damage; seeds `20261201`–`20261203`; skills-first balanced advancement; eight-defeat encounter cap. Surface Momentum was disabled for both sides, enemy HP/composition/rewards stayed authored, with no relic or experimental AoE. Every run used the same configured policy for its character and damage setting. The matrix did not alter builds, supplies, retries, or seeds.
+
+| Drifter | Damage retained | Hub / affordable first recruitment | Seed outcomes (20261201 / 02 / 03) | Defeats | Goblin Lord wins / attempts |
+| --- | ---: | ---: | --- | ---: | ---: |
+| Branoc | 65% | 3/3 / 3/3 | Hub 0 / Hub 0 / Hub 0 | 0 | 3/3 |
+| Branoc | 75% | 3/3 / 3/3 | Hub 3 / Hub 3 / Hub 1 | 7 | 3/10 |
+| Azhvielle | 65% | 0/3 / 0/3 | Lord cap (journey defeats 8) / Lord cap (8) / Lord cap (9*) | 25 | 0/24 |
+| Azhvielle | 75% | 0/3 / 0/3 | Lord cap 8 / 8 / 8 | 24 | 0/24 |
+| Zhaivra | 65% | 0/3 / 0/3 | Lord cap 8 / 8 / 8 | 24 | 0/24 |
+| Zhaivra | 75% | 0/3 / 0/3 | Lord cap 8 / 8 / 8 | 24 | 0/24 |
+| Joruun | 65% | 2/3 / 2/3 | Hub 7 / Lord cap 8 / Hub 1 | 16 | 2/18 |
+| Joruun | 75% | 0/3 / 0/3 | Lord cap (journey defeats 8) / Lord cap (8) / Lord cap (9*) | 25 | 0/24 |
+
+`Hub n` gives defeats before reaching the Hub; every failed run stopped at `surface_goblin_lord`. `*` means one additional earlier route defeat (Azhvielle: Warrior Pair; Joruun: Elite Patrol); the Goblin Lord itself reached exactly eight defeats. Totals below aggregate the three journeys in each condition. “Direct / HP removed” distinguishes direct attacks from actual total enemy HP removed including status damage. “First elimination” is the mean number of player attack actions to defeat the tracked first enemy, across recorded battles where it was defeated; the range is shown in parentheses.
+
+| Drifter | Damage | Direct damage / total HP removed | Damage received; enemy phases / actions; received per phase | Attack actions / healing actions (HP restored) / Defend / preparation / Super | Mana spent; per-move breakdown | First elimination, mean (range) |
+| --- | ---: | ---: | --- | --- | --- | --- |
+| Branoc | 65% | 3,555 / 3,555 | 1,767; 256 / 440; 6.90 | 248 / 26 (857) / 0 / 0 / 0 | 0 | 9.88 (4–26) |
+| Branoc | 75% | 5,680 / 5,680 | 4,205; 431 / 805; 9.76 | 380 / 58 (1,961) / 6 / 0 / 0 | 0 | 9.83 (4–24) |
+| Azhvielle | 65% | 6,522 / 6,902 | 5,538; 498 / 1,122; 11.12 | 414 / 70 (1,731) / 15 / 0 / 0 | 920: Gloamweight 116, Gravemantle 462, Mournglass 342 | 6.10 (4–10) |
+| Azhvielle | 75% | 5,558 / 5,953 | 5,283; 416 / 909; 12.70 | 356 / 62 (1,506) / 6 / 0 / 0 | 925: Gloamweight 136, Gravemantle 390, Mournglass 399 | 5.71 (4–9) |
+| Zhaivra | 65% | 7,439 / 7,481 | 6,147; 548 / 1,063; 11.22 | 457 / 82 (2,136) / 11 / 3 / 0 | 859: Hollowstring Trine 844, Infused Barb 15 | 7.14 (3–13) |
+| Zhaivra | 75% | 6,462 / 6,504 | 5,918; 464 / 867; 12.75 | 376 / 72 (1,888) / 13 / 3 / 0 | 847: Hollowstring Trine 832, Infused Barb 15 | 5.67 (3–12) |
+| Joruun | 65% | 7,488 / 7,488 | 6,190; 654 / 1,224; 9.46 | 547 / 100 (2,950) / 12 / 0 / 0 | 1,040: Hydro Whip 112, Lightning Palm 448, Tempest Surge 438, Lightning Storm 42 | 8.43 (3–31) |
+| Joruun | 75% | 7,242 / 7,242 | 6,747; 573 / 1,171; 11.77 | 474 / 83 (2,348) / 15 / 0 / 0 | 1,240: Hydro Whip 136, Lightning Palm 525, Tempest Surge 558, Lightning Storm 21 | 6.10 (3–9) |
+
+No journey recorded an insufficient-Mana event, Mana-depletion event, healing/Mana potion use, or Super activation. The archive retains remaining HP/Mana at every battle outcome and at journey end, plus exact per-encounter measures. The supplied paths do not include a carried starting consumable stock; no supplies were granted by this study.
+
+### Character-specific evidence
+
+- **Branoc:** Brace itself was selected zero times in the 24 journeys; six ordinary Defend actions were selected at 75%. There was therefore no campaign Brace-to-Ironwake payoff to count. Ironwake was used 217 times at 65% and 349 times at 75%; controlled tests demonstrate Brace selection under meaningful physical pressure, no selection for magical pressure alone, and use of an already-active heavy payoff. Its absence in this campaign is an observed outcome, not a claim that Brace was unavailable.
+- **Azhvielle:** At 65%/75%, respectively, Mournglass was selected 114/133 times, Rupture 77/65, and Gloamweight 29/34. One Scepter Sweep occurred at 65%, as a free attack; none at 75%. Frost recorded 31/36 triggers and 380/395 actual Frostbite tick damage. Arcane recorded 77/65 Overcharge gains, 74/62 consumptions, and 67/55 Break applications. Thus both routes were used, but neither condition produced a Lord victory. The three 65% journeys lost at the Lord with substantial Mana remaining; this was not a pre-boss Mana-exhaustion stall.
+- **Zhaivra:** The policy selected Fire infusion three times per damage group (once in each journey); it selected Poison zero times. Realized Burn tick damage was 42 in each aggregate group; Poison tick damage was zero. The archive retains recipe availability, per-target Fire/Poison projections and alternatives, and exact status durations/refreshes. Tests exercise contextual Fire/Poison choice and declining a wasteful refresh. The observed authored starting inventory and route produced Fire preparation, not a Poison comparison during the 24 campaign runs.
+- **Joruun:** Same-target setup/payoff was explicitly recorded: 12 setup and 50 payoff decisions at 65%, and 6 setup and 64 payoff decisions at 75%. Conductive applications/consumptions were 12/12 and 10/10; Turbulence applications/consumptions were 55/50 and 65/60; Lightning Storm triggered 6 and 3 times. These results include direct Reed-Cut Staff and Lightning Palm use, partial setup, and full Storm outcomes; tests separately establish when partial/full setup, stun, and immediate elimination are preferred. The archive includes candidate sequence scores, affordability, target identity, and resolved combat outcomes.
+
+### Historical comparison and interpretation
+
+The archive contains 24 exact-seed/condition comparisons from the existing B2.3C Azhvielle and B2.2G core evidence. They use preserved prior outputs; no historical journey was regenerated. The decision policies differ, and action changes also alter downstream RNG alignment, so these are historical policy comparisons, not isolated causal estimates.
+
+| Drifter | Damage | Historical arrivals / defeats | B2.3D arrivals / defeats | Reference |
+| --- | ---: | ---: | ---: | --- |
+| Branoc | 65% | 3/3 / 0 | 3/3 / 0 | B2.2G `brace_ironwake` |
+| Branoc | 75% | 2/3 / 18 | 3/3 / 7 | B2.2G `brace_ironwake` |
+| Azhvielle | 65% | 3/3 / 6 | 0/3 / 25 | B2.3C `freeze_resource_aware` |
+| Azhvielle | 75% | 0/3 / 27 | 0/3 / 24 | B2.3C `freeze_resource_aware` |
+| Zhaivra | 65% | 2/3 / 15 | 0/3 / 24 | B2.2G `prepared_poison` |
+| Zhaivra | 75% | 0/3 / 24 | 0/3 / 24 | B2.2G `prepared_poison` |
+| Joruun | 65% | 3/3 / 9 | 2/3 / 16 | B2.2G `storm_full` |
+| Joruun | 75% | 1/3 / 19 | 0/3 / 25 | B2.2G `storm_full` |
+
+The earlier B2.3C evidence confirms that removing Azhvielle's artificial cast ceiling materially improved its specialized Frost policy at 65% (0/3 to 3/3 in that study). The current general tactical policy does not reproduce that outcome: Azhvielle reaches 0/3 at 65% despite using Frost and Arcane. This is a **remaining tactical-policy limitation**, not evidence that Azhvielle's production kit itself is nonviable; the specialized historical policy succeeded on these three seeds. Likewise, Zhaivra and Joruun outcomes do not establish that the current policies outperform their historical policies. Branoc remains the reliable reference in this matrix. More work on the surrogate may be necessary before it can support broad balance claims.
+
+Answers to the requested questions:
+
+1. Historical policy limitations demonstrably mattered, especially Azhvielle's arbitrary cast cap in B2.3B. The B2.3D comparison shows the new policies are not uniformly better: Branoc improved at 75%, while Azhvielle, Zhaivra, and Joruun regress on some matched outcomes. No single numerical “policy effect” is justified by these three-seed comparisons.
+2. Zhaivra did not improve to Hub access in this sample. The policy used the available Fire preparation and recorded actual Burn damage, but all six journeys stopped at the Lord.
+3. Joruun's policy made partial/full same-target decisions and two 65% journeys reached the Hub; it did not improve on the historical matched result of 3/3.
+4. Branoc remains a reliable introductory reference: 3/3 Hub arrivals at both tested damage levels. Brace was not selected in campaign play, though its contextual behavior passed controlled tests.
+5. Azhvielle used Frost and Arcane routes together, but both tested conditions remained 0/3 at Hub. Its 65% result conflicts with the better specialized B2.3C outcome and therefore remains unresolved at the policy level.
+6. No. Only Branoc reached the Hub 3/3; Joruun reached it 2/3 at 65%, while Azhvielle and Zhaivra reached it 0/3.
+7. At 75%, only Branoc was viable in these runs (3/3). No other Drifter reached the Hub.
+8. Branoc demonstrates that this setting supports at least one reliable path. For the remaining failures, existing successful historical policies prevent confidently attributing the result to production gameplay; diagnostic-policy adequacy remains unresolved. Three paired seeds also leave substantial statistical uncertainty.
+9. No further production adjustment is justified by this reassessment. The evidence is not a stable enough surrogate comparison to support balance changes.
+
+### Evidence and qualification
+
+- Reproducible complete-trace archive: `docs/current/milestones/b2-3d-combat-policy-reassessment.json.gz`, 2,085,579 bytes; SHA-256 `70577F3B19A0061FE1C08FAA31194499F58140A1B0A2FD6F8AB56B5CFDA5F001`.
+- The archive stores all 24 journeys, per-encounter/per-battle traces, choices and leading alternatives, target identity, per-enemy eliminations, resource and status evidence, final state, the 24 matched historical rows, runtime identity, and 276 source SHA-256 fingerprints. Python 3.14.6; baseline `137fcd3daad3b503b8b5f0e6e847b91efb72bc4e`.
+- Reproduce with `PYTHONPATH=root/.venv/Lib/site-packages;root/src;root/tools;root/tests python root/tools/b2_3d_tactical_policy_reassessment.py --output docs/current/milestones/b2-3d-combat-policy-reassessment.json.gz`.
+- Focused diagnostic regression tests: **31 passed**. Full local root suite on Python 3.14.6: **2,975 passed, 43 failed**. The failures are subprocess-based tooling/content/forced-overlay probes blocked at Windows `_winapi.DuplicateHandle` with `OSError: [WinError 6] The handle is invalid`; all B2.3D tests passed in that full run. This environment limitation is not attributed to the diagnostic changes. Compilation and exact-SHA hosted qualification are recorded with the delivery commit. This change contains no production runtime modifications; the pinned MicroPython matrix is not applicable.
+- Historical B2.3C evidence remains unchanged at SHA-256 `D93CE782D5F207ECD2FF8F13C654965889C5D7203F04968CC0EB7BB7E40794E`; B2.2G evidence remains unchanged at `6BF257005858BD40AF40306E44053EA4DCB4765774D2DDBFF141CD5F4DEDCACA`.
+
+**STOP:** Corrected diagnostic policy and bounded reassessment only. B2 remains OPEN. No production balance changes, additional matrix, B2 closure, or M9 work is authorized.
