@@ -1144,7 +1144,7 @@ Implementation SHA `0508a2edf886be96f3714a4cb8a30e16837914a5` passed exact-SHA h
 
 ## B2.4 | Final Integrated Campaign Qualification
 
-**Status:** Fixed chronological cohort and local qualification complete. Exact-SHA hosted Tests and rolling-export jobs passed; Profile Service/PostgreSQL qualification is blocked by an installed FastAPI/OpenTelemetry API incompatibility. B2 remains OPEN pending resolution of that qualification blocker and B2.5 independent review. No gameplay values or production runtime files changed.
+**Status:** Fixed chronological cohort and local qualification complete. The original exact-SHA hosted Tests and rolling-export jobs passed; the Profile Service/PostgreSQL failure is preserved below and addressed by B2.4A. B2 remains OPEN pending B2.4A hosted qualification, B2.5 independent review, and owner disposition. No gameplay values or production runtime files changed.
 
 ### Baseline and evidence
 
@@ -1193,4 +1193,20 @@ No production runtime changed. The exact pinned MicroPython v1.29.0 identity rem
 
 **Handoff:** B2.4 establishes a reproducible all-starter opening and one complete legitimate campaign path through the reunion. It does not establish universal success for all builds or party compositions. Preserve B2 as OPEN until B2.5 independent review and owner disposition. No additional balance investigation, numerical adjustment, automatic B2 closure, or M9 work is authorized.
 
-The campaign evidence is ready for B2.5 independent review, but complete hosted profile-service/PostgreSQL qualification remains blocked. Resolve the dependency compatibility separately before treating the hosted qualification requirement as complete; do not infer a B2 seal from the campaign results.
+The campaign evidence is ready for B2.5 independent review, but the separate B2.4A hosted qualification must pass before the hosted profile-service/PostgreSQL requirement is complete. Do not infer a B2 seal from campaign results alone.
+
+## B2.4A | Profile Service Dependency Compatibility Correction
+
+**Status:** Owner-authorized dependency correction implemented and locally verified in a clean CPython 3.14.6 environment; exact-SHA hosted qualification pending. B2 remains OPEN.
+
+### Confirmed cause and correction
+
+The successful B2.3G service run [47351573281](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/47351573281) installed FastAPI 0.165.1 with OpenTelemetry API 1.45.3 and passed 57 tests. The failed B2.4 run [47390891240](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/47390891240) installed the same FastAPI, Starlette 1.10.0, and SQLAlchemy 2.1.9, but OpenTelemetry API 1.46.0; 55 tests failed and 2 passed before service behavior could be exercised. Its trace ended at FastAPI `telemetry/_asgi.py:332` with the `get_logger` positional-argument `TypeError`. Migration-from-zero and Alembic parity were skipped. This historical failure remains recorded as a failure; it is not rewritten as a pass.
+
+The service's single repository installation boundary is `root/services/profile_api/requirements.txt`, consumed by the hosted workflow. It now pins the previously qualified pair, FastAPI 0.165.1 and OpenTelemetry API 1.45.3. The pins should be reviewed only when a newer FastAPI/OpenTelemetry pair passes the real service request regression and the complete profile-service qualification; no service code, telemetry behavior, migrations, or business logic changed.
+
+### Local verification
+
+In a clean CPython 3.14.6 environment installed through the service requirements, the failing pair reproduced the hosted exception on `GET /v1/health`. Keeping FastAPI 0.165.1 and changing only OpenTelemetry API to 1.45.3 made the same actual request return HTTP 200 with `{"status":"ok","api_version":"v1"}`. The edited requirements installed FastAPI 0.165.1/OpenTelemetry API 1.45.3; `python -m pip check` found no broken requirements. The service suite passed 38 tests; 19 PostgreSQL-dependent tests were skipped because the local Docker daemon was unavailable. Service and game-persistence compilation passed. The complete PostgreSQL/profile-service results are recorded after exact-SHA hosted qualification below.
+
+No production game runtime, authored content, save schema, or B2.4 campaign evidence changed. The B2.4 archive remains unchanged at SHA-256 `a800d814d563b646c97946b55648eaa4cc4c80062c25fbc83b6d51889d12e262`. MicroPython remains covered by the existing 408-file production-runtime equivalence and approved 1488/1216 KiB results.

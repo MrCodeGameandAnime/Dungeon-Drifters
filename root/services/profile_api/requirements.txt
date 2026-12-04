@@ -1,5 +1,8 @@
 alembic>=1.19,<2
-fastapi>=0.121,<1
+# FastAPI 0.165.1 telemetry is incompatible with OpenTelemetry API 1.46.0.
+# Revisit these pins only after a real API-request test passes with a newer pair.
+fastapi==0.165.1
+opentelemetry-api==1.45.3
 httpx>=0.28,<1
 pydantic>=2.12,<3
 psycopg[binary]>=3.2,<4
