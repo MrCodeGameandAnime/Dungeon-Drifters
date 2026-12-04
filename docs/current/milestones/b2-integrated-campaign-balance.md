@@ -1197,7 +1197,7 @@ The campaign evidence is ready for B2.5 independent review, but the separate B2.
 
 ## B2.4A | Profile Service Dependency Compatibility Correction
 
-**Status:** Owner-authorized dependency correction implemented and locally verified in a clean CPython 3.14.6 environment; exact-SHA hosted qualification pending. B2 remains OPEN.
+**Status:** Owner-authorized dependency correction implemented and exact-SHA hosted qualification passed. B2 remains OPEN pending B2.5 independent review and owner disposition.
 
 ### Confirmed cause and correction
 
@@ -1210,3 +1210,5 @@ The service's single repository installation boundary is `root/services/profile_
 In a clean CPython 3.14.6 environment installed through the service requirements, the failing pair reproduced the hosted exception on `GET /v1/health`. Keeping FastAPI 0.165.1 and changing only OpenTelemetry API to 1.45.3 made the same actual request return HTTP 200 with `{"status":"ok","api_version":"v1"}`. The edited requirements installed FastAPI 0.165.1/OpenTelemetry API 1.45.3; `python -m pip check` found no broken requirements. The service suite passed 38 tests; 19 PostgreSQL-dependent tests were skipped because the local Docker daemon was unavailable. Service and game-persistence compilation passed. The complete PostgreSQL/profile-service results are recorded after exact-SHA hosted qualification below.
 
 No production game runtime, authored content, save schema, or B2.4 campaign evidence changed. The B2.4 archive remains unchanged at SHA-256 `a800d814d563b646c97946b55648eaa4cc4c80062c25fbc83b6d51889d12e262`. MicroPython remains covered by the existing 408-file production-runtime equivalence and approved 1488/1216 KiB results.
+
+Implementation commit `19497f0131104d1e7c8338c6768a6c896cb662fe` passed exact-SHA hosted qualification in [Actions run 47405657632](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/47405657632): 3,104 root tests, 99 web tests, and all 57 profile-service tests passed. Authored-content validation, compilation, browser build, cumulative Playwright smoke, PostgreSQL integration, migration-from-zero, and Alembic parity passed. The resolved environment installed FastAPI 0.165.1 and OpenTelemetry API 1.45.3. The [rolling export run 47405657365](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/47405657365) passed on the same exact SHA. This successful qualification supplements, and does not rewrite, the preserved B2.4 failure above. No fresh MicroPython run was needed because production runtime files are unchanged and the existing runtime-equivalence evidence applies.
