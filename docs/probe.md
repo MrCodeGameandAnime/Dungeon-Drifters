@@ -889,5 +889,8 @@ Final marker                       MYP20|RESULT|CLOSURE_COMPLETE
 
 The approved heap profiles were unchanged. Qualification applies to this exact
 executable and probe contract; it does not replace prior M8/B1 history or make
-a hardware-wide memory claim. Exact implementation SHA and hosted CI evidence
-are recorded with the B2.3G delivery record after publication.
+a hardware-wide memory claim. The B2.3G implementation SHA
+`0508a2edf886be96f3714a4cb8a30e16837914a5` passed exact-SHA hosted
+qualification in [Actions run 47349839713](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/47349839713).
+The separate [rolling export run 47349839714](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/47349839714)
+also passed.
