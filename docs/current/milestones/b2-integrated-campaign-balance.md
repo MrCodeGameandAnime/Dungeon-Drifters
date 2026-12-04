@@ -1144,13 +1144,13 @@ Implementation SHA `0508a2edf886be96f3714a4cb8a30e16837914a5` passed exact-SHA h
 
 ## B2.4 | Final Integrated Campaign Qualification
 
-**Status:** Fixed chronological cohort and local qualification complete; exact-SHA hosted qualification is pending for the delivery candidate. B2 remains OPEN pending B2.5 independent review. No gameplay values or production runtime files changed.
+**Status:** Fixed chronological cohort and local qualification complete. Exact-SHA hosted Tests and rolling-export jobs passed; Profile Service/PostgreSQL qualification is blocked by an installed FastAPI/OpenTelemetry API incompatibility. B2 remains OPEN pending resolution of that qualification blocker and B2.5 independent review. No gameplay values or production runtime files changed.
 
 ### Baseline and evidence
 
 The cohort uses the accepted B2.3G production implementation `0508a2edf886be96f3714a4cb8a30e16837914a5`, starting qualification head `ee2edba5ce82175ef312d8a6bd25cd706288ecbf`, and fixed seed `20261201`. The preflight verified the accepted B2.3G evidence archive, 48 production journeys, 12 diagnostic-equivalence comparisons, preserved Branoc trace, and byte identity of all **408 production-runtime files** against B2.3G. Surface references for all four starters matched their accepted B2.3G outcomes and resolved events. The production configuration remained 65% enemy-attributed damage with Momentum disabled for ordinary Surface encounters, 50%/disabled for the Goblin Lord, and 100%/enabled in the tutorial and every subsequent floor.
 
-The deterministic archive [`b2-4-integrated-campaign-qualification.json.gz`](b2-4-integrated-campaign-qualification.json.gz) contains exactly four New Game journeys, full authoritative session/battle/resource evidence, source fingerprints, independently recomputed aggregates, and qualification metadata. It was reopened after its final local-qualification update. Size: **563,607 bytes**; SHA-256: `95c41a4482c4db615036625cd0084b4661f0ea782d20d55db6bc178b5e6cf3c5`.
+The deterministic archive [`b2-4-integrated-campaign-qualification.json.gz`](b2-4-integrated-campaign-qualification.json.gz) contains exactly four New Game journeys, full authoritative session/battle/resource evidence, source fingerprints, independently recomputed aggregates, and qualification metadata. It was reopened after its hosted-result update; its scenario count, summary, and source fingerprints were verified unchanged. Size: **557,451 bytes**; SHA-256: `a800d814d563b646c97946b55648eaa4cc4c80062c25fbc83b6d51889d12e262`.
 
 ### Fixed cohort outcomes
 
@@ -1185,8 +1185,12 @@ Final reload records Floor V clear and Region 2 unlocked, all four recruited Dri
 
 ### Qualification and handoff
 
-On CPython 3.14.6, the full root suite passed **3,104 tests** and the web suite passed **99 tests**. The focused B2.4 suite passed **23 tests**, including the route-clear, replay-loss, and archive-summary regressions. Authored content validation, generated catalog check, the 204-entry portable dataclass manifest, compilation, 386-file browser build, and full Playwright browser smoke passed. Exact-SHA hosted Tests/Profile Service, PostgreSQL, and rolling-export results will be recorded after delivery.
+On CPython 3.14.6, the full root suite passed **3,104 tests** and the web suite passed **99 tests**. The focused B2.4 suite passed **23 tests**, including the route-clear, replay-loss, and archive-summary regressions. Authored content validation, generated catalog check, the 204-entry portable dataclass manifest, compilation, 386-file browser build, and full Playwright browser smoke passed.
+
+Exact-SHA hosted run [47387857213](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/47387857213) on candidate `729d9e5cd16900797c574a44e64eeae3269a1e97`: the Tests job passed (3,104 root tests, 99 web tests, content validation, compilation, browser build, and cumulative Playwright smoke). The Profile Service (PostgreSQL) job failed before service behavior could be qualified: 55 tests failed and 2 passed because FastAPI 0.165.1 calls OpenTelemetry `get_logger` with an incompatible signature. The service requirements currently allow `fastapi>=0.121,<1`; the trace is in FastAPI's telemetry adapter. Migration-from-zero and Alembic parity were skipped after that failure. This is a dependency-compatibility blocker outside the B2.4 campaign changes; no profile-service dependency or runtime changes were made. The [rolling export run 47387857218](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/47387857218) passed on the same exact SHA.
 
 No production runtime changed. The exact pinned MicroPython v1.29.0 identity remains 488,960 bytes with SHA-256 `6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`; the accepted 1488 KiB stable profile remains 3/3, 1216 KiB expected-limit profile 3/3, and semantic parity PASS. B2.4 records this as retained by the verified 408-file runtime equivalence; it does not claim a fresh MicroPython matrix.
 
 **Handoff:** B2.4 establishes a reproducible all-starter opening and one complete legitimate campaign path through the reunion. It does not establish universal success for all builds or party compositions. Preserve B2 as OPEN until B2.5 independent review and owner disposition. No additional balance investigation, numerical adjustment, automatic B2 closure, or M9 work is authorized.
+
+The campaign evidence is ready for B2.5 independent review, but complete hosted profile-service/PostgreSQL qualification remains blocked. Resolve the dependency compatibility separately before treating the hosted qualification requirement as complete; do not infer a B2 seal from the campaign results.
