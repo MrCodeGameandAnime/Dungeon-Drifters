@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import fields, is_dataclass
+from enum import Enum
 import json
 import random
 import sys
@@ -13,6 +15,9 @@ from pathlib import Path
 from uuid import UUID
 
 SOURCE_ROOT = Path(__file__).resolve().parents[1] / "src"
+TOOL_ROOT = Path(__file__).resolve().parent
+if str(TOOL_ROOT) not in sys.path:
+    sys.path.insert(0, str(TOOL_ROOT))
 if str(SOURCE_ROOT) not in sys.path:
     sys.path.insert(0, str(SOURCE_ROOT))
 
@@ -66,7 +71,8 @@ ROLE_STAT_PRIORITIES = {
     "zhaivra": ("dexterity", "strength", "constitution", "intelligence", "intuition", "spirit"),
     "joruun": ("spirit", "intelligence", "constitution", "dexterity", "strength", "intuition"),
 }
-POLICY_IDS = ("burst", "cautious", "mana_saver")
+POLICY_IDS = ("b2_3g_reference", "burst", "cautious", "mana_saver")
+SURFACE_FAILURE_CAP = 8
 ADVANCEMENT_POLICY_IDS = (
     "skills_first",
     "constitution_only",
@@ -146,6 +152,275 @@ def _member_summaries(game_state):
     return summaries
 
 
+def _evidence_value(value):
+    if isinstance(value, Enum):
+        return value.value
+    if is_dataclass(value):
+        return {
+            "type": type(value).__name__,
+            "fields": {
+                field.name: _evidence_value(getattr(value, field.name))
+                for field in fields(value)
+            },
+        }
+    if isinstance(value, dict):
+        return {str(key): _evidence_value(item) for key, item in value.items()}
+    if isinstance(value, (tuple, list)):
+        return [_evidence_value(item) for item in value]
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    return str(value)
+
+
+def _state_changes(before, after, path=""):
+    if isinstance(before, dict) and isinstance(after, dict):
+        changes = []
+        for key in sorted(set(before) | set(after)):
+            child_path = f"{path}.{key}" if path else str(key)
+            if key not in before:
+                changes.append({"path": child_path, "before": None, "after": after[key]})
+            elif key not in after:
+                changes.append({"path": child_path, "before": before[key], "after": None})
+            else:
+                changes.extend(_state_changes(before[key], after[key], child_path))
+        return changes
+    if isinstance(before, list) and isinstance(after, list):
+        changes = []
+        shared_length = min(len(before), len(after))
+        for index in range(shared_length):
+            changes.extend(
+                _state_changes(before[index], after[index], f"{path}[{index}]")
+            )
+        for index in range(shared_length, len(before)):
+            changes.append({
+                "path": f"{path}[{index}]",
+                "before": before[index],
+                "after": None,
+            })
+        for index in range(shared_length, len(after)):
+            changes.append({
+                "path": f"{path}[{index}]",
+                "before": None,
+                "after": after[index],
+            })
+        return changes
+    if before != after:
+        return [{"path": path, "before": before, "after": after}]
+    return []
+
+
+def _view_id(view):
+    screen = getattr(view, "screen", None)
+    return getattr(screen, "value", type(view).__name__)
+
+
+def _combat_evidence_snapshot(battle):
+    from b2_starting_viability_audit import _combat_snapshot
+
+    snapshot = _combat_snapshot(battle)
+    snapshot["active_drifter_id"] = battle.active_player_id
+    snapshot["party"] = [
+        {
+            "drifter_id": member.drifter_id,
+            "hp": member.health.current,
+            "max_hp": member.health.maximum,
+            "mana": member.mana_resource.current,
+            "max_mana": member.mana_resource.maximum,
+            "super": member.super_resource.current,
+        }
+        for member in battle.party_states
+    ]
+    return snapshot
+
+
+def _install_battle_event_capture(battle):
+    existing = getattr(battle, "_b2_event_capture", None)
+    if existing is not None:
+        return existing
+    presentation = battle.presentation_session
+    events = []
+    original_record = presentation.record
+    original_transient = presentation.record_transient_rejection
+    attributes = getattr(presentation, "__dict__", {})
+    originals = (
+        "record" in attributes,
+        attributes.get("record"),
+        "record_transient_rejection" in attributes,
+        attributes.get("record_transient_rejection"),
+    )
+
+    def capture_record(entry):
+        original_record(entry)
+        events.append(entry)
+
+    def capture_transient(entry):
+        original_transient(entry)
+        events.append(entry)
+
+    presentation.record = capture_record
+    presentation.record_transient_rejection = capture_transient
+    battle._b2_event_capture = events
+    battle._b2_event_capture_originals = originals
+    return events
+
+
+def _restore_battle_event_capture(battle):
+    if not hasattr(battle, "_b2_event_capture_originals"):
+        return
+    presentation = battle.presentation_session
+    had_record, record, had_transient, transient = battle._b2_event_capture_originals
+    if had_record:
+        presentation.record = record
+    else:
+        del presentation.record
+    if had_transient:
+        presentation.record_transient_rejection = transient
+    else:
+        del presentation.record_transient_rejection
+    del battle._b2_event_capture_originals
+    del battle._b2_event_capture
+
+
+def _session_evidence_snapshot(game_state):
+    party = game_state.party_state
+    return {
+        "members": _member_summaries(game_state),
+        "party": {
+            "active_drifter_ids": list(party.active_drifter_ids),
+            "shared_gold": party.shared_gold,
+            "shared_items": party.shared_items,
+            "carried_items": party.carried_items,
+            "crafting_experience": party.crafting_experience,
+            "tutorial_complete": party.tutorial_complete,
+            "phase": party.phase.value,
+            "outing_rewards": party.outing_rewards.snapshot(),
+            "floor_one_cleared": party.floor_one_cleared,
+            "floor_one_runs_started_after_clear": party.floor_one_runs_started_after_clear,
+            "outing_xp_multiplier_percent": party.outing_xp_multiplier_percent,
+            "floor_two_cleared": party.floor_two_cleared,
+            "floor_two_runs_started_after_clear": party.floor_two_runs_started_after_clear,
+            "floor_two_run_id": party.floor_two_run_id,
+            "floor_two_outing_xp_multiplier_percent": party.floor_two_outing_xp_multiplier_percent,
+            "floor_three_cleared": party.floor_three_cleared,
+            "floor_three_runs_started_after_clear": party.floor_three_runs_started_after_clear,
+            "floor_three_run_id": party.floor_three_run_id,
+            "floor_three_outing_xp_multiplier_percent": party.floor_three_outing_xp_multiplier_percent,
+            "floor_four_runs_started_after_clear": party.floor_four_runs_started_after_clear,
+            "floor_four_run_id": party.floor_four_run_id,
+            "floor_four_outing_xp_multiplier_percent": party.floor_four_outing_xp_multiplier_percent,
+            "floor_four_cleared": party.floor_four_cleared,
+            "floor_five_approach_run_id": party.floor_five_approach_run_id,
+            "floor_five_reunion_run_id": party.floor_five_reunion_run_id,
+            "floor_five_cleared": party.floor_five_cleared,
+            "region_two_unlocked": party.region_two_unlocked,
+            "equipment_instances": [item.snapshot() for item in party.equipment_instances],
+            "modifier_instances": [item.snapshot() for item in party.modifier_instances],
+            "resolved_run_event_count": len(party._resolved_run_events),
+            "hub_economy_transaction_sequence": party.hub_economy_state.transaction_sequence,
+            "hub_visit_id": party.hub_economy_state.current_hub_visit_id,
+        },
+        "story": game_state.story_state.snapshot(),
+        "world": game_state.world_state.snapshot(),
+        "overworld": game_state.overworld_state.snapshot(),
+        "expedition": game_state.expedition_state.snapshot(),
+        "metadata": _evidence_value(game_state.metadata),
+    }
+
+
+class _RecordingSession:
+    """Capture authoritative session inputs and state deltas for B2.4 evidence."""
+
+    def __init__(self, session, event_ledger):
+        self._session = session
+        self._event_ledger = event_ledger
+        self._session_id = len(event_ledger["sessions"])
+        self._sequence = 0
+        initial_view = session.current_view()
+        self._last_view = initial_view
+        self._last_hub_economy = session.game_state.party_state.hub_economy
+        event_ledger["sessions"].append({
+            "session_id": self._session_id,
+            "screen": _view_id(initial_view),
+            "state": _session_evidence_snapshot(session.game_state),
+            "hub_economy": self._last_hub_economy,
+        })
+
+    def __getattr__(self, name):
+        return getattr(self._session, name)
+
+    def current_view(self):
+        self._last_view = self._session.current_view()
+        return self._last_view
+
+    def submit(self, session_input):
+        before_view = self._last_view
+        before_state = _session_evidence_snapshot(self._session.game_state)
+        previous_battle = self._session.active_battle
+        try:
+            result = self._session.submit(session_input)
+        except Exception:
+            if previous_battle is not None:
+                _restore_battle_event_capture(previous_battle)
+            raise
+        self._last_view = result
+        game_state = self._session.game_state
+        active_battle = self._session.active_battle
+        if previous_battle is not None and previous_battle is not active_battle:
+            _restore_battle_event_capture(previous_battle)
+        if active_battle is not None:
+            _install_battle_event_capture(active_battle)
+        after_state = _session_evidence_snapshot(game_state)
+        event = {
+            "session_id": self._session_id,
+            "sequence": self._sequence,
+            "input": _evidence_value(session_input),
+            "screen_before": _view_id(before_view),
+            "screen_after": _view_id(result),
+            "notice": getattr(result, "notice", None),
+            "state_delta": _state_changes(before_state, after_state),
+        }
+        before_event_count = before_state["party"]["resolved_run_event_count"]
+        after_event_count = after_state["party"]["resolved_run_event_count"]
+        if after_event_count > before_event_count:
+            event["resolved_run_events_added"] = _evidence_value(
+                game_state.party_state._resolved_run_events[
+                    before_event_count:after_event_count
+                ]
+            )
+        party = game_state.party_state
+        if (
+            after_state["party"]["hub_economy_transaction_sequence"]
+            != before_state["party"]["hub_economy_transaction_sequence"]
+            or after_state["party"]["hub_visit_id"]
+            != before_state["party"]["hub_visit_id"]
+        ):
+            hub_economy = party.hub_economy
+            event["hub_economy_delta"] = _state_changes(
+                self._last_hub_economy,
+                hub_economy,
+                "party.hub_economy",
+            )
+            self._last_hub_economy = hub_economy
+        self._event_ledger["events"].append(event)
+        self._sequence += 1
+        self._event_ledger["input_count"] = (
+            self._event_ledger.get("input_count", 0) + 1
+        )
+        if self._event_ledger["input_count"] % 100 == 0:
+            print(
+                json.dumps({
+                    "scenario_id": self._event_ledger.get("scenario_id"),
+                    "input_count": self._event_ledger["input_count"],
+                    "session_id": self._session_id,
+                    "screen": _view_id(result),
+                    "route_id": game_state.overworld_state.active_route_id,
+                    "route_node_id": game_state.overworld_state.current_route_node_id,
+                }, sort_keys=True),
+                flush=True,
+            )
+        return result
+
+
 def _record_winner(view):
     for entry in reversed(view.log_entries):
         if entry.event_type is BattleEventType.VICTORY:
@@ -155,7 +430,88 @@ def _record_winner(view):
     return None
 
 
-def _battle_input(view, battle, action_counts, *, policy_id, is_boss):
+def _failure_cap_for_route(route_id, subsequent_failure_cap):
+    return SURFACE_FAILURE_CAP if route_id == "surface" else subsequent_failure_cap
+
+
+def _battle_configuration(battle):
+    combat_state = battle.combat_state
+    return {
+        "enemy_damage_retained_percent": combat_state.enemy_damage_retained_percent,
+        "momentum_enabled": combat_state.momentum.enabled,
+    }
+
+
+def _choose_recruitment_choice(choices, *, starter_id, preferred_partner_id=None):
+    if preferred_partner_id is not None:
+        if preferred_partner_id == starter_id:
+            raise ValueError("recruitment partner must differ from starting Drifter")
+        return next(
+            (choice for choice in choices if choice.drifter_id == preferred_partner_id),
+            None,
+        )
+    return next(
+        (choice for choice in choices if choice.drifter_id == "azhvielle"),
+        choices[0] if choices else None,
+    )
+
+
+def _component_target_order(targets, preferred_drifter_id):
+    target_ids = [
+        target.drifter_id if hasattr(target, "drifter_id") else target
+        for target in targets
+    ]
+    return sorted(
+        target_ids,
+        key=lambda drifter_id: (drifter_id != preferred_drifter_id, target_ids.index(drifter_id)),
+    )
+
+
+def _reference_policy_command(view, battle, move_counts, action_counts):
+    from b2_3e_diagnostic_integration import choose_reference_input
+
+    selected = choose_reference_input(
+        view,
+        battle,
+        battle.player_state.drifter_id,
+        move_counts,
+    )
+    if not isinstance(selected, tuple) or len(selected) != 2:
+        raise TypeError("qualified reference policy must return (command, decision)")
+    command, _decision = selected
+    if isinstance(command, ChooseMove):
+        move_counts[command.move_key] = move_counts.get(command.move_key, 0) + 1
+        action_counts[f"move:{command.move_key}"] = (
+            action_counts.get(f"move:{command.move_key}", 0) + 1
+        )
+    elif isinstance(command, ChooseAction):
+        key = command.intent.value
+        action_counts[key] = action_counts.get(key, 0) + 1
+    elif isinstance(command, ChooseTarget):
+        key = f"target:{command.target_id}"
+        action_counts[key] = action_counts.get(key, 0) + 1
+    elif isinstance(command, ChooseHealingTarget):
+        key = f"heal-target:{command.target_id}"
+        action_counts[key] = action_counts.get(key, 0) + 1
+    return command
+
+
+def _battle_input(
+    view,
+    battle,
+    action_counts,
+    *,
+    policy_id,
+    is_boss,
+    move_counts=None,
+):
+    if policy_id == "b2_3g_reference":
+        return _reference_policy_command(
+            view,
+            battle,
+            {} if move_counts is None else move_counts,
+            action_counts,
+        )
     if view.interaction_phase is InteractionPhase.ACTIONS:
         options = {option.intent: option for option in view.action_options}
         player = battle.player_state
@@ -281,26 +637,71 @@ def _settle_battle(
     *,
     policy_id,
     is_boss,
+    action_trace=None,
 ):
     battle = session.active_battle
     encounter_label = (
         battle.encounter_label if battle is not None else view.encounter_label
     )
     node_id = session.game_state.overworld_state.current_route_node_id
+    battle_configuration = _battle_configuration(battle) if battle is not None else None
     winner = None
+    move_counts = {}
+    consecutive_rejections = 0
 
     while view.interaction_phase is not InteractionPhase.COMPLETE:
         if battle is None:
             raise RuntimeError("battle view has no active battle before completion")
-        view = session.submit(
-            _battle_input(
-                view,
-                battle,
-                action_counts,
-                policy_id=policy_id,
-                is_boss=is_boss,
-            )
+        before_phase = view.interaction_phase.value
+        before_actor = battle.player_state.drifter_id
+        event_capture = getattr(battle, "_b2_event_capture", None)
+        if event_capture is None and action_trace is not None:
+            event_capture = _install_battle_event_capture(battle)
+        before_event_count = len(event_capture) if event_capture is not None else 0
+        before_combat = None
+        if action_trace is not None:
+            before_combat = _combat_evidence_snapshot(battle)
+        battle_input = _battle_input(
+            view,
+            battle,
+            action_counts,
+            policy_id=policy_id,
+            is_boss=is_boss,
+            move_counts=move_counts,
         )
+        next_view = session.submit(battle_input)
+        new_entries = (
+            event_capture[before_event_count:]
+            if event_capture is not None else ()
+        )
+        if any(
+            entry.event_type is BattleEventType.INPUT_REJECTED
+            for entry in new_entries
+        ):
+            consecutive_rejections += 1
+            if consecutive_rejections >= 3:
+                _restore_battle_event_capture(battle)
+                raise RuntimeError(
+                    "battle policy input was rejected three consecutive inputs "
+                    f"at {before_phase}: {type(battle_input).__name__}"
+                )
+        else:
+            consecutive_rejections = 0
+        if action_trace is not None:
+            from b2_starting_viability_audit import _serialize_log
+
+            after_combat = _combat_evidence_snapshot(battle)
+            action_trace.append({
+                "phase_before": before_phase,
+                "acting_drifter_id": before_actor,
+                "input": _evidence_value(battle_input),
+                "combat_before": before_combat,
+                "combat_after": after_combat,
+                "new_events": [
+                    _serialize_log(entry) for entry in new_entries
+                ],
+            })
+        view = next_view
         if type(view).__name__ != "BattleView":
             break
 
@@ -312,7 +713,9 @@ def _settle_battle(
     while type(view).__name__ == "BattleView":
         view = session.current_view()
 
-    return view, winner, encounter_label, node_id
+    if battle is not None:
+        _restore_battle_event_capture(battle)
+    return view, winner, encounter_label, node_id, battle_configuration
 
 
 def _growth_stat_for_point(drifter_id, growth_profile, point_index, available_stats):
@@ -474,9 +877,11 @@ def _continue_after_surface_hub(
     battle_rng,
     run_event_rng,
     drifter_id,
+    recruitment_partner_id,
     seed,
     policy_id,
     growth_profile,
+    event_ledger,
     max_battle_attempts,
     max_failed_attempts_per_encounter,
     exercise_extraction_replay,
@@ -493,6 +898,7 @@ def _continue_after_surface_hub(
         "floor_one": {
             "started": False,
             "battle_attempts": [],
+            "retry_outings": [],
             "rest_events": [],
             "progression_events": [],
             "end_members": [],
@@ -506,9 +912,10 @@ def _continue_after_surface_hub(
         ChooseOverworldAction(OverworldAction.RECRUIT_COMPANION)
     )
     choices = tuple(selection.companion_choices)
-    chosen = next(
-        (choice for choice in choices if choice.drifter_id == "azhvielle"),
-        choices[0] if choices else None,
+    chosen = _choose_recruitment_choice(
+        choices,
+        starter_id=drifter_id,
+        preferred_partner_id=recruitment_partner_id,
     )
     if chosen is None:
         campaign["recruitment"]["stop_reason"] = "no_recruitment_offer"
@@ -539,23 +946,28 @@ def _continue_after_surface_hub(
         campaign["tutorial"]["stop_reason"] = "tutorial_battle_not_started"
         return campaign
     tutorial_actions = {}
+    tutorial_trace = []
     (
         tutorial_view,
         tutorial_winner,
         tutorial_label,
         tutorial_node_id,
+        tutorial_configuration,
     ) = _settle_battle(
         session,
         tutorial_view,
         tutorial_actions,
         policy_id=policy_id,
         is_boss=False,
+        action_trace=tutorial_trace,
     )
     campaign["tutorial"] = {
         "encounter_label": tutorial_label,
         "node_id": tutorial_node_id,
         "winner": tutorial_winner,
+        "battle_configuration": tutorial_configuration,
         "actions": tutorial_actions,
+        "action_trace": tutorial_trace,
         "state_before_settlement": _summary(session.game_state),
         "members_before_settlement": _member_summaries(session.game_state),
     }
@@ -594,17 +1006,12 @@ def _continue_after_surface_hub(
         campaign["reload"]["stop_reason"] = "post_tutorial_reload_failed"
         return campaign
 
-    session = OverworldSession(
+    session = _campaign_session(
         loaded.game_state,
-        battle_factory=lambda player, enemies, **kwargs: Battle(
-            player,
-            enemies,
-            rng=battle_rng,
-            **kwargs,
-        ),
-        enemy_factory=create_enemy_state,
-        save_port=save_port,
-        run_event_rng=run_event_rng,
+        save_port,
+        battle_rng,
+        run_event_rng,
+        event_ledger=event_ledger,
     )
     campaign["reload"]["state"] = _summary(session.game_state)
     campaign["reload"]["members"] = _member_summaries(session.game_state)
@@ -707,17 +1114,12 @@ def _continue_after_surface_hub(
     if packed_save.game_state is None or packed_save.status.value != "loaded":
         campaign["supply_pack"]["stop_reason"] = "packed_inventory_reload_failed"
         return campaign
-    session = OverworldSession(
+    session = _campaign_session(
         packed_save.game_state,
-        battle_factory=lambda player, enemies, **kwargs: Battle(
-            player,
-            enemies,
-            rng=battle_rng,
-            **kwargs,
-        ),
-        enemy_factory=create_enemy_state,
-        save_port=save_port,
-        run_event_rng=run_event_rng,
+        save_port,
+        battle_rng,
+        run_event_rng,
+        event_ledger=event_ledger,
     )
     campaign["supply_pack"]["reloaded_carried_items"] = dict(
         session.game_state.party_state.carried_items
@@ -749,6 +1151,8 @@ def _continue_after_surface_hub(
     attempt_counts = {}
     rested_nodes = set()
     extraction_replay_done = False
+    outing_number = 1
+    outing_label = "initial"
     floor = campaign["floor_one"]
     for _ in range(max_battle_attempts * 25):
         view = session.current_view()
@@ -758,37 +1162,116 @@ def _continue_after_surface_hub(
             before = _summary(session.game_state)
             members_before = _member_summaries(session.game_state)
             actions = {}
-            view, winner, label, battle_node_id = _settle_battle(
+            action_trace = []
+            view, winner, label, battle_node_id, battle_configuration = _settle_battle(
                 session,
                 view,
                 actions,
                 policy_id=policy_id,
                 is_boss=node.kind.value == "boss",
+                action_trace=action_trace,
             )
             attempts = attempt_counts.get(node_id, 0) + 1
             attempt_counts[node_id] = attempts
             floor["battle_attempts"].append(
                 {
                     "node_id": battle_node_id,
-                    "outing": "replay" if extraction_replay_done else "initial",
+                    "outing": outing_label,
                     "encounter_id": node.encounter_id,
                     "encounter_label": label,
                     "attempt": attempts,
                     "winner": winner,
+                    "battle_configuration": battle_configuration,
                     "actions": actions,
+                    "action_trace": action_trace,
                     "before": before,
                     "after": _summary(session.game_state),
                     "members_before": members_before,
                     "members_after": _member_summaries(session.game_state),
                 }
             )
-            if winner == "enemy" and attempts >= max_failed_attempts_per_encounter:
+            if winner == "enemy" and attempts >= _failure_cap_for_route(
+                session.game_state.overworld_state.active_route_id,
+                max_failed_attempts_per_encounter,
+            ):
                 floor["stop_reason"] = f"retry_cap:{node_id}"
                 break
             continue
         if view.screen is OverworldScreen.HUB:
-            floor["stop_reason"] = "hub_reached"
-            break
+            if session.game_state.party_state.floor_one_cleared:
+                floor["stop_reason"] = "hub_reached"
+                break
+            failed_battle = (
+                floor["battle_attempts"][-1]
+                if floor["battle_attempts"] else None
+            )
+            if failed_battle is None or failed_battle["winner"] != "enemy":
+                floor["stop_reason"] = "hub_returned_before_floor_one_clear"
+                break
+            failed_node_id = failed_battle["node_id"]
+            if attempt_counts.get(failed_node_id, 0) >= _failure_cap_for_route(
+                "floor_one",
+                max_failed_attempts_per_encounter,
+            ):
+                floor["stop_reason"] = f"retry_cap:{failed_node_id}"
+                break
+
+            session.submit(ChooseOverworldAction(OverworldAction.OPTIONS))
+            saved = session.submit(ChooseOverworldAction(OverworldAction.SAVE))
+            reloaded = save_port.load()
+            retry_record = {
+                "failed_node_id": failed_node_id,
+                "failed_encounter_id": failed_battle["encounter_id"],
+                "failed_attempt": attempt_counts[failed_node_id],
+                "save_notice": saved.notice,
+                "reload_status": reloaded.status.value,
+                "state_before_reload": _summary(session.game_state),
+                "state_after_reload": (
+                    _summary(reloaded.game_state)
+                    if reloaded.game_state is not None else None
+                ),
+            }
+            floor["retry_outings"].append(retry_record)
+            if reloaded.game_state is None or reloaded.status.value != "loaded":
+                floor["stop_reason"] = "failed_outing_reload_failed"
+                break
+            if retry_record["state_before_reload"] != retry_record["state_after_reload"]:
+                floor["stop_reason"] = "failed_outing_reload_state_mismatch"
+                break
+            session = _campaign_session(
+                reloaded.game_state,
+                save_port,
+                battle_rng,
+                run_event_rng,
+                event_ledger=event_ledger,
+            )
+            portal = session.submit(
+                ChooseOverworldAction(OverworldAction.REGION_PORTAL)
+            )
+            if portal.screen is not OverworldScreen.REGION_PORTAL:
+                floor["stop_reason"] = "floor_one_retry_portal_unavailable"
+                break
+            region = session.submit(ChooseRegion("region_1"))
+            if region.screen is not OverworldScreen.REGION_DESTINATIONS:
+                floor["stop_reason"] = "floor_one_retry_region_unavailable"
+                break
+            warning = session.submit(ChooseDestination("floor_one"))
+            if warning.screen is not OverworldScreen.FLOOR_ONE_WARNING:
+                floor["stop_reason"] = "floor_one_retry_destination_unavailable"
+                break
+            session.submit(ChooseOverworldAction(OverworldAction.SET_OUT))
+            if session.game_state.overworld_state.active_route_id != "floor_one":
+                floor["stop_reason"] = "floor_one_retry_launch_failed"
+                break
+            outing_number += 1
+            outing_label = f"retry_{outing_number}"
+            retry_record["outing"] = outing_label
+            retry_record["start_state"] = _summary(session.game_state)
+            retry_record["active_pair"] = list(
+                session.game_state.party_state.active_drifter_ids
+            )
+            rested_nodes.clear()
+            continue
         if view.screen is OverworldScreen.EXTRACTION:
             session.submit(
                 ChooseOverworldAction(OverworldAction.RETURN_TO_HUB)
@@ -810,7 +1293,7 @@ def _continue_after_surface_hub(
                 after = _summary(session.game_state)
                 floor["rest_events"].append(
                     {
-                        "outing": "replay" if extraction_replay_done else "initial",
+                        "outing": outing_label,
                         "node_id": node_id,
                         "hp_before": before["health"]["current"],
                         "hp_after": after["health"]["current"],
@@ -875,17 +1358,12 @@ def _continue_after_surface_hub(
                     floor["extraction_run"]["reloaded_shared_items"] = dict(
                         extraction_reload.game_state.party_state.shared_items
                     )
-                    session = OverworldSession(
+                    session = _campaign_session(
                         extraction_reload.game_state,
-                        battle_factory=lambda player, enemies, **kwargs: Battle(
-                            player,
-                            enemies,
-                            rng=battle_rng,
-                            **kwargs,
-                        ),
-                        enemy_factory=create_enemy_state,
-                        save_port=save_port,
-                        run_event_rng=run_event_rng,
+                        save_port,
+                        battle_rng,
+                        run_event_rng,
+                        event_ledger=event_ledger,
                     )
                     inventory_view = session.submit(
                         ChooseOverworldAction(OverworldAction.HUB_INVENTORY)
@@ -944,17 +1422,12 @@ def _continue_after_surface_hub(
                     ):
                         floor["stop_reason"] = "extraction_repack_reload_failed"
                         break
-                    session = OverworldSession(
+                    session = _campaign_session(
                         repack_reload.game_state,
-                        battle_factory=lambda player, enemies, **kwargs: Battle(
-                            player,
-                            enemies,
-                            rng=battle_rng,
-                            **kwargs,
-                        ),
-                        enemy_factory=create_enemy_state,
-                        save_port=save_port,
-                        run_event_rng=run_event_rng,
+                        save_port,
+                        battle_rng,
+                        run_event_rng,
+                        event_ledger=event_ledger,
                     )
                     session.submit(
                         ChooseOverworldAction(OverworldAction.REGION_PORTAL)
@@ -979,6 +1452,8 @@ def _continue_after_surface_hub(
                     attempt_counts.clear()
                     rested_nodes.clear()
                     extraction_replay_done = True
+                    outing_number += 1
+                    outing_label = "replay"
                     continue
             else:
                 session.submit(ChooseOverworldAction(OverworldAction.SKIP_REST))
@@ -1119,51 +1594,94 @@ def _continue_after_surface_hub(
                 and (item.stock_quantity > 0 or item.can_buy)
             ],
         }
-        session.submit(ChooseMerchantTarget("azhvielle"))
-        focus_recipe = next(
-            (
-                recipe
-                for recipe in session.current_view().merchant.component_recipes
-                if recipe.component_id == "needle_focus_fitted"
-            ),
-            None,
+        recruited_ids = [
+            member.drifter_id for member in session.game_state.recruited_members
+        ]
+        preferred_target = (
+            "azhvielle" if "azhvielle" in recruited_ids else drifter_id
         )
-        if focus_recipe is not None and focus_recipe.can_craft:
+        craft_targets = _component_target_order(
+            blacksmith.merchant.targets,
+            preferred_target,
+        )
+        floor["component_improvement"] = {
+            "attempted": False,
+            "targets_examined": [],
+            "reason": "no_affordable_authored_recipe_for_recruited_targets",
+        }
+        for component_target_id in craft_targets:
+            session.submit(ChooseMerchantTarget(component_target_id))
+            target_view = session.current_view()
+            floor["component_improvement"]["targets_examined"].append(
+                component_target_id
+            )
+            craft_recipe = next(
+                (
+                    recipe
+                    for recipe in target_view.merchant.component_recipes
+                    if recipe.can_craft
+                ),
+                None,
+            )
+            if craft_recipe is None:
+                continue
             craft_before_members = _member_summaries(session.game_state)
             craft_before_materials = dict(
                 session.game_state.party_state.shared_items
             )
-            craft_before_xp = session.current_view().merchant.crafting_experience
+            craft_before_xp = target_view.merchant.crafting_experience
             component_seq = (
                 session.game_state.party_state.hub_economy_state.transaction_sequence
             )
             crafted = session.submit(
                 ChooseMerchantCraftComponent(
-                    "azhvielle",
-                    "needle_focus_fitted",
+                    component_target_id,
+                    craft_recipe.component_id,
                     component_seq,
                 )
             )
+            craft_after_materials = dict(
+                session.game_state.party_state.shared_items
+            )
+            consumed_materials = {
+                item_id: quantity - craft_after_materials.get(item_id, 0)
+                for item_id, quantity in craft_before_materials.items()
+                if quantity > craft_after_materials.get(item_id, 0)
+            }
+            material_id = next(iter(consumed_materials), None)
+            target_member = session.game_state.member_for_drifter_id(
+                component_target_id
+            )
             floor["component_improvement"] = {
-                "target_drifter_id": "azhvielle",
-                "component_id": "needle_focus_fitted",
-                "material_id": "grade_i_metal",
-                "material_quantity_before": craft_before_materials.get(
-                    "grade_i_metal", 0
+                "attempted": True,
+                "target_drifter_id": component_target_id,
+                "component_id": craft_recipe.component_id,
+                "slot_id": craft_recipe.slot_id,
+                "material_cost": craft_recipe.material_cost,
+                "consumed_materials": consumed_materials,
+                "material_id": material_id,
+                "material_quantity_before": (
+                    craft_before_materials.get(material_id, 0)
+                    if material_id is not None else None
                 ),
-                "material_quantity_after": session.game_state.party_state.shared_items.get(
-                    "grade_i_metal", 0
+                "material_quantity_after": (
+                    craft_after_materials.get(material_id, 0)
+                    if material_id is not None else None
                 ),
                 "crafting_experience_before": craft_before_xp,
                 "crafting_experience_after": crafted.merchant.crafting_experience,
-                "effect_summary": list(focus_recipe.effect_summary),
+                "effect_summary": list(craft_recipe.effect_summary),
                 "members_before": craft_before_members,
                 "members_after": _member_summaries(session.game_state),
-                "installed_component_id": session.game_state.member_for_drifter_id(
-                    "azhvielle"
-                ).signature_weapon_state.components.get("focus_fittings"),
+                "installed_component_id": target_member.signature_weapon_state.components.get(
+                    craft_recipe.slot_id
+                ),
                 "notice": crafted.notice,
+                "targets_examined": list(
+                    floor["component_improvement"]["targets_examined"]
+                ),
             }
+            break
 
         helm_offer = next(
             (
@@ -1203,17 +1721,17 @@ def _continue_after_surface_hub(
             equipment = session.submit(
                 ChooseOverworldAction(OverworldAction.EQUIPMENT)
             )
-            equipment = session.submit(ChooseCharacterTarget("branoc"))
+            equipment = session.submit(ChooseCharacterTarget(drifter_id))
             inspected = session.submit(ChooseEquipmentInstance(helm.instance_id))
             before_equip = _member_summaries(session.game_state)
             equipped = session.submit(
                 ChooseEquipmentAction(
-                    target_drifter_id="branoc",
+                    target_drifter_id=drifter_id,
                     equipment_instance_id=helm.instance_id,
                     operation=EquipmentOperation.EQUIP,
                 )
             )
-            floor["equipment_purchase"]["equipped_by_drifter_id"] = "branoc"
+            floor["equipment_purchase"]["equipped_by_drifter_id"] = drifter_id
             floor["equipment_purchase"]["selected_target_id"] = (
                 inspected.equipment.selected_target_id
             )
@@ -1279,16 +1797,17 @@ def _continue_after_surface_hub(
                         restored_helm.instance_id
                     )
                     restored_equipped_id = equipment_reload.game_state.member_for_drifter_id(
-                        "branoc"
+                        drifter_id
                     ).equipped_equipment_ids.get("helm")
                     floor["equipment_purchase"][
                         "reloaded_equipped_by_drifter_id"
-                    ] = "branoc" if restored_equipped_id == helm.instance_id else None
+                    ] = drifter_id if restored_equipped_id == helm.instance_id else None
     if continue_through_floor_five:
         campaign["later_floors"] = _continue_through_floor_five(
             save_port,
             battle_rng=battle_rng,
             run_event_rng=run_event_rng,
+            event_ledger=event_ledger,
             seed=seed,
             policy_id=policy_id,
             growth_profile=growth_profile,
@@ -1319,8 +1838,15 @@ class _RecordingSavePort:
         return result
 
 
-def _campaign_session(game_state, save_port, battle_rng, run_event_rng, now_factory=None):
-    return OverworldSession(
+def _campaign_session(
+    game_state,
+    save_port,
+    battle_rng,
+    run_event_rng,
+    now_factory=None,
+    event_ledger=None,
+):
+    session = OverworldSession(
         game_state,
         battle_factory=lambda player, enemies, **kwargs: Battle(
             player,
@@ -1333,6 +1859,7 @@ def _campaign_session(game_state, save_port, battle_rng, run_event_rng, now_fact
         run_event_rng=run_event_rng,
         now_factory=now_factory,
     )
+    return session if event_ledger is None else _RecordingSession(session, event_ledger)
 
 
 def _choose_campaign_pair(session, desired_ids):
@@ -1384,6 +1911,39 @@ def _campaign_pending_action(game_state):
     return next((action for active, action in pending if active), None)
 
 
+def _route_completion_confirmed(route_id, game_state, *, battle_attempts=()):
+    party = game_state.party_state
+    clear_attributes = {
+        "floor_two": "floor_two_cleared",
+        "floor_three": "floor_three_cleared",
+        "floor_four": "floor_four_cleared",
+        "floor_five_reunion": "floor_five_cleared",
+    }
+    if route_id == "floor_one":
+        if not party.floor_one_cleared or not battle_attempts:
+            return False
+        final_battle = battle_attempts[-1]
+        return (
+            final_battle.get("node_id") == "floor_one_battle_10"
+            and final_battle.get("winner") == "player"
+        )
+    attribute = clear_attributes.get(route_id)
+    if attribute is not None:
+        return bool(getattr(party, attribute))
+    if route_id == "floor_five_approach":
+        return "m8_ashen_arena_revealed" in game_state.story_state.completed_events
+    return False
+
+
+def _newcomer_replay_may_continue(route_result):
+    if route_result.get("stop_reason") == "hub_reached":
+        return True
+    return (
+        route_result.get("stop_reason") == "defeat_returned_to_hub"
+        and route_result.get("floor_clear_flags", {}).get("floor_one") is True
+    )
+
+
 def _drive_campaign_route(
     session,
     route_id,
@@ -1421,12 +1981,14 @@ def _drive_campaign_route(
             before = _summary(session.game_state)
             members_before = _member_summaries(session.game_state)
             actions = {}
-            view, winner, label, battle_node_id = _settle_battle(
+            action_trace = []
+            view, winner, label, battle_node_id, battle_configuration = _settle_battle(
                 session,
                 view,
                 actions,
                 policy_id=policy_id,
                 is_boss=node.kind.value == "boss",
+                action_trace=action_trace,
             )
             attempt = attempts_by_node.get(node_id, 0) + 1
             attempts_by_node[node_id] = attempt
@@ -1436,7 +1998,9 @@ def _drive_campaign_route(
                 "encounter_label": label,
                 "attempt": attempt,
                 "winner": winner,
+                "battle_configuration": battle_configuration,
                 "actions": actions,
+                "action_trace": action_trace,
                 "before": before,
                 "after": _summary(session.game_state),
                 "members_before": members_before,
@@ -1447,7 +2011,16 @@ def _drive_campaign_route(
                 break
             continue
         if view.screen is OverworldScreen.HUB:
-            result["stop_reason"] = "hub_reached"
+            if _route_completion_confirmed(
+                route_id,
+                session.game_state,
+                battle_attempts=result["battle_attempts"],
+            ):
+                result["stop_reason"] = "hub_reached"
+            elif result["battle_attempts"] and result["battle_attempts"][-1]["winner"] == "enemy":
+                result["stop_reason"] = "defeat_returned_to_hub"
+            else:
+                result["stop_reason"] = "hub_returned_before_route_clear"
             break
         if view.screen is OverworldScreen.REST:
             node_id = session.game_state.overworld_state.current_route_node_id
@@ -1532,6 +2105,7 @@ def _drive_campaign_route(
     result["end"] = _summary(session.game_state)
     result["end_members"] = _member_summaries(session.game_state)
     result["floor_clear_flags"] = {
+        "floor_one": session.game_state.party_state.floor_one_cleared,
         "floor_two": session.game_state.party_state.floor_two_cleared,
         "floor_three": session.game_state.party_state.floor_three_cleared,
         "floor_four": session.game_state.party_state.floor_four_cleared,
@@ -1549,6 +2123,7 @@ def _continue_through_floor_five(
     *,
     battle_rng,
     run_event_rng,
+    event_ledger,
     seed,
     policy_id,
     growth_profile,
@@ -1580,6 +2155,7 @@ def _continue_through_floor_five(
         battle_rng,
         run_event_rng,
         now_factory,
+        event_ledger,
     )
     if not session.game_state.party_state.floor_one_cleared:
         result["stop_reason"] = "surface_clear_not_persisted"
@@ -1664,6 +2240,7 @@ def _continue_through_floor_five(
         battle_rng,
         run_event_rng,
         now_factory,
+        event_ledger,
     )
     result["roster_after_recruitment"] = _member_summaries(session.game_state)
 
@@ -1684,7 +2261,8 @@ def _continue_through_floor_five(
         max_battle_attempts=max_battle_attempts,
         max_failed_attempts_per_encounter=max_failed_attempts_per_encounter,
     )
-    if result["routes"]["newcomer_floor_one_replay"]["stop_reason"] != "hub_reached":
+    replay_route = result["routes"]["newcomer_floor_one_replay"]
+    if not _newcomer_replay_may_continue(replay_route):
         result["stop_reason"] = "newcomer_floor_one_replay:" + result["routes"]["newcomer_floor_one_replay"]["stop_reason"]
         return result
     replay_reload = save_port.load()
@@ -1698,7 +2276,13 @@ def _continue_through_floor_five(
         battle_rng,
         run_event_rng,
         now_factory,
+        event_ledger,
     )
+    if not session.game_state.party_state.floor_one_cleared:
+        replay_route["prior_clear_reload_verified"] = False
+        result["stop_reason"] = "newcomer_replay_prior_clear_not_preserved"
+        return result
+    replay_route["prior_clear_reload_verified"] = True
 
     pair = _choose_campaign_pair(session, ("branoc", "azhvielle"))
     result["floor_three_pair"] = pair
@@ -1825,6 +2409,7 @@ def _continue_through_floor_five(
         battle_rng,
         run_event_rng,
         now_factory,
+        event_ledger,
     )
 
     approach = _enter_campaign_destination(session, "ashen_vault")
@@ -1858,6 +2443,7 @@ def _continue_through_floor_five(
         battle_rng,
         run_event_rng,
         now_factory,
+        event_ledger,
     )
     reunion_view = session.submit(
         ChooseOverworldAction(OverworldAction.CHALLENGE_ASHEN_REGENT)
@@ -1891,10 +2477,76 @@ def _continue_through_floor_five(
     )
     result["final_state"] = _summary(session.game_state)
     result["final_members"] = _member_summaries(session.game_state)
+    result["final_clear_flags"] = {
+        "floor_one": session.game_state.party_state.floor_one_cleared,
+        "floor_two": session.game_state.party_state.floor_two_cleared,
+        "floor_three": session.game_state.party_state.floor_three_cleared,
+        "floor_four": session.game_state.party_state.floor_four_cleared,
+        "floor_five": session.game_state.party_state.floor_five_cleared,
+        "region_two_unlocked": session.game_state.party_state.region_two_unlocked,
+    }
     result["outing_count_after_surface"] = sum(
-        route.get("stop_reason") in {"hub_reached", "extracted_to_hub"}
+        route.get("stop_reason") in {
+            "hub_reached",
+            "extracted_to_hub",
+            "defeat_returned_to_hub",
+        }
         for route in result["routes"].values()
     )
+    final_reload = save_port.load()
+    result["final_reload_status"] = final_reload.status.value
+    result["final_reloaded_state"] = (
+        _summary(final_reload.game_state)
+        if final_reload.game_state is not None
+        else None
+    )
+    result["final_reloaded_members"] = (
+        _member_summaries(final_reload.game_state)
+        if final_reload.game_state is not None
+        else []
+    )
+    result["final_reloaded_clear_flags"] = (
+        {
+            "floor_one": final_reload.game_state.party_state.floor_one_cleared,
+            "floor_two": final_reload.game_state.party_state.floor_two_cleared,
+            "floor_three": final_reload.game_state.party_state.floor_three_cleared,
+            "floor_four": final_reload.game_state.party_state.floor_four_cleared,
+            "floor_five": final_reload.game_state.party_state.floor_five_cleared,
+            "region_two_unlocked": final_reload.game_state.party_state.region_two_unlocked,
+        }
+        if final_reload.game_state is not None
+        else None
+    )
+    result["final_state_matches_reload"] = (
+        result["final_reloaded_state"] == result["final_state"]
+        and result["final_reloaded_members"] == result["final_members"]
+        and result["final_reloaded_clear_flags"] == result["final_clear_flags"]
+    )
+    if final_reload.game_state is not None:
+        session = _campaign_session(
+            final_reload.game_state,
+            save_port,
+            battle_rng,
+            run_event_rng,
+            now_factory,
+            event_ledger,
+        )
+        final_view = session.current_view()
+        result["post_completion_view"] = {
+            "screen": final_view.screen.value,
+            "route_available_actions": [
+                {
+                    "action": option.action.value,
+                    "enabled": option.enabled,
+                    "disabled_reason": (
+                        option.disabled_reason.value
+                        if option.disabled_reason is not None else None
+                    ),
+                }
+                for option in final_view.options
+            ],
+            "notice": final_view.notice,
+        }
     return result
 
 
@@ -1903,6 +2555,7 @@ def run_chronological_scenario(
     *,
     seed,
     policy_id="mana_saver",
+    recruitment_partner_id=None,
     max_battle_attempts=120,
     max_failed_attempts_per_encounter=15,
     growth_profile="specialist",
@@ -1917,6 +2570,11 @@ def run_chronological_scenario(
         raise ValueError(f"unknown campaign policy: {policy_id}")
     if growth_profile not in GROWTH_PROFILE_IDS:
         raise ValueError(f"unknown growth profile: {growth_profile}")
+    if recruitment_partner_id is not None:
+        if recruitment_partner_id not in DRIFTER_IDS:
+            raise ValueError(f"unknown recruitment partner: {recruitment_partner_id}")
+        if recruitment_partner_id == drifter_id:
+            raise ValueError("recruitment partner must differ from starting Drifter")
     if not isinstance(continue_after_hub, bool):
         raise TypeError("continue_after_hub must be a bool")
     if not isinstance(exercise_extraction_replay, bool):
@@ -1942,24 +2600,32 @@ def run_chronological_scenario(
     run_event_rng = random.Random(seed ^ 0xB202612)
     scenario_id = f"{drifter_id}-{policy_id}-{seed}"
     save_port = _RecordingSavePort(_build_save_port(storage_root, scenario_id))
-    session = OverworldSession(
+    event_ledger = {
+        "scenario_id": scenario_id,
+        "sessions": [],
+        "events": [],
+        "input_count": 0,
+    }
+    session = _campaign_session(
         game_state,
-        battle_factory=lambda player, enemies, **kwargs: Battle(
-            player,
-            enemies,
-            rng=battle_rng,
-            **kwargs,
-        ),
-        enemy_factory=create_enemy_state,
-        save_port=save_port,
-        run_event_rng=run_event_rng,
+        save_port,
+        battle_rng,
+        run_event_rng,
+        event_ledger=event_ledger,
     )
 
     result = {
         "scenario_id": scenario_id,
+        "drifter_id": drifter_id,
         "baseline_sha": QUALIFIED_B1_BASELINE_SHA,
         "policy_id": policy_id,
         "growth_profile": growth_profile,
+        "recruitment_partner_id": recruitment_partner_id,
+        "retry_bounds": {
+            "surface_failed_attempts_per_encounter": SURFACE_FAILURE_CAP,
+            "subsequent_failed_attempts_per_encounter": max_failed_attempts_per_encounter,
+            "max_battle_attempts_per_route": max_battle_attempts,
+        },
         "exercise_extraction_replay": exercise_extraction_replay,
         "seed": seed,
         "start": {
@@ -1969,6 +2635,7 @@ def run_chronological_scenario(
         "battle_attempts": [],
         "rest_events": [],
         "progression_events": [],
+        "session_ledger": event_ledger,
         "growth_profile": growth_profile,
         "stop_reason": None,
     }
@@ -2024,17 +2691,19 @@ def run_chronological_scenario(
             before = _summary(session.game_state)
             node_spec = get_route_node_spec(node_id)
             action_counts = {}
+            action_trace = []
             view = session.submit(ChooseOverworldAction(action))
             if type(view).__name__ != "BattleView":
                 result["stop_reason"] = "encounter_not_started"
                 result["encounter_start_notice"] = getattr(view, "notice", None)
                 break
-            view, winner, label, battle_node_id = _settle_battle(
+            view, winner, label, battle_node_id, battle_configuration = _settle_battle(
                 session,
                 view,
                 action_counts,
                 policy_id=policy_id,
                 is_boss=node_spec.kind.value == "boss",
+                action_trace=action_trace,
             )
             after = _summary(session.game_state)
             attempts = encounter_attempts.get(node_spec.node_id, 0) + 1
@@ -2046,12 +2715,17 @@ def run_chronological_scenario(
                     "encounter_label": label,
                     "attempt": attempts,
                     "winner": winner,
+                    "battle_configuration": battle_configuration,
                     "actions": action_counts,
+                    "action_trace": action_trace,
                     "before": before,
                     "after": after,
                 }
             )
-            if winner == "enemy" and attempts >= max_failed_attempts_per_encounter:
+            if winner == "enemy" and attempts >= _failure_cap_for_route(
+                session.game_state.overworld_state.active_route_id,
+                max_failed_attempts_per_encounter,
+            ):
                 result["stop_reason"] = f"retry_cap:{node_spec.node_id}"
                 break
             continue
@@ -2071,9 +2745,11 @@ def run_chronological_scenario(
             battle_rng=battle_rng,
             run_event_rng=run_event_rng,
             drifter_id=drifter_id,
+            recruitment_partner_id=recruitment_partner_id,
             seed=seed,
             policy_id=policy_id,
             growth_profile=growth_profile,
+            event_ledger=event_ledger,
             max_battle_attempts=max_battle_attempts,
             max_failed_attempts_per_encounter=max_failed_attempts_per_encounter,
             exercise_extraction_replay=exercise_extraction_replay,

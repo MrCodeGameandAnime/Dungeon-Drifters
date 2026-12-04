@@ -375,7 +375,7 @@ def _annotate_decision(view, command, decision, *, drifter_id, strategy_id):
         ]
     if getattr(view.interaction_phase, "value", None) == "healing_targets":
         decision["available_healing_targets"] = [
-            option.target_id for option in view.healing_target_options if option.enabled
+            option.target_id for option in view.healing_target_options
         ]
     decision["drifter_id"] = drifter_id
     return decision

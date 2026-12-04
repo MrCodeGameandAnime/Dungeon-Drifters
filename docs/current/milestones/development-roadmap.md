@@ -1,10 +1,10 @@
 # Development Roadmap
 
-**Current status:** Updated 2026-11-30. M1-M8, including M6.5, are closed and sealed. R0-R12 architectural refinement is accepted and sealed at implementation `0ca551a281d4a7a0f5d58908ffeb80227be9f3ad`, qualified by hosted CI [46296216765](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46296216765). B1 Enemy Roster and Encounters is CLOSED AND SEALED at qualified implementation `0ec9ac9dd971a8c8d9905073c544ecb7cdfb5ebf`, with exact-SHA hosted CI [46560722663](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46560722663) and owner-approved 1488/1216 KiB MicroPython profiles. The current authorized work is B2.1 autonomous measurement and B2.2 findings/proposals only; B2.3 gameplay changes require explicit owner approval. M9 has not started and remains a separate deferred milestone. This roadmap does not authorize implementation of examples in future design documents.
+**Current status:** Updated 2026-12-04. M1-M8, including M6.5, are closed and sealed. R0-R12 architectural refinement is accepted and sealed at implementation `0ca551a281d4a7a0f5d58908ffeb80227be9f3ad`, qualified by hosted CI [46296216765](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46296216765). B1 Enemy Roster and Encounters is CLOSED AND SEALED at qualified implementation `0ec9ac9dd971a8c8d9905073c544ecb7cdfb5ebf`, with exact-SHA hosted CI [46560722663](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46560722663) and owner-approved 1488/1216 KiB MicroPython profiles. The owner-approved B2.3A Mana costs and B2.3G Surface configuration are implemented and qualified. B2.4's four fixed chronological journeys and local qualification are complete; B2 remains OPEN pending B2.5 independent review and final hosted qualification. M9 has not started and remains a separate deferred milestone. This roadmap does not authorize any additional balance changes or implementation of examples in future design documents.
 
 **Historical planning baseline:** The inventory and sequencing notes below were drafted against `hub` at `8099b895f0d6f2e7d0415909d3d98e83216a2f0f` on 2026-10-29. They are retained as planning history, not as a description of the current implementation. Current behavior and closed contracts are owned by the linked milestone records and `docs/probe.md`.
 
-**Goal:** Keep the accepted gameplay roadmap, future work, and independent website lane distinguishable. Preserve sealed B1 and conduct B2 measurement/reporting without changing gameplay until the owner approves a specific B2.3 adjustment. M9 remains separate. The architectural refinement baseline is closed and does not authorize additional refactoring.
+**Goal:** Keep the accepted gameplay roadmap, future work, and independent website lane distinguishable. Preserve sealed B1 and the approved B2.3 balance, complete B2.4 qualification, then stop for B2.5 independent review. B2 remains open until disposition. M9 remains separate. The architectural refinement baseline is closed and does not authorize additional refactoring.
 
 **Architecture:** Preserve the Python-authoritative domain, shared session/presenter contracts, content catalog, and persistence boundaries. Terminal and browser consume the same legal actions. Do not replace the save architecture or signature-weapon ownership model.
 
@@ -17,7 +17,8 @@
 | M8 | Closed and sealed; owner acceptance recorded | [M8 region and content loop](m8-region-content-loop.md), final record `745ea4fd91f1affeb5ee2d7c6b11afc1ebfca747`, hosted run [46138482393](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46138482393) |
 | R0-R12 architectural refinement | Closed and accepted | `0ca551a281d4a7a0f5d58908ffeb80227be9f3ad`; hosted CI [46296216765](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46296216765) |
 | B1 Enemy Roster and Encounters | CLOSED AND SEALED at `0ec9ac9`; owner acceptance recorded | [B1 Enemy Roster and Encounter](b1-enemy-roster-and-encounters.md); exact-SHA CI and approved runtime profile recorded there |
-| B2.1-B2.2 Balance audit | Authorized measurement and reporting only; stop for owner approval | [B2 Integrated Campaign Balance](b2-integrated-campaign-balance.md); qualified B1 baseline captured; B2.3 is not authorized |
+| B2.1-B2.4 Balance and campaign qualification | Measurement, approved B2.3 changes, and the four-journey B2.4 integration qualification complete; B2 remains OPEN pending review | [B2 Integrated Campaign Balance](b2-integrated-campaign-balance.md); [B2.4 evidence archive](b2-4-integrated-campaign-qualification.json.gz); exact-SHA hosted and rolling-export qualification pending for delivery |
+| B2.5 Independent review | Pending independent review and owner disposition; do not seal B2 automatically | [B2 Integrated Campaign Balance](b2-integrated-campaign-balance.md); B2.4 archive above |
 | M9 | Not started; separate future milestone | [M9 release qualification](m9-release-qualification.md); revalidate at entry and obtain separate authorization |
 
 The B0 preliminary balance snapshot and all existing timestamped probe outputs
@@ -395,9 +396,8 @@ Finish with `git diff --check`, content/manifest drift checks, a scoped cumulati
 
 ## Immediate Next Step
 
-Complete the authorized B2.1 measurement and B2.2 report against sealed B1,
-then stop at the owner approval gate. Do not implement B2.3 adjustments until
-the owner explicitly approves them. Preserve the historical B0 preliminary
-balance snapshot and all existing probe outputs; use the separately versioned
-B2 campaign evidence. M9 remains a distinct future milestone requiring its
-own current source audit, finite scope, and authorization.
+Review the completed B2.4 evidence through B2.5, then await owner disposition.
+Keep B2 OPEN until that review is accepted. Preserve the historical B0
+preliminary balance snapshot and all existing probe outputs; use the separately
+versioned B2 campaign evidence. Do not initiate another balance matrix, add
+unapproved gameplay changes, or begin M9.

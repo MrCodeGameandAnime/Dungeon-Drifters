@@ -1,13 +1,13 @@
 # B2 Integrated Campaign Balance
 
-**Status:** B2.1 and B2.2A-C measurement complete; all-starter Surface viability remains unestablished. Owner disposition pending. B2 remains OPEN. B2.3 and M9 are NOT AUTHORIZED.
+**Status:** B2.1-B2.4 measurement and integrated qualification complete; B2 remains OPEN pending B2.5 independent review. The owner-approved B2.3A Mana correction and B2.3G localized Surface configuration remain the only production balance changes. No additional balance changes or M9 work are authorized.
 **Baseline:** B1 implementation `0ec9ac9dd971a8c8d9905073c544ecb7cdfb5ebf`
 **Baseline hosted CI:** [46560722663](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46560722663)
-**Report date:** 2026-12-01
+**Report date:** 2026-12-04
 
 ## Decision Boundary
 
-B1 is closed and sealed. This report records measurement and candidate adjustments only. No gameplay, authored-content, progression, reward, economy, or runtime value has been changed. Explicit owner approval is required before B2.3.
+B1 is closed and sealed. This report preserves the historical measurement record and subsequent owner dispositions. The approved production changes are limited to the three Azhvielle Mana costs recorded under B2.3A and the localized Surface damage/Momentum configuration recorded under B2.3G. B2.4 adds diagnostic qualification only. B2 remains open for independent review; no other balance change or M9 work is authorized.
 
 The owner clarified that Levels 75-100 should be demanding to attain, not necessarily difficult against early-campaign enemies once attained; overpowering earlier content through investment is intentional. The owner rejected blanket Tier III HP multipliers and reducing Growth Points. Those decisions are reflected below; the existing XP curve, three Growth Points per level, enemy profiles, Tier V rarity, Drifter differentiation, and Momentum remain unchanged.
 
@@ -1099,7 +1099,7 @@ The predeclared primary criteria were met: all starters arrived 3/3, no encounte
 
 ## B2.3G | Localized Combat Configuration Implementation and Qualification
 
-**Status:** Implementation and local qualification complete; exact-SHA hosted qualification pending. B2 remains OPEN.
+**Status:** Implementation and local and exact-SHA hosted qualification complete. B2 remains OPEN.
 
 ### Runtime configuration
 
@@ -1141,3 +1141,52 @@ On CPython 3.14.6, local qualification passed **3,081 root tests** and **99 web 
 The exact pinned MicroPython executable was verified as v1.29.0, 488,960 bytes, SHA-256 `6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`. Native CPython, forced-overlay CPython, MicroPython, and semantic parity passed. The owner-approved 1488 KiB stable profile passed 3/3; the 1216 KiB expected memory-limit profile passed 3/3. No heap threshold was changed. Full probe identity and matrix results are appended in `docs/probe.md`.
 
 Implementation SHA `0508a2edf886be96f3714a4cb8a30e16837914a5` passed exact-SHA hosted qualification in [Actions run 47349839713](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/47349839713): 3,081 root tests, 99 web tests, 57 profile-service tests, authored-content validation, compilation, browser build and cumulative Playwright smoke, PostgreSQL integration, migration-from-zero, and Alembic parity. The [rolling export run 47349839714](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/47349839714) also passed. The final cohort archive hash is recorded above. B2 remains open; this package does not approve any other balance change or begin M9.
+
+## B2.4 | Final Integrated Campaign Qualification
+
+**Status:** Fixed chronological cohort and local qualification complete; exact-SHA hosted qualification is pending for the delivery candidate. B2 remains OPEN pending B2.5 independent review. No gameplay values or production runtime files changed.
+
+### Baseline and evidence
+
+The cohort uses the accepted B2.3G production implementation `0508a2edf886be96f3714a4cb8a30e16837914a5`, starting qualification head `ee2edba5ce82175ef312d8a6bd25cd706288ecbf`, and fixed seed `20261201`. The preflight verified the accepted B2.3G evidence archive, 48 production journeys, 12 diagnostic-equivalence comparisons, preserved Branoc trace, and byte identity of all **408 production-runtime files** against B2.3G. Surface references for all four starters matched their accepted B2.3G outcomes and resolved events. The production configuration remained 65% enemy-attributed damage with Momentum disabled for ordinary Surface encounters, 50%/disabled for the Goblin Lord, and 100%/enabled in the tutorial and every subsequent floor.
+
+The deterministic archive [`b2-4-integrated-campaign-qualification.json.gz`](b2-4-integrated-campaign-qualification.json.gz) contains exactly four New Game journeys, full authoritative session/battle/resource evidence, source fingerprints, independently recomputed aggregates, and qualification metadata. It was reopened after its final local-qualification update. Size: **563,607 bytes**; SHA-256: `95c41a4482c4db615036625cd0084b4661f0ea782d20d55db6bc178b5e6cf3c5`.
+
+### Fixed cohort outcomes
+
+| Journey | Starter -> recruited partner | Surface return | First recruitment | Tutorial | Floor I clear/reload |
+| --- | --- | ---: | ---: | --- | --- |
+| A | Branoc -> Azhvielle | 75g; 0 defeats | 65g; 10g remains | Won | Clear; loaded |
+| B | Azhvielle -> Zhaivra | 75g; 0 defeats | 65g; 10g remains | Won | Clear; loaded |
+| C | Zhaivra -> Joruun | 75g; 0 defeats | 65g; 10g remains | Won | Clear; loaded |
+| D | Joruun -> Branoc | 75g; 0 Surface defeats | 65g; 10g remains | Won | Clear after one boss defeat and bounded retry; loaded |
+
+All pairs were legal and each starter completed an actual two-member Floor I outing. No resources, levels, equipment, or rewards were injected. Each journey's ledger reconciled to its final authoritative save. The accepted Surface encounters and tutorial were executed through production configuration, not diagnostic overlays.
+
+### Branoc campaign continuation
+
+Journey A continued from its legitimately saved New Game state through extraction and secured settlement, Floor I replay and clear, Floors II-IV, Floor V approach, and the four-Drifter reunion. The Floor I extraction returned to the authored beginning; the later complete Floor I run settled and reloaded. The campaign used **8 of 8** declared post-Surface outings: two Floor I outings (one partial extraction and one full clear) plus six subsequent outings.
+
+The additional newcomer-pair Floor I replay ended in an enemy defeat at `floor_one_battle_09` and returned to Hub. It is explicitly recorded as a defeat, not a Floor I clear. The prior Floor I clear was preserved on save/reload, so the already-satisfied campaign prerequisite remained valid and the bounded journey continued; no retry bound was increased. This one loss does not replace or weaken the required successful Floor I clear.
+
+| Stage | Verified deployment/result |
+| --- | --- |
+| Surface and tutorial | Branoc alone on Surface; Branoc/Azhvielle in tutorial and ordinary Floor I |
+| Floor II | Branoc/Azhvielle pair; existing temporary Joruun helper joined the boss; three actual boss combatants |
+| Floor III boss | All four permanent Drifters participated |
+| Floor IV and Floor V approach | Legal Branoc/Azhvielle pair |
+| Floor V reunion | All four permanent Drifters participated; Floor V clear and Region 2 unlock persisted after reload |
+
+Encounter 08's authored Floor IV recovery and armor rewards were each recorded once. The armor began unsecured, was secured at the subsequent Rest, and retained its instance identity across reload. The first Floor IV clear awarded the authored Grade-IV Magic Crystal; the final shared inventory contains two Grade-IV Crystals, including the later Floor V first-clear award. Floor IV entry confirmed the Drowned Reliquary fact; its boss clear promoted the Ashen Vault fact to Rumored, and the Floor V approach confirmed it. This cohort does not claim to requalify optional permanent-discovery search paths, which retain their prior M8.4 qualification evidence.
+
+The representative Floor IV Training expedition launched with inactive Zhaivra/Joruun assigned and Branoc/Azhvielle active. Energy changed from 100 to 90, the existing 20-minute timer elapsed, and claim/reload preserved the report. Its secured base XP was 3,480, with individual awards of 349 to Zhaivra and 347 to Joruun after Intuition adjustments. The campaign also exercised legitimate Alchemist supply purchase/packing/use, Blacksmith equipment purchase/equip and component crafting, material expenditure, Crafting XP, and equipment-instance save/reload.
+
+Final reload records Floor V clear and Region 2 unlocked, all four recruited Drifters, Branoc at Level 23, and **921 shared gold**. The archive's authoritative session-input ledger reconciles all four journeys' gold, shared/carried items, crafting XP, expedition energy and final inventories without unexplained deltas. The aggregate acceptance check passes all four journeys and all **137/137** recorded battle configurations.
+
+### Qualification and handoff
+
+On CPython 3.14.6, the full root suite passed **3,104 tests** and the web suite passed **99 tests**. The focused B2.4 suite passed **23 tests**, including the route-clear, replay-loss, and archive-summary regressions. Authored content validation, generated catalog check, the 204-entry portable dataclass manifest, compilation, 386-file browser build, and full Playwright browser smoke passed. Exact-SHA hosted Tests/Profile Service, PostgreSQL, and rolling-export results will be recorded after delivery.
+
+No production runtime changed. The exact pinned MicroPython v1.29.0 identity remains 488,960 bytes with SHA-256 `6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`; the accepted 1488 KiB stable profile remains 3/3, 1216 KiB expected-limit profile 3/3, and semantic parity PASS. B2.4 records this as retained by the verified 408-file runtime equivalence; it does not claim a fresh MicroPython matrix.
+
+**Handoff:** B2.4 establishes a reproducible all-starter opening and one complete legitimate campaign path through the reunion. It does not establish universal success for all builds or party compositions. Preserve B2 as OPEN until B2.5 independent review and owner disposition. No additional balance investigation, numerical adjustment, automatic B2 closure, or M9 work is authorized.

@@ -198,6 +198,8 @@ def test_campaign_continuation_uses_destination_start_and_records_final_clear(
         battle["winner"] == "enemy"
         for battle in routes["newcomer_floor_one_replay"]["battle_attempts"]
     ) == 1
+    assert routes["newcomer_floor_one_replay"]["stop_reason"] == "defeat_returned_to_hub"
+    assert routes["newcomer_floor_one_replay"]["floor_clear_flags"]["floor_one"] is True
     assert later["outing_count_after_surface"] == 6
 
     expedition = later["expedition"]
