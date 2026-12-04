@@ -116,12 +116,13 @@ def test_probe_preserves_myp17_stage_prefix_before_route_qualification():
 
     route_stage_index = stages.index("ROUTE_CONSTRUCTION")
     assert route_stage_index >= len(SEALED_STAGE_PREFIX)
-    assert tuple(stages[route_stage_index : route_stage_index + 12]) == (
+    assert tuple(stages[route_stage_index : route_stage_index + 13]) == (
         "ROUTE_CONSTRUCTION",
         "ROUTE_INITIAL_VIEW",
         "SURFACE_ROUTE_COMPLETE",
         "ROUTE_FINAL_STATE",
         "ROUTE_EVIDENCE_RELEASE",
+        "B2_3G_RUNTIME_COMBAT_CONFIGURATION",
         "M4_FLOOR_TWO_PROBE",
         "M4_FLOOR_THREE_PROBE",
         "M5_EQUIPMENT_PROBE",
@@ -133,6 +134,9 @@ def test_probe_preserves_myp17_stage_prefix_before_route_qualification():
 
     assert stages.index("ROUTE_EVIDENCE_RELEASE") > stages.index(
         "ROUTE_FINAL_STATE"
+    )
+    assert stages.index("B2_3G_RUNTIME_COMBAT_CONFIGURATION") > stages.index(
+        "ROUTE_EVIDENCE_RELEASE"
     )
     assert stages.index("ROUTE_SESSION_TEARDOWN") > stages.index("M6_EXPEDITION_PROBE")
     assert stages.index("ROUTE_SESSION_TEARDOWN") > stages.index("M65_PROFESSION_PROBE")

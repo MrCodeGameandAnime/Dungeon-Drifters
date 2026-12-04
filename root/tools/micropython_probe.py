@@ -185,6 +185,7 @@ class _RouteDeterministicResolver:
 class _RouteBattleFactory:
     def __init__(self):
         self.battle_compositions = []
+        self.battle_configurations = []
         self.completed_count = 0
         self.floor_two_boss_pending_event_counts = None
         self.floor_three_boss_pending_event_counts = None
@@ -200,6 +201,8 @@ class _RouteBattleFactory:
         party_state=None,
         smoke_escape_allowed=False,
         cave_in_power=None,
+        enemy_damage_retained_percent=100,
+        momentum_enabled=True,
     ):
         from app.combat.battle import Battle
 
@@ -217,6 +220,14 @@ class _RouteBattleFactory:
             party_state=party_state,
             smoke_escape_allowed=smoke_escape_allowed,
             cave_in_power=cave_in_power,
+            enemy_damage_retained_percent=enemy_damage_retained_percent,
+            momentum_enabled=momentum_enabled,
+        )
+        self.battle_configurations.append(
+            (
+                battle.combat_state.enemy_damage_retained_percent,
+                battle.combat_state.momentum.enabled,
+            )
         )
         return battle
 
@@ -644,6 +655,8 @@ def _assert_route_final_state():
     _assert_enemy_identity_is_fresh(enemies)
     if tuple(battle_factory.battle_compositions) != _EXPECTED_COMPOSITIONS:
         raise AssertionError("route Battle compositions changed")
+    if tuple(battle_factory.battle_configurations) != ((65, False),) * 7 + ((50, False),):
+        raise AssertionError("authored Surface combat configuration changed")
     if session.active_battle is not None:
         raise AssertionError("route session retained an active Battle")
     if game.world_state.defeated_encounters != _EXPECTED_ENCOUNTERS:
@@ -826,10 +839,145 @@ def _assert_route_live_state():
 def _release_route_evidence():
     battle_factory = STATE["route_battle_factory"]
     del battle_factory.battle_compositions[:]
+    del battle_factory.battle_configurations[:]
     battle_factory.completed_count = 0
     del STATE["route_enemy_factory"].enemies[:]
     del STATE["route_enemy_factory"].tiers[:]
     del STATE["route_initial_view"]
+
+
+def _verify_local_combat_configuration_runtime():
+    from app.combat.battle import Battle
+    from app.combat.combat_state import CombatState
+    from app.combat.damage_scaling import scale_resolved_damage
+    from app.combat.move import MoveKind
+    from app.combat.resolver import CombatResolver
+    from app.combat.status_state import StatusState
+    from app.content.catalog import create_drifter, create_enemy_state
+    from app.player.player_state import PlayerState
+
+    source = create_enemy_state("goblin", tier=0)
+    target = PlayerState(create_drifter("branoc"))
+    move = None
+    for candidate in source.combat_moves:
+        if candidate.kind is MoveKind.DAMAGE:
+            move = candidate
+            break
+    if move is None:
+        raise AssertionError("Goblin has no damaging move for scaling qualification")
+
+    canonical_source = create_enemy_state("goblin", tier=0)
+    canonical_target = PlayerState(create_drifter("branoc"))
+    canonical_move = None
+    for candidate in canonical_source.combat_moves:
+        if candidate.kind is MoveKind.DAMAGE:
+            canonical_move = candidate
+            break
+    if canonical_move is None:
+        raise AssertionError("canonical Goblin has no damaging move")
+    canonical_result = CombatResolver(rng=_DeterministicRng()).resolve_move(
+        canonical_source,
+        canonical_target,
+        canonical_move.name,
+        combat_state=CombatState(),
+    )
+    configured_state = CombatState(
+        enemy_damage_retained_percent=65,
+        momentum_enabled=False,
+    )
+    configured_result = CombatResolver(rng=_DeterministicRng()).resolve_move(
+        source,
+        target,
+        move.name,
+        combat_state=configured_state,
+    )
+    expected_damage = max(1, canonical_result.damage * 65 // 100)
+    if not canonical_result.accepted or not configured_result.accepted:
+        raise AssertionError("real resolver rejected the runtime qualification attack")
+    if configured_result.damage != expected_damage:
+        raise AssertionError("real resolver did not scale final enemy damage once")
+    if target.health.current != target.health.maximum - expected_damage:
+        raise AssertionError("scaled resolver damage did not match actual HP removal")
+    if scale_resolved_damage(target, source, 10, 65) != 10:
+        raise AssertionError("Drifter-originated damage was scaled")
+    if scale_resolved_damage(source, target, 0, 65) != 0:
+        raise AssertionError("zero damage was changed by the scaler")
+    if scale_resolved_damage(source, target, 1, 50) != 1:
+        raise AssertionError("positive damage lost the minimum-one rule")
+
+    momentum = configured_state.momentum
+    if momentum.shift(-4) != 5 or momentum.reset() != 5:
+        raise AssertionError("disabled Momentum did not remain neutral")
+    for enemy_faction in (False, True):
+        if (
+            momentum.critical_bonus_percent_points(enemy_faction)
+            or momentum.outgoing_damage_bonus_percent(enemy_faction)
+            or momentum.incoming_mitigation_percent(enemy_faction)
+        ):
+            raise AssertionError("disabled Momentum supplied a combat advantage")
+
+    for status_kind in ("burn", "poison", "frostbite"):
+        dot_source = create_enemy_state("goblin", tier=0)
+        dot_target = PlayerState(create_drifter("branoc"))
+        status = StatusState()
+        if status_kind == "burn":
+            status.apply_burn(dot_source, dot_target)
+            potency = status.burn_status(dot_target).damage_per_tick
+        elif status_kind == "poison":
+            status.apply_poison(dot_source, dot_target)
+            potency = status.poison_status(dot_target).damage_per_tick
+        else:
+            status.apply_frostbite(
+                dot_source,
+                dot_target,
+                damage_per_tick=10,
+                ticks=3,
+            )
+            potency = status.frostbite_status(dot_target).damage_per_tick
+        before = dot_target.health.current
+        outcomes, opposing_damage = status.advance_turn_start(
+            dot_target,
+            opposing_sources=(dot_source,),
+            damage_retained_percent=65,
+        )
+        expected_tick = max(1, potency * 65 // 100)
+        if (
+            not outcomes
+            or outcomes[0].amount != expected_tick
+            or opposing_damage != expected_tick
+            or dot_target.health.current != before - expected_tick
+        ):
+            raise AssertionError("enemy status damage did not use the shared scaler")
+
+    configured_battle = Battle(
+        PlayerState(create_drifter("branoc")),
+        create_enemy_state("goblin", tier=0),
+        rng=_DeterministicRng(),
+        defer_start=True,
+        enemy_damage_retained_percent=65,
+        momentum_enabled=False,
+    )
+    if (
+        configured_battle.combat_state.enemy_damage_retained_percent != 65
+        or configured_battle.combat_state.momentum.enabled
+    ):
+        raise AssertionError("configured Battle did not own its encounter settings")
+    del configured_battle
+    gc.collect()
+
+    canonical_battle = Battle(
+        PlayerState(create_drifter("branoc")),
+        create_enemy_state("goblin", tier=0),
+        rng=_DeterministicRng(),
+        defer_start=True,
+    )
+    if (
+        canonical_battle.combat_state.enemy_damage_retained_percent != 100
+        or not canonical_battle.combat_state.momentum.enabled
+    ):
+        raise AssertionError("encounter configuration leaked into a later Battle")
+    del canonical_battle
+    gc.collect()
 
 
 def _teardown_route_session():
@@ -887,6 +1035,10 @@ def main():
     _run_stage("SURFACE_ROUTE_COMPLETE", _complete_surface_route)
     _run_stage("ROUTE_FINAL_STATE", _assert_route_final_state)
     _run_stage("ROUTE_EVIDENCE_RELEASE", _release_route_evidence)
+    _run_stage(
+        "B2_3G_RUNTIME_COMBAT_CONFIGURATION",
+        _verify_local_combat_configuration_runtime,
+    )
     try:
         _run_hub_tutorial()
     except MemoryError as error:

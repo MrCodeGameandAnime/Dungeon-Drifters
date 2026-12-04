@@ -864,3 +864,30 @@ pass. The owner-approved active profile is now 1488 KiB stable / 1216 KiB
 expected memory limit. B1's implementation and qualification are complete;
 independent review and formal sealing remain pending. The historical B0
 reference and all earlier timestamped probe records remain unchanged.
+
+## B2.3G Localized Combat Configuration Runtime Qualification (2026-12-04)
+
+The B2.3G candidate was qualified with the exact pinned Windows executable at:
+
+`C:\Users\User\AppData\Local\Packages\OpenAI.Codex_2p2nqsd0c76g0\LocalCache\Local\DungeonDrifters\micropython\v1.29.0\source\ports\windows\build-standard\micropython.exe`
+
+Identity was verified before the run: MicroPython v1.29.0, 488,960 bytes,
+SHA-256 `6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`.
+The different `enum_980` build was not substituted. This probe exercises the
+new battle-local damage configuration, disabled Momentum behavior, direct and
+status damage resolution, and an unconfigured subsequent canonical Battle.
+
+```text
+CPython 3.14.6 native              PASS
+CPython 3.14.6 forced overlay      PASS
+MicroPython 1.29.0                 PASS
+Semantic parity                    PASS
+1488 KiB stable profile            PASS, 3/3
+1216 KiB expected memory limit     PASS, 3/3
+Final marker                       MYP20|RESULT|CLOSURE_COMPLETE
+```
+
+The approved heap profiles were unchanged. Qualification applies to this exact
+executable and probe contract; it does not replace prior M8/B1 history or make
+a hardware-wide memory claim. Exact implementation SHA and hosted CI evidence
+are recorded with the B2.3G delivery record after publication.

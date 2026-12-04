@@ -392,3 +392,27 @@ def test_step_driven_battle_finishes_with_one_inactive_final_view():
     assert final.target_options == ()
     assert enemies[0].health.current == 0
     assert battle.submit(ChooseAction(ActionIntent.ATTACK)) is final
+
+
+def test_battle_configuration_is_transient_and_independent_per_instance():
+    player = PlayerState(create_drifter("branoc"))
+    first_enemy = EnemyState(create_enemy_definition("goblin"))
+    second_enemy = EnemyState(create_enemy_definition("goblin"))
+    configured = Battle(
+        player,
+        first_enemy,
+        defer_start=True,
+        enemy_damage_retained_percent=65,
+        momentum_enabled=False,
+    )
+    canonical = Battle(
+        PlayerState(create_drifter("branoc")),
+        second_enemy,
+        defer_start=True,
+    )
+
+    assert configured.combat_state.enemy_damage_retained_percent == 65
+    assert configured.combat_state.momentum.enabled is False
+    assert canonical.combat_state.enemy_damage_retained_percent == 100
+    assert canonical.combat_state.momentum.enabled is True
+    assert configured.combat_state.momentum is not canonical.combat_state.momentum

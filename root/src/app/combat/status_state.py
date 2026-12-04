@@ -4,6 +4,10 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from app.combat.result import CombatOutcome, CombatOutcomeTarget, CombatOutcomeType
+from app.combat.damage_scaling import (
+    scale_resolved_damage,
+    validate_damage_retained_percent,
+)
 from app.combat.frost import FROST_RULES
 
 
@@ -109,6 +113,7 @@ class StatusState:
         self._frost_charges = []
         self._frozen = []
         self._frostbites = []
+        self._active_damage_retained_percent = 100
 
     def apply_burn(self, source, target, *, potency_bonus_bps=0):
         _validate_potency_bonus(potency_bonus_bps)
@@ -439,9 +444,24 @@ class StatusState:
             active.append(StatusKind.STUN)
         return tuple(active)
 
-    def advance_turn_start(self, actor, opposing_sources=()):
+    def advance_turn_start(
+        self,
+        actor,
+        opposing_sources=(),
+        *,
+        damage_retained_percent=100,
+    ):
+        validate_damage_retained_percent(damage_retained_percent)
         if not isinstance(opposing_sources, tuple):
             raise TypeError("opposing_sources must be a tuple")
+        previous_damage_retained_percent = self._active_damage_retained_percent
+        self._active_damage_retained_percent = damage_retained_percent
+        try:
+            return self._advance_turn_start(actor, opposing_sources)
+        finally:
+            self._active_damage_retained_percent = previous_damage_retained_percent
+
+    def _advance_turn_start(self, actor, opposing_sources):
         if not self._has_status_associated_with(actor):
             return (), 0
         if not actor.is_alive():
@@ -589,7 +609,14 @@ class StatusState:
             return ()
 
         before = actor.health.current
-        actor.health.take_damage(burn.damage_per_tick)
+        actor.health.take_damage(
+            scale_resolved_damage(
+                burn.source,
+                actor,
+                burn.damage_per_tick,
+                self._active_damage_retained_percent,
+            )
+        )
         actual_damage = before - actor.health.current
         remaining_ticks = burn.remaining_ticks - 1
         outcomes = [
@@ -625,7 +652,14 @@ class StatusState:
             return ()
 
         before = actor.health.current
-        actor.health.take_damage(poison.damage_per_tick)
+        actor.health.take_damage(
+            scale_resolved_damage(
+                poison.source,
+                actor,
+                poison.damage_per_tick,
+                self._active_damage_retained_percent,
+            )
+        )
         actual_damage = before - actor.health.current
         remaining_ticks = poison.remaining_ticks - 1
         outcomes = [
@@ -663,7 +697,14 @@ class StatusState:
             return ()
 
         before = actor.health.current
-        actor.health.take_damage(frostbite.damage_per_tick)
+        actor.health.take_damage(
+            scale_resolved_damage(
+                frostbite.source,
+                actor,
+                frostbite.damage_per_tick,
+                self._active_damage_retained_percent,
+            )
+        )
         actual_damage = before - actor.health.current
         remaining_ticks = frostbite.remaining_ticks - 1
         outcomes = [

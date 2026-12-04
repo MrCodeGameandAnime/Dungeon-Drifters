@@ -2,7 +2,13 @@ import copy
 
 import pytest
 
-from app.content.catalog import create_drifter, get_drifter_spec, get_route_spec
+from app.content.catalog import (
+    create_drifter,
+    create_enemy_state,
+    get_drifter_spec,
+    get_route_spec,
+)
+from app.combat.battle import Battle
 from app.content.route_spec import RouteNodeKind
 from app.game.game_state import GameState
 from app.snapshot import STATE_SCHEMA_VERSION
@@ -74,7 +80,7 @@ class BattleHarness:
         self.mutations = list(mutations)
         self.instances = []
 
-    def factory(self, player_state, enemy, *, ui, encounter_label=None):
+    def factory(self, player_state, enemy, *, ui, encounter_label=None, **battle_options):
         index = len(self.instances)
         harness = self
 
@@ -85,6 +91,7 @@ class BattleHarness:
                 self.enemy = self.enemies
                 self.ui = ui
                 self.encounter_label = encounter_label
+                self.battle_options = dict(battle_options)
                 self._complete = False
 
             @property
@@ -844,6 +851,62 @@ def test_real_combat_to_rest_preserves_reward_and_does_not_repeat_payout():
     )
     assert "Rewards: 60 EXP and 5 gold." in ui.views[1].adventure_text
     assert "Rewards:" not in ui.views[-1].adventure_text
+
+
+def test_surface_session_supplies_authored_configuration_to_real_battle():
+    game = GameState(PlayerState(create_drifter("branoc")))
+    session = OverworldSession(
+        game,
+        battle_factory=Battle,
+        enemy_factory=create_enemy_state,
+    )
+
+    view = session.submit(
+        ChooseOverworldAction(OverworldAction.ENTER_ENCOUNTER)
+    )
+
+    assert view.momentum.enabled is False
+    assert session.active_battle.combat_state.enemy_damage_retained_percent == 65
+    assert session.active_battle.combat_state.momentum.position == 5
+    assert session.active_battle.combat_state.momentum.shift(4) == 5
+    assert session.active_battle.combat_state.momentum.enabled is False
+
+
+def test_surface_boss_uses_its_distinct_authored_configuration():
+    game = GameState(PlayerState(create_drifter("branoc")))
+    move_to_authored_rest(game, "surface_rest_before_goblin_lord")
+    session = OverworldSession(
+        game,
+        battle_factory=Battle,
+        enemy_factory=create_enemy_state,
+    )
+    session.submit(ChooseOverworldAction(OverworldAction.REST))
+    session.submit(ChooseOverworldAction(OverworldAction.SKIP_REST))
+
+    view = session.submit(
+        ChooseOverworldAction(OverworldAction.ENTER_ENCOUNTER)
+    )
+
+    assert view.momentum.enabled is False
+    assert session.active_battle.combat_state.enemy_damage_retained_percent == 50
+
+
+def test_surface_retry_reuses_node_configuration_through_session_commands():
+    game = GameState(PlayerState(create_drifter("branoc")))
+    battles = BattleHarness(("enemy", "enemy"))
+    session = OverworldSession(
+        game,
+        battle_factory=battles.factory,
+        enemy_factory=EnemyFactory(),
+    )
+
+    session.submit(ChooseOverworldAction(OverworldAction.ENTER_ENCOUNTER))
+    session.submit(ChooseOverworldAction(OverworldAction.RETRY))
+
+    assert len(battles.instances) == 2
+    for battle in battles.instances:
+        assert battle.battle_options["enemy_damage_retained_percent"] == 65
+        assert battle.battle_options["momentum_enabled"] is False
 
 
 def test_rest_resolution_isolated_between_independent_sessions():

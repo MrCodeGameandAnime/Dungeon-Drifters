@@ -187,7 +187,7 @@ class DeterministicBattleFactory:
     def __init__(self):
         self.battles = []
 
-    def __call__(self, player_state, enemies, *, ui, encounter_label):
+    def __call__(self, player_state, enemies, *, ui, encounter_label, **battle_options):
         battle = Battle(
             player_state,
             enemies,
@@ -195,6 +195,7 @@ class DeterministicBattleFactory:
             resolver=DeterministicResolver(),
             rng=DeterministicRng(),
             encounter_label=encounter_label,
+            **battle_options,
         )
         self.battles.append(battle)
         return battle

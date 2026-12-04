@@ -23,6 +23,7 @@
   }
 
   function renderMomentumMeter(momentum) {
+    const enabled = momentum.enabled !== false;
     const activeBonuses = [];
     if (momentum.critical_bonus_percent_points) {
       activeBonuses.push(
@@ -39,17 +40,25 @@
         `Incoming mitigation +${momentum.incoming_mitigation_percent}%`,
       );
     }
-    const bonusText = activeBonuses.length
+    const bonusText = !enabled
+      ? "No Momentum bonuses active"
+      : activeBonuses.length
       ? activeBonuses.join("; ")
       : "No Momentum bonuses active";
     setText(
       "momentum-control",
-      `Momentum ${momentum.position}/10 - ${momentum.control_label}`,
+      enabled
+        ? `Momentum ${momentum.position}/10 - ${momentum.control_label}`
+        : `Momentum ${momentum.position}/10 - Disabled`,
     );
     setText("momentum-bonuses", bonusText);
     const track = $("momentum-track");
+    track.dataset.enabled = String(enabled);
     track.setAttribute("aria-valuenow", String(momentum.position));
-    track.setAttribute("aria-valuetext", `${momentum.control_label}. ${bonusText}`);
+    track.setAttribute(
+      "aria-valuetext",
+      enabled ? `${momentum.control_label}. ${bonusText}` : "Momentum disabled",
+    );
     track.style.setProperty("--momentum-position", String(momentum.position));
   }
 

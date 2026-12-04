@@ -78,6 +78,8 @@ class Battle:
         cave_in_power=None,
         defer_start=False,
         environmental_hazards=(),
+        enemy_damage_retained_percent=100,
+        momentum_enabled=True,
     ):
         if not isinstance(player_state, PlayerState):
             raise TypeError("player_state must be a PlayerState")
@@ -144,7 +146,10 @@ class Battle:
         self.rng = rng
         if party:
             self._party_turn_sequence = BattleTurnSequence(self.rng)
-        self.combat_state = CombatState()
+        self.combat_state = CombatState(
+            enemy_damage_retained_percent=enemy_damage_retained_percent,
+            momentum_enabled=momentum_enabled,
+        )
         self.resolver = resolver or CombatResolver(rng=self.rng)
         self._step_driven = ui is None
         self.ui = None if ui is _MISSING_UI else ui

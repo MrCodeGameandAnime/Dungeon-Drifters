@@ -7,6 +7,7 @@ from app.combat.infused_barb import INFUSED_BARB_MECHANIC
 from app.combat.frost import FROST_ATTACK_MECHANIC, FROST_RULES
 from app.combat.combat_state import CombatState, HEAL_COOLDOWN_ACTIONS
 from app.combat.combatant import is_combatant, is_enemy_combatant
+from app.combat.damage_scaling import scale_resolved_damage
 from app.combat.move import (
     DamageComponentIdentity,
     DamageDefenseClass,
@@ -855,6 +856,13 @@ def _apply_damage(
         actor_effect_context=actor_effect_context,
         target_effect_context=target_effect_context,
     )
+    if combat_state is not None:
+        final_damage = scale_resolved_damage(
+            actor,
+            target,
+            final_damage,
+            combat_state.enemy_damage_retained_percent,
+        )
 
     before = target.health.current
     target.health.take_damage(final_damage)

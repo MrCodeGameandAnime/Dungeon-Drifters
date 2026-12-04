@@ -329,6 +329,50 @@ def test_route_spec_rejects_duplicate_nodes_and_invalid_dungeon_ownership():
         )
 
 
+def test_surface_authors_sparse_combat_configuration_for_exact_encounters():
+    route = get_route_spec("surface")
+
+    assert route.combat_configuration_for("surface_goblin_solo") == (65, False)
+    assert route.combat_configuration_for("surface_elite_patrol") == (65, False)
+    assert route.combat_configuration_for("surface_goblin_lord") == (50, False)
+    assert route.combat_configuration_for("surface_rest_after_warrior_solo") is None
+    assert route.combat_configurations == (
+        ("surface_goblin_solo", 65, False),
+        ("surface_goblin_pair", 65, False),
+        ("surface_warrior_solo", 65, False),
+        ("surface_warrior_pair", 65, False),
+        ("surface_shaman_solo", 65, False),
+        ("surface_shaman_pair", 65, False),
+        ("surface_elite_patrol", 65, False),
+        ("surface_goblin_lord", 50, False),
+    )
+
+
+@pytest.mark.parametrize(
+    "configurations,error",
+    (
+        ([], TypeError),
+        ((("surface_goblin_solo", True, False),), TypeError),
+        ((("surface_goblin_solo", 0, False),), ValueError),
+        ((("surface_goblin_solo", 101, False),), ValueError),
+        ((("surface_goblin_solo", 65, 0),), TypeError),
+        ((("surface_rest_after_warrior_solo", 65, False),), ValueError),
+        ((("unknown_node", 65, False),), ValueError),
+        (
+            (
+                ("surface_goblin_solo", 65, False),
+                ("surface_goblin_solo", 65, False),
+            ),
+            ValueError,
+        ),
+    ),
+)
+def test_route_rejects_invalid_sparse_combat_configuration(configurations, error):
+    route = get_route_spec("surface")
+    with pytest.raises(error):
+        replace(route, combat_configurations=configurations)
+
+
 def test_catalogs_reject_mismatches_duplicates_and_unknown_references():
     route = get_route_spec("surface")
     encounter = get_encounter_spec("surface_goblin_solo")

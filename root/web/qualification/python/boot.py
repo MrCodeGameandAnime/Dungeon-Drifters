@@ -117,6 +117,8 @@ class HeadlessBattleFactory:
         party=(),
         party_state=None,
         smoke_escape_allowed=False,
+        enemy_damage_retained_percent=100,
+        momentum_enabled=True,
     ):
         if ui is not None:
             raise AssertionError("route battle must be headless")
@@ -130,6 +132,8 @@ class HeadlessBattleFactory:
             party=party,
             party_state=party_state,
             smoke_escape_allowed=smoke_escape_allowed,
+            enemy_damage_retained_percent=enemy_damage_retained_percent,
+            momentum_enabled=momentum_enabled,
         )
         self.battles.append(battle)
         return battle

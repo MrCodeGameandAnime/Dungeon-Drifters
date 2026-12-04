@@ -516,6 +516,15 @@ class TerminalBattleUI:
 
     def _momentum_lines(self, view, width):
         momentum = view.momentum
+        if not momentum.enabled:
+            return tuple(
+                wrapped
+                for line in (
+                    f"Momentum {momentum.position}/10 - Disabled",
+                    "No Momentum bonuses active",
+                )
+                for wrapped in self._wrap(line, width)
+            )
         landmarks = ["!", ".", "|", ".", ".", "N", ".", ".", "|", ".", "!"]
         landmarks[momentum.position] = "●" if self._unicode_enabled else "X"
         control_track = " ".join(landmarks)

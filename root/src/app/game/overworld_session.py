@@ -9,6 +9,7 @@ from app.content.catalog import (
     get_encounter_item_drop_tables,
     get_encounter_rewards,
     get_drifter_spec,
+    get_route_spec,
     get_route_node_spec,
     get_route_successor_id,
     get_permanent_discovery_source,
@@ -2717,6 +2718,15 @@ class OverworldSession:
                 "ui": ui,
                 "encounter_label": current_node.display_label,
             }
+            if overworld.active_route_id is not None:
+                combat_configuration = get_route_spec(
+                    overworld.active_route_id
+                ).combat_configuration_for(current_node_id)
+                if combat_configuration is not None:
+                    battle_kwargs["enemy_damage_retained_percent"] = (
+                        combat_configuration[0]
+                    )
+                    battle_kwargs["momentum_enabled"] = combat_configuration[1]
             if encounter.cave_in_power is not None:
                 battle_kwargs["cave_in_power"] = encounter.cave_in_power
             if is_party_run:

@@ -276,6 +276,7 @@ class BattlePresenter:
                 momentum.incoming_mitigation_percent(False),
                 momentum.incoming_mitigation_percent(True),
             ),
+            enabled=momentum.enabled,
         )
 
     @staticmethod

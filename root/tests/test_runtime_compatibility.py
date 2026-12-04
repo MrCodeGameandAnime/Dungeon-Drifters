@@ -22,7 +22,7 @@ def test_terminal_session_driver_uses_semantic_battle_steps_once(tmp_path):
     output = []
     battles = []
 
-    def battle_factory(player_state, enemies, *, ui, encounter_label):
+    def battle_factory(player_state, enemies, *, ui, encounter_label, **battle_options):
         battle = NoRunBattle(
             player_state,
             enemies,
@@ -30,6 +30,7 @@ def test_terminal_session_driver_uses_semantic_battle_steps_once(tmp_path):
             resolver=OneHitResolver(),
             rng=AlwaysOneRng(),
             encounter_label=encounter_label,
+            **battle_options,
         )
         battles.append(battle)
         return battle

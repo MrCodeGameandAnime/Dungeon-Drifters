@@ -14,6 +14,7 @@ from app.combat.move import (
     TargetType,
 )
 from app.content.catalog import create_enemy_definition
+from app.browser.projection import project
 from app.enemies.state import EnemyState
 from app.player.player_state import PlayerState
 from app.player.inventory_action import InventoryActionResolver
@@ -56,6 +57,20 @@ def _option(view, intent):
 
 def _move(view, name):
     return next(move for move in view.move_options if move.name == name)
+
+
+def test_disabled_momentum_is_exposed_authoritatively_to_browser_projection():
+    view = BattlePresenter().build(
+        player=PlayerState(create_drifter("branoc")),
+        enemy=EnemyState(create_enemy_definition("goblin")),
+        combat_state=CombatState(momentum_enabled=False),
+        log_entries=(),
+        interaction_phase=InteractionPhase.ACTIONS,
+    )
+
+    projected = project(view)
+    assert projected["momentum"]["enabled"] is False
+    assert projected["momentum"]["position"] == 5
 
 
 def test_presenter_rejects_mismatched_enemy_target_ids_before_zipping():

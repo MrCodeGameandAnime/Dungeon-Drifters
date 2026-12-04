@@ -1096,3 +1096,48 @@ The predeclared primary criteria were met: all starters arrived 3/3, no encounte
 - Local qualification: **21** focused B2.3E tests passed; **68** tests passed across the B2.2E/B2.3C/B2.3E/starting-viability diagnostic regression set; **374** applicable battle, combat-state/resolver, status, character-route, session, checkpoint, and route-lifecycle tests passed. Python compilation passed and `git diff --check` was clean. The complete hosted Tests and rolling export outcomes are reported against the exact pushed SHA; no MicroPython matrix is applicable because only diagnostic tooling, tests, evidence, and this report changed.
 
 **STOP:** B2.3E measurement and report only. Preserve B2 as OPEN. No production gameplay change, additional matrix, B2 closure, or M9 work is authorized.
+
+## B2.3G | Localized Combat Configuration Implementation and Qualification
+
+**Status:** Implementation and local qualification complete; exact-SHA hosted qualification pending. B2 remains OPEN.
+
+### Runtime configuration
+
+The approved B2.3E candidate is now represented as sparse, authored per-node configuration on `RouteSpec`, not by changing canonical enemy definitions or wrapping the production resolver:
+
+| Surface node group | Enemy-attributed damage retained | Momentum |
+| --- | ---: | --- |
+| Seven ordinary encounters | 65% | Disabled for both factions |
+| `surface_goblin_lord` | 50% | Disabled for both factions |
+| Every unconfigured encounter, including all later dungeon routes | 100% | Enabled |
+
+`OverworldSession` resolves the active route/node configuration when it constructs a `Battle`. The configuration belongs to that battle's `CombatState`; it is not serialized, does not modify authored enemy data, and cannot leak into a later encounter. `Battle` defaults remain 100% damage and enabled Momentum. No save schema or global setting changed.
+
+The reusable engine operation is `root/src/app/combat/damage_scaling.py`. `scale_resolved_damage` is called after canonical resolution and immediately before HP removal for both direct attacks and each start-of-turn Burn, Poison, or Frostbite tick. It uses the source and target combatant identities: only enemy-attributed damage to a non-enemy target is scaled. Healing, resource costs, player damage, enemy-on-enemy damage, self-backlash, and environmental damage are unchanged. Zero remains zero; positive damage uses floor rounding and a minimum of one. The same helper is used by both direct and status damage, so scaling is applied once at each authoritative damage boundary.
+
+Momentum's existing shared state now accepts a battle-local enabled flag. Disabled Momentum stays neutral, does not shift, and grants neither faction critical, damage, nor mitigation bonuses. Terminal and browser battle views label it Disabled and show no bonuses; Python remains authoritative and no visual state is persisted. The runtime module is under `root/src/app/combat/`, not the development-only `root/tools/` package, and the static browser build packages it through the normal explicit runtime collection. No platform-specific resolver or general modifier framework was added.
+
+The historical B2 measurement harness now explicitly resets the production route values to its own diagnostic configuration before applying its existing overlays. This prevents double application and preserves the interpretation of archived B2.2/B2.3 measurement outputs. The production qualification runner opts into the authored route settings and verifies the actual `Battle` configuration at every Surface encounter.
+
+### Fixed production qualification cohort
+
+The fixed cohort began from New Game and used the qualified B2.3E policies, seeds `20261201`–`20261212` for each of Branoc, Azhvielle, Zhaivra, and Joruun, balanced advancement through the authoritative service, authored enemy HP/composition/rewards, and the existing eight-defeat per-encounter cap. No consumables, equipment, levels, or rewards were injected. The first twelve journeys were gated against the preserved B2.3E archive before the remaining 36 were run; all twelve gameplay records and their effective route settings matched.
+
+| Drifter | Hub arrivals | Total defeats | Defeats by seed (only nonzero seeds shown) | Maximum at one encounter |
+| --- | ---: | ---: | --- | ---: |
+| Branoc | 12/12 | 0 | None | 0 |
+| Azhvielle | 12/12 | 0 | None | 0 |
+| Zhaivra | 12/12 | 3 | `20261202`: 3 | 3 |
+| Joruun | 12/12 | 5 | `20261204`: 1; `20261205`: 1; `20261211`: 2; `20261212`: 1 | 2 |
+
+All 48 runs received the authored 75g Surface return and could afford the 65g first-recruitment offer. No run hit the eight-defeat cap, exceeded three defeats in one encounter, or exceeded five total defeats. The record does not claim every run was defeat-free: all three Zhaivra defeats occurred against the Goblin Lord on one seed; Joruun accumulated five Lord defeats across four seeds. These remain visible in the archive, not tuned away. All seven declared acceptance checks passed.
+
+The deterministic, compressed archive contains all 48 journeys, detailed battle/event/resource snapshots, the twelve B2.3E comparisons, acceptance aggregates, and 56 source fingerprints: `docs/current/milestones/b2-3g-production-qualification.json.gz` (640,296 bytes; SHA-256 `BF165AA138ABB33221F47A9B8047A7962F31D5D5C0D50BAF212F698657BE3D42` before the final hosted-qualification metadata update). Its reader reopens the gzip payload, recomputes all aggregates, verifies the exact journey count, and checks source fingerprints. The B2.3E historical archive remains unchanged.
+
+### Local qualification and boundary
+
+On CPython 3.14.6, local qualification passed **3,081 root tests** and **99 web tests**. Authored-content validation passed (30 enemies, 4 weapons, 4 Drifters, 75 encounters, 7 routes, 3 recruitment events); generated catalog check, Python compilation, and the **386-file** browser build passed. The full built-site Playwright smoke completed all emitted campaign, save/reload, accessibility/responsive, and browser qualification markers without page errors.
+
+The exact pinned MicroPython executable was verified as v1.29.0, 488,960 bytes, SHA-256 `6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`. Native CPython, forced-overlay CPython, MicroPython, and semantic parity passed. The owner-approved 1488 KiB stable profile passed 3/3; the 1216 KiB expected memory-limit profile passed 3/3. No heap threshold was changed. Full probe identity and matrix results are appended in `docs/probe.md`.
+
+The exact implementation SHA, hosted Tests/PostgreSQL qualification, rolling-export run, and final archive hash are recorded after publication. This package does not close B2, approve any other balance change, or begin M9.

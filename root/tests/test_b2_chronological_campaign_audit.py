@@ -174,7 +174,7 @@ def test_campaign_continuation_uses_destination_start_and_records_final_clear(
     # B2 measurements remain unchanged snapshots of their original rules.
     expected_battles = {
         "floor_two": 10,
-        "newcomer_floor_one_replay": 8,
+        "newcomer_floor_one_replay": 9,
         "floor_three": 10,
         "floor_four": 10,
         "floor_five_approach": 6,
@@ -191,8 +191,8 @@ def test_campaign_continuation_uses_destination_start_and_records_final_clear(
         + campaign["floor_one"]["battle_attempts"]
         + [battle for route in routes.values() for battle in route["battle_attempts"]]
     )
-    assert len(all_campaign_battles) == 69
-    assert sum(battle["winner"] == "player" for battle in all_campaign_battles) == 68
+    assert len(all_campaign_battles) == 70
+    assert sum(battle["winner"] == "player" for battle in all_campaign_battles) == 69
     assert sum(battle["winner"] == "enemy" for battle in all_campaign_battles) == 1
     assert sum(
         battle["winner"] == "enemy"

@@ -69,7 +69,7 @@ def test_selected_drifter_owner_graph_survives_battle_and_return(
     }
 
     class IdentityBattle:
-        def __init__(self, player_state, enemies, *, ui, encounter_label):
+        def __init__(self, player_state, enemies, *, ui, encounter_label, **_battle_options):
             captured["player"] = player_state
             captured["enemies"] = tuple(enemies)
             captured["label"] = encounter_label

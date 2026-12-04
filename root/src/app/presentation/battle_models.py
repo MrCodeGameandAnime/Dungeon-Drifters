@@ -510,8 +510,11 @@ class MomentumView:
     critical_bonus_percent_points: int
     outgoing_damage_bonus_percent: int
     incoming_mitigation_percent: int
+    enabled: bool = True
 
     def __post_init__(self):
+        if not isinstance(self.enabled, bool):
+            raise TypeError("enabled must be a boolean")
         position = _validate_nonnegative_integer("position", self.position)
         if position > 10:
             raise ValueError("position must not exceed 10")

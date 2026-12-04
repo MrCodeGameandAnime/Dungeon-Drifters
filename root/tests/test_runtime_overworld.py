@@ -81,7 +81,7 @@ class StepBattleFactory:
         self.resolvers = list(resolvers)
         self.battles = []
 
-    def __call__(self, player_state, enemies, *, ui, encounter_label):
+    def __call__(self, player_state, enemies, *, ui, encounter_label, **battle_options):
         resolver = self.resolvers[min(len(self.battles), len(self.resolvers) - 1)]
         factory = self
 
@@ -96,6 +96,7 @@ class StepBattleFactory:
             resolver=resolver,
             rng=AlwaysOneRng(),
             encounter_label=encounter_label,
+            **battle_options,
         )
         factory.battles.append(battle)
         return battle

@@ -1150,6 +1150,18 @@ def test_terminal_momentum_neutral_label_explains_no_advantage():
     assert "No Momentum bonuses active" in rendered
 
 
+def test_terminal_momentum_disabled_is_distinct_from_neutral_control():
+    ui, harness = _ui(())
+    ui.render(
+        _view(momentum=MomentumView(5, "Neutral", 0, 0, 0, enabled=False))
+    )
+
+    rendered = "\n".join(harness.lines)
+    assert "Momentum 5/10 - Disabled" in rendered
+    assert "Momentum 5/10 - Neutral" not in rendered
+    assert "No Momentum bonuses active" in rendered
+
+
 def test_interactive_ansi_mode_refreshes_without_retaining_state():
     harness = TerminalHarness()
     ui = TerminalBattleUI(

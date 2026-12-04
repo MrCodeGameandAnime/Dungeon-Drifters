@@ -78,7 +78,7 @@ class HeadlessBattleFactory:
     def __init__(self):
         self.battles = []
 
-    def __call__(self, player_state, enemies, *, ui, encounter_label):
+    def __call__(self, player_state, enemies, *, ui, encounter_label, **battle_options):
         assert ui is None
         battle = Battle(
             player_state,
@@ -87,6 +87,7 @@ class HeadlessBattleFactory:
             resolver=DeterministicResolver(),
             rng=DeterministicRng(),
             encounter_label=encounter_label,
+            **battle_options,
         )
         self.battles.append(battle)
         return battle

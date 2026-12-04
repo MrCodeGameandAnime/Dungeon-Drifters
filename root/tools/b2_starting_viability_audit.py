@@ -45,6 +45,7 @@ from app.commands.overworld import ChooseOverworldAction, OverworldAction
 from app.content.catalog import (
     create_enemy_state,
     get_route_node_spec,
+    get_route_spec,
 )
 from app.game.new_game import create_new_game
 from app.game.recruitment import available_recruitment_event
@@ -259,19 +260,16 @@ def _surface_relic_scope(relic_id):
             setattr(StatusState, name, original)
 
 
-class _DisabledMomentumState(MomentumState):
-    def shift(self, delta):
-        if isinstance(delta, bool) or not isinstance(delta, int):
-            raise TypeError("momentum shift must be an integer")
-        return self.NEUTRAL_POSITION
-
-
 def _momentum_for_experiment(route_id, surface_momentum_enabled):
     if not isinstance(surface_momentum_enabled, bool):
         raise TypeError("surface_momentum_enabled must be a bool")
-    if route_id == "surface" and not surface_momentum_enabled:
-        return _DisabledMomentumState()
-    return MomentumState()
+    return MomentumState(
+        enabled=(
+            surface_momentum_enabled
+            if route_id == "surface"
+            else True
+        )
+    )
 
 
 def _apply_mana_cost_profile(player_state, profile_id):
@@ -1068,6 +1066,8 @@ def _run_surface_viability_scenario(
     mana_cost_profile="current",
     surface_relic="none",
     surface_enemy_hp_percent=100,
+    production_configuration=False,
+    battle_class=None,
     max_battle_attempts=100,
     max_failures_per_encounter=8,
     storage_root,
@@ -1077,15 +1077,36 @@ def _run_surface_viability_scenario(
         raise ValueError(f"unsupported strategy {strategy_id!r} for {drifter_id!r}")
     if advancement_policy not in chronological.ADVANCEMENT_POLICY_IDS:
         raise ValueError(f"unknown advancement policy: {advancement_policy}")
+    if not isinstance(production_configuration, bool):
+        raise TypeError("production_configuration must be a boolean")
+    if battle_class is not None and not callable(battle_class):
+        raise TypeError("battle_class must be callable")
+    if production_configuration and (
+        experiment_id is not None
+        or not surface_momentum_enabled
+        or mana_cost_profile != "current"
+        or surface_relic != "none"
+        or surface_enemy_hp_percent != 100
+        or boss_composition != "authored"
+        or encounter_composition_overrides
+        or battle_class is None
+    ):
+        raise ValueError(
+            "production qualification cannot use diagnostic combat overrides"
+        )
     if (
         isinstance(surface_enemy_hp_percent, bool)
         or not isinstance(surface_enemy_hp_percent, int)
         or not 1 <= surface_enemy_hp_percent <= 100
     ):
         raise ValueError("Surface enemy HP percent must be an integer from 1 to 100")
-    resolved_experiment_id = _resolve_experiment_id(
-        surface_momentum_enabled,
-        mana_cost_profile,
+    resolved_experiment_id = (
+        "production_authored_route_configuration"
+        if production_configuration
+        else _resolve_experiment_id(
+            surface_momentum_enabled,
+            mana_cost_profile,
+        )
     )
     if experiment_id is not None and experiment_id != resolved_experiment_id:
         raise ValueError("experiment_id does not match its Surface settings")
@@ -1116,7 +1137,11 @@ def _run_surface_viability_scenario(
     scenario_id = f"{drifter_id}-{strategy_id}-{seed}"
     game_state = create_new_game(drifter_id)
     _relic_overlay.attach(game_state.player_state)
-    original_moves = _apply_mana_cost_profile(game_state.player_state, mana_cost_profile)
+    original_moves = (
+        None
+        if production_configuration
+        else _apply_mana_cost_profile(game_state.player_state, mana_cost_profile)
+    )
     battle_rng = random.Random(seed)
     run_event_rng = random.Random(seed ^ 0xB202612)
     save_port = _save_port(storage_root, scenario_id)
@@ -1127,15 +1152,21 @@ def _run_surface_viability_scenario(
 
     def tracked_battle_factory(player, enemies, **kwargs):
         route_id = session_ref[0].game_state.overworld_state.active_route_id
-        enemy_hp_scale = (
+        route_node_id = session_ref[0].game_state.overworld_state.current_route_node_id
+        enemy_hp_scale = [] if production_configuration else (
             scale_surface_enemy_health(enemies, surface_enemy_hp_percent)
             if route_id == "surface"
             else []
         )
-        momentum = _momentum_for_experiment(
+        momentum = None if production_configuration else _momentum_for_experiment(
             route_id,
             surface_momentum_enabled,
         )
+        if not production_configuration:
+            # Historical balance studies own their experimental settings;
+            # do not compound them with the newly authored production route.
+            kwargs["enemy_damage_retained_percent"] = 100
+            kwargs["momentum_enabled"] = momentum.enabled
         kwargs["defer_start"] = True
         launch_profile = {
             "route_id": route_id,
@@ -1151,12 +1182,30 @@ def _run_surface_viability_scenario(
             ),
             "enemy_hp_scale": enemy_hp_scale,
         }
-        battle = Battle(player, enemies, rng=battle_rng, **kwargs)
+        battle = (battle_class or Battle)(player, enemies, rng=battle_rng, **kwargs)
         launch_profile["enemy_labels"] = list(battle.enemy_display_labels)
-        battle.combat_state.momentum = momentum
+        if production_configuration:
+            authored = get_route_spec(route_id).combat_configuration_for(
+                route_node_id
+            )
+            expected = authored if authored is not None else (100, True)
+            actual = (
+                battle.combat_state.enemy_damage_retained_percent,
+                battle.combat_state.momentum.enabled,
+            )
+            if actual != expected:
+                raise RuntimeError(
+                    "production Battle configuration diverged from authored route content"
+                )
+            launch_profile["route_node_id"] = route_node_id
+            launch_profile["enemy_damage_retained_percent"] = actual[0]
+            launch_profile["momentum_enabled"] = actual[1]
+            momentum = battle.combat_state.momentum
+        else:
+            momentum = battle.combat_state.momentum
         launch_profile["momentum_mode"] = (
             "enabled"
-            if type(momentum) is MomentumState
+            if getattr(momentum, "enabled", type(momentum) is MomentumState)
             else "disabled"
         )
         launch_profile["momentum_before_start"] = momentum.position
@@ -1177,8 +1226,13 @@ def _run_surface_viability_scenario(
     result = {
         "scenario_id": scenario_id,
         "experiment_id": experiment_id,
-        "surface_momentum_enabled": surface_momentum_enabled,
-        "mana_cost_profile": mana_cost_profile,
+        "production_configuration": production_configuration,
+        "surface_momentum_enabled": (
+            None if production_configuration else surface_momentum_enabled
+        ),
+        "mana_cost_profile": (
+            "canonical" if production_configuration else mana_cost_profile
+        ),
         "surface_relic": surface_relic,
         "surface_enemy_hp_percent": surface_enemy_hp_percent,
         "experimental_azh_mana_costs": (
@@ -1341,6 +1395,19 @@ def _run_surface_viability_scenario(
                     )
                 ),
             }
+            if production_configuration:
+                completion = getattr(battle, "qualification_completion", None)
+                if completion is None:
+                    raise RuntimeError(
+                        "production qualification Battle did not capture its completed state"
+                    )
+                row["battle_end"] = completion["snapshot"]
+                row["battle_end_capture"] = (
+                    "Battle.submit_before_session_finalization"
+                )
+                if trace:
+                    trace[-1]["after"] = completion["snapshot"]
+                    trace[-1]["events"] = completion["events"]
             result["battles"].append(row)
             if winner == "enemy" and attempt >= max_failures_per_encounter:
                 result["stop_reason"] = f"retry_cap:{node_id}"

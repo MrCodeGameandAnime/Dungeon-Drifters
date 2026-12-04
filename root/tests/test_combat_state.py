@@ -41,6 +41,21 @@ def test_momentum_is_bounded_integer_state_that_clamps_at_both_ends():
     assert momentum.shift(-7) == 0
 
 
+def test_disabled_momentum_remains_neutral_and_suppresses_all_advantages():
+    momentum = CombatState(momentum_enabled=False).momentum
+
+    assert momentum.enabled is False
+    assert momentum.position == 5
+    assert momentum.shift(10) == 5
+    assert momentum.shift(-10) == 5
+    assert momentum.reset() == 5
+    for enemy_faction in (False, True):
+        assert momentum.advantage_for(enemy_faction) == 0
+        assert momentum.critical_bonus_percent_points(enemy_faction) == 0
+        assert momentum.outgoing_damage_bonus_percent(enemy_faction) == 0
+        assert momentum.incoming_mitigation_percent(enemy_faction) == 0
+
+
 def test_momentum_rejects_non_integer_shifts_without_changing_position():
     momentum = CombatState().momentum
     momentum.shift(2)

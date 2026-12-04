@@ -1602,6 +1602,7 @@ try {
     minimum: document.getElementById("momentum-track").getAttribute("aria-valuemin"),
     maximum: document.getElementById("momentum-track").getAttribute("aria-valuemax"),
     value: Number(document.getElementById("momentum-track").getAttribute("aria-valuenow")),
+    enabled: document.getElementById("momentum-track").dataset.enabled,
     valueText: document.getElementById("momentum-track").getAttribute("aria-valuetext"),
     control: document.getElementById("momentum-control").innerText,
     labels: document.getElementById("momentum-meter").innerText,
@@ -1613,7 +1614,8 @@ try {
       await momentumTrack.getAttribute("aria-valuemax") === "10" &&
       Number.isInteger(initialMomentumState.value) &&
       initialMomentumState.value >= 0 && initialMomentumState.value <= 10 &&
-      initialMomentumState.control.startsWith(`Momentum ${initialMomentumState.value}/10 - `) &&
+      initialMomentumState.enabled === "false" &&
+      initialMomentumState.control === "Momentum 5/10 - Disabled" &&
       (await page.locator("#momentum-meter").innerText()).includes("Enemies +5 / +3") &&
       (await page.locator("#momentum-meter").innerText()).includes("Drifters +3 / +5"),
     `the live browser Momentum meter omitted its valid authoritative value or threshold cues: ${JSON.stringify(initialMomentumState)}`,

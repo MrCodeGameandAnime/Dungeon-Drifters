@@ -146,6 +146,13 @@ def test_momentum_view_rejects_positions_outside_shared_meter(position):
         MomentumView(position, "Drifters +1", 2, 0, 0)
 
 
+def test_momentum_view_defaults_enabled_and_validates_authoritative_availability():
+    assert MomentumView(5, "Neutral", 0, 0, 0).enabled is True
+    assert MomentumView(5, "Neutral", 0, 0, 0, enabled=False).enabled is False
+    with pytest.raises(TypeError, match="enabled must be a boolean"):
+        MomentumView(5, "Neutral", 0, 0, 0, enabled=0)
+
+
 def test_model_collections_require_tuples():
     with pytest.raises(TypeError):
         _combatant(temporary_labels=["Brace"])

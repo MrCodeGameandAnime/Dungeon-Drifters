@@ -474,7 +474,7 @@ def test_tactical_evaluation_is_deterministic_and_does_not_mutate_or_roll_rng():
     enemy_before = tuple(enemy.health.current for enemy in battle.enemies)
     status_state = battle.combat_state._status_state
     status_before = {
-        name: tuple(value)
+        name: tuple(value) if isinstance(value, (list, tuple)) else value
         for name, value in vars(status_state).items()
     }
     options = _moves("Bring the Horse to Water", "Hydro Whip", "Tempest Surge", "Lightning Palm")
@@ -487,7 +487,7 @@ def test_tactical_evaluation_is_deterministic_and_does_not_mutate_or_roll_rng():
     assert battle.player_state.snapshot() == player_before
     assert tuple(enemy.health.current for enemy in battle.enemies) == enemy_before
     assert {
-        name: tuple(value)
+        name: tuple(value) if isinstance(value, (list, tuple)) else value
         for name, value in vars(status_state).items()
     } == status_before
 

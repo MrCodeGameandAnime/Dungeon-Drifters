@@ -35,7 +35,7 @@ class RouteBattleFactory:
         self.defeat_enemies = defeat_enemies
         self.calls = []
 
-    def __call__(self, player_state, enemies, *, ui, encounter_label=None):
+    def __call__(self, player_state, enemies, *, ui, encounter_label=None, **_battle_options):
         factory = self
 
         class FakeBattle:

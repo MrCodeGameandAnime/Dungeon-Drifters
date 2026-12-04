@@ -53,7 +53,7 @@ class ScriptedUI:
 
 
 class DeterministicBattle:
-    def __init__(self, player_state, enemies, *, ui, encounter_label):
+    def __init__(self, player_state, enemies, *, ui, encounter_label, **_battle_options):
         self.player_state = player_state
         self.enemies = tuple(enemies)
         self.encounter_label = encounter_label
@@ -250,7 +250,7 @@ def test_loaded_session_continues_and_resaves_without_duplicate_reward(tmp_path)
     captured = {}
 
     class ContinuingBattle:
-        def __init__(self, player_state, enemies, *, ui, encounter_label):
+        def __init__(self, player_state, enemies, *, ui, encounter_label, **_battle_options):
             captured["player"] = player_state
             captured["label"] = encounter_label
             self.enemies = tuple(enemies)

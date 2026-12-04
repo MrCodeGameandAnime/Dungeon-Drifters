@@ -40,10 +40,13 @@ def test_disabled_momentum_has_no_accumulation_or_faction_bonuses():
 
 
 def test_momentum_override_is_surface_only():
-    assert isinstance(viability._momentum_for_experiment("surface", False), viability._DisabledMomentumState)
+    surface_meter = viability._momentum_for_experiment("surface", False)
+    assert type(surface_meter) is MomentumState
+    assert surface_meter.enabled is False
     for route_id in ("floor_one", "floor_two", "floor_three", "floor_four", "floor_five_approach", "floor_five_reunion"):
         meter = viability._momentum_for_experiment(route_id, False)
         assert type(meter) is MomentumState
+        assert meter.enabled is True
         assert meter.shift(1) == MomentumState.NEUTRAL_POSITION + 1
 
 

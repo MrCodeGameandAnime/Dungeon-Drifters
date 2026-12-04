@@ -316,6 +316,7 @@ def test_battle_momentum_meter_renders_python_projection_accessibly():
     assert "function renderMomentumMeter(momentum)" in script
     assert "renderMomentumMeter(view.momentum)" in script
     for field in (
+        "momentum.enabled",
         "momentum.position",
         "momentum.control_label",
         "momentum.critical_bonus_percent_points",
