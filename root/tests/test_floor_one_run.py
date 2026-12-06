@@ -2616,7 +2616,11 @@ def test_return_talisman_after_smoke_banks_only_adjusted_xp_after_durable_save()
     )
 
 
-def test_death_save_failure_cannot_restore_the_previous_rest_checkpoint(tmp_path):
+@pytest.mark.parametrize("retry_with_view_read", (False, True))
+def test_death_save_failure_cannot_restore_the_previous_rest_checkpoint(
+    tmp_path,
+    retry_with_view_read,
+):
     game = game_at_completed_hub()
     store = LocalProfileStore(tmp_path / "profiles")
     coordinator = SaveCoordinator(
@@ -2656,7 +2660,12 @@ def test_death_save_failure_cannot_restore_the_previous_rest_checkpoint(tmp_path
     assert loaded.game_state.overworld_state.current_route_node_id == (
         "surface_dungeon_entrance"
     )
-    session.submit(GoBack())
+    if retry_with_view_read:
+        session.current_view()
+        assert session.active_battle is None
+        assert session.game_state.party_state.phase is DungeonPhase.HUB
+    else:
+        session.submit(GoBack())
     assert session.game_state.party_state.phase is DungeonPhase.HUB
     persisted = store.load(coordinator.profile_id).envelope
     assert persisted.local_sequence == sequence_before_retry + 1

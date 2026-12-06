@@ -1,0 +1,278 @@
+# Dungeon Drifters | Operations Architecture Roadmap
+
+**Status:** O0 characterization and architectural planning accepted and closed by the owner on 2026-12-06. O1-O9 implementation remains unauthorized pending separate approval.
+
+**Baseline:** `dungeon` at `695609f45e09b1a741606581330a05186f5601c0` (2026-12-05).
+
+**Qualification:** Exact-SHA hosted Tests run [47410808709](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/47410808709) and rolling export run [47410808599](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/47410808599) passed.
+**Governance:** B2.5 disposition and G1 closeout remain separately governed. G2 is blocked until operations architecture qualification is complete. M9 remains separate.
+
+## 1. Objective and boundaries
+
+Establish independently callable, renderer-neutral gameplay operations across the engine. Implementation depth is proportional to demonstrated coupling. Existing domain services, authoritative state ownership, combat rules, authored content, persistence policies and supported clients remain the foundation.
+
+This is not a rewrite and does not create a universal operation registry, second state store, redundant service facade, universal autosave policy, persistent operation ledger or new save schema. The existing `OverworldSession.submit()` and `Battle.submit()` entry points remain compatibility paths while adapters migrate. The resolver remains internal to authoritative battle orchestration.
+
+## 2. Authority and responsibility boundaries
+
+| Responsibility | Existing authority to preserve | Operations-architecture direction |
+| --- | --- | --- |
+| State ownership | `GameState` aggregates campaign state; `PartyState` owns roster, shared inventory, run progression, rewards and route evidence; player/world/story/expedition state retain their existing owners. | Do not split `PartyState` into competing stores. Do not duplicate state in a client or operation ledger. |
+| State mutation | Domain services and aggregate methods perform gameplay changes; candidate-state workflows publish only after their established commit boundary. | Expose complete operations that call these owners. Keep transaction boundaries and rollback behavior intact. |
+| Pure calculation | Content, progression, eligibility and reward calculations remain in their current domain owners. | Query/preview operations must not consume gameplay RNG, advance clocks, save, or mutate gameplay/navigation state. |
+| Validation | Services, aggregates, route policies and run-event validation enforce ownership, phase, target, resource and eligibility rules. | Treat presentation options as explanation, not authority. Revalidate submitted intents against current authoritative state. |
+| Orchestration | `Battle` owns turn progression; `OverworldSession` owns campaign orchestration and session compatibility; route/Hub workflows own their current transaction behavior. | Extract only responsibilities coupled to navigation or lifecycle. Do not pass the entire session into a nominally separate module for mutation. |
+| Presentation | `BattlePresenter`, `OverworldPresenter`, and presentation models shape legal choices and visible state. | Keep presentation renderer-neutral and read-only; extend typed projections where required. |
+| Rendering/input | Terminal translators/renderers and browser JavaScript own input translation, navigation and rendering. | Keep gameplay authority in Python. Maintain terminal/browser behavior throughout, not only at O8. |
+| Infrastructure | `SavePort`, `SaveCoordinator`, local/remote stores and browser profile storage own persistence/synchronization. | Preserve local-save success, candidate publication and existing route-specific persistence policies. |
+
+## 3. Reconciled evidence register
+
+Source inspection and the independent source cross-check converge on comprehensive operations coverage with implementation proportional to coupling. Runtime tests below establish only the behavior they execute. Graphics readiness contributes downstream compatibility requirements, not authority to change the engine contract.
+
+| Evidence source | Finding | Qualification and disposition |
+| --- | --- | --- |
+| Current engine source at baseline `695609f45e09b1a741606581330a05186f5601c0` | E01-E07 identify view and selection coupling across combat, equipment, advancement, Hub, expeditions and route persistence. The precise source locations are listed below. | Control flow is source-verified; a source path alone is not proof of a player-visible defect. Use the test matrix in Section 7 and preserve every characterized behavior. |
+| Baseline regression suite and O0 targeted characterization | Existing tests cover battle initialization, eligibility/rejection, service transactions, route saves, retries, Rest and reload. The new E01 case directly demonstrates view-triggered retry after a failed settlement write. | No duplicate-reward defect was demonstrated. The view-triggered retry is current behavior to preserve through an explicit operation, not a desired read contract. |
+| [G0 readiness audit](graphics/g0-readiness-audit.md) and [graphics roadmap](graphics/development-roadmap.md) | The approved graphical flow is Commands -> Targeting -> Abilities -> Execution; terminal ability-first navigation remains supported. `Super.activation_offered` and `Momentum.enabled` are distinct. Complete initiative, ordered playback history, stable combatant-instance identity and typed effect projections are downstream needs. | Maintain Python authority and adapter parity. These needs inform O2/O3 and do not authorize G2 integration, new targeting mechanics or a renderer. |
+
+### E01-E07 register
+
+| Finding | Current evidence | Disposition |
+| --- | --- | --- |
+| E01 Read-induced mutation/retry | `overworld_session.py:268-275, 604-611, 2259-2365, 2765-2959, 3707-3822`; `battle.py:263-267, 306-355`. Session view retrieval can finalize a completed battle; deferred battle view can initialize/advance; stale companion-selection rendering can normalize session navigation. | O1 must introduce explicit initialization, advancement, settlement and recovery entry points wherever necessary to make reads pure. O4 completes broader route lifecycle extraction. Preserve save-failure recovery and no-duplicate rewards. |
+| E02 Combat eligibility/navigation | `battle.py:269-304, 789-958, 1043-1085`; `battle_presenter.py:705-887`; `battle_targeting.py:1-61`; `resolver.py:91-185, 654-662`. Staged phases and presenter options participate in command acceptance; resolver alone lacks full battle/turn authority. | Separate authoritative query and complete-intent validation from navigation; keep resolver internal, existing target modes and automatic order. Stable battle/combatant identities are assigned in O2; full ordered result projection is O3. |
+| E03 Equipment | `overworld_equipment_workflow.py:66-265`; `equipment.py:32-130`. Workflow checks screen and selected target/instance; service takes exact Drifter/instance IDs and saves a candidate. | Retain service ownership; expose without requiring menu traversal and preserve contextual restrictions and save-before-publication. |
+| E04 Advancement | `overworld_session.py:815-870`; `player_state.py:429-440`. Session requires Skills screen/selected Drifter before delegating to advancement state. | Expose eligible exact-member operations without changing GP, skill or loadout rules. |
+| E05 Hub/vendors | `overworld_hub_workflow.py:104-403`; `hub_vendor.py:66-260`; `hub_economy.py:19-98`. Workflow derives vendor context from screen; services accept explicit vendor/item/quantity/sequence and own validation. | Retain transaction authorities; expose explicit intent and eligibility without changing pricing, stock, buyback or sequence semantics. |
+| E06 Expeditions | `overworld_session.py:652-765`; `expeditions.py:82-452`. Session holds pending menu selection; service accepts explicit destination/category and owns launch/settlement/claim checks. | Retain service and frozen reports; expose full operations without the pending-menu prerequisite. |
+| E07 Route persistence | `overworld_session.py:2259-2365, 2895-2958, 2960-3553, 3707-3822`; `overworld_route_settlement.py:21-53`; route policies in `route_run_policy.py`. Surface, Floor I-III, Floor IV and Floor V paths differ in live, candidate-save and durable-fallback behavior. | Preserve route policies. O1 adds only lifecycle entry points needed for pure reads; O4 owns broader route extraction and full route-policy qualification. No universal autosave. |
+
+### Source index
+
+- Session command/view orchestration and settlement: [`overworld_session.py`](../../root/src/app/game/overworld_session.py): `current_view` 268, `submit` 324, `_build_view` 604, `_persist_outing_terminal_state` 2259, `_persist_floor_one_rest_fallback` 2300, `_finalize_active_battle` 2765, `_resolve_current_rest` 3707.
+- Battle phase, turn and current-view behavior: [`battle.py`](../../root/src/app/combat/battle.py): `current_view` 263, `submit` 269, `_ensure_started` 306; combat legality and rules: [`resolver.py`](../../root/src/app/combat/resolver.py): `resolve_move` 91; target helpers: [`battle_targeting.py`](../../root/src/app/combat/battle_targeting.py); battle view availability: [`battle_presenter.py`](../../root/src/app/presentation/battle_presenter.py): `build` 49.
+- Authoritative campaign aggregate and route state: [`party_state.py`](../../root/src/app/game/party_state.py), [`game_state.py`](../../root/src/app/game/game_state.py), [`overworld_state.py`](../../root/src/app/game/overworld_state.py), [`route_run_policy.py`](../../root/src/app/game/route_run_policy.py), [`overworld_route_settlement.py`](../../root/src/app/game/overworld_route_settlement.py), and [`route_launch.py`](../../root/src/app/game/route_launch.py).
+- Existing domain operations: [`equipment.py`](../../root/src/app/game/equipment.py): `EquipmentService.equip` 76; [`weapon_progression.py`](../../root/src/app/game/weapon_progression.py); [`armor_progression.py`](../../root/src/app/game/armor_progression.py); [`hub_vendor.py`](../../root/src/app/game/hub_vendor.py): `purchase` 72, `sell` 133, `buyback` 202; [`hub_economy.py`](../../root/src/app/game/hub_economy.py): `buy` 25, `sell` 42, `load` 61, `unload` 78; [`alchemy.py`](../../root/src/app/game/alchemy.py); [`alchemist.py`](../../root/src/app/game/alchemist.py); [`expeditions.py`](../../root/src/app/game/expeditions.py): `launch` 151, `settle_outing` 325, `claim_report` 368; [`permanent_discovery.py`](../../root/src/app/game/permanent_discovery.py); [`character_stories.py`](../../root/src/app/game/character_stories.py); and [`respec.py`](../../root/src/app/game/respec.py).
+- Persistence and adapters: [`coordinator.py`](../../root/src/app/persistence/coordinator.py), [`dd_bridge.py`](../../root/web/python/dd_bridge.py), [`commands.py`](../../root/src/app/browser/commands.py), [`projection.py`](../../root/src/app/browser/projection.py), [`terminal_overworld_input.py`](../../root/src/app/ui/terminal_overworld_input.py), and [`terminal_overworld_renderer.py`](../../root/src/app/ui/terminal_overworld_renderer.py).
+
+## 4. Complete subsystem operation inventory
+
+Disposition terms: **retain** means the existing owner remains authoritative; **expose** means make an existing operation callable without navigation; **extract** means move a demonstrated orchestration responsibility behind a cohesive boundary; **consolidate** means remove duplicated or presentation-derived authority only where behavior is equivalent.
+
+| Capability | Existing owner and operation surface | O0 disposition |
+| --- | --- | --- |
+| New game, startup and tutorial | `game/new_game.py`, `OverworldSession`, `PartyState` tutorial/extraction methods | Retain creation and reward rules; expose startup/tutorial operations with explicit lifecycle and durable tutorial settlement. |
+| Recruitment and party composition | `recruitment.py`; `PartyState.recruit_companion`, `select_active_pair`, helper selection | Expose exact event/Drifter operations; preserve roster pacing, active pair, temporary helper and four-member reunion constraints. |
+| World, region and route discovery | `WorldState`, `region_progression.py`, content catalog, `OverworldState` | Retain content/state authority; expose pure route/destination eligibility and explicit route transitions. |
+| Route entry, cursor, Rest and extraction | `route_launch.py`, `route_run_policy.py`, `overworld_route_settlement.py`, `OverworldSession` | Extract navigation-independent route lifecycle and recovery. Keep policies per route; do not unify distinct payout/save behavior. |
+| Encounter creation and battle lifecycle | `OverworldSession._create_active_battle`, `Battle` construction/start/turn/finalization | Extract battle start/advance/completion boundaries; stable battle and combatant identity is introduced in O2. |
+| Combat commands and target/ability eligibility | `Battle.submit`, `BattlePresenter`, `battle_targeting.py`, `CombatResolver` | Extract/consolidate query and full-intent validation; keep resolver private and preserve old staged command adapters. |
+| Combat math, moves, effects, statuses, defense, Momentum and Super | `CombatResolver`, `CombatState`, `status_state.py`, effect-specific modules, `PartyState` battle/resource operations | Retain. No mechanics, balance, target-mode or RNG-order changes. Expose only through orchestration operations. |
+| Battle inventory and consumable use | `battle_item_interactions.py`, `InventoryActionResolver`, `PartyState.use_*`, `Battle` interaction flow | Expose complete validated intents; retain quantity, targeting, cost and checkpoint rules. |
+| Combat results, initiative and playback data | `MoveResult`/`CombatOutcome`, `BattlePresentationSession` bounded display log, `BattleView` | Retain typed combat outcomes; extend battle-level ordered result projection in O3, separate from display history. |
+| Run rewards and first-clear evidence | `RunEventService`, `run_event_validation.py`, `PartyState` route/reward methods | Retain mutation/validation owners; expose idempotent settlement results and preserve source identity/route scope. |
+| Defeat, escape, return and settlement recovery | `OverworldSession` finalizers; `PartyState` fail/extract/return methods; `SavePort` | Extract lifecycle orchestration; retain existing checkpoint, reward loss/retention, pending state and persistence rules. |
+| Rest and supply packing/unpacking | `OverworldSession._resolve_current_rest`; `HubEconomyService.load/unload`; `PartyState` carried/shared inventory | Expose separate Rest and supply operations. Preserve live-only recovery, secured equipment and each route's save/fallback semantics. |
+| Character stats, skills, loadouts and respec | `PlayerState`, `AdvancementState`, progression/scaling modules, `RespecService` | Expose exact-member queries and operations; retain formulas, costs, caps, confirmation and save boundaries. |
+| Equipment, armor, modifiers and inventory ownership | `EquipmentService`, armor generation/progression, equipment/armor modifier models, `PartyState` instances | Retain service and ownership model; expose exact-instance/target operations and previews. |
+| Signature weapons, component crafting, dismantling and upgrades | `WeaponProgressionService`, weapon/signature state, `HubVendorService` | Retain crafting/upgrade arithmetic and identity; expose operations using existing ownership and stock rules. |
+| Merchant, Blacksmith, Enchanter, Alchemist commerce | `HubVendorService`, `HubEconomyService`, `HubWorkflow` | Retain price/stock/buyback/sequence transaction owners; remove screen-derived authority from the callable operation boundary. |
+| Consumable Alchemy and profession progress | `AlchemyService`, `AlchemistService`, party-owned profession state | Retain recipe/output/XPs and atomic commits; expose preview/craft and merchant operations directly. |
+| Expeditions | `ExpeditionService`, `ExpeditionState`, session launch/claim orchestration | Retain energy, clocks, frozen report outcomes and claim transactions; expose explicit launch/settle/claim. |
+| Permanent discoveries, story scenes and knowledge | `PermanentDiscoveryService`, `StoryDiscoveryWorkflow`, `StoryState`, `WorldState` | Retain persistent owners and reward rules; expose pure eligibility/search previews and explicit claim/decision/knowledge operations. |
+| Authored routes, encounters, moves, enemies and rewards | `content/` specs and generated catalog | Retain unchanged; no content or numerical edits in this initiative. |
+| Save/load, migration and optional synchronization | `SaveCoordinator`, save document/envelope, `SavePort`, profile store | Retain. Preserve schemas, validation, local durability, sync boundary and per-operation candidate publication. |
+| Terminal adapter | `TerminalOverworldInputTranslator`, `TerminalOverworldRenderer`, `TerminalOverworldUI`, battle UI | Retain rendering/input modules; adapt to public operations incrementally and preserve ability-first parity. |
+| Browser adapter | `BrowserRuntime`, Python command decode/projection, JavaScript shell/renderers | Retain Python authority and projection; adapt command/navigation lifecycle without duplicating game rules in JS. |
+
+## 5. Public operation contract proposal
+
+The following is a contract direction, not an approved exact Python package or method naming scheme.
+
+| Operation kind | Proposed contract |
+| --- | --- |
+| Query | Read current authoritative state and return available actors, targets, actions and reasoned eligibility. No state mutation, RNG draw, clock-anchor change, persistence attempt or navigation change. |
+| Preview | Calculate a prospective operation using the same authoritative rules and current state; do not spend, claim, advance, or publish. |
+| Execute | Accept a complete intent with stable actor/target/content identity, validate it against current authoritative state, then apply through the existing domain owner. Do not trust stale client offers. |
+| Advance | Explicitly start a battle, resolve an automatic phase or advance a lifecycle only when invoked as an operation. A query must not implicitly advance. |
+| Result | Return structured accepted/rejected status, current revision, relevant typed outcomes and authoritative follow-up state. Rejections must be mutation-free under the existing contract. |
+| Settlement | Separate resolved outcome from route/persistence settlement where required. Expose pending/failure/retry state while preserving existing candidate, fallback and save-before-publish boundaries. |
+
+Indicative use (names are illustrative):
+
+```python
+targets = combat.eligible_targets(actor_id, intent_kind)
+abilities = combat.eligible_abilities(actor_id, target_id)
+result = combat.execute(intent, expected_revision=battle_revision)
+```
+
+O2 assigns stable battle identity and stable combatant-instance identity for one battle lifetime, with distinct battle identity on retry. O3 extends these into complete ordered result batches, initiative and typed effect projections. Revisions and result batches are transient unless evidence proves durable identity is required. Preserve existing durable Hub transaction sequences. Do not add a persistent operation ledger by default.
+
+`OverworldSession.submit()` and current `Battle` submission DTOs remain compatibility entry points during migration. They should translate into the same operation authority rather than preserve duplicate validation paths. No universal service/registry is required; capability modules and existing services remain directly owned.
+
+## 6. Route-specific persistence and recovery matrix
+
+Terms: **live mutation** changes the active in-memory game; **candidate publication** saves a cloned proposed state before adopting it; **durable fallback** intentionally saves a recovery state that may differ from the still-running live route; **explicit save** is a separate user action. The matrix is a preservation map, not a request to make these policies uniform.
+
+| Context | Existing behavior | Required preservation |
+| --- | --- | --- |
+| Surface encounters and Rest | Successful combat rewards/progression and route cursor advance on live state without immediate save. Defeat restores the battle checkpoint and exposes retry. Rest/recovery does not implicitly save. | No automatic save or changed Surface durability. Keep rewards, checkpoint restore and retry boundaries. |
+| Tutorial | Victory enters Extraction with pending rewards. Hub return is constructed on a candidate and durably saved before publishing; a failed write leaves state unchanged and extraction available. Defeat resets through the existing tutorial flow. | Preserve reward amount, party/resources/equipment and pending extraction on failure; do not duplicate rewards. |
+| Floor I encounters | Ordinary victory saves a candidate containing rewards and route advance before publication. Failure restores member and carried-supply checkpoints and sets encounter retry. Boss victory/defeat use terminal candidate settlement; save failure can retain a completed battle for later finalization retry. | Preserve separate ordinary/boss/defeat behavior and current retry route. Do not route all through a new generic autosave. |
+| Floor I-III Rest | Recovery and gear security are live mutations while the player remains at the unresolved Rest. Continue/skip/extract paths may first persist a durable Surface-entrance fallback, including route-specific reward handling, then advance/return the live session. The saved fallback may intentionally differ from live continuation. Floor II pre-boss helper selection is separately required. | Preserve the distinction between in-memory continuing run and committed fallback. A failed fallback save leaves the Rest unresolved and live state unchanged for that transition. |
+| Floor II-III ordinary encounters and bosses | Ordinary route encounters use candidate `RunEventService` settlement. Failure restores battle/supply checkpoints and exposes retry. Boss victory can leave a saved victory with a separate pending clear/Hub-return transaction; finalization can be retried without refighting. Defeat uses terminal candidate settlement. | Preserve event identity, checkpoint recovery, pending boss state and exact commit boundaries. |
+| Floor IV | Ordinary run events use candidate persistence; boss clear/knowledge/rewards use the existing candidate transaction. Rest recovery or skip saves the advanced candidate before publication. | Preserve first-clear, knowledge and reward atomicity, and save-before-publish Rest. |
+| Floor V approach | Separate route/run identity, two-stage arena/finalization lifecycle and route-specific candidate/fallback operations. Rest saves the advanced candidate before publication. | Preserve approach-vs-reunion identity, failed-save retry, no premature arena/clear/unlock and current reward policy. |
+| Floor V reunion | Four-member Hub-launched boss with its own run identity and two-stage candidate settlement; failed defeat persistence restores all battle checkpoints and carried supplies. It has no ordinary Rest policy. | Preserve four-member assignment, XP attribution, no expedition assignment, atomic Floor V clear/Region 2 unlock and retry semantics. |
+| Expeditions | Assignment launch, energy, clocks, settlement and report claim are owned by `ExpeditionService`; frozen reports and claim transactions use candidate-state commits. | Preserve energy and timer policy, report immutability, exactly-once claim and existing coexistence/deployment restrictions. |
+| Hub/vendor, equipment, Alchemy, discovery | Services use their established transaction sequence, confirmation and candidate-save behavior; not every Hub read or operation is an autosave. | Preserve each service's own mutation/persistence contract and exact target/instance identity. |
+| Manual save/load and synchronization | Explicit save uses `SaveCoordinator` and shared persistence; optional post-commit synchronization cannot retroactively invalidate a verified local save. Load reconstructs validated state. | Preserve save schemas, historical validation, local durability, migration and sync boundaries. |
+
+Baseline sources: `OverworldSession._finalize_*`, `_persist_outing_terminal_state`, `_persist_floor_one_rest_fallback`, `_save_current_session`, `_load_saved_session`, `_resolve_current_rest`; `RouteSettlementWorkflow.resolve_victory`; `ExpeditionService`; `SaveCoordinator`; and the route-specific tests listed below. Any discrepancy must be resolved against source and durable reload evidence before altering behavior.
+
+## 7. O0 baseline characterization
+
+### Reproducible results
+
+| Evidence | Result |
+| --- | --- |
+| Baseline commit | `695609f45e09b1a741606581330a05186f5601c0` on `dungeon`; local Python `3.14.6`. |
+| Full root suite before the O0-only characterization extension | `python -m pytest -q`: **3104 passed in 391.60s**. |
+| Focused E01/E07 and service slice at baseline | 197 passed across route lifecycle, Floors III-IV, overworld session, battle, equipment, vendors, expeditions, discoveries, Alchemy and save/continue. |
+| Added direct E01 read-retry characterization | After the test-only extension, `test_death_save_failure_cannot_restore_the_previous_rest_checkpoint` was exercised through both an input retry and a `current_view()` read; the affected set plus route/runtime battle tests: **24 passed in 3.90s**. No production source changed. |
+| Hosted baseline | Exact-SHA Tests run `47410808709` and rolling export run `47410808599` passed as recorded for the baseline. |
+| Portable runtime | No fresh O0 MicroPython run was performed. `docs/probe.md` records the accepted pinned v1.29.0 Windows executable identity and the approved 1488 KiB stable 3/3, 1216 KiB expected-limit 3/3 and semantic-parity profile. These historical measurements are not claimed as a fresh run on a modified runtime. |
+
+### Existing behavioral evidence to retain
+
+| Behavior | Existing reproducible coverage |
+| --- | --- |
+| Battle first view can initialize initiative/automatic enemy response; repeat view is stable; invalid submissions do not advance RNG/state | `root/tests/test_runtime_battle.py`: `test_enemy_first_initiative_is_automatic_before_first_view`, `test_step_driven_battle_never_needs_a_ui_and_current_view_is_stable`, `test_step_driven_battle_rejects_invalid_input_without_advancing`, `test_invalid_submission_consumes_no_additional_rng`. |
+| Completed battle settlement can be retried on view retrieval after a failed local save; retry does not restore an older rest checkpoint | `root/tests/test_floor_one_run.py`: `test_death_save_failure_cannot_restore_the_previous_rest_checkpoint` now covers both view-read and input retry. This documents current behavior; O1 must move the retry trigger off a read without losing recovery. |
+| Historical route snapshot representation | `root/tests/test_route_lifecycle_characterization.py`: six pre-R9 SHA-256 snapshot fixtures for Floor I, II, III, IV, Floor V approach and reunion. Preserve these expected digests; do not regenerate them from a refactored implementation. |
+| Candidate-save failure restores encounter state, carried supply and route retry; Floor IV failed reward write retries once | `root/tests/test_floor_one_run.py`, `test_floor_three_session.py`, `test_floor_four_session.py`. |
+| Rest live-vs-durable behavior, extraction, failure and reload | `root/tests/test_floor_one_run.py`, `test_floor_three_session.py`, `test_overworld_session.py`, `test_m11_save_continue.py`. |
+| Party/target identity, equipment ownership, save failure and swap | `root/tests/test_equipment_service.py`, `test_overworld_session.py`. |
+| Vendor stale sequence, finite stock, buyback and failed candidate save | `root/tests/test_hub_vendor.py`, `test_overworld_session.py`. |
+| Expedition launch/claim atomicity, immutable report and deployment restrictions | `root/tests/test_expeditions.py`, `test_m8_expeditions.py`. |
+| Discovery and Alchemy claim/craft failure, retry and reload | `root/tests/test_permanent_discovery.py`, `test_alchemy_progression.py`, `test_story_state.py`. |
+
+These results characterize tested behavior, not every cross-product of routes, failures and clients. Each package must add only the missing before/after comparisons for the code it touches. The legacy snapshot goldens are independent historical references; new expected results must not be generated solely by the refactored implementation.
+
+## 8. Dependency-ordered O1-O9 plan
+
+O1-O9 are proposed package boundaries, not implementation authorization. Each package requires a separate authorization. Qualification is incremental; terminal/browser compatibility is maintained throughout, with O8 completing adapter separation.
+
+| Package | Scope and ownership | Dependencies | Characterization and exit evidence |
+| --- | --- | --- | --- |
+| O1 Operation contract and purity | Define capability-level query/preview/execute/result conventions; remove UI-option authority from operations; make reads side-effect-free. Add explicit initialization, advancement, settlement and recovery entry points wherever required for query purity. Keep current domain owners; O4 completes broader route lifecycle extraction. | O0 | Baseline-vs-new comparisons; repeated queries leave game/session/navigation state, RNG and save calls unchanged; explicit start/advance and failed-save settlement retry work without view-triggered mutation or combat/reward replay; invalid/stale intent rejects; terminal/browser compatibility. No save schema change. |
+| O2 Combat operations and identities | Expose battle start/query/complete-intent/advance through a narrow authoritative boundary; assign stable identity to each battle and each combatant instance within it; retries create a distinct battle identity. Keep `CombatResolver` internal. | O1 | Single/party, single/multi-enemy, all move/item/defense/Super paths, ownership/turn/target/resource rejects, RNG and Momentum parity, unique retry identities, CPython/Pyodide/terminal regression. |
+| O3 Ordered results and projections | Extend existing typed results into complete ordered per-battle/action event batches, authoritative initiative and typed effect/resource snapshots; do not use the bounded display log as playback truth. | O2 | Ordering/grouping, stable IDs, repeated names, status ticks, multiple outcomes, event retention lifetime, refresh/reconstruction snapshots, Super gate and Momentum enabled-vs-neutral. No renderer controls outcome. |
+| O4 Route lifecycle and settlement recovery | Separate route launch/cursor/Rest/extraction, encounter result and settlement/retry policies from view/navigation orchestration; keep `RouteRunPolicy`, route-specific workflows and candidate save owners. | O1-O3 | Per-route persistence matrix; victory/defeat/extraction/retry/replay; fail/retry/duplicate/reload; live state versus durable fallback; no combat replay or reward duplication. |
+| O5 Party, recruitment, character and inventory operations | Expose exact-roster recruitment/active-pair, progression/respec, shared/carry supplies and consumable operations through existing owners; `PartyState` remains authoritative aggregate. | O1, with O4 route restrictions available | All four roster identities, temporary helper, pair/bench restrictions, GP and skills, item target/quantity/ownership, failed transaction and reload parity. |
+| O6 Equipment, crafting and Hub operations | Expose existing equipment, armor/modifier, weapon component, vendor and Alchemy service actions, previews and confirmations; preserve transaction sequences. | O1 and O5 identity/inventory contracts | Exact instance/Drifter/component, confirmations/cancel, stale sequence, atomic resource spend, save failure/retry, save-load and unchanged sealed M6.5/M8 behavior. |
+| O7 Expeditions, discoveries, story and progression | Expose eligible destinations/categories, assignments, report settlement/claim, discovery search/claim, story scenes and knowledge operations through current services/state owners. | O1, O4, O5; O6 where equipment or items are consumed | Frozen outcomes, timer/energy, one-time claims, targeting, decisions/knowledge, failure rollback, duplicate/reload and deployment rules. |
+| O8 Persistence boundary and client adapters | Complete terminal/browser adapter separation over the same Python operations; retain compatibility translators while migration proceeds. Verify candidate publication and persistence at every operation boundary. | O1-O7, with incremental adapter parity already required | Terminal/browser semantic parity, Python authority, startup/load, local-save durability, migration/history immutability, profile service/PostgreSQL, built-browser smoke, failure recovery. No universal autosave or schema changes without separate approval. |
+| O9 Integrated qualification | Re-run end-to-end campaign and all adapter/runtime qualification against the completed operation surface. | O1-O8 | Full root/web suites, content validation, compile/build/browser smoke, profile-service PostgreSQL/migrations/Alembic parity, pinned MicroPython and semantic parity, exact-SHA hosted evidence, final operation inventory closure. |
+
+## 9. Portable runtime and client qualification
+
+- Runtime source belongs under `root/src/app/`; the browser runtime builder packages `app/**/*.py`. `root/tools/` is development/build tooling and is not the runtime namespace. Do not import gameplay operations from `root/tools/`.
+- Preserve compatibility with CPython, Pyodide and the pinned Windows MicroPython v1.29.0 executable documented in `docs/probe.md` (488,960 bytes; SHA-256 `6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`).
+- Keep transient battle state bounded to the battle lifetime; avoid retaining full event histories, generic object graphs, extra persistent state or heavy dependencies. Measure import-time and peak heap at the current probe's startup/session/route/event stages if a shared runtime module changes.
+- Applicable shared-runtime qualification must identify the exact executable before use, run native and forced-overlay CPython, parity, 1488 KiB stable 3/3 and 1216 KiB expected-memory-limit 3/3 when required by the changed boundary. Do not infer a fresh pass from historical evidence or raise thresholds without owner disposition.
+- Browser JavaScript may translate commands and render typed projections. It must not duplicate eligibility, pricing, resource, progression, persistence or settlement logic. Terminal and browser must consume equivalent legal operations and results.
+- G2 remains a separate client initiative. Operations work provides its prerequisites; it does not implement graphics, animation, formations, expanded targeting or renderer-specific timing.
+
+## 10. Exclusions, risks and unresolved decisions
+
+### Exclusions
+
+- No changes to combat mechanics, balance, authored content, progression values, rewards, transaction rules, route policy or save schema under O0.
+- No universal operation registry, general-purpose command bus, duplicated state store, universal autosave, persistent operation ledger, or client-side gameplay authority.
+- No G2 integration, graphics renderer, animation system or M9 balance work.
+- No automatic closure of B2 or G1; those decisions remain independent.
+
+### Risks to manage
+
+- Current views may consume RNG, advance an automatic turn, normalize navigation, read wall clock or retry settlement. Distinguish these paths and move only gameplay mutations off reads while preserving explicit recovery.
+- A common operation layer could duplicate validation already correctly owned by services. Each extraction must remove a measured dependency, not add indirection.
+- A generic settlement abstraction could erase meaningful route differences, especially the Floor I-III durable fallback versus live route and the Floor IV/V candidate-save Rest policy.
+- Stable IDs and transient revisions must remain valid across repeated names, target reorder, retry, re-entry and Pyodide/MicroPython. Do not persist them by default.
+- Playback or client refresh must never resubmit a committed action or delay/duplicate gameplay settlement.
+
+### Owner decisions still required before implementation
+
+1. Approve the concrete O1-O9 package plans and each package's implementation scope; this O0 roadmap alone is not authorization.
+2. At O1/O2 design review, select exact method/result DTO shapes and the transient stale-command policy (revision granularity, when it increments, and rejection behavior). Preserve existing Hub transaction sequences; no durable ledger is proposed.
+3. At O2/O3 design review, settle the minimal battle/combatant identity representation and full ordered event/effect snapshot fields required by engine and graphics consumers. Stable per-battle identity is a stated O2 requirement; exact representation remains open.
+4. Before any persistence policy or schema change, provide a concrete failure/reload requirement and obtain separate authorization. No such change is proposed by O0.
+5. Resolve no B2.5 or G1 item here; continue under their independent owner dispositions. G2 remains blocked until O1-O9 operation readiness and qualification are complete.
+
+## 11. O0 completion record
+
+O0 establishes the current source and test baseline, inventories each gameplay capability by retain/expose/extract/consolidate disposition, reconciles E01-E07 with the graphics handoff, records route-specific live/durable/candidate behavior, and defines proposed contracts, dependencies and qualification gates for O1-O9.
+
+The full-root baseline and focused characterization results are recorded in Section 7. The only code-side O0 change is test-only characterization of the existing read-triggered settlement retry; production source, authored content, save schema, graphics files and profile data were not changed. O0 characterization and planning were accepted and closed by the owner on 2026-12-06. This closure authorizes no O1 implementation. The O1 proposal below is for owner review only.
+
+## 12. O1 implementation proposal (review only)
+
+### Objective and boundary
+
+Make engine queries observationally pure and establish explicit lifecycle operations only where read purity requires them. Do not perform the broader route lifecycle extraction in O1; O4 owns that work. O1 is not a new universal engine service and does not expose the resolver directly.
+
+O1 must introduce explicit initialization, advancement, settlement and recovery entry points wherever necessary to establish query purity:
+
+- **Initialization:** a battle is initialized through an explicit battle/session start operation. `Battle.current_view()` must not call `_ensure_started()`, draw initiative RNG, resolve automatic actions or change combat state. Session/adapter startup explicitly invokes initialization at the same gameplay boundary as today.
+- **Advance:** automatic initiative, start-of-turn effects and next-actor progression occur only through explicit battle advancement after authorized commands, not through view retrieval.
+- **Settlement:** a completed battle is settled from an explicit command/lifecycle boundary. `OverworldSession.current_view()` must not call `_finalize_active_battle()` or attempt persistence.
+- **Recovery:** failed settlement remains recoverable through an explicit retry/recovery operation that uses the already-resolved outcome and the existing route transaction. It must not restart combat, reapply rewards, or silently convert a candidate save to live-state mutation. Where a route currently clears the battle and exposes a route retry, preserve that route-specific behavior rather than forcing it into the retained-battle retry path.
+- **Navigation normalization:** stale or unavailable screen state is repaired by an explicit accepted command/transition, not by `_build_view()` as a side effect of rendering.
+
+O1 may define capability-level query/preview/execute/result conventions and remove read-side lifecycle calls. O1 does not implement the complete combat targeting/ability query surface or stable battle/combatant identity (O2), complete ordered results and effect snapshots (O3), route policy extraction (O4), or direct operation coverage for every Hub/equipment/expedition capability (O5-O7). Exact DTO names and stale-revision granularity remain subject to O1/O2 implementation review.
+
+### Proposed operation contracts
+
+| Operation | Contract |
+| --- | --- |
+| `query` / projection | Return an immutable or otherwise non-mutating view of current state. No RNG, persistence, lifecycle advancement, settlement, navigation normalization or mutation of pending selections. |
+| `initialize` | Begin an explicitly created battle/session at the same point and with the same RNG order as the current authorized flow. Idempotency and duplicate-start rejection are specified and tested. |
+| `advance` | Perform one authorized automatic lifecycle step, such as initiative/start-of-turn or next actor, returning the resulting authoritative state/result. Never run as a consequence of querying. |
+| `execute` | Apply one accepted command through the existing owning service/orchestrator. Validate current state at execution; presentation option lists are not authority. Full target/ability intent discovery is O2. |
+| `settle` | Consume a resolved outcome once according to the existing route-specific transaction. Separate gameplay result from candidate save/publication; do not alter save or reward policy. |
+| `recover` | Retry an explicitly pending persistence/settlement operation without refighting or duplicating rewards. Reproduce the existing branch-specific behavior and failure result. |
+
+These names are illustrative. Prefer a small number of cohesive operations and existing service boundaries over a generic operation registry. No persistent operation ledger, schema change, universal autosave or new state owner is proposed.
+
+### Affected modules
+
+| Module | Proposed O1 responsibility |
+| --- | --- |
+| `root/src/app/combat/battle.py` | Separate explicit battle initialization/advance from `current_view`; preserve `submit` as a compatibility command path. |
+| `root/src/app/game/overworld_session.py` | Make `current_view` and `_build_view` read-only; call explicit lifecycle/settlement operations from commands and existing authorized transitions. Retain route-specific settlement code until O4. |
+| `root/src/app/presentation/battle_presenter.py`, `root/src/app/presentation/overworld_presenter.py` | Keep view construction observationally pure; do not promote displayed option availability to authoritative validation. |
+| `root/src/app/ui/terminal_battle_ui.py`, `root/src/app/ui/terminal_overworld_input.py`, `root/src/app/ui/terminal_overworld_ui.py` | Translate existing user actions into the explicit operations while preserving terminal action order and prompts. |
+| `root/src/app/browser/commands.py`, `root/src/app/browser/projection.py`, `root/web/python/dd_bridge.py` | Preserve Python authority; ensure browser view requests are reads and startup/command requests invoke lifecycle operations explicitly. JavaScript remains a translator/renderer. |
+| `root/tests/test_runtime_battle.py`, `root/tests/test_floor_one_run.py`, route/session and terminal/browser contract tests | Pin pure reads, explicit lifecycle behavior, failure recovery and compatibility. Extend tests only for behavior changed by O1. |
+
+Do not restructure `PartyState`, rewrite `CombatResolver`, move transaction ownership, or extract every route finalizer from `OverworldSession` in O1. Existing `EquipmentService`, vendor, Alchemy and expedition services remain the authorities for their operations; their full navigation-independent exposure belongs to later packages.
+
+### Compatibility and persistence strategy
+
+- Keep `OverworldSession.submit()` and current battle input DTOs as compatibility adapters. A compatibility command may explicitly initialize, advance or settle when that command historically does so; a pure view request may not.
+- Update terminal and browser call sites together with Python boundaries so neither client depends on a hidden first-view start or view-triggered settlement. Preserve their observable action ordering and legal choices.
+- Preserve the O0 route matrix exactly. Surface live-only saves, tutorial candidate settlement, Floor I-III durable fallback, Floor IV/V approach candidate Rest, boss pending-clear and expedition transaction semantics are not made uniform.
+- Use only transient in-memory lifecycle state as needed. No migration or save-schema increment is proposed. Do not change when a route's existing transaction commits or publishes.
+- O2 decides stable battle/combatant IDs and stale battle-revision semantics; O3 owns full ordered results, initiative and typed effect snapshots. O1 must not preempt those contracts.
+
+### Qualification gates
+
+1. **Query purity:** Snapshot game/session/navigation/pending-selection state and instrument RNG, save-port calls and relevant clock anchors. Repeated view/query calls leave each unchanged for Hub, route, Rest and battle states.
+2. **Battle lifecycle:** Deferred and normal starts produce the established initiative and RNG order only when explicitly initialized. Views do not create turns, status ticks, enemy actions or results. Invalid commands remain mutation-free.
+3. **Settlement recovery:** For each currently implemented failure shape, inject failed saves, query the view repeatedly, and prove no save/reward mutation occurs until explicit recovery is invoked. Explicit retry commits once; no battle replay, duplicate reward, stale fallback restoration or contract change.
+4. **Navigation recovery:** Stale companion/recruitment and pending-screen cases produce the same legal next interaction through explicit transitions; rendering alone cannot change the screen or clear pending state.
+5. **Compatibility:** Existing `submit` flows, terminal behavior and built-browser smoke remain equivalent. Browser commands cannot bypass Python validation. Keep route-specific legacy tests and pre-R9 snapshot digests unchanged.
+6. **Qualification:** Run focused E01 tests, full root/web suites, content validation, compilation, browser build and Playwright smoke; run profile-service/PostgreSQL checks if its consumer boundary is touched. Because O1 changes shared Python runtime behavior, apply the exact pinned MicroPython qualification rule and record the executable identity, accepted 1488/1216 KiB profiles, parity and exact candidate SHA. Historical results do not count as a fresh run.
+
+**O1 acceptance condition:** all queries are read-only; required lifecycle operations are explicit; existing route/transaction and save boundaries are unchanged; terminal/browser compatibility and applicable portable-runtime qualification pass. O1 does not close the broader operations program or unblock G2; O2-O9 and their qualification remain required.
