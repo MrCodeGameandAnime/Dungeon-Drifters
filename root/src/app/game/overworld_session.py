@@ -255,6 +255,7 @@ class OverworldSession:
         self._selected_region_id = None
         self._active_battle = None
         self._active_battle_context = None
+        self._battle_settlement_pending = False
         self._last_presented_view = None
 
     @property
@@ -267,11 +268,40 @@ class OverworldSession:
 
     def current_view(self) -> SessionView:
         if self._active_battle is not None:
-            battle = self._active_battle
-            view = battle.current_view()
-            if battle.is_complete:
-                self._finalize_active_battle()
+            view = self._active_battle.current_view()
+            if self._battle_settlement_pending:
+                view = view.with_settlement_pending()
             return self._with_expedition_status(view)
+        return self._build_view()
+
+    def settle_completed_battle(self):
+        """Settle one resolved battle through its existing route transaction."""
+        battle = self._active_battle
+        if battle is None or not battle.is_complete:
+            raise RuntimeError("there is no completed battle to settle")
+        if self._battle_settlement_pending:
+            raise RuntimeError("pending settlement requires explicit recovery")
+        return self._attempt_battle_settlement(battle)
+
+    def recover_battle_settlement(self):
+        """Explicitly retry a retained completed battle after a save failure."""
+        battle = self._active_battle
+        if (
+            battle is None
+            or not battle.is_complete
+            or not self._battle_settlement_pending
+        ):
+            raise RuntimeError("there is no pending battle settlement to recover")
+        return self._attempt_battle_settlement(battle)
+
+    def _attempt_battle_settlement(self, battle):
+        self._battle_settlement_pending = True
+        self._finalize_active_battle()
+        if self._active_battle is battle:
+            return self._with_expedition_status(
+                battle.current_view().with_settlement_pending()
+            )
+        self._battle_settlement_pending = False
         return self._build_view()
 
     def current_expedition_status_text(self):
@@ -326,19 +356,22 @@ class OverworldSession:
             battle = self._active_battle
             current_view = battle.current_view()
             if battle.is_complete:
-                result = self._finalize_active_battle()
-                if result is not None:
-                    return result
-                return self._with_expedition_status(current_view)
+                if self._battle_settlement_pending:
+                    return self._with_expedition_status(
+                        current_view.with_settlement_pending()
+                    )
+                self.settle_completed_battle()
+                return self._completed_battle_view(battle)
             if not isinstance(session_input, _BATTLE_INPUT_TYPES):
                 return self._with_expedition_status(current_view)
             view = battle.submit(session_input)
             if battle.is_complete:
-                result = self._finalize_active_battle()
-                if result is not None:
-                    return result
+                if not self._battle_settlement_pending:
+                    self.settle_completed_battle()
+                return self._completed_battle_view(battle)
             return self._with_expedition_status(view)
 
+        self._normalize_navigation_state()
         view = self._build_view()
         if self.game_state.floor_five_reunion_settlement_pending and not (
             isinstance(session_input, ChooseOverworldAction)
@@ -485,12 +518,7 @@ class OverworldSession:
             battle = self._create_active_battle(ui=None)
             if battle is None:
                 return self._build_view()
-            battle_view = battle.current_view()
-            if battle.is_complete:
-                result = self._finalize_active_battle()
-                if result is not None:
-                    return result
-            return self._with_expedition_status(battle_view)
+            return self._initialize_active_battle_view(battle)
         if session_input.action is OverworldAction.READY:
             party_state = self.game_state.party_state
             party_members = self.game_state.active_party_members
@@ -514,12 +542,7 @@ class OverworldSession:
                 self._active_battle_context = None
                 party_state.cancel_outing_start()
                 return self._build_view()
-            battle_view = battle.current_view()
-            if battle.is_complete:
-                result = self._finalize_active_battle()
-                if result is not None:
-                    return result
-            return self._with_expedition_status(battle_view)
+            return self._initialize_active_battle_view(battle)
         result = self._dispatch(session_input.action)
         if result is OverworldSessionResult.QUIT:
             return result
@@ -541,7 +564,15 @@ class OverworldSession:
                     battle_ui = self._battle_ui_factory()
                 battle_ui.render(view)
                 if view.interaction_phase is InteractionPhase.COMPLETE:
-                    view = self.current_view()
+                    if self._active_battle is None:
+                        view = self.current_view()
+                    elif view.settlement_pending:
+                        if not battle_ui.read_settlement_recovery(view):
+                            return OverworldSessionResult.QUIT
+                        view = self.recover_battle_settlement()
+                    else:
+                        self.settle_completed_battle()
+                        view = self.current_view()
                     battle_ui = None
                     continue
                 battle_input = battle_ui.read_input(view)
@@ -602,12 +633,6 @@ class OverworldSession:
         )
 
     def _build_view(self):
-        if (
-            self._screen is OverworldScreen.COMPANION_SELECTION
-            and available_recruitment_event(self.game_state) is None
-        ):
-            self._screen = OverworldScreen.HUB
-            self._adventure_text = None
         return self._presenter.build(
             self.game_state,
             screen=self._screen,
@@ -648,6 +673,30 @@ class OverworldSession:
             story_scene_id=self._story_discovery_workflow.story_scene_id,
             now=(self._now_factory() if self._now_factory is not None else None),
         )
+
+    def _initialize_active_battle_view(self, battle):
+        view = battle.initialize()
+        if battle.is_complete:
+            if not self._battle_settlement_pending:
+                self.settle_completed_battle()
+            return self._completed_battle_view(battle)
+        return self._with_expedition_status(view)
+
+    def _completed_battle_view(self, battle):
+        view = battle.current_view()
+        if self._active_battle is battle and self._battle_settlement_pending:
+            view = view.with_settlement_pending()
+        return self._with_expedition_status(view)
+
+    def _normalize_navigation_state(self):
+        if (
+            self._screen is OverworldScreen.COMPANION_SELECTION
+            and available_recruitment_event(self.game_state) is None
+        ):
+            self._screen = OverworldScreen.HUB
+            self._adventure_text = None
+            return True
+        return False
 
     def _select_expedition_plan(self, view, session_input):
         if view.screen is not OverworldScreen.EXPEDITION_SETUP:
@@ -756,12 +805,7 @@ class OverworldSession:
         if battle is None:
             self._notice = "Your assignment is active. Enter the encounter when ready."
             return None
-        battle_view = battle.current_view()
-        if battle.is_complete:
-            result = self._finalize_active_battle()
-            if result is not None:
-                return result
-        return battle_view
+        return self._initialize_active_battle_view(battle)
 
     def _equipment_confirmation_view(self):
         return self._equipment_workflow.confirmation_view(self._screen)
@@ -2216,10 +2260,7 @@ class OverworldSession:
             self._notice = f"The Floor {floor_number} run could not be started."
             return None
 
-        battle_view = battle.current_view()
-        if battle.is_complete:
-            self._finalize_active_battle()
-        return battle_view
+        return self._initialize_active_battle_view(battle)
 
     def _publish_saved_candidate(self, original_game, candidate):
         candidate_members = {
@@ -2595,17 +2636,34 @@ class OverworldSession:
         if battle is None:
             return
         battle_ui = self._battle_ui_factory()
-        view = battle.current_view()
+        view = self._initialize_active_battle_view(battle)
+        if not isinstance(view, BattleView):
+            return
         while True:
             battle_ui.render(view)
             if battle.is_complete:
-                self._finalize_active_battle()
+                if self._active_battle is None:
+                    return
+                if view.settlement_pending:
+                    if not battle_ui.read_settlement_recovery(view):
+                        return
+                    view = self.recover_battle_settlement()
+                else:
+                    self.settle_completed_battle()
+                    if self._active_battle is None:
+                        return
+                    view = self.current_view()
+                if not isinstance(view, BattleView):
+                    return
+                continue
+            view = self.submit(battle_ui.read_input(view))
+            if not isinstance(view, BattleView):
                 return
-            view = battle.submit(battle_ui.read_input(view))
 
     def _create_active_battle(self, *, ui, tutorial=False, defer_start=False):
         if self._active_battle is not None:
             raise RuntimeError("an encounter is already active")
+        self._battle_settlement_pending = False
         if tutorial:
             party_state = self.game_state.party_state
             party_members = self.game_state.active_party_members

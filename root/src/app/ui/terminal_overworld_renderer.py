@@ -198,9 +198,11 @@ class TerminalOverworldRenderer:
             lines = [
                 "RECRUIT A COMPANION",
                 f"Shared gold: {view.shared_gold}",
-                f"Recruitment cost: {view.recruitment_cost}",
-                "",
             ]
+            if view.companion_choices:
+                lines.extend((f"Recruitment cost: {view.recruitment_cost}", ""))
+            else:
+                lines.append("No companions are currently available to recruit.")
             for number, candidate in enumerate(view.companion_choices, start=1):
                 availability = "" if candidate.enabled else " [Unavailable]"
                 lines.append(

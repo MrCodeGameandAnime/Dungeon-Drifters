@@ -67,12 +67,15 @@ class DeterministicBattle:
     def winner(self):
         return "player"
 
-    def current_view(self):
+    def initialize(self):
         if self._complete:
             return None
         for enemy in self.enemies:
             enemy.health.take_damage(enemy.health.current)
         self._complete = True
+        return None
+
+    def current_view(self):
         return None
 
     def submit(self, _battle_input):
@@ -264,12 +267,15 @@ def test_loaded_session_continues_and_resaves_without_duplicate_reward(tmp_path)
         def winner(self):
             return "player"
 
-        def current_view(self):
+        def initialize(self):
             if self._complete:
                 return None
             for enemy in self.enemies:
                 enemy.health.take_damage(enemy.health.current)
             self._complete = True
+            return None
+
+        def current_view(self):
             return None
 
         def submit(self, _battle_input):

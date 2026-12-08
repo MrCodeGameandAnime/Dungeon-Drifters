@@ -102,7 +102,7 @@ class BattleHarness:
             def winner(self):
                 return harness.winners[index]
 
-            def current_view(self):
+            def initialize(self):
                 if self._complete:
                     return None
                 if index < len(harness.mutations):
@@ -111,6 +111,9 @@ class BattleHarness:
                     for enemy in self.enemies:
                         enemy.alive = False
                 self._complete = True
+                return None
+
+            def current_view(self):
                 return None
 
             def submit(self, _battle_input):
@@ -1993,3 +1996,61 @@ def test_quit_confirmation_is_transient_cancelable_and_does_not_autosave():
     ]
     assert game.snapshot() == before
     assert "confirmation" not in repr(game.snapshot()).lower()
+
+
+def test_repeated_hub_route_and_rest_queries_leave_state_and_navigation_unchanged():
+    class CountingSavePort:
+        def __init__(self):
+            self.save_calls = 0
+
+        def inspect(self):
+            return None
+
+        def load(self):
+            return None
+
+        def save(self, _game_state):
+            self.save_calls += 1
+            return None
+
+    scenarios = []
+    hub = completed_hub_game()
+    scenarios.append((hub, OverworldScreen.HUB))
+
+    route = completed_hub_game()
+    route.party_state.start_floor_one_run()
+    route.overworld_state.begin_route("floor_one")
+    scenarios.append((route, OverworldScreen.MAIN))
+
+    rest = enter_floor_one_rest(completed_hub_game())
+    scenarios.append((rest, OverworldScreen.REST))
+
+    for game, expected_screen in scenarios:
+        save_port = CountingSavePort()
+        session = make_step_session(game, save_port=save_port)
+        before_game = game.snapshot()
+        before_navigation = (
+            session._screen,
+            session._adventure_text,
+            session._selected_item_key,
+            session._selected_character_target_id,
+            session._selected_merchant_target_id,
+            session._selected_weapon_target_id,
+        )
+
+        first = session.current_view()
+        second = session.current_view()
+        third = session.current_view()
+
+        assert first.screen is expected_screen
+        assert second == first == third
+        assert game.snapshot() == before_game
+        assert before_navigation == (
+            session._screen,
+            session._adventure_text,
+            session._selected_item_key,
+            session._selected_character_target_id,
+            session._selected_merchant_target_id,
+            session._selected_weapon_target_id,
+        )
+        assert save_port.save_calls == 0

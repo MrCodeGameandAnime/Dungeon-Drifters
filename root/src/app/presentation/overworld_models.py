@@ -1357,10 +1357,14 @@ class OverworldView:
         if (self.screen in equipment_screens) != (self.equipment is not None):
             raise ValueError("equipment data belongs only to equipment services")
         if self.screen is OverworldScreen.COMPANION_SELECTION:
-            if not 1 <= len(self.companion_choices) <= 3:
-                raise ValueError("companion selection must offer one to three choices")
-            if self.shared_gold is None or self.recruitment_cost is None:
-                raise ValueError("companion selection must show shared gold and cost")
+            if len(self.companion_choices) > 3:
+                raise ValueError("companion selection supports at most three choices")
+            if self.shared_gold is None:
+                raise ValueError("companion selection must show shared gold")
+            if bool(self.companion_choices) != (self.recruitment_cost is not None):
+                raise ValueError(
+                    "recruitment cost must match available companion choices"
+                )
         elif self.companion_choices:
             raise ValueError("companion choices are only valid on their selection screen")
         if self.screen is OverworldScreen.FLOOR_TWO_HELPER_SELECTION:

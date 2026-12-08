@@ -1542,6 +1542,62 @@ def test_bridge_completes_floor_one_through_semantic_actions():
         assert member.mana_resource.current == member.mana_resource.maximum
 
 
+def test_browser_bridge_recovers_completed_battle_save_without_resubmission():
+    class FailOnceSavePort:
+        def __init__(self):
+            self.fail_next_save = False
+            self.save_attempts = []
+            self.saved_states = []
+
+        def inspect(self):
+            return SaveLoadResult(SaveLoadStatus.MISSING)
+
+        def load(self):
+            return SaveLoadResult(SaveLoadStatus.MISSING)
+
+        def save(self, state):
+            self.save_attempts.append(state)
+            if self.fail_next_save:
+                self.fail_next_save = False
+                return SaveLoadResult(SaveLoadStatus.INVALID)
+            self.saved_states.append(state)
+            return SaveLoadResult(SaveLoadStatus.SAVED)
+
+    runtime = bridge.BrowserRuntime(storage=MemoryBrowserStorage())
+    game = enter_floor_one_rest(completed_hub_game())
+    save = FailOnceSavePort()
+    runtime._game = game
+    runtime._session = OverworldSession(
+        game,
+        battle_factory=Battle,
+        enemy_factory=create_enemy_state,
+        save_port=save,
+    )
+    runtime.submit({"kind": "overworld_action", "action": "skip_rest"})
+    runtime.submit({"kind": "overworld_action", "action": "enter_encounter"})
+    for member in game.active_party_members:
+        member.health.take_damage(member.health.current)
+    runtime._session.active_battle._finish("enemy")
+    save.fail_next_save = True
+
+    pending = runtime.submit({"kind": "action", "intent": "defend"})
+    assert pending["interaction_phase"] == "complete"
+    assert pending["settlement_pending"] is True
+    attempts_before_query = len(save.save_attempts)
+    successful_saves_before_query = len(save.saved_states)
+
+    assert json.loads(runtime.current_view_json())["settlement_pending"] is True
+    assert len(save.save_attempts) == attempts_before_query
+    recovered = runtime.recover_battle_settlement()
+
+    assert recovered["screen"] == OverworldScreen.HUB.value
+    assert len(save.save_attempts) == attempts_before_query + 1
+    assert len(save.saved_states) == successful_saves_before_query + 1
+    assert save.saved_states[-1].party_state.phase is DungeonPhase.HUB
+    with pytest.raises(RuntimeError, match="pending battle settlement"):
+        runtime.recover_battle_settlement()
+
+
 def test_bridge_rejects_unknown_commands_and_restart_rebuilds_the_runtime():
     runtime = bridge.BrowserRuntime()
     runtime.start_game()

@@ -257,11 +257,30 @@ class Battle:
         return self._winner_result is not None
 
     @property
+    def is_initialized(self):
+        return self._started
+
+    @property
     def winner(self):
         return self._winner_result
 
-    def current_view(self) -> BattleView:
+    def initialize(self) -> BattleView:
+        """Start this battle once and return its first authoritative view."""
         self._ensure_started()
+        return self.current_view()
+
+    def advance(self) -> BattleView:
+        """Resolve automatic engine progression after an authorized action."""
+        if not self._started:
+            raise RuntimeError("battle must be initialized before advancing")
+        if self._final_view is not None:
+            return self._final_view
+        self._advance_automatic_state()
+        return self.current_view()
+
+    def current_view(self) -> BattleView:
+        if not self._started:
+            raise RuntimeError("battle must be initialized before requesting a view")
         if self._final_view is not None:
             return self._final_view
         return self._build_view()
@@ -289,15 +308,12 @@ class Battle:
                 if winner is not None:
                     return self._finish(winner)
                 self._consume_party_turn(acting_player)
-                self._advance_automatic_state()
-                if self._final_view is not None:
-                    return self._final_view
-                return self._build_view()
+                return self.advance()
             winner = self._winner()
             if winner is not None:
                 return self._finish(winner)
             self._player_side_turn = False
-            self._advance_automatic_state()
+            return self.advance()
 
         if self._final_view is not None:
             return self._final_view
@@ -643,7 +659,7 @@ class Battle:
             raise RuntimeError("Battle UI is required by Battle.run()")
         if "player_action" in self.__dict__ or "enemy_action" in self.__dict__:
             return self._run_with_compatibility_overrides()
-        view = self.current_view()
+        view = self.initialize()
         while True:
             self.ui.render(view)
             if self.is_complete:
@@ -651,7 +667,7 @@ class Battle:
             view = self.submit(self.ui.read_input(view))
 
     def _run_with_compatibility_overrides(self):
-        self._ensure_started()
+        self.initialize()
         while not self.is_complete:
             if self._player_side_turn:
                 self._advance_start_turn_effects(self.player_state)

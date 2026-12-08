@@ -102,7 +102,7 @@ def test_battle_invokes_reusable_hazard_boundary_in_established_order():
         environmental_hazards=(RecordingHazard(),),
     )
 
-    battle.current_view()
+    battle.initialize()
     assert trace == ["announce"]
     battle.submit(ChooseMove("not-an-offered-move"))
     assert trace == ["announce"]

@@ -85,6 +85,9 @@
         set("_browser_command_json", JSON.stringify(command));
         return pythonJson("submit_json(_browser_command_json)");
       },
+      recoverBattleSettlement() {
+        return pythonJson("recover_battle_settlement_json()");
+      },
     };
   };
 })();

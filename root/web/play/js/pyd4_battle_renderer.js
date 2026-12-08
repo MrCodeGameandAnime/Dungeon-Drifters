@@ -160,6 +160,15 @@
         "battle-option target-choice",
       );
       appendBack(targets);
+    } else if (phase === "complete" && view.settlement_pending) {
+      setText("controls-title", "The result could not be saved");
+      inventory.append(makeButton(
+        "Retry saving result",
+        { kind: "recover_battle_settlement" },
+        true,
+        null,
+        "battle-option action-option",
+      ));
     } else {
       const headings = {
         inventory: "Items",

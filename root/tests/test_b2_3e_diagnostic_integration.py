@@ -52,7 +52,7 @@ def _advance_with_basic_hit(battle, view):
 def test_each_reference_policy_uses_real_battle_super_offer_and_resolution(drifter_id):
     battle, player, enemy = _battle(drifter_id)
     with diagnostic.qualified_reference_policy_scope():
-        view = battle.current_view()
+        view = battle.initialize()
         for _ in range(40):
             if view.super_meter.activation_offered:
                 break
@@ -122,7 +122,7 @@ def test_each_reference_policy_uses_real_battle_super_offer_and_resolution(drift
 def test_zhaivra_guarded_recovery_preempts_nonessential_poison_preparation():
     battle, player, _ = _battle("zhaivra", "goblin_lord")
     player.health.current = player.health.maximum // 4
-    view = battle.current_view()
+    view = battle.initialize()
     with diagnostic.qualified_reference_policy_scope():
         assert viability._should_prepare_infusion(
             player,
@@ -144,7 +144,7 @@ def test_zhaivra_defend_remains_available_when_heal_is_on_cooldown():
     battle, player, _ = _battle("zhaivra", "goblin_lord")
     player.health.current = player.health.maximum // 4
     battle.combat_state.start_heal_cooldown(player)
-    view = battle.current_view()
+    view = battle.initialize()
     defend = next(option for option in view.action_options if option.intent is ActionIntent.DEFEND)
     assert defend.enabled
     with diagnostic.qualified_reference_policy_scope():
@@ -195,7 +195,7 @@ def test_surface_momentum_overlay_keeps_both_factions_neutral():
     battle, _, _ = _battle("branoc")
     momentum = viability._momentum_for_experiment("surface", False)
     battle.combat_state.momentum = momentum
-    view = battle.current_view()
+    view = battle.initialize()
     view = _advance_with_basic_hit(battle, view)
     assert viability._momentum_for_experiment("floor_one", False).position == 5
     assert view.interaction_phase is InteractionPhase.ACTIONS
@@ -260,7 +260,7 @@ def test_azh_resource_aware_policy_allows_a_fourth_real_mournglass_cast():
     battle, player, _ = _battle("azhvielle")
     starting_mana = player.mana_resource.current
     with diagnostic.qualified_reference_policy_scope():
-        view = battle.current_view()
+        view = battle.initialize()
         for _ in range(4):
             assert view.interaction_phase is InteractionPhase.ACTIONS
             view = battle.submit(ChooseAction(ActionIntent.ATTACK))

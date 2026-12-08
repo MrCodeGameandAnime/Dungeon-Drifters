@@ -1209,7 +1209,7 @@ def _run_surface_viability_scenario(
             else "disabled"
         )
         launch_profile["momentum_before_start"] = momentum.position
-        battle.current_view()
+        battle.initialize()
         launch_profile["momentum_after_start"] = momentum.position
         battle_launch_profiles.append(launch_profile)
         battle_objects.append(battle)

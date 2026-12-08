@@ -1,6 +1,6 @@
 # Dungeon Drifters | Operations Architecture Roadmap
 
-**Status:** O0 characterization and architectural planning accepted and closed by the owner on 2026-12-06. O1-O9 implementation remains unauthorized pending separate approval.
+**Status:** O0 characterization and architectural planning accepted and closed by the owner on 2026-12-06. O1 implementation is accepted following independent source review; exact-SHA hosted qualification remains pending and O1 remains open. O2-O9 remain unauthorized.
 
 **Baseline:** `dungeon` at `695609f45e09b1a741606581330a05186f5601c0` (2026-12-05).
 
@@ -214,9 +214,9 @@ O1-O9 are proposed package boundaries, not implementation authorization. Each pa
 
 O0 establishes the current source and test baseline, inventories each gameplay capability by retain/expose/extract/consolidate disposition, reconciles E01-E07 with the graphics handoff, records route-specific live/durable/candidate behavior, and defines proposed contracts, dependencies and qualification gates for O1-O9.
 
-The full-root baseline and focused characterization results are recorded in Section 7. The only code-side O0 change is test-only characterization of the existing read-triggered settlement retry; production source, authored content, save schema, graphics files and profile data were not changed. O0 characterization and planning were accepted and closed by the owner on 2026-12-06. This closure authorizes no O1 implementation. The O1 proposal below is for owner review only.
+The full-root baseline and focused characterization results are recorded in Section 7. The only code-side O0 change is test-only characterization of the existing read-triggered settlement retry; production source, authored content, save schema, graphics files and profile data were not changed. O0 characterization and planning were accepted and closed by the owner on 2026-12-06. O0 closure itself did not authorize O1; separate owner authorization subsequently approved O1 implementation. Section 12 records its boundary, compatibility behavior and current review status.
 
-## 12. O1 implementation proposal (review only)
+## 12. O1 implementation and qualification record
 
 ### Objective and boundary
 
@@ -276,3 +276,23 @@ Do not restructure `PartyState`, rewrite `CombatResolver`, move transaction owne
 6. **Qualification:** Run focused E01 tests, full root/web suites, content validation, compilation, browser build and Playwright smoke; run profile-service/PostgreSQL checks if its consumer boundary is touched. Because O1 changes shared Python runtime behavior, apply the exact pinned MicroPython qualification rule and record the executable identity, accepted 1488/1216 KiB profiles, parity and exact candidate SHA. Historical results do not count as a fresh run.
 
 **O1 acceptance condition:** all queries are read-only; required lifecycle operations are explicit; existing route/transaction and save boundaries are unchanged; terminal/browser compatibility and applicable portable-runtime qualification pass. O1 does not close the broader operations program or unblock G2; O2-O9 and their qualification remain required.
+
+### O1 lifecycle compatibility retained
+
+For step-driven battles, constructing `Battle` with `ui=None` and the default `defer_start=False` continues to initialize the encounter before the constructor returns. Callers that request `defer_start=True` receive an uninitialized battle; `initialize()` is the explicit preferred entry point and repeated initialization is idempotent. For compatibility, the first `submit()` on a deferred battle still initializes it before processing the submitted command. Read-only `current_view()` does not initialize either form. These compatibility behaviors are characterized in `root/tests/test_runtime_battle.py` and do not transfer turn sequencing to clients.
+
+### O1 review-correction status (2026-12-08)
+
+| Finding | Candidate disposition | Evidence |
+| --- | --- | --- |
+| F01 Advancement safety | No defect requiring another lifecycle guard was reproduced. Direct `Battle.advance()` tests cover pre-initialization rejection, repeated calls while awaiting each single-character pending input phase, party input, active start-turn status effects and completed battles. Fingerprints include health/resources, statuses, Momentum, turn actor/initiative, pending selections, combat history and RNG calls. Constructor and first-submit compatibility are pinned. | `root/tests/test_runtime_battle.py` |
+| F02 Query purity | Repeated Hub, route, Rest, active-battle and pending-settlement reads leave authoritative state, navigation, clock anchors and save attempts unchanged. Expedition countdown text may vary as time passes; the stored assignment and clock anchor do not. | `root/tests/test_overworld_session.py`, `root/tests/test_floor_one_run.py`, `root/tests/test_m8_expeditions.py` |
+| F03 Browser recovery | Built-browser Playwright coverage injects isolated local-storage failures. The completed-result refresh makes no extra write; a second failed recovery remains pending without replay; successful retry returns to Hub once, with the retry control removed. | `O1_BROWSER|SETTLEMENT_VIEW_REFRESH_NO_SAVE|PASS`, `O1_BROWSER|RETAINED_BATTLE_SETTLEMENT_FAIL_RETRY_ONCE|PASS`, `O1_BROWSER|RETAINED_BATTLE_SETTLEMENT_RECOVERY|PASS` |
+| F04 Settlement failures | Retained defeat settlement is covered by repeated failed recovery and successful retry; a new retained Floor I boss-victory case verifies unchanged live/durable state on failure and one-time recovery. Existing checkpoint restoration, encounter replay and pending route-clear tests remain distinct. | `root/tests/test_floor_one_run.py`; related route settlement regressions in the root suite |
+| F05 Empty recruitment | Empty companion selection omits the cost and unavailable choices, provides Back, and does not normalize navigation during rendering. Terminal and built-browser recovery are covered. | `root/tests/test_party_terminal_ui.py`, `root/tests/test_hub_flow.py`, `O1_BROWSER|EMPTY_COMPANION_SELECTION_RECOVERABLE|PASS` |
+
+Candidate qualification: root suite **3,126 passed**; web suite **100 passed**; focused O1 batch **247 passed**; authored-content validation, Python compilation, browser build (**386 runtime files**) and cumulative Playwright smoke passed. The six pre-R9 route snapshot digest assertions in `root/tests/test_route_lifecycle_characterization.py` passed unchanged.
+
+The pinned executable was reverified as MicroPython v1.29.0, 488,960 bytes, SHA-256 `6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`. Fresh qualification passed native/forced-overlay CPython, MicroPython, semantic parity, 1488 KiB stable **3/3**, and 1216 KiB expected memory limit **3/3**. One supplemental 1488 KiB run reported lowest free heap **107,136 bytes**; this is not a before/after memory delta.
+
+The profile-service tests are not qualified locally. A prior local run reported 38 passed and 19 skipped; those skipped cases remain unqualified. The current attempt failed during `conftest.py` import because the installed `pydantic_core` extension does not expose `ArgsKwargs` to the available CPython 3.14.6. No dependency pins were changed. Hosted PostgreSQL integration, migration-from-zero, Alembic parity and exact-SHA qualification remain required before O1 closure. The owner accepted the corrected implementation following independent source review. O1 remains open; no hosted result is claimed until exact-SHA workflows complete.

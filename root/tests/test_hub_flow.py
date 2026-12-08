@@ -357,6 +357,46 @@ def test_recruitment_candidates_exclude_the_selected_lead(lead_id):
     assert lead_id not in {choice.drifter_id for choice in view.companion_choices}
 
 
+def test_view_does_not_normalize_stale_companion_navigation():
+    game = game_at_hub(lead_id="branoc")
+    session = make_session(game)
+    session.submit(ChooseOverworldAction(OverworldAction.RECRUIT_COMPANION))
+    session.submit(
+        ChooseCompanion("azhvielle", event_id="floor_one_d2_recruitment")
+    )
+    session._screen = OverworldScreen.COMPANION_SELECTION
+    session._adventure_text = "stale selection"
+    before = game.snapshot()
+
+    first = session.current_view()
+    second = session.current_view()
+
+    assert first.screen is OverworldScreen.COMPANION_SELECTION
+    assert second.screen is OverworldScreen.COMPANION_SELECTION
+    assert session._screen is OverworldScreen.COMPANION_SELECTION
+    assert session._adventure_text == "stale selection"
+    assert game.snapshot() == before
+
+    repaired = session.submit(
+        ChooseCompanion("azhvielle", event_id="floor_one_d2_recruitment")
+    )
+    assert repaired.screen is OverworldScreen.HUB
+    assert session._screen is OverworldScreen.HUB
+    assert game.snapshot() == before
+
+    session._screen = OverworldScreen.COMPANION_SELECTION
+    empty = session.current_view()
+    assert empty.companion_choices == ()
+    assert empty.recruitment_cost is None
+
+    recovered = session.submit(
+        ChooseOverworldAction(OverworldAction.BACK)
+    )
+    assert recovered.screen is OverworldScreen.HUB
+    assert session._screen is OverworldScreen.HUB
+    assert game.snapshot() == before
+
+
 def test_recruitment_is_authoritative_and_ready_is_an_explicit_next_action():
     game = game_at_hub(lead_id="branoc")
     session = make_session(game)

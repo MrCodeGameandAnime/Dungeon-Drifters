@@ -341,7 +341,11 @@ class OverworldPresenter:
                 else None
             ),
             recruitment_cost=(
-                available_recruitment_event(game_state).cost
+                (
+                    None
+                    if available_recruitment_event(game_state) is None
+                    else available_recruitment_event(game_state).cost
+                )
                 if screen is OverworldScreen.COMPANION_SELECTION
                 else None
             ),

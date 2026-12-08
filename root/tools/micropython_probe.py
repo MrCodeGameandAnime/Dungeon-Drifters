@@ -308,7 +308,7 @@ def _construct_battle():
 
 
 def _obtain_first_battle_view():
-    view = STATE["battle"].current_view()
+    view = STATE["battle"].initialize()
     if view is None:
         raise AssertionError("Battle did not produce a view")
     STATE["battle_view"] = view

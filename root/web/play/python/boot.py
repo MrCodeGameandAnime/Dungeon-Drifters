@@ -25,6 +25,10 @@ def submit_json(command_json):
     return _json(dd_bridge.submit(json.loads(command_json)))
 
 
+def recover_battle_settlement_json():
+    return _json(dd_bridge.recover_battle_settlement())
+
+
 def restart_game_json():
     return _json(dd_bridge.restart_game())
 

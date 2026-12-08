@@ -37,7 +37,7 @@ def test_terminal_battle_shows_both_drifters_and_marks_the_active_actor():
         interactive=False,
     )
 
-    ui.render(battle.current_view())
+    ui.render(battle.initialize())
 
     rendered = "\n".join(output)
     assert "Ser Branoc" in rendered
@@ -75,3 +75,31 @@ def test_terminal_extraction_shows_pending_rewards_and_returns_semantic_action()
     assert "120" in rendered and "EXP" in rendered
     assert "9" in rendered and "gold" in rendered
     assert selected == ChooseOverworldAction(OverworldAction.RETURN_TO_HUB)
+
+
+def test_terminal_empty_companion_selection_omits_cost_and_offers_back():
+    view = OverworldView(
+        screen=OverworldScreen.COMPANION_SELECTION,
+        location_label="Floor 1 Hub",
+        adventure_text="Choose one Drifter to join your party.",
+        options=(OverworldOptionView(OverworldAction.BACK, "Back", True),),
+        shared_gold=10,
+        recruitment_cost=None,
+        companion_choices=(),
+    )
+    output = []
+    ui = TerminalOverworldUI(
+        input_func=lambda _prompt: "b",
+        output_func=output.append,
+        width_provider=lambda: 100,
+        interactive=False,
+    )
+
+    ui.render(view)
+    selected = ui.read_input(view)
+
+    rendered = "\n".join(output)
+    assert "Shared gold: 10" in rendered
+    assert "No companions are currently available to recruit." in rendered
+    assert "Recruitment cost:" not in rendered
+    assert selected == ChooseOverworldAction(OverworldAction.BACK)

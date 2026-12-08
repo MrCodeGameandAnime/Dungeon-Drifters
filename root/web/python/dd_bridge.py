@@ -168,6 +168,11 @@ class BrowserRuntime:
     def submit_json(self, command_json):
         return self.submit(json.loads(command_json))
 
+    def recover_battle_settlement(self):
+        if self._session is None:
+            raise RuntimeError("browser runtime has not started")
+        return _project(self._session.recover_battle_settlement())
+
     def restart_game(self):
         return self.start_game(self._drifter_id or "branoc")
 
@@ -189,6 +194,10 @@ def current_expedition_clock_text():
 
 def submit(command):
     return _runtime.submit(command)
+
+
+def recover_battle_settlement():
+    return _runtime.recover_battle_settlement()
 
 
 def restart_game():
