@@ -6816,7 +6816,13 @@ try {
   console.log("O1_BROWSER|RETAINED_BATTLE_SETTLEMENT_FAIL_RETRY_ONCE|PASS");
 
   await recoveryPage.evaluate(() => { window.__o1Storage.failuresRemaining = 1; });
+  const retryButtonBeforeSecondFailure = await retrySave.elementHandle();
   await clickVisibleOption(recoveryPage, "#inventory", "Retry saving result");
+  await recoveryPage.waitForFunction(
+    (button) => !button.isConnected,
+    retryButtonBeforeSecondFailure,
+    { timeout: 30000 },
+  );
   await retrySave.waitFor({ state: "visible", timeout: 30000 });
   const pendingAfterSecondFailure = await recoveryPage.evaluate((key) => ({
     attempts: window.__o1Storage.attempts,
