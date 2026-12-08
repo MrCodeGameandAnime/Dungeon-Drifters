@@ -78,12 +78,19 @@
       currentView() {
         return pythonJson("current_view_json()");
       },
+      combatEligibility() {
+        return pythonJson("combat_eligibility_json()");
+      },
       currentExpeditionClockText() {
         return pythonJson("current_expedition_clock_text_json()");
       },
       submit(command) {
         set("_browser_command_json", JSON.stringify(command));
         return pythonJson("submit_json(_browser_command_json)");
+      },
+      submitBattleIntent(intent) {
+        set("_battle_intent_json", JSON.stringify(intent));
+        return pythonJson("submit_battle_intent_json(_battle_intent_json)");
       },
       recoverBattleSettlement() {
         return pythonJson("recover_battle_settlement_json()");

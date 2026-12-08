@@ -17,12 +17,20 @@ def current_view_json():
     return _json(dd_bridge.current_view())
 
 
+def combat_eligibility_json():
+    return _json(dd_bridge.combat_eligibility())
+
+
 def current_expedition_clock_text_json():
     return _json(dd_bridge.current_expedition_clock_text())
 
 
 def submit_json(command_json):
     return _json(dd_bridge.submit(json.loads(command_json)))
+
+
+def submit_battle_intent_json(command_json):
+    return _json(dd_bridge.submit_battle_intent(json.loads(command_json)))
 
 
 def recover_battle_settlement_json():

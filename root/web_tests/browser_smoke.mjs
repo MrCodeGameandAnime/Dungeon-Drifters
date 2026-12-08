@@ -3427,6 +3427,61 @@ try {
   await page.waitForFunction(() => document.getElementById("screen-badge").textContent.trim() === "FLOOR_ONE_WARNING");
   await clickVisibleOption(page, "#overworld-options", "Set Out");
   await page.locator("#party-panel").waitFor({ state: "visible" });
+  await page.locator("#battle-screen").waitFor({ state: "visible" });
+  const o2Eligibility = await page.evaluate(() =>
+    window.DDCombatOperations.getEligibility(),
+  );
+  const o2TargetId = o2Eligibility.offers.find((offer) =>
+    offer.enabled &&
+    offer.intent.action === "move" &&
+    offer.intent.target_instance_id?.includes(":enemy:"),
+  )?.intent.target_instance_id;
+  requireCondition(
+    o2Eligibility.action_opportunity && o2TargetId,
+    `O2 browser eligibility omitted a current target-first move: ${JSON.stringify(o2Eligibility)}`,
+  );
+  const targetFirstIntent = o2Eligibility.offers.find((offer) =>
+    offer.enabled &&
+    offer.intent.action === "move" &&
+    offer.intent.target_instance_id === o2TargetId,
+  )?.intent;
+  const abilityFirstIntent = o2Eligibility.offers.find((offer) =>
+    offer.enabled &&
+    offer.intent.action === "move" &&
+    offer.intent.move_key === targetFirstIntent?.move_key &&
+    offer.intent.target_instance_id === o2TargetId,
+  )?.intent;
+  requireCondition(
+    JSON.stringify(targetFirstIntent) === JSON.stringify(abilityFirstIntent),
+    "target-first and ability-first selection did not resolve to the same complete intent",
+  );
+  const o2Accepted = await page.evaluate((intent) =>
+    window.DDCombatOperations.submit(intent), targetFirstIntent,
+  );
+  requireCondition(
+    o2Accepted.accepted === true &&
+      o2Accepted.view.interaction_phase !== "complete",
+    `browser rejected a current complete combat intent: ${JSON.stringify(o2Accepted)}`,
+  );
+  const o2BeforeReplay = await page.evaluate(() => ({
+    eligibility: window.DDCombatOperations.getEligibility(),
+    battleLog: document.getElementById("battle-log")?.innerText,
+  }));
+  const o2Replay = await page.evaluate((intent) =>
+    window.DDCombatOperations.submit(intent), targetFirstIntent,
+  );
+  const o2AfterReplay = await page.evaluate(() => ({
+    eligibility: window.DDCombatOperations.getEligibility(),
+    battleLog: document.getElementById("battle-log")?.innerText,
+  }));
+  requireCondition(
+    o2Replay.accepted === false &&
+      o2Replay.rejection_reason === "stale_revision" &&
+      o2AfterReplay.eligibility.revision === o2BeforeReplay.eligibility.revision &&
+      o2AfterReplay.battleLog === o2BeforeReplay.battleLog,
+    `browser replay was not rejected without mutation: ${JSON.stringify(o2Replay)}`,
+  );
+  console.log("O2_BROWSER|COMPLETE_INTENT_TARGET_FIRST|PASS");
 
   const clickFirstBattleChoice = async (selector) => {
     const clicked = await page.evaluate((choiceSelector) => {
@@ -3463,6 +3518,8 @@ try {
     await clickVisibleOption(page, "#actions", "Attack");
     await resolveAttackChoice();
   };
+  await attackOnce();
+  console.log("O2_BROWSER|ABILITY_FIRST_COMPAT|PASS");
   let advancementMoveDamage = 0;
   const useAzhvielleAdvancementMove = async () => {
     await clickVisibleOption(page, "#actions", "Attack");

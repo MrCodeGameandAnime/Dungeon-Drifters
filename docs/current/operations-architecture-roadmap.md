@@ -1,6 +1,6 @@
 # Dungeon Drifters | Operations Architecture Roadmap
 
-**Status:** O0 characterization and architectural planning accepted and closed by the owner on 2026-12-06. O1 implementation is accepted following independent source review; exact-SHA hosted qualification remains pending and O1 remains open. O2-O9 remain unauthorized.
+**Status:** O0 is accepted and closed. O1 is CLOSED at qualified commit `776addf3feef12d48cfa412afd0548e1f5949788`. O2 implementation is complete and locally qualified; exact-SHA hosted qualification is pending. O3-O9 and G2 are not authorized.
 
 **Baseline:** `dungeon` at `695609f45e09b1a741606581330a05186f5601c0` (2026-12-05).
 
@@ -162,7 +162,7 @@ These results characterize tested behavior, not every cross-product of routes, f
 
 ## 8. Dependency-ordered O1-O9 plan
 
-O1-O9 are proposed package boundaries, not implementation authorization. Each package requires a separate authorization. Qualification is incremental; terminal/browser compatibility is maintained throughout, with O8 completing adapter separation.
+O1-O9 are dependency-ordered package boundaries. O1 is closed and O2 is authorized; subsequent packages require separate authorization. Qualification is incremental; terminal/browser compatibility is maintained throughout, with O8 completing adapter separation.
 
 | Package | Scope and ownership | Dependencies | Characterization and exit evidence |
 | --- | --- | --- | --- |
@@ -214,7 +214,7 @@ O1-O9 are proposed package boundaries, not implementation authorization. Each pa
 
 O0 establishes the current source and test baseline, inventories each gameplay capability by retain/expose/extract/consolidate disposition, reconciles E01-E07 with the graphics handoff, records route-specific live/durable/candidate behavior, and defines proposed contracts, dependencies and qualification gates for O1-O9.
 
-The full-root baseline and focused characterization results are recorded in Section 7. The only code-side O0 change is test-only characterization of the existing read-triggered settlement retry; production source, authored content, save schema, graphics files and profile data were not changed. O0 characterization and planning were accepted and closed by the owner on 2026-12-06. O0 closure itself did not authorize O1; separate owner authorization subsequently approved O1 implementation. Section 12 records its boundary, compatibility behavior and current review status.
+The full-root baseline and focused characterization results are recorded in Section 7. The only code-side O0 change is test-only characterization of the existing read-triggered settlement retry; production source, authored content, save schema, graphics files and profile data were not changed. O0 characterization and planning were accepted and closed by the owner on 2026-12-06. O0 closure itself did not authorize O1; separate owner authorization subsequently approved O1 implementation. Section 12 preserves its implementation and review evidence; Section 13 records O1 closure and O2 delivery status.
 
 ## 12. O1 implementation and qualification record
 
@@ -230,7 +230,7 @@ O1 must introduce explicit initialization, advancement, settlement and recovery 
 - **Recovery:** failed settlement remains recoverable through an explicit retry/recovery operation that uses the already-resolved outcome and the existing route transaction. It must not restart combat, reapply rewards, or silently convert a candidate save to live-state mutation. Where a route currently clears the battle and exposes a route retry, preserve that route-specific behavior rather than forcing it into the retained-battle retry path.
 - **Navigation normalization:** stale or unavailable screen state is repaired by an explicit accepted command/transition, not by `_build_view()` as a side effect of rendering.
 
-O1 may define capability-level query/preview/execute/result conventions and remove read-side lifecycle calls. O1 does not implement the complete combat targeting/ability query surface or stable battle/combatant identity (O2), complete ordered results and effect snapshots (O3), route policy extraction (O4), or direct operation coverage for every Hub/equipment/expedition capability (O5-O7). Exact DTO names and stale-revision granularity remain subject to O1/O2 implementation review.
+At O1 authorization, the package excluded the complete combat targeting/ability query surface and stable battle/combatant identity (O2), complete ordered results and effect snapshots (O3), route policy extraction (O4), and direct operation coverage for every Hub/equipment/expedition capability (O5-O7). O2 is now implemented as recorded in Section 13; O3-O9 remain future packages.
 
 ### Proposed operation contracts
 
@@ -275,7 +275,7 @@ Do not restructure `PartyState`, rewrite `CombatResolver`, move transaction owne
 5. **Compatibility:** Existing `submit` flows, terminal behavior and built-browser smoke remain equivalent. Browser commands cannot bypass Python validation. Keep route-specific legacy tests and pre-R9 snapshot digests unchanged.
 6. **Qualification:** Run focused E01 tests, full root/web suites, content validation, compilation, browser build and Playwright smoke; run profile-service/PostgreSQL checks if its consumer boundary is touched. Because O1 changes shared Python runtime behavior, apply the exact pinned MicroPython qualification rule and record the executable identity, accepted 1488/1216 KiB profiles, parity and exact candidate SHA. Historical results do not count as a fresh run.
 
-**O1 acceptance condition:** all queries are read-only; required lifecycle operations are explicit; existing route/transaction and save boundaries are unchanged; terminal/browser compatibility and applicable portable-runtime qualification pass. O1 does not close the broader operations program or unblock G2; O2-O9 and their qualification remain required.
+**O1 acceptance condition:** all queries are read-only; required lifecycle operations are explicit; existing route/transaction and save boundaries are unchanged; terminal/browser compatibility and applicable portable-runtime qualification pass. O1 closes only its package and does not unblock G2; later operation packages and integrated qualification remain required.
 
 ### O1 lifecycle compatibility retained
 
@@ -295,4 +295,31 @@ Candidate qualification: root suite **3,126 passed**; web suite **100 passed**; 
 
 The pinned executable was reverified as MicroPython v1.29.0, 488,960 bytes, SHA-256 `6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`. Fresh qualification passed native/forced-overlay CPython, MicroPython, semantic parity, 1488 KiB stable **3/3**, and 1216 KiB expected memory limit **3/3**. One supplemental 1488 KiB run reported lowest free heap **107,136 bytes**; this is not a before/after memory delta.
 
-The profile-service tests are not qualified locally. A prior local run reported 38 passed and 19 skipped; those skipped cases remain unqualified. The current attempt failed during `conftest.py` import because the installed `pydantic_core` extension does not expose `ArgsKwargs` to the available CPython 3.14.6. No dependency pins were changed. Hosted PostgreSQL integration, migration-from-zero, Alembic parity and exact-SHA qualification remain required before O1 closure. The owner accepted the corrected implementation following independent source review. O1 remains open; no hosted result is claimed until exact-SHA workflows complete.
+At the O1 review-correction stage, profile-service tests were not qualified locally: a prior run reported 38 passed and 19 skipped, and a later import failed because the installed `pydantic_core` extension did not expose `ArgsKwargs` to CPython 3.14.6. No dependency pins were changed. This records the review-stage environment limitation; it is superseded by the owner-approved O1 closure at qualified commit `776addf3feef12d48cfa412afd0548e1f5949788`.
+
+## 13. O1 closure and O2 implementation record
+
+### O1 closure
+
+The owner accepted and closed O1 at qualified commit `776addf3feef12d48cfa412afd0548e1f5949788`. Preserve that commit as the O1 implementation and qualification baseline. O1's query-purity and explicit lifecycle boundaries remain the foundation for O2.
+
+### O2 implementation
+
+O2 adds a renderer-neutral, authoritative combat-operation surface without changing combat mechanics, RNG ordering, persistence policy, save schemas, or client authority.
+
+| Public contract | Behavior |
+| --- | --- |
+| `get_battle_eligibility(battle)` | Read-only snapshot of battle identity, action revision, active actor, combatant-instance identities, Super availability, and complete offered intents with enabled/disabled reasons. |
+| `submit_battle_intent(battle, intent)` | Validates one complete intent against the current battle identity, revision, actor, action, and exact target/item/move identity; rejects invalid, stale, or duplicate requests without mutation. Accepted actions remain under `Battle` orchestration and automatic engine progression. |
+| `get_session_battle_eligibility(session)` | Returns the active battle's authoritative eligibility, or `None` when there is no active battle. |
+| `submit_session_battle_intent(session, intent)` | Submits through the active battle and invokes the existing session settlement boundary once for an accepted completed battle. |
+
+`BattleIntent` is immutable and navigation-independent. Battle IDs and combatant-instance IDs are scoped to one runtime battle; action revisions are transient and advance with the action opportunity. A retry creates a distinct battle identity. Legacy ability-first commands remain supported alongside the complete target-first intent path. No identity or operation ledger is persisted.
+
+The implementation is concentrated in `root/src/app/commands/battle_intent.py`, `root/src/app/combat/battle_operations.py`, and `root/src/app/game/battle_session_operations.py`, with compatibility integration in battle, browser bridge/runtime, and existing terminal/session paths. The browser only translates and renders; Python retains validation, execution, automatic progression, and settlement authority.
+
+Local qualification on the O2 candidate: root suite **3,149 passed**; web suite **101 passed**; focused combat/session/browser batch **185 passed**; authored-content validation, Python compilation, browser build (**389 runtime files**) and cumulative Playwright smoke passed. Browser markers `O2_BROWSER|COMPLETE_INTENT_TARGET_FIRST|PASS` and `O2_BROWSER|ABILITY_FIRST_COMPAT|PASS` were observed.
+
+Fresh pinned-runtime qualification passed using MicroPython v1.29.0 (488,960 bytes; SHA-256 `6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`), native and forced-overlay CPython, semantic parity, 1488 KiB stable **3/3**, and 1216 KiB expected memory limit **3/3**. No heap threshold was changed. These results apply to the implementation candidate and must be associated with its exact commit before closure.
+
+At this record's preparation, exact-SHA hosted qualification is pending. O2 is not sealed until hosted qualification and review. Do not begin O3 or G2 without separate authorization.

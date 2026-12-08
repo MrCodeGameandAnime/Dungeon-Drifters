@@ -61,6 +61,11 @@ def select_enemy_move(enemy, rng=random):
 
 
 class Battle:
+    _identity_sequence = 0
+    ACTION_OPPORTUNITY_CLOSED = 0
+    ACTION_OPPORTUNITY_OPEN = 1
+    ACCEPTED_ACTION_PENDING = 2
+
     def __init__(
         self,
         player_state,
@@ -81,6 +86,10 @@ class Battle:
         enemy_damage_retained_percent=100,
         momentum_enabled=True,
     ):
+        Battle._identity_sequence += 1
+        self._battle_number = Battle._identity_sequence
+        self._action_revision = 0
+        self._action_state = self.ACTION_OPPORTUNITY_CLOSED
         if not isinstance(player_state, PlayerState):
             raise TypeError("player_state must be a PlayerState")
         self.player_state = player_state
@@ -273,8 +282,23 @@ class Battle:
         """Resolve automatic engine progression after an authorized action."""
         if not self._started:
             raise RuntimeError("battle must be initialized before advancing")
-        if self._final_view is not None:
+        if self._action_state == self.ACCEPTED_ACTION_PENDING:
+            self._action_state = self.ACTION_OPPORTUNITY_CLOSED
+            for hazard in self._environmental_hazards:
+                hazard.observe_player_action()
+            if self.is_complete:
+                return self._final_view
+            winner = self._winner()
+            if winner is not None:
+                return self._finish(winner)
+            if self._party_mode:
+                self._consume_party_turn(self.player_state)
+            else:
+                self._player_side_turn = False
+        if self.is_complete:
             return self._final_view
+        if self._action_state == self.ACTION_OPPORTUNITY_OPEN:
+            return self.current_view()
         self._advance_automatic_state()
         return self.current_view()
 
@@ -298,21 +322,7 @@ class Battle:
 
         accepted_action = self._process_player_input(view, battle_input)
         if accepted_action:
-            for hazard in self._environmental_hazards:
-                hazard.observe_player_action()
-            if self.is_complete:
-                return self._final_view
-            if self._party_mode:
-                acting_player = self.player_state
-                winner = self._winner()
-                if winner is not None:
-                    return self._finish(winner)
-                self._consume_party_turn(acting_player)
-                return self.advance()
-            winner = self._winner()
-            if winner is not None:
-                return self._finish(winner)
-            self._player_side_turn = False
+            self._action_state = self.ACCEPTED_ACTION_PENDING
             return self.advance()
 
         if self._final_view is not None:
@@ -345,7 +355,6 @@ class Battle:
                 )
             )
         self._advance_automatic_state()
-
     def _advance_automatic_state(self):
         if self._party_mode:
             self._advance_party_state()
@@ -360,6 +369,8 @@ class Battle:
                 if self._skip_action_opportunity_suppression(self.player_state):
                     self._player_side_turn = False
                     continue
+                self._action_state = self.ACTION_OPPORTUNITY_OPEN
+                self._action_revision += 1
                 return
 
             self._advance_enemy_phase()
@@ -406,6 +417,8 @@ class Battle:
                 self._consume_party_turn(actor)
                 continue
             if actor_is_party_member:
+                self._action_state = self.ACTION_OPPORTUNITY_OPEN
+                self._action_revision += 1
                 return
             self._process_enemy_action(actor)
             winner = self._winner()

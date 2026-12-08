@@ -119,7 +119,7 @@ def test_production_dataclass_surface_is_exactly_audited():
     assert sum(text.count("@dataclass") for text in texts) == 204
     assert sum(text.count("@dataclass(frozen=True)") for text in texts) == 201
     assert sum(text.count("@dataclass\n") for text in texts) == 3
-    assert sum(text.count("def __post_init__(self)") for text in texts) == 158
+    assert sum(text.count("def __post_init__(self)") for text in texts) == 163
     assert sum(text.count("field(default_factory=") for text in texts) == 1
 
     forbidden = (

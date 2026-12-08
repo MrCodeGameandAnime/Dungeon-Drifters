@@ -1598,6 +1598,53 @@ def test_browser_bridge_recovers_completed_battle_save_without_resubmission():
         runtime.recover_battle_settlement()
 
 
+def test_browser_bridge_projects_and_submits_revision_bound_combat_intents():
+    runtime = bridge.BrowserRuntime(storage=MemoryBrowserStorage())
+    game = completed_hub_game()
+    save_port = QualificationSavePort()
+    runtime._game = game
+    runtime._session = OverworldSession(
+        game,
+        battle_factory=Battle,
+        enemy_factory=create_enemy_state,
+        save_port=save_port,
+    )
+
+    runtime.submit({"kind": "overworld_action", "action": "start_floor_one"})
+    runtime.submit({"kind": "overworld_action", "action": "set_out"})
+    eligibility = runtime.combat_eligibility()
+    assert eligibility["action_opportunity"] is True
+    assert eligibility["actor_instance_id"]
+    offer = next(
+        offer
+        for offer in eligibility["offers"]
+        if offer["enabled"]
+        and offer["intent"]["action"] == "move"
+        and offer["intent"]["target_instance_id"].endswith(":enemy:1")
+    )
+    intent = offer["intent"]
+    stale = dict(intent, expected_revision=intent["expected_revision"] - 1)
+    save_count = len(save_port.saved_states)
+
+    rejected = runtime.submit_battle_intent(
+        dict(stale, kind="battle_intent")
+    )
+
+    assert rejected["accepted"] is False
+    assert rejected["rejection_reason"] == "stale_revision"
+    assert runtime.combat_eligibility() == eligibility
+    assert len(save_port.saved_states) == save_count
+
+    accepted = runtime.submit_battle_intent(
+        dict(intent, kind="battle_intent")
+    )
+
+    assert accepted["accepted"] is True
+    assert accepted["view"]["interaction_phase"]
+    assert runtime.combat_eligibility()["revision"] > eligibility["revision"]
+    assert len(save_port.saved_states) == save_count
+
+
 def test_bridge_rejects_unknown_commands_and_restart_rebuilds_the_runtime():
     runtime = bridge.BrowserRuntime()
     runtime.start_game()

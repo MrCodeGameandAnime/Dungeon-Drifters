@@ -166,6 +166,21 @@
     }
   }
 
+  window.DDCombatOperations = Object.freeze({
+    getEligibility: () => runtime.combatEligibility(),
+    submit: async (intent) => {
+      const result = await runtime.submitBattleIntent({
+        kind: "battle_intent",
+        ...intent,
+      });
+      if (result && result.view) {
+        state = result.view;
+        render();
+      }
+      return result;
+    },
+  });
+
   async function selectDrifter(drifterId) {
     try {
       for (const button of $("drifter-options").querySelectorAll("button")) button.disabled = true;
