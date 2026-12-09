@@ -2,7 +2,14 @@
 
 from dataclasses import dataclass
 
-from app.content.hub_economy import get_supply_item
+from app.content.catalog import WEAPON_SPECS, get_weapon_spec
+from app.content.equipment_spec import get_equipment_template
+from app.content.hub_economy import get_alchemy_recipe, get_supply_item
+from app.content.vendor_catalog import VENDOR_MERCHANDISE
+from app.content.weapon_progression_spec import (
+    get_material_spec,
+    get_weapon_component_spec,
+)
 from app.commands.overworld import (
     ChooseAlchemyRecipe,
     ChooseBlacksmithInstallComponent,
@@ -111,28 +118,16 @@ class HubWorkflow:
         adventure_text=None,
     ):
         screen = view.screen
-        economy = view.hub_economy
+        vendor_ids = {
+            OverworldScreen.MERCHANT: "merchant",
+            OverworldScreen.BLACKSMITH: "blacksmith",
+            OverworldScreen.ALCHEMIST: "alchemist",
+        }
         if isinstance(session_input, ChooseHubBuyback):
-            if screen not in {
-                OverworldScreen.MERCHANT,
-                OverworldScreen.BLACKSMITH,
-                OverworldScreen.ALCHEMIST,
-            } or economy is None:
+            vendor_id = vendor_ids.get(screen)
+            if vendor_id is None:
                 notice = "Buyback is only available from the originating vendor."
                 return self._result(game_state, screen, notice, adventure_text)
-            offer = first_or_none(
-                value for value in economy.buybacks
-                if value.sale_id == session_input.sale_id
-            )
-            if offer is None or session_input.quantity > offer.remaining_quantity:
-                return self._result(
-                    game_state, screen, "That buyback is no longer available.", adventure_text
-                )
-            vendor_id = {
-                OverworldScreen.MERCHANT: "merchant",
-                OverworldScreen.BLACKSMITH: "blacksmith",
-                OverworldScreen.ALCHEMIST: "alchemist",
-            }[screen]
             result = HubVendorService(save_port=save_port).buyback(
                 game_state,
                 vendor_id=vendor_id,
@@ -151,39 +146,37 @@ class HubWorkflow:
             return self._result(
                 result.game_state,
                 screen,
-                f"Recovered {session_input.quantity} {offer.display_name}.",
+                f"Recovered {session_input.quantity} {self._item_display_name(result.item_id)}.",
                 adventure_text,
             )
 
         if isinstance(session_input, ChooseAlchemyRecipe):
-            if screen is not OverworldScreen.ALCHEMIST or economy is None:
+            if screen is not OverworldScreen.ALCHEMIST:
                 return self._result(
                     game_state, screen,
                     "Alchemy recipes are only available from the Alchemist.",
                     adventure_text,
                 )
-            recipe = first_or_none(
-                value for value in economy.recipes
-                if value.recipe_id == session_input.recipe_id
-            )
-            if recipe is None:
-                return self._result(
-                    game_state, screen, "That Alchemy recipe is not available.", adventure_text
-                )
             result = AlchemyService(save_port=save_port).craft(
                 game_state,
-                recipe_id=recipe.recipe_id,
+                recipe_id=session_input.recipe_id,
                 expected_transaction_sequence=session_input.expected_transaction_sequence,
             )
             if result.status is AlchemyStatus.CONFIRMATION_REQUIRED:
                 self.alchemy_preview = result.preview
                 self.alchemy_return_screen = screen
+                recipe = get_alchemy_recipe(result.preview.recipe_id)
+                recipe_name = (
+                    recipe.display_name
+                    if recipe is not None
+                    else result.preview.recipe_id.replace("_", " ").title()
+                )
                 costs = " + ".join(
-                    f"{quantity} {get_supply_item(item_id).display_name}"
+                    f"{quantity} {self._item_display_name(item_id)}"
                     for item_id, quantity in result.preview.ingredient_costs
                 )
                 text = (
-                    f"Confirm crafting {recipe.display_name}? This consumes {costs}. "
+                    f"Confirm crafting {recipe_name}? This consumes {costs}. "
                     "This rare recipe grants no Alchemy XP."
                 )
                 return self._result(
@@ -199,53 +192,42 @@ class HubWorkflow:
                     self.alchemy_craft_notice(result.preview),
                     adventure_text,
                 )
-            return self._result(
-                game_state,
-                screen,
-                {
+            if (
+                result.preview is not None
+                and result.preview.status is AlchemyStatus.UNKNOWN_RECIPE
+            ):
+                notice = "That Alchemy recipe is not available."
+            else:
+                notice = {
                     AlchemyStatus.STALE_TRANSACTION: "That Alchemist view is out of date. Reopen it and try again.",
                     AlchemyStatus.INSUFFICIENT_INGREDIENTS: "The recipe ingredients are no longer available.",
                     AlchemyStatus.SAVE_FAILED: "The craft could not be saved; nothing changed.",
                     AlchemyStatus.NOT_AVAILABLE: "Alchemy is only available at the Hub.",
-                }.get(result.status, "The Alchemy recipe could not be completed."),
+                }.get(result.status, "The Alchemy recipe could not be completed.")
+            return self._result(
+                game_state,
+                screen,
+                notice,
                 adventure_text,
             )
 
         operation = session_input.operation.value
-        commerce_screen = screen in {
-            OverworldScreen.MERCHANT,
-            OverworldScreen.BLACKSMITH,
-            OverworldScreen.ALCHEMIST,
-        }
-        expected_screen = (
-            commerce_screen
-            if operation in {"buy", "sell"}
-            else screen is OverworldScreen.HUB_INVENTORY
-        )
-        if not expected_screen or economy is None:
+        vendor_id = vendor_ids.get(screen)
+        if operation in {"buy", "sell"} and vendor_id is None:
             notice = (
                 "That vendor transaction is not available here."
-                if operation in {"buy", "sell"}
-                else "Supply packing belongs to Hub Inventory."
             )
             return self._result(game_state, screen, notice, adventure_text)
-        item = first_or_none(
-            value for value in economy.items
-            if value.item_id == session_input.item_id
-        )
-        if item is None:
-            return self._result(game_state, screen, "That Hub item is not available.", adventure_text)
+        if operation in {"load", "unload"} and screen is not OverworldScreen.HUB_INVENTORY:
+            return self._result(game_state, screen, "Supply packing belongs to Hub Inventory.", adventure_text)
+        item_name = self._item_display_name(session_input.item_id)
         if operation in {"buy", "sell"}:
-            vendor_id = (
-                "alchemist" if screen is OverworldScreen.ALCHEMIST else
-                "blacksmith" if screen is OverworldScreen.BLACKSMITH else "merchant"
-            )
             service = HubVendorService(save_port=save_port)
             result = (
                 service.purchase(
                     game_state,
                     vendor_id=vendor_id,
-                    item_id=item.item_id,
+                    item_id=session_input.item_id,
                     quantity=session_input.quantity,
                     expected_transaction_sequence=session_input.expected_transaction_sequence,
                 )
@@ -253,7 +235,7 @@ class HubWorkflow:
                 else service.sell(
                     game_state,
                     vendor_id=vendor_id,
-                    item_id=item.item_id,
+                    item_id=session_input.item_id,
                     quantity=session_input.quantity,
                     expected_transaction_sequence=session_input.expected_transaction_sequence,
                 )
@@ -270,27 +252,15 @@ class HubWorkflow:
                 }.get(result.status.value, "That vendor transaction was rejected.")
                 return self._result(game_state, screen, notice, adventure_text)
             notice = (
-                f"Bought {session_input.quantity} {item.display_name}."
+                f"Bought {session_input.quantity} {item_name}."
                 if operation == "buy"
-                else f"Sold {session_input.quantity} {item.display_name} for {result.gold_delta} gold."
+                else f"Sold {session_input.quantity} {item_name} for {result.gold_delta} gold."
             )
             return self._result(result.game_state, screen, notice, adventure_text)
 
         service = HubEconomyService(game_state)
-        if not getattr(item, {"buy": "can_buy", "sell": "can_sell", "load": "can_load", "unload": "can_unload"}[operation]):
-            return self._result(
-                game_state,
-                screen,
-                {
-                    "buy": "That item is unavailable or you do not have enough gold.",
-                    "sell": "That item is not sellable or is not in Hub storage.",
-                    "load": "That item is not in storage or the carried pack is full.",
-                    "unload": "That item is not in the carried pack.",
-                }[operation],
-                adventure_text,
-            )
         result = getattr(service, operation)(
-            item_id=item.item_id,
+            item_id=session_input.item_id,
             quantity=session_input.quantity,
         )
         if not result.success:
@@ -303,45 +273,32 @@ class HubWorkflow:
             }.get(result.reason, "That Hub supply action was rejected.")
         else:
             notice = {
-                "buy": f"Bought {session_input.quantity} {item.display_name} into Hub storage.",
-                "sell": f"Sold {session_input.quantity} {item.display_name} for {result.gold_delta} gold.",
-                "load": f"Loaded {session_input.quantity} {item.display_name} into the carried pack.",
-                "unload": f"Returned {session_input.quantity} {item.display_name} to Hub storage.",
+                "buy": f"Bought {session_input.quantity} {item_name} into Hub storage.",
+                "sell": f"Sold {session_input.quantity} {item_name} for {result.gold_delta} gold.",
+                "load": f"Loaded {session_input.quantity} {item_name} into the carried pack.",
+                "unload": f"Returned {session_input.quantity} {item_name} to Hub storage.",
             }[operation]
         return self._result(game_state, screen, notice, adventure_text)
 
     def perform_blacksmith_action(
         self, game_state, view, session_input, *, save_port, adventure_text=None
     ):
-        merchant = view.merchant
         screen = view.screen
-        if screen is not OverworldScreen.BLACKSMITH or merchant is None:
+        if screen is not OverworldScreen.BLACKSMITH:
             return self._result(game_state, screen, "That Blacksmith action is not available.", adventure_text)
         target_id = session_input.target_drifter_id
-        if target_id != merchant.selected_target_id or not any(
-            target.drifter_id == target_id for target in merchant.targets
-        ):
-            return self._result(game_state, screen, "Choose that Drifter before using the Blacksmith.", adventure_text)
         service = HubVendorService(save_port=save_port)
         if isinstance(session_input, ChooseBlacksmithInstallComponent):
-            component = first_or_none(
-                item for item in (view.hub_economy.items if view.hub_economy else ())
-                if item.item_id == session_input.component_id
-            )
-            if component is None or not component.can_install_component:
-                return self._result(game_state, screen, "That component cannot be installed on the selected Drifter.", adventure_text)
             result = service.install_component(
                 game_state,
                 target_drifter_id=target_id,
-                component_id=component.item_id,
+                component_id=session_input.component_id,
                 expected_transaction_sequence=session_input.expected_transaction_sequence,
             )
             if result.success:
-                return self._result(result.game_state, screen, f"Installed {component.display_name}; the displaced part returned to inventory.", adventure_text)
+                return self._result(result.game_state, screen, f"Installed {self._item_display_name(session_input.component_id)}; the displaced part returned to inventory.", adventure_text)
             return self._result(game_state, screen, self._vendor_weapon_failure(result), adventure_text)
         if isinstance(session_input, ChooseMerchantTierV):
-            if merchant.tier_v.completed or not merchant.tier_v.can_attempt:
-                return self._result(game_state, screen, "The Tier V attempt is not available: " + f"{merchant.tier_v.blocked_reason or 'already complete'}.", adventure_text)
             result = service.attempt_tier_v(
                 game_state,
                 target_drifter_id=target_id,
@@ -354,51 +311,117 @@ class HubWorkflow:
                 return self._result(result.game_state, screen, "Tier V attempt failed. Grade-IV materials were consumed; weapon progress was preserved.", adventure_text)
             return self._result(game_state, screen, self._vendor_weapon_failure(result), adventure_text)
         if isinstance(session_input, ChooseMerchantCraftComponent):
-            recipe = first_or_none(candidate for candidate in merchant.component_recipes if candidate.component_id == session_input.component_id)
-            if recipe is None or not recipe.can_craft:
-                return self._result(game_state, screen, "That component recipe is not available.", adventure_text)
             result = service.craft_component(
                 game_state,
                 target_drifter_id=target_id,
-                component_id=recipe.component_id,
+                component_id=session_input.component_id,
                 expected_transaction_sequence=session_input.expected_transaction_sequence,
             )
             if not result.success:
+                if (
+                    result.detail is not None
+                    and result.detail.reason == "tier_locked"
+                ):
+                    return self._result(
+                        game_state,
+                        screen,
+                        "That component recipe is not available.",
+                        adventure_text,
+                    )
                 return self._result(game_state, screen, self._vendor_weapon_failure(result), adventure_text)
-            notice = (
-                f"Crafted and installed {recipe.display_name} in {recipe.slot_label}. "
-                f"Crafting Level {result.detail.crafting_level}."
+            component, slot_label = self._component_display(
+                result.game_state, target_id, session_input.component_id
             )
-            if recipe.effect_summary:
-                notice += " Effects: " + "; ".join(recipe.effect_summary) + "."
+            notice = f"Crafted and installed {component} in {slot_label}. Crafting Level {result.detail.crafting_level}."
             return self._result(result.game_state, screen, notice, adventure_text)
         if isinstance(session_input, ChooseMerchantImprove):
-            slot = first_or_none(candidate for candidate in merchant.slots if candidate.slot_id == session_input.slot_id)
-            if slot is None or not slot.can_improve:
-                return self._result(game_state, screen, "That weapon improvement is not available.", adventure_text)
             result = service.improve_slot(
                 game_state,
                 target_drifter_id=target_id,
-                slot_id=slot.slot_id,
+                slot_id=session_input.slot_id,
                 expected_transaction_sequence=session_input.expected_transaction_sequence,
             )
             if result.success:
-                return self._result(result.game_state, screen, f"{slot.label} improved to {result.detail.slot_progress}/100. Crafting Level {result.detail.crafting_level}.", adventure_text)
+                slot_label = self._weapon_slot_label(
+                    result.game_state, target_id, session_input.slot_id
+                )
+                return self._result(result.game_state, screen, f"{slot_label} improved to {result.detail.slot_progress}/100. Crafting Level {result.detail.crafting_level}.", adventure_text)
             return self._result(game_state, screen, self._vendor_weapon_failure(result), adventure_text)
-        dismantle = first_or_none(candidate for candidate in merchant.dismantle_items if candidate.item_id == session_input.item_id)
-        if dismantle is None or session_input.quantity > dismantle.quantity:
-            return self._result(game_state, screen, "That dismantling action is not available.", adventure_text)
         result = service.dismantle_materials(
             game_state,
             target_drifter_id=target_id,
-            item_id=dismantle.item_id,
+            item_id=session_input.item_id,
             quantity=session_input.quantity,
             expected_transaction_sequence=session_input.expected_transaction_sequence,
         )
         if not result.success:
             return self._result(game_state, screen, self._vendor_weapon_failure(result), adventure_text)
-        outputs = ", ".join(f"{quantity} {item_id.replace('_', ' ')}" for item_id, quantity in sorted(result.detail.materials.items()))
-        return self._result(result.game_state, screen, f"Dismantled {dismantle.display_name}: {outputs}.", adventure_text)
+        outputs = ", ".join(
+            f"{quantity} {get_material_spec(item_id).display_name}"
+            for item_id, quantity in sorted(result.detail.materials.items())
+        )
+        return self._result(result.game_state, screen, f"Dismantled {self._item_display_name(session_input.item_id)}: {outputs}.", adventure_text)
+
+    @staticmethod
+    def _item_display_name(item_id):
+        if not isinstance(item_id, str):
+            return "item"
+        supply = get_supply_item(item_id)
+        if supply is not None:
+            return supply.display_name
+        merchandise = first_or_none(
+            item for item in VENDOR_MERCHANDISE if item.item_id == item_id
+        )
+        if merchandise is not None:
+            if merchandise.category in {"armor", "accessory"}:
+                try:
+                    return get_equipment_template(item_id).name
+                except ValueError:
+                    pass
+            for weapon in WEAPON_SPECS:
+                try:
+                    return get_weapon_component_spec(
+                        weapon.progression, item_id
+                    ).display_name
+                except (TypeError, ValueError):
+                    continue
+        try:
+            return get_equipment_template(item_id).name
+        except (TypeError, ValueError):
+            return item_id.replace("_", " ").title()
+
+    @staticmethod
+    def _component_display(game_state, target_drifter_id, component_id):
+        try:
+            target = game_state.member_for_drifter_id(target_drifter_id)
+            weapon = get_weapon_spec(target.signature_weapon_state.weapon_id)
+            component = get_weapon_component_spec(
+                weapon.progression, component_id
+            )
+            slot = next(
+                slot
+                for slot in weapon.progression.slots
+                if slot.slot_id == component.slot_id
+            )
+            return component.display_name, slot.label
+        except (StopIteration, TypeError, ValueError):
+            return (
+                HubWorkflow._item_display_name(component_id),
+                component_id.replace("_", " ").title(),
+            )
+
+    @staticmethod
+    def _weapon_slot_label(game_state, target_drifter_id, slot_id):
+        try:
+            target = game_state.member_for_drifter_id(target_drifter_id)
+            weapon = get_weapon_spec(target.signature_weapon_state.weapon_id)
+            return next(
+                slot.label
+                for slot in weapon.progression.slots
+                if slot.slot_id == slot_id
+            )
+        except (StopIteration, TypeError, ValueError):
+            return slot_id.replace("_", " ").title()
 
     @staticmethod
     def _vendor_weapon_failure(result):

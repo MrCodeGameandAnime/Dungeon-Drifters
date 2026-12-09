@@ -1,6 +1,6 @@
 # Dungeon Drifters | Operations Architecture Roadmap
 
-**Status:** O0 is accepted and closed. O1 is CLOSED at qualified commit `776addf3feef12d48cfa412afd0548e1f5949788`; O2 is CLOSED at `16092783263fa33861f190bed56e5db155d8148a`; O3 is accepted and closed. The O4 Rest-eligibility correction and O5 party, character and inventory operations are locally qualified in the current candidate; exact-SHA hosted qualification is pending. O4/O5 closure awaits that run. O6-O9 and G2 are not authorized.
+**Status:** O0-O5 are accepted and closed. O1 is CLOSED at qualified commit `776addf3feef12d48cfa412afd0548e1f5949788`; O2 is CLOSED at `16092783263fa33861f190bed56e5db155d8148a`; O3 is accepted and closed; O4 is closed; O5 is accepted and closed at implementation `8df56acde0e62bd04b139dbe102332dccea23ab2`. O6 is authorized and in progress. O7-O9 and G2 are not authorized.
 
 **Baseline:** `dungeon` at `695609f45e09b1a741606581330a05186f5601c0` (2026-12-05).
 
@@ -162,7 +162,7 @@ These results characterize tested behavior, not every cross-product of routes, f
 
 ## 8. Dependency-ordered O1-O9 plan
 
-O1-O9 are dependency-ordered package boundaries. O1-O3 are closed; O4's Rest correction and O5 implementation are recorded in Section 16 and await exact-SHA hosted qualification. O6-O9 require separate authorization. Qualification is incremental; terminal/browser compatibility is maintained throughout, with O8 completing adapter separation.
+O1-O9 are dependency-ordered package boundaries. O1-O5 are closed; O4's Rest correction and O5 implementation are recorded in Section 16. O6 is authorized and underway; O7-O9 require separate authorization. Qualification is incremental; terminal/browser compatibility is maintained throughout, with O8 completing adapter separation.
 
 | Package | Scope and ownership | Dependencies | Characterization and exit evidence |
 | --- | --- | --- | --- |
@@ -356,7 +356,7 @@ The implementation is in `root/src/app/combat/battle_results.py`, `battle.py`, `
 - Cumulative Playwright browser smoke: passed, including `O2_BROWSER|COMPLETE_INTENT_TARGET_FIRST|PASS`, `O2_BROWSER|ABILITY_FIRST_COMPAT|PASS`, and O1 recovery plus campaign qualification markers.
 - Pinned runtime matrix: MicroPython v1.29.0, 488,960 bytes, SHA-256 `6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`; native CPython, forced-overlay CPython and semantic parity passed; 1488 KiB stable **3/3**; 1216 KiB expected memory-limit **3/3**. Heap thresholds were unchanged. The matrix reports profile outcomes; no new per-run peak-allocation or lowest-free-heap measurement is claimed.
 
-O2's shared-legality correction and initial O3 implementation are qualified at exact implementation commit `16092783263fa33861f190bed56e5db155d8148a`. Hosted Tests, including the Profile Service (PostgreSQL), migration-from-zero, and Alembic parity jobs, passed in [run 48232726774](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48232726774). The rolling engine export passed in [run 48232726796](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48232726796). The later O3 action-identity correction is included in the accepted O3 baseline at `8ac583b9c8fad70b5803202848af9adf77163560`; the owner accepted and closed O3 in the current instruction. O4/O5 exact-SHA hosted qualification is pending as recorded in Section 16; O6-O9 and G2 remain unauthorized.
+O2's shared-legality correction and initial O3 implementation are qualified at exact implementation commit `16092783263fa33861f190bed56e5db155d8148a`. Hosted Tests, including the Profile Service (PostgreSQL), migration-from-zero, and Alembic parity jobs, passed in [run 48232726774](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48232726774). The rolling engine export passed in [run 48232726796](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48232726796). The later O3 action-identity correction is included in the accepted O3 baseline at `8ac583b9c8fad70b5803202848af9adf77163560`; the owner accepted and closed O3. O4/O5 are closed as recorded in Section 16; O6 is authorized and underway, while O7-O9 and G2 remain unauthorized.
 
 ## 15. O3 action identity correction and O4 route lifecycle
 
@@ -382,7 +382,7 @@ Route policies remain distinct: Rest recovery remains live-only; fallback saves 
 - Full Playwright smoke: passed, including O1 settlement recovery, O2 complete-intent/ability-first markers, the O3 result projection, and campaign journeys through Floor V.
 - Pinned runtime matrix: MicroPython v1.29.0, 488,960 bytes, SHA-256 `6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`; native CPython, forced-overlay CPython and semantic parity passed; 1488 KiB stable **3/3**; 1216 KiB expected memory-limit **3/3**. No heap threshold change.
 
-O3 was accepted and closed by the owner. O4's Rest-eligibility correction is closed. O5 implementation `8df56acde0e62bd04b139dbe102332dccea23ab2` is hosted-qualified and ready for owner acceptance. Exact-SHA Tests run [48332978185](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48332978185) passed the root and web suites, browser build and cumulative Playwright smoke; Profile Service/PostgreSQL tests, migration-from-zero, compilation and Alembic parity also passed. The rolling engine export passed at [48332978212](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48332978212). O6-O9 and G2 remain unauthorized.
+O3 was accepted and closed by the owner. O4's Rest-eligibility correction is closed. O5 implementation `8df56acde0e62bd04b139dbe102332dccea23ab2` passed exact-SHA hosted qualification and was accepted and closed by the owner. Tests run [48332978185](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48332978185) passed the root and web suites, browser build and cumulative Playwright smoke; Profile Service/PostgreSQL tests, migration-from-zero, compilation and Alembic parity also passed. The rolling engine export passed at [48332978212](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48332978212). O6 is authorized; O7-O9 and G2 remain unauthorized.
 
 ## 16. O4 Rest Correction and O5 Operations
 
@@ -417,4 +417,12 @@ Temporary helpers are reported separately from permanent recruited identities an
 - Cumulative Playwright smoke: passed, including O1 recovery, O2 intent compatibility, campaign journeys through Floor V, O5 recruitment/advancement/supply journeys, and all existing M6.5-M8 qualification markers.
 - Pinned MicroPython v1.29.0 identity: **488,960 bytes**, SHA-256 `6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`. Native CPython, forced-overlay CPython, and semantic parity passed; **1488 KiB stable 3/3** and **1216 KiB expected memory limit 3/3**. No threshold was changed. No additional per-run peak/free-heap measurements are claimed.
 
-Exact-SHA qualification for O4/O5 implementation `8df56acde0e62bd04b139dbe102332dccea23ab2` passed. Hosted run [48332978185](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48332978185) passed 3,185 root tests, 101 web tests, content validation, compilation, browser build and cumulative Playwright smoke; its Profile Service job passed 57 tests, PostgreSQL integration, migration-from-zero and Alembic parity. Rolling export [48332978212](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48332978212) passed. O4 is closed. O5 is implementation-complete and qualified, pending owner acceptance. O6-O9 and G2 remain unauthorized.
+Exact-SHA qualification for O4/O5 implementation `8df56acde0e62bd04b139dbe102332dccea23ab2` passed. Hosted run [48332978185](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48332978185) passed 3,185 root tests, 101 web tests, content validation, compilation, browser build and cumulative Playwright smoke; its Profile Service job passed 57 tests, PostgreSQL integration, migration-from-zero and Alembic parity. Rolling export [48332978212](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48332978212) passed. O4 and O5 are accepted and closed. O6 is authorized; O7-O9 and G2 remain unauthorized.
+
+## 17. O6 Equipment, Crafting and Hub Operations
+
+O6 keeps the existing domain services as the operation owners. Read-only vendor and weapon-progression previews are shared by presentation and execution, while exact item, equipment-instance, Drifter, component, sale, and transaction-sequence values are passed to those services rather than selected from rendered rows. Hub workflows remain compatibility adapters for terminal and browser commands; navigation selects the appropriate vendor context but does not decide offer eligibility, resources, component compatibility, or equipment ownership.
+
+Armor progression and Alchemist actions continue to use their existing preview/confirmation and candidate-save boundaries. Vendor purchases, sales, buybacks, component installation, crafting and weapon actions retain transaction-sequence checks and save-before-publish behavior. Legacy Hub Inventory load/unload and legacy buy/sell behavior remain unchanged. No save schema, authored value, progression rule or client-side gameplay authority is added.
+
+O6 implementation is under qualification on the current candidate. Closure requires focused operation regressions, cumulative root/web/content/compile/browser qualification, profile-service and PostgreSQL checks, exact-SHA hosted workflows, and fresh pinned MicroPython qualification under the approved 1488 KiB stable / 1216 KiB expected-limit profile. O7, O8 completion work, O9 integrated qualification and G2 remain outside this authorization.

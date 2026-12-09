@@ -9,8 +9,11 @@ from app.content.hub_economy import get_supply_item
 from app.content.weapon_progression_spec import get_material_spec
 from app.game.alchemist import AlchemistService, AlchemistStatus
 from app.game.armor_progression import ArmorProgressionService, ArmorProgressionStatus
-from app.game.equipment import EquipmentActionStatus, EquipmentService
-from app.iteration import first_or_none
+from app.game.equipment import (
+    EquipmentActionStatus,
+    EquipmentService,
+    can_manage_equipment_target,
+)
 from app.presentation.overworld_models import (
     EquipmentConfirmationView,
     OverworldScreen,
@@ -38,15 +41,16 @@ class EquipmentWorkflow:
     def select_target(self, drifter_id):
         self.selected_target_id = drifter_id
 
-    def select_instance(self, view, session_input):
-        equipment = view.equipment
-        if view.screen not in {
+    def select_instance(self, game_state, screen, session_input):
+        if screen not in {
             OverworldScreen.EQUIPMENT,
             OverworldScreen.BLACKSMITH,
             OverworldScreen.ENCHANTER,
-        } or equipment is None:
+        }:
             return "That equipment is not available."
-        if not any(item.instance_id == session_input.instance_id for item in equipment.instances):
+        try:
+            game_state.party_state.equipment_instance(session_input.instance_id)
+        except ValueError:
             return "That equipment is not available."
         self.selected_instance_id = session_input.instance_id
         return None
@@ -66,7 +70,6 @@ class EquipmentWorkflow:
     def perform_action(
         self, game_state, view, session_input, *, save_port, adventure_text=None
     ):
-        equipment = view.equipment
         screen = view.screen
         allowed_operations = {
             OverworldScreen.EQUIPMENT: {"equip"},
@@ -76,19 +79,20 @@ class EquipmentWorkflow:
         if (
             not allowed_operations
             or session_input.operation.value not in allowed_operations
-            or equipment is None
-            or session_input.equipment_instance_id != equipment.selected_instance_id
-            or session_input.target_drifter_id != equipment.selected_target_id
         ):
             return self._result(game_state, screen, "That equipment service is not available here.", adventure_text)
-        action = first_or_none(
-            candidate for candidate in equipment.actions
-            if candidate.operation == session_input.operation.value
-            and candidate.modifier_instance_id == session_input.modifier_instance_id
-            and candidate.affix_id == session_input.affix_id
-        )
-        if action is None or not action.enabled:
-            return self._result(game_state, screen, "That equipment action is not available.", adventure_text)
+        if not can_manage_equipment_target(
+            game_state, session_input.target_drifter_id
+        ):
+            return self._result(game_state, screen, "That Drifter is not available for equipment management.", adventure_text)
+        try:
+            game_state.party_state.equipment_instance(
+                session_input.equipment_instance_id
+            )
+        except ValueError:
+            return self._result(game_state, screen, "That equipment is not available.", adventure_text)
+        self.selected_target_id = session_input.target_drifter_id
+        self.selected_instance_id = session_input.equipment_instance_id
 
         operation = session_input.operation.value
         if operation == "equip":
@@ -102,7 +106,9 @@ class EquipmentWorkflow:
                 screen,
                 "Equipment assigned to the selected Drifter."
                 if result.status is EquipmentActionStatus.EQUIPPED
-                else "That equipment could not be assigned.",
+                else "That equipment could not be assigned: "
+                + result.status.value.replace("_", " ")
+                + ".",
                 adventure_text,
             )
 
@@ -198,6 +204,17 @@ class EquipmentWorkflow:
 
         pending = self.pending_input
         preview = self.preview
+        if not can_manage_equipment_target(
+            game_state, pending.target_drifter_id
+        ):
+            self.preview = None
+            self.pending_input = None
+            return self._result(
+                game_state,
+                self.return_screen,
+                "That Drifter is no longer available for equipment management.",
+                adventure_text,
+            )
         instance_id = pending.equipment_instance_id
         try:
             definition_id = game_state.party_state.equipment_instance(instance_id).definition_id

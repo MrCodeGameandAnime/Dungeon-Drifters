@@ -43,7 +43,11 @@ from app.game.permanent_discovery import (
 )
 from app.game.run_events import RunEventService, RunEventStatus
 from app.game.respec import RespecStatus
-from app.game.equipment import EquipmentActionStatus, EquipmentService
+from app.game.equipment import (
+    EquipmentActionStatus,
+    EquipmentService,
+    can_manage_equipment_target,
+)
 from app.game.armor_progression import ArmorProgressionService, ArmorProgressionStatus
 from app.game.alchemist import AlchemistService, AlchemistStatus
 from app.game.floor_two_boss_helper import (
@@ -1341,13 +1345,11 @@ class OverworldSession:
         self._equipment_workflow.select_target(drifter_id)
 
     def _select_merchant_target(self, view, session_input):
-        merchant = view.merchant
-        if view.screen is not OverworldScreen.BLACKSMITH or merchant is None:
-            self._notice = "That Drifter is not available."
-            return
-        if not any(
-            target.drifter_id == session_input.drifter_id
-            for target in merchant.targets
+        if (
+            view.screen is not OverworldScreen.BLACKSMITH
+            or not can_manage_equipment_target(
+                self.game_state, session_input.drifter_id
+            )
         ):
             self._notice = "That Drifter is not available."
             return
@@ -1383,10 +1385,23 @@ class OverworldSession:
             OverworldScreen.EQUIPMENT,
             OverworldScreen.BLACKSMITH,
             OverworldScreen.ENCHANTER,
-        } and view.equipment is not None:
-            targets = view.equipment.targets
-        if targets is None or not any(
-            target.drifter_id == session_input.drifter_id for target in targets
+        }:
+            if not can_manage_equipment_target(
+                self.game_state, session_input.drifter_id
+            ):
+                self._notice = "That Drifter is not available."
+                return
+            targets = ()
+        if targets is None or (
+            view.screen not in {
+                OverworldScreen.EQUIPMENT,
+                OverworldScreen.BLACKSMITH,
+                OverworldScreen.ENCHANTER,
+            }
+            and not any(
+                target.drifter_id == session_input.drifter_id
+                for target in targets
+            )
         ):
             self._notice = "That Drifter is not available."
             return
@@ -1403,7 +1418,9 @@ class OverworldSession:
         self._notice = None
 
     def _select_equipment_instance(self, view, session_input):
-        self._notice = self._equipment_workflow.select_instance(view, session_input)
+        self._notice = self._equipment_workflow.select_instance(
+            self.game_state, view.screen, session_input
+        )
 
     def _perform_equipment_action(self, view, session_input):
         result = self._equipment_workflow.perform_action(

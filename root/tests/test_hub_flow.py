@@ -265,7 +265,7 @@ def test_merchant_tier_v_action_uses_the_selected_drifter_and_spends_cost(
     assert "succeeded" in result.notice
 
 
-def test_merchant_target_selection_is_reflected_and_stale_targets_are_rejected():
+def test_blacksmith_operation_targets_requested_drifter_not_view_selection():
     game = game_at_hub()
     lead = game.player_state
     companion = PlayerState(get_drifter_spec("azhvielle").create_character())
@@ -274,16 +274,24 @@ def test_merchant_target_selection_is_reflected_and_stale_targets_are_rejected()
     assert game.party_state.begin_extraction(experience=0, gold=0)
     assert game.party_state.complete_extraction((lead, companion))
     game.party_state.add_shared_items({"grade_i_metal": 1})
-    session = make_session(game)
+    session = make_session(game, save_port=AcceptingSavePort())
     open_vendor(session)
+    crafting_experience_before = session.game_state.party_state.crafting_experience
 
     selected = session.submit(ChooseMerchantTarget("azhvielle"))
-    rejected = session.submit(ChooseMerchantImprove("branoc", "blade_guard"))
+    improved = session.submit(ChooseMerchantImprove("branoc", "blade_guard"))
 
     assert selected.merchant.selected_target_id == "azhvielle"
-    assert rejected.notice == "Choose that Drifter before using the Blacksmith."
-    assert game.party_state.shared_items == {"grade_i_metal": 1}
-    assert game.player_state.signature_weapon_state.slot_progress["blade_guard"] == 0
+    assert improved.merchant.selected_target_id == "azhvielle"
+    assert "improved to" in improved.notice
+    assert session.game_state.member_for_drifter_id(
+        "branoc"
+    ).signature_weapon_state.slot_progress["blade_guard"] > 0
+    assert session.game_state.party_state.shared_items == {}
+    assert (
+        session.game_state.party_state.crafting_experience
+        == crafting_experience_before + 20
+    )
 
 
 def test_character_and_skills_can_inspect_and_grow_the_selected_companion():
