@@ -855,26 +855,9 @@ class PartyState:
         policy = _require_route_policy(policy)
         if policy.run_id_attr is not None and not callable(run_id_factory):
             raise TypeError("run_id_factory must be callable")
-        if not self.tutorial_complete or (
-            policy.prerequisite_clear_attr is not None
-            and not getattr(self, policy.prerequisite_clear_attr)
-        ):
-            raise ValueError(policy.start_requirement_error if policy.prerequisite_clear_attr else policy.start_tutorial_error)
-        if self._phase is not DungeonPhase.HUB:
-            raise ValueError(policy.start_phase_error)
-        if len(self._active_drifter_ids) != 2:
-            raise ValueError(policy.start_party_error)
-        if (
-            policy.permanent_roster_size > 2
-            and len(self._companions) + 1 != policy.permanent_roster_size
-        ):
-            raise ValueError(policy.start_roster_error)
-        if (
-            policy.requires_helper_on_replay
-            and self._route_is_cleared(policy)
-            and floor_two_replay_requires_available_helper(self._active_drifter_ids)
-        ):
-            raise ValueError(policy.helper_replay_error)
+        reason = self.route_start_unavailable_reason(policy)
+        if reason is not None:
+            raise ValueError(reason)
 
         run_id = None
         if policy.run_id_attr is not None:
@@ -902,6 +885,35 @@ class PartyState:
             self._resolved_run_events = []
         self._phase = DungeonPhase.OUTING
         return run_id if policy.returns_run_id_on_start else rate
+
+    def route_start_unavailable_reason(self, policy):
+        """Return the existing start rejection without mutating route state."""
+        policy = _require_route_policy(policy)
+        if not self.tutorial_complete or (
+            policy.prerequisite_clear_attr is not None
+            and not getattr(self, policy.prerequisite_clear_attr)
+        ):
+            return (
+                policy.start_requirement_error
+                if policy.prerequisite_clear_attr
+                else policy.start_tutorial_error
+            )
+        if self._phase is not DungeonPhase.HUB:
+            return policy.start_phase_error
+        if len(self._active_drifter_ids) != 2:
+            return policy.start_party_error
+        if (
+            policy.permanent_roster_size > 2
+            and len(self._companions) + 1 != policy.permanent_roster_size
+        ):
+            return policy.start_roster_error
+        if (
+            policy.requires_helper_on_replay
+            and self._route_is_cleared(policy)
+            and floor_two_replay_requires_available_helper(self._active_drifter_ids)
+        ):
+            return policy.helper_replay_error
+        return None
 
     def _route_is_cleared(self, policy):
         return policy.cleared_attr is not None and bool(
@@ -1618,6 +1630,7 @@ class PartyState:
         active_drifter_ids=None,
         require_active_run_scope=True,
         _share_run_events=False,
+        _hub_economy_state=None,
     ):
         state = object.__new__(cls)
         state._companions = tuple(companions)
@@ -1651,7 +1664,12 @@ class PartyState:
             state._set_active_drifter_ids(active_drifter_ids)
         state._shared_gold = _nonnegative("shared_gold", snapshot["shared_gold"])
         state._shared_items = _item_stacks(snapshot["shared_items"])
-        state._hub_economy = HubEconomyState(snapshot.get("hub_economy"))
+        if _hub_economy_state is None:
+            state._hub_economy = HubEconomyState(snapshot.get("hub_economy"))
+        elif isinstance(_hub_economy_state, HubEconomyState):
+            state._hub_economy = _hub_economy_state
+        else:
+            raise TypeError("_hub_economy_state must be a HubEconomyState")
         state._carried_items = _item_stacks(snapshot.get("carried_items", {}))
         if sum(state._carried_items.values()) > MAX_CARRIED_SUPPLY_UNITS:
             raise ValueError("carried supplies exceed the six-unit capacity")

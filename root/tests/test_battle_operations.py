@@ -520,6 +520,43 @@ def test_o3_result_batch_carries_typed_spell_effects_and_resource_changes():
     assert any(effect.kind.value == "arcane_overcharge" for effect in projection.effects)
 
 
+def test_o3_lightning_storm_result_preserves_authored_move_and_mana_spend():
+    battle, player, enemies, _rng = make_battle(
+        enemy_count=1,
+        drifter_id="joruun",
+    )
+    target = enemies[0]
+    battle.combat_state.apply_conductive(player, target)
+    battle.combat_state.apply_turbulence(player, target)
+    target_id = combatant_instance_id(battle, target)
+    offer = _offer(
+        get_battle_eligibility(battle),
+        action=BattleIntentAction.MOVE,
+        move_key="Lightning Palm",
+        target_id=target_id,
+        enabled=True,
+    )
+    mana_before = player.mana_resource.current
+
+    result = submit_battle_intent(battle, offer.intent)
+
+    assert result.accepted
+    event = result.result_batch.events[0]
+    assert event.action_key == "Lightning Palm"
+    assert event.action_name == "Lightning Storm"
+    assert event.resource_spent == 7
+    assert any(
+        change.combatant_instance_id == combatant_instance_id(battle, player)
+        and change.resource_type.value == "mana"
+        and change.amount == -7
+        for change in event.resource_changes
+    )
+    assert player.mana_resource.current == mana_before - 7
+    projected_event = project(event)
+    assert projected_event["action_key"] == "Lightning Palm"
+    assert projected_event["action_name"] == "Lightning Storm"
+
+
 @pytest.mark.parametrize("case", ("battle", "revision", "actor", "move", "target"))
 def test_invalid_complete_intents_do_not_mutate_battle(case):
     battle, _player, _enemies, rng = make_battle()

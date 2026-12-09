@@ -283,6 +283,68 @@ def test_outing_progress_and_settlement_are_recorded_once():
     assert party.hub_economy == before_repeat
 
 
+def test_cloned_outing_settlement_preserves_unmodified_economy_branches():
+    economy = HubEconomyState(
+        new_hub_economy_snapshot(recruited_drifter_ids=("branoc",))
+    )
+    economy.begin_hub_visit()
+    economy.begin_outing("floor_three")
+    economy.mark_encounter_progress()
+    clone = economy.clone()
+    original_outing = economy.active_outing
+    original_stock = economy._state["vendor_stock"]
+    original_components = economy._state["component_stacks"]
+    original_buybacks = economy._state["buyback_records"]
+
+    settled = clone.settle_outing()
+
+    assert settled == {
+        "outing_id": "outing_1",
+        "floor_id": "floor_three",
+        "has_encounter_progress": True,
+    }
+    assert economy.active_outing == original_outing
+    assert clone.active_outing is None
+    assert clone._state["vendor_stock"] is original_stock
+    assert clone._state["component_stacks"] is original_components
+    assert clone._state["buyback_records"] is original_buybacks
+
+
+def test_cloned_economy_detaches_remaining_mutable_branches_on_write():
+    economy = HubEconomyState(new_hub_economy_snapshot())
+    economy.begin_hub_visit()
+    economy.begin_outing("floor_three")
+    economy.add_buyback_record(
+        {
+            "sale_id": "sale_clone_test",
+            "vendor_id": "alchemist",
+            "item_id": "medicinal_herb",
+            "remaining_quantity": 2,
+        }
+    )
+    clone = economy.clone()
+
+    clone.learn_affix("bastion_grade_i")
+    clone.mark_encounter_progress()
+    clone.expire_buybacks()
+
+    assert economy.known_affix_ids == ()
+    assert clone.known_affix_ids == ("bastion_grade_i",)
+    assert economy.active_outing["has_encounter_progress"] is False
+    assert clone.active_outing["has_encounter_progress"] is True
+    assert economy.snapshot()["future_stock_queue"] == []
+    assert clone.snapshot()["future_stock_queue"] == [
+        {
+            "sale_id": "sale_clone_test",
+            "specialist_id": "alchemist",
+            "item_id": "medicinal_herb",
+            "remaining_quantity": 2,
+        }
+    ]
+    assert economy.buyback_record("sale_clone_test") is not None
+    assert clone.buyback_record("sale_clone_test") is None
+
+
 def test_expired_alchemist_buyback_feeds_specialist_then_merchant_stock_once():
     game = hub_game()
     party = game.party_state

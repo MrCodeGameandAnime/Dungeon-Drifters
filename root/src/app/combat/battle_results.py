@@ -170,6 +170,7 @@ class BattleResultEvent(_ImmutableValue):
         "statuses_applied",
         "outcomes",
         "initiative_order",
+        "action_name",
     )
 
     def __init__(
@@ -190,7 +191,11 @@ class BattleResultEvent(_ImmutableValue):
         statuses_applied=(),
         outcomes=(),
         initiative_order=(),
+        action_name=None,
     ):
+        if action_name is not None and action_name != action_key:
+            _nonempty("action_name", action_name)
+            object.__setattr__(self, "_resolved_action_name", action_name)
         self._initialize(
             (
                 event_id,
@@ -212,13 +217,22 @@ class BattleResultEvent(_ImmutableValue):
             )
         )
 
+    @property
+    def action_name(self):
+        return getattr(self, "_resolved_action_name", self.action_key)
+
     def __post_init__(self):
         from app.combat.result import CombatOutcome
 
         _nonempty("event_id", self.event_id)
         _positive_integer("sequence", self.sequence)
         _nonempty("event_type", self.event_type)
-        for name in ("actor_instance_id", "target_instance_id", "action_key"):
+        for name in (
+            "actor_instance_id",
+            "target_instance_id",
+            "action_key",
+            "action_name",
+        ):
             value = getattr(self, name)
             if value is not None:
                 _nonempty(name, value)
@@ -275,6 +289,7 @@ def record_result_event(
     actor=None,
     target=None,
     action_key=None,
+    action_name=None,
     accepted=None,
     hit=None,
     critical=False,
@@ -331,24 +346,25 @@ def record_result_event(
             resource_changes.append((affected, "health", -outcome.amount))
 
     state = battle._result_capture_state
-    state[2].append(
-        (
-            event_type_value,
-            actor,
-            target,
-            action_key,
-            accepted,
-            hit,
-            critical,
-            damage,
-            healing,
-            resource_spent,
-            tuple(resource_changes),
-            tuple(statuses_applied),
-            tuple(outcomes),
-            tuple(initiative_order),
-        )
+    recorded = (
+        event_type_value,
+        actor,
+        target,
+        action_key,
+        accepted,
+        hit,
+        critical,
+        damage,
+        healing,
+        resource_spent,
+        tuple(resource_changes),
+        tuple(statuses_applied),
+        tuple(outcomes),
+        tuple(initiative_order),
     )
+    if action_name is not None and action_name != action_key:
+        recorded += (action_name,)
+    state[2].append(recorded)
     state[3] = None
 
 
@@ -387,6 +403,7 @@ def build_result_batch(battle):
                 statuses_applied=recorded[11],
                 outcomes=recorded[12],
                 initiative_order=initiative_order,
+                action_name=recorded[14] if len(recorded) > 14 else None,
             )
         )
     return BattleResultBatch(

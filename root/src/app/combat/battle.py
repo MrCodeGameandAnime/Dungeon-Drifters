@@ -303,6 +303,7 @@ class Battle:
         actor=None,
         target=None,
         action_key=None,
+        action_name=None,
         accepted=None,
         hit=None,
         critical=False,
@@ -325,6 +326,7 @@ class Battle:
             actor=actor,
             target=target,
             action_key=action_key,
+            action_name=action_name,
             accepted=accepted,
             hit=hit,
             critical=critical,
@@ -731,6 +733,7 @@ class Battle:
             result,
             actor=self.player_state,
             target=target,
+            action_key=move.name,
             super_gained=super_gained,
         )
         return result
@@ -761,6 +764,7 @@ class Battle:
             result,
             actor=enemy,
             target=target,
+            action_key=move.name,
             super_gained=super_gained,
         )
         return result
@@ -772,6 +776,7 @@ class Battle:
         target=None,
         event_type=None,
         super_gained=0,
+        action_key=None,
     ):
         resolved_event_type = event_type or self._event_type_for_result(result)
         if (
@@ -784,7 +789,8 @@ class Battle:
             resolved_event_type,
             actor=actor,
             target=target,
-            action_key=result.move_name,
+            action_key=(action_key if action_key is not None else result.move_name),
+            action_name=result.move_name,
             accepted=result.accepted,
             hit=result.hit,
             critical=result.critical,

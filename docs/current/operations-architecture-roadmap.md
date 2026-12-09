@@ -1,6 +1,6 @@
 # Dungeon Drifters | Operations Architecture Roadmap
 
-**Status:** O0 is accepted and closed. O1 is CLOSED at qualified commit `776addf3feef12d48cfa412afd0548e1f5949788`. O2's shared-legality correction and O3 implementation have passed cumulative local qualification; exact-SHA hosted qualification is pending before formal O2 closure and O3 review. O4-O9 and G2 are not authorized.
+**Status:** O0 is accepted and closed. O1 is CLOSED at qualified commit `776addf3feef12d48cfa412afd0548e1f5949788`; O2 is CLOSED at `16092783263fa33861f190bed56e5db155d8148a`. The O3 action-identity correction and O4 route lifecycle implementation are locally qualified in the current candidate; exact-SHA hosted qualification is pending. O3/O4 closure awaits that run. O5-O9 and G2 are not authorized.
 
 **Baseline:** `dungeon` at `695609f45e09b1a741606581330a05186f5601c0` (2026-12-05).
 
@@ -357,3 +357,29 @@ The implementation is in `root/src/app/combat/battle_results.py`, `battle.py`, `
 - Pinned runtime matrix: MicroPython v1.29.0, 488,960 bytes, SHA-256 `6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`; native CPython, forced-overlay CPython and semantic parity passed; 1488 KiB stable **3/3**; 1216 KiB expected memory-limit **3/3**. Heap thresholds were unchanged. The matrix reports profile outcomes; no new per-run peak-allocation or lowest-free-heap measurement is claimed.
 
 O2's shared-legality correction and O3 implementation are qualified at exact implementation commit `16092783263fa33861f190bed56e5db155d8148a`. Hosted Tests, including the Profile Service (PostgreSQL), migration-from-zero, and Alembic parity jobs, passed in [run 48232726774](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48232726774). The rolling engine export passed in [run 48232726796](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48232726796). O2 is closed at this candidate; O3 is complete and qualified for review. O4-O9 and G2 remain unauthorized.
+
+## 15. O3 action identity correction and O4 route lifecycle
+
+### O3 correction
+
+Combat result batches now retain the authored move key independently from its resolved display name. When Lightning Palm resolves as Lightning Storm, the event still identifies `Lightning Palm` as its authored `action_key`, exposes `Lightning Storm` as `action_name`, and attributes the spent resource and negative Mana delta to the authored move. The focused regression verifies the Python result batch and browser projection. Combat mechanics, move costs and balance are unchanged.
+
+### O4 public operation boundaries
+
+`OverworldSession` exposes route and encounter eligibility queries, route launch, encounter entry and retry, Rest resolution, early extraction, extraction settlement, and route-clear finalization. These operations derive eligibility from `route_run_policy.py`, `PartyState`, `OverworldState`, route content and existing progression services; they do not require the current presentation screen. Existing `submit()` actions remain compatibility adapters and delegate to the same operations.
+
+`OverworldSession` owns read-only encounter and Rest eligibility queries, derived from the active route, cursor, phase and resolved-Rest state in `OverworldState` plus the route policy and domain checks. `route_launch.py` owns the shared route-start eligibility query and candidate preparation. `RouteSettlementWorkflow` prepares route-specific Rest-fallback and Hub-return candidates while `OverworldSession` retains orchestration, save-before-publish and user-facing session state. A rejected launch remains distinct from a failed save so established notices and rollback behavior are preserved.
+
+Route policies remain distinct: Rest recovery remains live-only; fallback saves and extraction preserve the existing route checkpoint and payout behavior; launches remain candidate-based and publish only after durable save; route-clear finalizers retain their pending-transaction retry behavior. Internal `HubEconomyState` clones share the backing snapshot; a write first detaches the top-level mapping, while a mutable nested collection is copied only before that collection is changed. Public snapshots and reconstruction remain detached. This avoids deep-copying unrelated vendor-stock, component, and buyback trees during settlement while preserving candidate rollback isolation. No save schema, reward, RNG rule, checkpoint contract, or route content changed. Terminal and browser inputs continue through the same compatibility actions; future clients may call the renderer-neutral operations directly.
+
+### Local qualification
+
+- Root suite: **3,166 passed**.
+- Web suite: **101 passed**.
+- Focused O3/O4, route, and Hub economy clone-isolation regressions: **231 passed**.
+- Authored content validation and Python compilation: passed.
+- Browser build: passed, **390 runtime files**.
+- Full Playwright smoke: passed, including O1 settlement recovery, O2 complete-intent/ability-first markers, the O3 result projection, and campaign journeys through Floor V.
+- Pinned runtime matrix: MicroPython v1.29.0, 488,960 bytes, SHA-256 `6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`; native CPython, forced-overlay CPython and semantic parity passed; 1488 KiB stable **3/3**; 1216 KiB expected memory-limit **3/3**. No heap threshold change.
+
+Exact-SHA hosted Tests, Profile Service/PostgreSQL, migration-from-zero, Alembic parity and rolling export are pending for the implementation candidate. O3 and O4 remain open until hosted qualification is verified. O5-O9 and G2 remain unauthorized.

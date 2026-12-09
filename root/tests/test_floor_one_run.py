@@ -526,7 +526,7 @@ def test_floor_two_boss_helper_selection_is_atomic_and_survives_reload():
         for event in session.game_state.party_state.resolved_run_events
     )
     before_internal_skip = session.game_state.snapshot()
-    session._resolve_current_rest(recover=False)
+    session.resolve_rest(recover=False)
     assert session.game_state.snapshot() == before_internal_skip
     assert session.current_view().notice == (
         "Choose D3 or D4 at the Pre-Boss Rest before continuing."
