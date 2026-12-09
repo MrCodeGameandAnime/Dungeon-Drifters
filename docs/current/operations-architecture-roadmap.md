@@ -1,6 +1,6 @@
 # Dungeon Drifters | Operations Architecture Roadmap
 
-**Status:** O0 is accepted and closed. O1 is CLOSED at qualified commit `776addf3feef12d48cfa412afd0548e1f5949788`; O2 is CLOSED at `16092783263fa33861f190bed56e5db155d8148a`. The O3 action-identity correction and O4 route lifecycle implementation are locally qualified in the current candidate; exact-SHA hosted qualification is pending. O3/O4 closure awaits that run. O5-O9 and G2 are not authorized.
+**Status:** O0 is accepted and closed. O1 is CLOSED at qualified commit `776addf3feef12d48cfa412afd0548e1f5949788`; O2 is CLOSED at `16092783263fa33861f190bed56e5db155d8148a`; O3 is accepted and closed. The O4 Rest-eligibility correction and O5 party, character and inventory operations are locally qualified in the current candidate; exact-SHA hosted qualification is pending. O4/O5 closure awaits that run. O6-O9 and G2 are not authorized.
 
 **Baseline:** `dungeon` at `695609f45e09b1a741606581330a05186f5601c0` (2026-12-05).
 
@@ -162,15 +162,15 @@ These results characterize tested behavior, not every cross-product of routes, f
 
 ## 8. Dependency-ordered O1-O9 plan
 
-O1-O9 are dependency-ordered package boundaries. O1 is closed; O2's final correction is locally qualified and awaits hosted closure evidence; O3 is authorized and implemented in the candidate recorded in Section 14. O4-O9 require separate authorization. Qualification is incremental; terminal/browser compatibility is maintained throughout, with O8 completing adapter separation.
+O1-O9 are dependency-ordered package boundaries. O1-O3 are closed; O4's Rest correction and O5 implementation are recorded in Section 16 and await exact-SHA hosted qualification. O6-O9 require separate authorization. Qualification is incremental; terminal/browser compatibility is maintained throughout, with O8 completing adapter separation.
 
 | Package | Scope and ownership | Dependencies | Characterization and exit evidence |
 | --- | --- | --- | --- |
 | O1 Operation contract and purity | Define capability-level query/preview/execute/result conventions; remove UI-option authority from operations; make reads side-effect-free. Add explicit initialization, advancement, settlement and recovery entry points wherever required for query purity. Keep current domain owners; O4 completes broader route lifecycle extraction. | O0 | Baseline-vs-new comparisons; repeated queries leave game/session/navigation state, RNG and save calls unchanged; explicit start/advance and failed-save settlement retry work without view-triggered mutation or combat/reward replay; invalid/stale intent rejects; terminal/browser compatibility. No save schema change. |
 | O2 Combat operations and identities | Expose battle start/query/complete-intent/advance through a narrow authoritative boundary; assign stable identity to each battle and each combatant instance within it; retries create a distinct battle identity. Keep `CombatResolver` internal. | O1 | Single/party, single/multi-enemy, all move/item/defense/Super paths, ownership/turn/target/resource rejects, RNG and Momentum parity, unique retry identities, CPython/Pyodide/terminal regression. |
-| O3 Ordered results and projections | Extend existing typed results into complete ordered per-battle/action event batches, authoritative initiative and typed effect/resource snapshots; do not use the bounded display log as playback truth. | O2 | Ordering/grouping, stable IDs, repeated names, status ticks, multiple outcomes, event retention lifetime, refresh/reconstruction snapshots, Super gate and Momentum enabled-vs-neutral. No renderer controls outcome. |
-| O4 Route lifecycle and settlement recovery | Separate route launch/cursor/Rest/extraction, encounter result and settlement/retry policies from view/navigation orchestration; keep `RouteRunPolicy`, route-specific workflows and candidate save owners. | O1-O3 | Per-route persistence matrix; victory/defeat/extraction/retry/replay; fail/retry/duplicate/reload; live state versus durable fallback; no combat replay or reward duplication. |
-| O5 Party, recruitment, character and inventory operations | Expose exact-roster recruitment/active-pair, progression/respec, shared/carry supplies and consumable operations through existing owners; `PartyState` remains authoritative aggregate. | O1, with O4 route restrictions available | All four roster identities, temporary helper, pair/bench restrictions, GP and skills, item target/quantity/ownership, failed transaction and reload parity. |
+| O3 Ordered results and projections | Extend existing typed results into complete ordered per-battle/action event batches, authoritative initiative and typed effect/resource snapshots; do not use the bounded display log as playback truth. | O2 | Ordering/grouping, stable IDs, repeated names, status ticks, multiple outcomes, event retention lifetime, refresh/reconstruction snapshots, Super gate and Momentum enabled-vs-neutral. No renderer controls outcome. Accepted and closed by owner; implementation and qualification evidence are retained in Section 14. |
+| O4 Route lifecycle and settlement recovery | Separate route launch/cursor/Rest/extraction, encounter result and settlement/retry policies from view/navigation orchestration; keep `RouteRunPolicy`, route-specific workflows and candidate save owners. The Rest-eligibility correction and local evidence are recorded in Section 16. | O1-O3 | Per-route persistence matrix; victory/defeat/extraction/retry/replay; fail/retry/duplicate/reload; live state versus durable fallback; no combat replay or reward duplication. |
+| O5 Party, recruitment, character and inventory operations | Expose exact-roster recruitment/active-pair, progression/respec, shared/carry supplies and consumable operations through existing owners; `PartyState` remains authoritative aggregate. The implementation and local evidence are recorded in Section 16. | O1, with O4 route restrictions available | All four roster identities, temporary helper, pair/bench restrictions, GP and skills, item target/quantity/ownership, failed transaction and reload parity. |
 | O6 Equipment, crafting and Hub operations | Expose existing equipment, armor/modifier, weapon component, vendor and Alchemy service actions, previews and confirmations; preserve transaction sequences. | O1 and O5 identity/inventory contracts | Exact instance/Drifter/component, confirmations/cancel, stale sequence, atomic resource spend, save failure/retry, save-load and unchanged sealed M6.5/M8 behavior. |
 | O7 Expeditions, discoveries, story and progression | Expose eligible destinations/categories, assignments, report settlement/claim, discovery search/claim, story scenes and knowledge operations through current services/state owners. | O1, O4, O5; O6 where equipment or items are consumed | Frozen outcomes, timer/energy, one-time claims, targeting, decisions/knowledge, failure rollback, duplicate/reload and deployment rules. |
 | O8 Persistence boundary and client adapters | Complete terminal/browser adapter separation over the same Python operations; retain compatibility translators while migration proceeds. Verify candidate publication and persistence at every operation boundary. | O1-O7, with incremental adapter parity already required | Terminal/browser semantic parity, Python authority, startup/load, local-save durability, migration/history immutability, profile service/PostgreSQL, built-browser smoke, failure recovery. No universal autosave or schema changes without separate approval. |
@@ -204,7 +204,7 @@ O1-O9 are dependency-ordered package boundaries. O1 is closed; O2's final correc
 
 ### Owner decisions and package authorization
 
-1. O1 and O2 have separate implementation authorization and closure records. O3 is authorized by the current owner instruction; O4-O9 still require separate authorization.
+1. At O1 authorization, O1 and O2 had separate implementation authorization and closure records, O3 was authorized, and O4-O9 still required separate authorization. The subsequent O3 acceptance and O4/O5 authorization are recorded in Sections 14 and 16.
 2. O2 resolves the combat-operation DTO shape, transient action-opportunity revision, stale/invalid/duplicate rejection and stable per-battle identities. Preserve existing Hub transaction sequences; no durable ledger is introduced.
 3. O3 resolves ordered result batches, per-battle event identity, initiative projection, typed combat outcome/resource/effect state projections, and the separation from bounded display logs. These values remain transient and are not serialized.
 4. No persistence policy or schema change is included. Any later request to alter them requires a concrete failure/reload requirement and separate authorization.
@@ -230,7 +230,7 @@ O1 must introduce explicit initialization, advancement, settlement and recovery 
 - **Recovery:** failed settlement remains recoverable through an explicit retry/recovery operation that uses the already-resolved outcome and the existing route transaction. It must not restart combat, reapply rewards, or silently convert a candidate save to live-state mutation. Where a route currently clears the battle and exposes a route retry, preserve that route-specific behavior rather than forcing it into the retained-battle retry path.
 - **Navigation normalization:** stale or unavailable screen state is repaired by an explicit accepted command/transition, not by `_build_view()` as a side effect of rendering.
 
-At O1 authorization, the package excluded the complete combat targeting/ability query surface and stable battle/combatant identity (O2), complete ordered results and effect snapshots (O3), route policy extraction (O4), and direct operation coverage for every Hub/equipment/expedition capability (O5-O7). O2 is recorded in Section 13 and O3 in Section 14; O4-O9 remain future packages and unauthorized.
+At O1 authorization, the package excluded the complete combat targeting/ability query surface and stable battle/combatant identity (O2), complete ordered results and effect snapshots (O3), route policy extraction (O4), and direct operation coverage for every Hub/equipment/expedition capability (O5-O7). O2 is recorded in Section 13, O3 in Section 14, and O4/O5 in Section 16. O6-O9 remain future packages and unauthorized.
 
 ### Proposed operation contracts
 
@@ -356,7 +356,7 @@ The implementation is in `root/src/app/combat/battle_results.py`, `battle.py`, `
 - Cumulative Playwright browser smoke: passed, including `O2_BROWSER|COMPLETE_INTENT_TARGET_FIRST|PASS`, `O2_BROWSER|ABILITY_FIRST_COMPAT|PASS`, and O1 recovery plus campaign qualification markers.
 - Pinned runtime matrix: MicroPython v1.29.0, 488,960 bytes, SHA-256 `6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`; native CPython, forced-overlay CPython and semantic parity passed; 1488 KiB stable **3/3**; 1216 KiB expected memory-limit **3/3**. Heap thresholds were unchanged. The matrix reports profile outcomes; no new per-run peak-allocation or lowest-free-heap measurement is claimed.
 
-O2's shared-legality correction and O3 implementation are qualified at exact implementation commit `16092783263fa33861f190bed56e5db155d8148a`. Hosted Tests, including the Profile Service (PostgreSQL), migration-from-zero, and Alembic parity jobs, passed in [run 48232726774](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48232726774). The rolling engine export passed in [run 48232726796](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48232726796). O2 is closed at this candidate; O3 is complete and qualified for review. O4-O9 and G2 remain unauthorized.
+O2's shared-legality correction and initial O3 implementation are qualified at exact implementation commit `16092783263fa33861f190bed56e5db155d8148a`. Hosted Tests, including the Profile Service (PostgreSQL), migration-from-zero, and Alembic parity jobs, passed in [run 48232726774](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48232726774). The rolling engine export passed in [run 48232726796](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48232726796). The later O3 action-identity correction is included in the accepted O3 baseline at `8ac583b9c8fad70b5803202848af9adf77163560`; the owner accepted and closed O3 in the current instruction. O4/O5 exact-SHA hosted qualification is pending as recorded in Section 16; O6-O9 and G2 remain unauthorized.
 
 ## 15. O3 action identity correction and O4 route lifecycle
 
@@ -382,4 +382,39 @@ Route policies remain distinct: Rest recovery remains live-only; fallback saves 
 - Full Playwright smoke: passed, including O1 settlement recovery, O2 complete-intent/ability-first markers, the O3 result projection, and campaign journeys through Floor V.
 - Pinned runtime matrix: MicroPython v1.29.0, 488,960 bytes, SHA-256 `6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`; native CPython, forced-overlay CPython and semantic parity passed; 1488 KiB stable **3/3**; 1216 KiB expected memory-limit **3/3**. No heap threshold change.
 
-Exact-SHA hosted Tests, Profile Service/PostgreSQL, migration-from-zero, Alembic parity and rolling export are pending for the implementation candidate. O3 and O4 remain open until hosted qualification is verified. O5-O9 and G2 remain unauthorized.
+O3 was accepted and closed by the owner. Exact-SHA hosted Tests, Profile Service/PostgreSQL, migration-from-zero, Alembic parity and rolling export for the O4/O5 candidate are pending. O4 and O5 remain open until hosted qualification is verified. O6-O9 and G2 remain unauthorized.
+
+## 16. O4 Rest Correction and O5 Operations
+
+### O4 Rest eligibility correction
+
+`OverworldSession.rest_availability()` now validates the current Rest against the active route's authored nodes and rejects already-resolved rests, an active battle, retained battle settlement, and pending Floor II-V route settlements. Recovery and continuation require either the established Surface `OUTSIDE` state or an active outing whose run route matches the active route; the legacy Floor I no-run-ID compatibility case is retained. Extraction additionally requires an extraction-capable route policy, the `OUTING` phase, and a matching route/run identity. Existing Surface recovery/continuation behavior, Floor II helper selection, and route-specific fallback/checkpoint policies remain unchanged.
+
+Focused tests cover Surface Rest behavior in the existing session suite, recovery/continuation rejection during extraction without state mutation, active-battle rejection, and a Rest cursor inconsistent with the active route. The correction adds no saved state or schema change.
+
+### O5 operation boundaries
+
+`PartyState` remains the authoritative party aggregate. Three renderer-neutral modules expose direct operations while delegating decisions to existing domain owners:
+
+| Module | Public operations and owner |
+| --- | --- |
+| `root/src/app/game/party_operations.py` | `party_roster`, `recruitment_offer`, `recruit_drifter`, and `select_active_party`. Roster returns recruited IDs, active IDs, bench IDs, and temporary Floor II helper ID. Offers return event ID, candidates, cost, and affordability. Recruitment returns status (`recruited`, `unavailable`, `insufficient_gold`, or `save_failed`), resulting/preserved state, event, and Drifter ID. It recomputes eligibility and candidate identity; tutorial recruitment retains its established live transition, while save-required Hub/Floor II recruitment prepares a candidate, saves, then returns the publishable state. |
+| `root/src/app/game/character_operations.py` | Exact-Drifter stat increase, skill purchase, normal-move equip, and respec preview/execution. Advancement remains owned by `PlayerState`; respec delegates to `RespecService` and its existing candidate-save transaction. |
+| `root/src/app/game/inventory_operations.py` | Quantity-based carried-supply load/unload delegate to the existing `HubEconomyService` and return its existing `HubEconomyResult`; carried-consumable eligibility and use delegate to `PartyState`. Use returns `(success, item_id, target_drifter_id, restored_amount, unavailable_reason)`. No legacy buy/sell route was removed or rerouted. |
+
+The session remains a compatibility adapter and imports the character/inventory operation modules only at their action boundaries. Recruitment/roster operations are loaded with the session to avoid a late runtime import during the tutorial path. View-derived choice lists remain presentation; operations revalidate exact IDs and current domain state. The shared consumable eligibility query is also used by inventory presentation, so display and execution use the same `PartyState` rules. Character operations return existing domain results; no extra persistent result objects or state owners were added.
+
+Temporary helpers are reported separately from permanent recruited identities and cannot be selected as roster members or consumable targets. Existing active-pair rules, exact Drifter targeting, Growth Point and skill validation, save-before-publish recruitment behavior, carry capacity, quantity checks, and consumable effects remain authoritative. No save schema, balance value, reward, or transaction sequence changed.
+
+### Local qualification
+
+- Focused O4/O5, session, PartyState, dataclass/portability, and browser-build contract tests: **133 passed**.
+- Full root suite: **3,185 passed**.
+- Web suite: **101 passed**.
+- Authored content validation: passed (30 enemies, 4 weapons, 4 Drifters, 75 encounters, 7 routes, 3 recruitment events).
+- Python compilation: passed.
+- Browser build: passed with **393 runtime files**, including all three operation modules.
+- Cumulative Playwright smoke: passed, including O1 recovery, O2 intent compatibility, campaign journeys through Floor V, O5 recruitment/advancement/supply journeys, and all existing M6.5-M8 qualification markers.
+- Pinned MicroPython v1.29.0 identity: **488,960 bytes**, SHA-256 `6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`. Native CPython, forced-overlay CPython, and semantic parity passed; **1488 KiB stable 3/3** and **1216 KiB expected memory limit 3/3**. No threshold was changed. No additional per-run peak/free-heap measurements are claimed.
+
+Exact-SHA hosted Tests/Profile Service qualification and rolling export remain pending for the pushed O4/O5 candidate. O4 and O5 close only after those exact-SHA workflows pass. O6-O9 and G2 remain unauthorized.

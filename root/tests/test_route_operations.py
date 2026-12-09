@@ -154,3 +154,47 @@ def test_failed_rest_fallback_save_leaves_live_route_available_for_retry():
     session.extract_from_rest()
     assert game.party_state.phase is DungeonPhase.EXTRACTION
     assert len(save_port.saved) == 1
+
+
+def test_rest_recovery_and_continuation_are_rejected_during_extraction():
+    game = floor_one_rest_game()
+    session = make_session(game)
+    session._screen = OverworldScreen.OPTIONS
+    member = game.active_party_members[0]
+    member.health.take_damage(5)
+    assert game.party_state.begin_floor_one_extraction(partial=True)
+    before = game.snapshot()
+
+    assert session.rest_availability(operation="recover") is not None
+    assert session.rest_availability(operation="continue") is not None
+
+    session.resolve_rest(recover=True)
+    assert game.snapshot() == before
+    session.resolve_rest(recover=False)
+    assert game.snapshot() == before
+
+
+def test_rest_operations_are_rejected_while_a_battle_is_active():
+    game = floor_one_rest_game()
+    session = make_session(game)
+    session._active_battle = Battle(
+        game.active_party_members[0],
+        (create_enemy_state("goblin"),),
+        defer_start=True,
+    )
+
+    assert session.rest_availability(operation="recover") is not None
+    assert session.rest_availability(operation="continue") is not None
+    assert session.rest_availability(operation="extract") is not None
+
+
+def test_rest_rejects_a_rest_cursor_owned_by_a_different_active_route():
+    game = floor_one_rest_game()
+    session = make_session(game)
+    game.overworld_state._active_route_id = "floor_four"
+    before = game.snapshot()
+
+    assert session.rest_availability(operation="recover") is not None
+    assert session.rest_availability(operation="continue") is not None
+    assert session.rest_availability(operation="extract") is not None
+    assert game.snapshot() == before

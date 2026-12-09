@@ -78,6 +78,11 @@ class OverworldPresenter:
         if not isinstance(game_state, GameState):
             raise TypeError("game_state must be a GameState")
         screen = OverworldScreen(screen)
+        recruitment_event = (
+            available_recruitment_event(game_state)
+            if screen is OverworldScreen.COMPANION_SELECTION
+            else None
+        )
         now = _now_utc() if now is None else now
         node = get_route_node_spec(game_state.overworld_state.current_route_node_id)
         if adventure_text is None:
@@ -341,11 +346,7 @@ class OverworldPresenter:
                 else None
             ),
             recruitment_cost=(
-                (
-                    None
-                    if available_recruitment_event(game_state) is None
-                    else available_recruitment_event(game_state).cost
-                )
+                (recruitment_event.cost if recruitment_event is not None else None)
                 if screen is OverworldScreen.COMPANION_SELECTION
                 else None
             ),

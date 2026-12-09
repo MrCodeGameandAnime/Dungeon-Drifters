@@ -32,12 +32,17 @@ from app.game.alchemy import AlchemyService, AlchemyStatus
 from app.game.overworld_state import ContextualRoutePhase, OverworldState
 from app.game.party_state import DungeonPhase, PartyState
 from app.game.recruitment import available_recruitment_event
+from app.game.party_operations import (
+    recruit_drifter,
+    recruitment_offer,
+    select_active_party,
+)
 from app.game.permanent_discovery import (
     DiscoveryClaimStatus,
     PermanentDiscoveryService,
 )
 from app.game.run_events import RunEventService, RunEventStatus
-from app.game.respec import RespecService, RespecStatus
+from app.game.respec import RespecStatus
 from app.game.equipment import EquipmentActionStatus, EquipmentService
 from app.game.armor_progression import ArmorProgressionService, ArmorProgressionStatus
 from app.game.alchemist import AlchemistService, AlchemistStatus
@@ -334,7 +339,45 @@ class OverworldSession:
         node = get_route_node_spec(overworld.current_route_node_id)
         if (
             node.kind is not RouteNodeKind.REST
+            or not any(
+                route_node.node_id == node.node_id
+                for route_node in get_route_spec(overworld.active_route_id).nodes
+            )
             or node.node_id in overworld._resolved_rest_node_ids
+        ):
+            return "That Rest is not available."
+        if (
+            self._active_battle is not None
+            or self._battle_settlement_pending
+            or game_state.floor_two_boss_settlement_pending
+            or game_state.floor_three_boss_settlement_pending
+            or game_state.floor_four_boss_settlement_pending
+            or game_state.floor_five_approach_settlement_pending
+            or game_state.floor_five_reunion_settlement_pending
+        ):
+            return "That Rest is not available."
+        surface_rest = (
+            overworld.active_route_id == "surface"
+            and party_state.phase is DungeonPhase.OUTSIDE
+        )
+        legacy_floor_one_run = (
+            overworld.active_route_id == "floor_one"
+            and party_state.phase is DungeonPhase.OUTING
+            and party_state.active_run_route_id is None
+        )
+        active_route_run = (
+            party_state.active_run_route_id == overworld.active_route_id
+            or legacy_floor_one_run
+        )
+        if (
+            operation in ("recover", "continue")
+            and not (
+                surface_rest
+                or (
+                    party_state.phase is DungeonPhase.OUTING
+                    and active_route_run
+                )
+            )
         ):
             return "That Rest is not available."
         if (
@@ -348,6 +391,7 @@ class OverworldSession:
             policy is None
             or not policy.supports_extraction
             or party_state.phase is not DungeonPhase.OUTING
+            or not active_route_run
         ):
             return "Extraction is not available here."
         return None
@@ -1024,29 +1068,15 @@ class OverworldSession:
         ):
             self._notice = "That skill is not available for the selected Drifter."
             return
-        try:
-            player = self.game_state.member_for_drifter_id(
-                session_input.drifter_id
-            )
-        except (TypeError, ValueError):
-            self._notice = "That Drifter is not available."
-            return
-
         if isinstance(session_input, ChooseAdvancementPurchase):
-            option = first_or_none(
-                row
-                for row in skills.advancement_options
-                if row.skill_id == session_input.skill_id
-            )
-            if option is None or not option.can_purchase:
-                self._notice = (
-                    option.blocked_reason
-                    if option is not None
-                    else "That skill is not available."
-                )
-                return
+            from app.game.character_operations import purchase_character_skill
+
             try:
-                purchased = player.purchase_advancement(session_input.skill_id)
+                purchased = purchase_character_skill(
+                    self.game_state,
+                    session_input.drifter_id,
+                    session_input.skill_id,
+                )
             except (TypeError, ValueError):
                 self._notice = "That skill is not available."
                 return
@@ -1055,14 +1085,12 @@ class OverworldSession:
             )
             return
 
-        if not any(
-            move.move_id == session_input.move_id
-            for move in skills.available_moves
-        ):
-            self._notice = "That move is not unlocked for the selected Drifter."
-            return
+        from app.game.character_operations import equip_character_move
+
         try:
-            player.equip_normal_move(
+            equip_character_move(
+                self.game_state,
+                session_input.drifter_id,
                 session_input.move_id,
                 slot=session_input.slot,
             )
@@ -1080,31 +1108,22 @@ class OverworldSession:
         )
         if (
             view.screen is not OverworldScreen.HEALING_TARGETS
-            or not any(
-                target.drifter_id == session_input.drifter_id
-                for target in view.healing_targets
-            )
             or item_id not in {"healing_potion", "mana_potion"}
         ):
             self._notice = "That supply target is not available."
             return
-        target = self.game_state.member_for_drifter_id(session_input.drifter_id)
-        resource = (
-            target.health if item_id == "healing_potion" else target.mana_resource
+        from app.game.inventory_operations import use_carried_consumable
+
+        result = use_carried_consumable(
+            self.game_state,
+            item_id,
+            session_input.drifter_id,
         )
-        before = resource.current
-        use_supply = (
-            self.game_state.party_state.use_healing_potion
-            if item_id == "healing_potion"
-            else self.game_state.party_state.use_mana_potion
-        )
-        if not use_supply(
-            target,
-            deployed_members=self.game_state.active_party_members,
-        ):
+        if not result[0]:
             self._notice = "That potion is no longer available."
             return
-        restored = resource.current - before
+        target = self.game_state.member_for_drifter_id(session_input.drifter_id)
+        restored = result[3]
         self._screen = OverworldScreen.ITEMS
         if self.game_state.party_state.carried_items.get(item_id, 0):
             self._selected_item_key = f"carried-item:{item_id}"
@@ -1118,116 +1137,58 @@ class OverworldSession:
         if view.screen is not OverworldScreen.COMPANION_SELECTION:
             self._notice = "That Drifter is not available."
             return
-        event = available_recruitment_event(self.game_state)
-        if event is None:
+        offer = recruitment_offer(self.game_state)
+        if offer is None:
             self._screen = OverworldScreen.HUB
             self._adventure_text = None
             self._notice = "That Drifter is not available."
             return
-        choice = first_or_none(
-            choice
-            for choice in view.companion_choices
-            if choice.event_id == session_input.event_id
-            and choice.drifter_id == session_input.drifter_id
+        save_port = (
+            self._save_port_instance()
+            if offer[0] == "floor_two_hub_recruitment"
+            or offer[0] == "floor_two_d3_recruitment"
+            else None
         )
-        if choice is None or event.event_id != session_input.event_id:
+        status, result_state, event, result_drifter_id = recruit_drifter(
+            self.game_state,
+            session_input.event_id,
+            session_input.drifter_id,
+            save_port=save_port,
+        )
+        if status == "unavailable":
             self._notice = "That Drifter is not available."
             return
-        if self.game_state.party_state.shared_gold < event.cost:
-            self._notice = f"You need {event.cost} shared gold to recruit a Drifter."
-            return
-        try:
-            profile = get_drifter_spec(choice.drifter_id)
-            companion = PlayerState(profile.create_character())
-            if event.event_id == "floor_two_hub_recruitment":
-                candidate = self.game_state.clone()
-                recruited = candidate.party_state.recruit_companion(
-                    candidate.player_state,
-                    companion,
-                    cost=event.cost,
-                )
-                if not recruited:
-                    self._notice = (
-                        f"You need {event.cost} shared gold to recruit a Drifter."
-                    )
-                    return
-                try:
-                    result = self._save_port_instance().save(candidate)
-                except (SavePortError, TypeError, ValueError):
-                    result = None
-                if result is None or result.status is not SaveLoadStatus.SAVED:
-                    self._notice = (
-                        "The recruitment could not be saved. Nothing changed."
-                    )
-                    return
-                self._game_state = candidate
-                self._screen = OverworldScreen.HUB
-                self._adventure_text = (
-                    f"{profile.display_name} joins the roster at Level 1. "
-                    "Your active party remains unchanged."
-                )
-                self._notice = None
-                return
-            if event.route_id == "floor_two":
-                candidate = self.game_state.clone()
-                target_level = min(
-                    member.level_state.current
-                    for member in candidate.active_party_members
-                )
-                while companion.level_state.current < target_level:
-                    companion.gain_experience(
-                        companion.level_state.next_threshold
-                    )
-                recruited = candidate.party_state.recruit_floor_two_companion(
-                    companion,
-                    recruited_ids=tuple(
-                        member.character.profile.drifter_id
-                        for member in candidate.recruited_members
-                    ),
-                    cost=event.cost,
-                )
-                if not recruited:
-                    self._notice = (
-                        f"You need {event.cost} shared gold to recruit a Drifter."
-                    )
-                    return
-                candidate.story_state.complete_event(event.event_id)
-                try:
-                    result = self._save_port_instance().save(candidate)
-                except (SavePortError, TypeError, ValueError):
-                    result = None
-                if result is None or result.status is not SaveLoadStatus.SAVED:
-                    self._notice = (
-                        "The recruitment could not be saved. Nothing changed."
-                    )
-                    return
-                self._game_state = candidate
-                self._screen = OverworldScreen.REST
-                self._rest_return_screen = None
-                self._adventure_text = (
-                    f"{profile.display_name} joins the roster at Midway Rest. "
-                    "Your active party remains unchanged."
-                )
-                self._notice = None
-                return
-            recruited = self.game_state.party_state.recruit_companion(
-                self.game_state.player_state,
-                companion,
-                cost=event.cost,
+        if status == "insufficient_gold":
+            self._notice = (
+                f"You need {event.cost} shared gold to recruit a Drifter."
             )
-        except (TypeError, ValueError):
-            self._notice = "That Drifter is not available."
             return
-        if not recruited:
-            self._notice = f"You need {event.cost} shared gold to recruit a Drifter."
+        if status == "save_failed":
+            self._notice = "The recruitment could not be saved. Nothing changed."
             return
-        self.game_state.story_state.complete_event(event.event_id)
-        self._screen = OverworldScreen.PARTY_READY
-        lead_name = self.game_state.player_state.character.full_display_name
-        self._adventure_text = (
-            f"{profile.display_name} joins {lead_name}. "
-            "Your party is ready to set out."
-        )
+
+        profile = get_drifter_spec(result_drifter_id)
+        self._game_state = result_state
+        if event.event_id == "floor_two_hub_recruitment":
+            self._screen = OverworldScreen.HUB
+            self._adventure_text = (
+                f"{profile.display_name} joins the roster at Level 1. "
+                "Your active party remains unchanged."
+            )
+        elif event.route_id == "floor_two":
+            self._screen = OverworldScreen.REST
+            self._rest_return_screen = None
+            self._adventure_text = (
+                f"{profile.display_name} joins the roster at Midway Rest. "
+                "Your active party remains unchanged."
+            )
+        else:
+            self._screen = OverworldScreen.PARTY_READY
+            lead_name = self.game_state.player_state.character.full_display_name
+            self._adventure_text = (
+                f"{profile.display_name} joins {lead_name}. "
+                "Your party is ready to set out."
+            )
         self._notice = None
 
     def _select_floor_two_boss_helper(self, view, session_input):
@@ -1265,21 +1226,11 @@ class OverworldSession:
         self._notice = None
 
     def _select_active_pair(self, view, session_input):
-        offered = any(
-            choice.drifter_ids == session_input.drifter_ids
-            for choice in view.active_party_choices
-        )
-        if view.screen is not OverworldScreen.PARTY_SELECTION or not offered:
+        if view.screen is not OverworldScreen.PARTY_SELECTION:
             self._notice = "That party is not available."
             return
         try:
-            self.game_state.party_state.select_active_pair(
-                session_input.drifter_ids,
-                recruited_ids=tuple(
-                    member.character.profile.drifter_id
-                    for member in self.game_state.recruited_members
-                ),
-            )
+            select_active_party(self.game_state, session_input.drifter_ids)
         except (TypeError, ValueError):
             self._notice = "That party is not available."
             return
@@ -1535,28 +1486,40 @@ class OverworldSession:
         if view.screen is not OverworldScreen.SKILLS or view.skills is None:
             self._notice = "That stat is not available."
             return
-
         row = first_or_none(
-            row
-            for row in view.skills.stats
-            if row.stat_name == overworld_input.stat_name
+            value
+            for value in view.skills.stats
+            if value.stat_name == overworld_input.stat_name
         )
-        if row is None or not row.increase_enabled:
-            self._notice = self._stat_unavailable_message(
-                row.disabled_reason if row is not None else None
-            )
-            return
+        from app.game.character_operations import increase_character_stat
 
         try:
             selected_id = view.skills.selected_target_id
             member = self.game_state.member_for_drifter_id(selected_id)
-            new_value = member.increase_permanent_stat(row.stat_name)
-        except (TypeError, ValueError):
-            self._notice = "That stat is not available."
+            new_value = increase_character_stat(
+                self.game_state,
+                selected_id,
+                overworld_input.stat_name,
+            )
+        except (TypeError, ValueError) as error:
+            message = str(error)
+            if message == "no Growth Points available":
+                self._notice = "Earn Growth Points by leveling up."
+            elif message == "stat is already at its maximum":
+                self._notice = "That stat is already at its maximum."
+            else:
+                self._notice = self._stat_unavailable_message(
+                    row.disabled_reason if row is not None else None
+                )
             return
 
+        stat_label = (
+            row.label
+            if row is not None
+            else overworld_input.stat_name.capitalize()
+        )
         self._notice = (
-            f"{row.label} increased to {new_value}. "
+            f"{stat_label} increased to {new_value}. "
             f"Growth Points remaining: "
             f"{member.growth_points}."
         )
@@ -2020,11 +1983,13 @@ class OverworldSession:
         ):
             self._notice = "Respec is only available for a selected Drifter at the Hub."
             return
+        from app.game.character_operations import preview_character_respec
+
         try:
-            service = RespecService(save_port=self._save_port_instance())
-            preview = service.preview(
+            preview = preview_character_respec(
                 self.game_state,
                 skills.selected_target_id,
+                save_port=self._save_port_instance(),
             )
             player = self.game_state.member_for_drifter_id(
                 skills.selected_target_id
@@ -2069,11 +2034,12 @@ class OverworldSession:
         ):
             self._notice = "That respec is not available."
             return
-        result = RespecService(
-            save_port=self._save_port_instance(),
-        ).respec(
+        from app.game.character_operations import respec_character
+
+        result = respec_character(
             self.game_state,
             self._respec_target_id,
+            save_port=self._save_port_instance(),
             confirmed=True,
         )
         target_id = self._respec_target_id

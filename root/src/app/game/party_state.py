@@ -679,31 +679,13 @@ class PartyState:
         self._carried_items = checkpoint
 
     def use_healing_potion(self, target, *, deployed_members):
-        if self._phase not in {
-            DungeonPhase.HUB,
-            DungeonPhase.PARTY_READY,
-            DungeonPhase.OUTING,
-        }:
-            return False
-        if not (
-            self._is_floor_two_helper_party(deployed_members)
-            or self._is_floor_three_boss_party(deployed_members)
-            or self._is_floor_five_reunion_boss_party(deployed_members)
-        ):
-            self._validate_party_members(deployed_members)
-        if not isinstance(target, PlayerState) or not any(
-            target is member for member in deployed_members
-        ):
+        if self.carried_consumable_unavailable_reason(
+            "healing_potion",
+            target,
+            deployed_members=deployed_members,
+        ) is not None:
             return False
         item = get_supply_item("healing_potion")
-        if (
-            item is None
-            or item.healing_percent <= 0
-            or not target.health.is_alive()
-            or target.health.current >= target.health.maximum
-            or self._carried_items.get(item.item_id, 0) < 1
-        ):
-            return False
         amount = target.health.maximum * item.healing_percent // 100
         if amount <= 0:
             return False
@@ -713,12 +695,36 @@ class PartyState:
         return True
 
     def use_mana_potion(self, target, *, deployed_members):
+        if self.carried_consumable_unavailable_reason(
+            "mana_potion",
+            target,
+            deployed_members=deployed_members,
+        ) is not None:
+            return False
+        item = get_supply_item("mana_potion")
+        amount = (
+            target.mana_resource.maximum * item.mana_restore_percent // 100
+        )
+        if amount <= 0:
+            return False
+        if not self.consume_carried_supplies({item.item_id: 1}):
+            return False
+        target.mana_resource.restore(amount)
+        return True
+
+    def carried_consumable_unavailable_reason(
+        self,
+        item_id,
+        target,
+        *,
+        deployed_members,
+    ):
         if self._phase not in {
             DungeonPhase.HUB,
             DungeonPhase.PARTY_READY,
             DungeonPhase.OUTING,
         }:
-            return False
+            return "unavailable_phase"
         if not (
             self._is_floor_two_helper_party(deployed_members)
             or self._is_floor_three_boss_party(deployed_members)
@@ -728,23 +734,25 @@ class PartyState:
         if not isinstance(target, PlayerState) or not any(
             target is member for member in deployed_members
         ):
-            return False
-        item = get_supply_item("mana_potion")
-        if (
-            item is None
-            or item.mana_restore_percent <= 0
-            or not target.health.is_alive()
-            or target.mana_resource.current >= target.mana_resource.maximum
-            or self._carried_items.get(item.item_id, 0) < 1
-        ):
-            return False
-        amount = target.mana_resource.maximum * item.mana_restore_percent // 100
-        if amount <= 0:
-            return False
-        if not self.consume_carried_supplies({item.item_id: 1}):
-            return False
-        target.mana_resource.restore(amount)
-        return True
+            return "target_not_deployed"
+        if item_id not in {"healing_potion", "mana_potion"}:
+            return "unknown_consumable"
+        item = get_supply_item(item_id)
+        if item is None or not target.health.is_alive():
+            return "target_not_alive"
+        if item_id == "healing_potion":
+            if item.healing_percent <= 0:
+                return "no_effect"
+            if target.health.current >= target.health.maximum:
+                return "resource_full"
+        else:
+            if item.mana_restore_percent <= 0:
+                return "no_effect"
+            if target.mana_resource.current >= target.mana_resource.maximum:
+                return "resource_full"
+        if self._carried_items.get(item.item_id, 0) < 1:
+            return "no_carried_supply"
+        return None
 
     def _is_floor_two_helper_party(self, party_members):
         if (

@@ -98,19 +98,15 @@ class InventoryViewBuilder:
             return ()
         targets = []
         for member in game_state.active_party_members:
-            if not member.health.is_alive():
-                continue
-            if item_id == "healing_potion":
-                eligible = member.health.current < member.health.maximum
-            else:
-                eligible = (
-                    member.mana_resource.current
-                    < member.mana_resource.maximum
-                )
-            if eligible:
+            drifter_id = member.character.profile.drifter_id
+            if game_state.party_state.carried_consumable_unavailable_reason(
+                item_id,
+                member,
+                deployed_members=game_state.active_party_members,
+            ) is None:
                 targets.append(
                     SupplyHealingTargetView(
-                        drifter_id=member.character.profile.drifter_id,
+                        drifter_id=drifter_id,
                         display_name=member.character.full_display_name,
                         hp_current=member.health.current,
                         hp_maximum=member.health.maximum,
