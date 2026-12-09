@@ -22,6 +22,7 @@ def project(value):
         or module in {
             "app.combat.result",
             "app.combat.battle_operations",
+            "app.combat.battle_results",
             "app.commands.battle",
             "app.commands.battle_intent",
         }

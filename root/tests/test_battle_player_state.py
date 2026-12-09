@@ -1043,7 +1043,7 @@ def test_self_targeting_player_move_routes_player_state_to_resolver():
         accuracy=100,
         target=TargetType.SELF,
         damage_type=DamageType.NONE,
-        mechanic=None,
+        mechanic="brace",
         description="A test self-targeting move.",
     )
     player_state.character.combat_moves = [self_move]

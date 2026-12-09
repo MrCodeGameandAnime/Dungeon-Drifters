@@ -195,6 +195,7 @@ class BrowserRuntime:
         return {
             "accepted": result.accepted,
             "rejection_reason": result.rejection_reason,
+            "result_batch": _project(result.result_batch),
             "view": _project(self._session.current_view()),
         }
 

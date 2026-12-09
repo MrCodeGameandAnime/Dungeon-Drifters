@@ -1615,6 +1615,11 @@ def test_browser_bridge_projects_and_submits_revision_bound_combat_intents():
     eligibility = runtime.combat_eligibility()
     assert eligibility["action_opportunity"] is True
     assert eligibility["actor_instance_id"]
+    assert (
+        eligibility["initiative"]["current_actor_instance_id"]
+        == eligibility["actor_instance_id"]
+    )
+    assert eligibility["combatant_states"]
     offer = next(
         offer
         for offer in eligibility["offers"]
@@ -1641,7 +1646,11 @@ def test_browser_bridge_projects_and_submits_revision_bound_combat_intents():
 
     assert accepted["accepted"] is True
     assert accepted["view"]["interaction_phase"]
-    assert runtime.combat_eligibility()["revision"] > eligibility["revision"]
+    assert accepted["result_batch"]["events"]
+    updated_eligibility = runtime.combat_eligibility()
+    assert updated_eligibility["initiative"]["current_actor_instance_id"]
+    assert updated_eligibility["combatant_states"]
+    assert updated_eligibility["revision"] > eligibility["revision"]
     assert len(save_port.saved_states) == save_count
 
 

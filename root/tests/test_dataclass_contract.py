@@ -16,6 +16,24 @@ from app.combat.move_presentation import MovePresentation, MoveRole
 from app.combat.result import CombatOutcome, CombatOutcomeType
 from app.content.drifter_spec import DrifterStatSpec
 from app.content.enemy_spec import StatBlockSpec
+
+
+def _uses_ordered_dataclass(source):
+    tree = ast.parse(source)
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        function = node.func
+        name = (
+            function.id
+            if isinstance(function, ast.Name)
+            else function.attr if isinstance(function, ast.Attribute) else None
+        )
+        if name == "dataclass" and any(
+            keyword.arg == "order" for keyword in node.keywords
+        ):
+            return True
+    return False
 from app.presentation.battle_models import (
     ActionIntent,
     BattleView,
@@ -119,7 +137,7 @@ def test_production_dataclass_surface_is_exactly_audited():
     assert sum(text.count("@dataclass") for text in texts) == 204
     assert sum(text.count("@dataclass(frozen=True)") for text in texts) == 201
     assert sum(text.count("@dataclass\n") for text in texts) == 3
-    assert sum(text.count("def __post_init__(self)") for text in texts) == 163
+    assert sum(text.count("def __post_init__(self)") for text in texts) == 169
     assert sum(text.count("field(default_factory=") for text in texts) == 1
 
     forbidden = (
@@ -131,12 +149,12 @@ def test_production_dataclass_surface_is_exactly_audited():
         "make_dataclass(",
         "InitVar",
         "KW_ONLY",
-        "order=",
         "unsafe_hash=",
         "kw_only=",
         "metadata=",
     )
     assert not any(token in text for text in texts for token in forbidden)
+    assert not any(_uses_ordered_dataclass(text) for text in texts)
 
     dataclass_options = {"order", "unsafe_hash", "slots", "kw_only"}
     for text in texts:

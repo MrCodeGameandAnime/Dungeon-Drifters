@@ -50,8 +50,12 @@ class BattleEligibility(_ImmutableValue):
         "action_opportunity",
         "actor_instance_id",
         "super_activation_offered",
+        "momentum_position",
+        "momentum_enabled",
         "combatants",
         "offers",
+        "initiative",
+        "combatant_states",
     )
 
     def __init__(
@@ -63,8 +67,12 @@ class BattleEligibility(_ImmutableValue):
         action_opportunity,
         actor_instance_id,
         super_activation_offered,
+        momentum_position,
+        momentum_enabled,
         combatants,
         offers,
+        initiative,
+        combatant_states,
     ):
         self._initialize(
             (
@@ -75,12 +83,21 @@ class BattleEligibility(_ImmutableValue):
                 action_opportunity,
                 actor_instance_id,
                 super_activation_offered,
+                momentum_position,
+                momentum_enabled,
                 combatants,
                 offers,
+                initiative,
+                combatant_states,
             )
         )
 
     def __post_init__(self):
+        from app.combat.battle_results import (
+            BattleInitiativeProjection,
+            CombatantStateProjection,
+        )
+
         _nonempty("battle_id", self.battle_id)
         _nonnegative_integer("revision", self.revision)
         for name in (
@@ -88,8 +105,12 @@ class BattleEligibility(_ImmutableValue):
             "complete",
             "action_opportunity",
             "super_activation_offered",
+            "momentum_enabled",
         ):
             _boolean(name, getattr(self, name))
+        _nonnegative_integer("momentum_position", self.momentum_position)
+        if self.momentum_position > 10:
+            raise ValueError("momentum_position must not exceed 10")
         if self.actor_instance_id is not None:
             _nonempty("actor_instance_id", self.actor_instance_id)
         if not isinstance(self.combatants, tuple) or not all(
@@ -100,6 +121,25 @@ class BattleEligibility(_ImmutableValue):
             isinstance(item, BattleIntentOffer) for item in self.offers
         ):
             raise TypeError("offers must be a tuple of BattleIntentOffer values")
+        if not isinstance(self.initiative, BattleInitiativeProjection):
+            raise TypeError("initiative must be a BattleInitiativeProjection")
+        if not isinstance(self.combatant_states, tuple) or not all(
+            isinstance(item, CombatantStateProjection)
+            for item in self.combatant_states
+        ):
+            raise TypeError(
+                "combatant_states must be a tuple of CombatantStateProjection values"
+            )
+        if self.initiative.battle_id != self.battle_id:
+            raise ValueError("initiative projection belongs to another battle")
+        if tuple(item.instance_id for item in self.combatants) != tuple(
+            item.instance_id for item in self.combatant_states
+        ):
+            raise ValueError("combatant projections must share stable instance order")
+        if self.action_opportunity and (
+            self.initiative.current_actor_instance_id != self.actor_instance_id
+        ):
+            raise ValueError("action actor must match the current initiative actor")
         if self.action_opportunity != (self.actor_instance_id is not None):
             raise ValueError("an action opportunity requires exactly one actor")
         if not self.initialized and (self.action_opportunity or self.offers):
@@ -111,10 +151,10 @@ class BattleEligibility(_ImmutableValue):
 
 
 class BattleIntentResult(_ImmutableValue):
-    _field_names = ("accepted", "rejection_reason")
+    _field_names = ("accepted", "rejection_reason", "result_batch")
 
-    def __init__(self, accepted, rejection_reason=None):
-        self._initialize((accepted, rejection_reason))
+    def __init__(self, accepted, rejection_reason=None, result_batch=None):
+        self._initialize((accepted, rejection_reason, result_batch))
 
     def __post_init__(self):
         _boolean("accepted", self.accepted)
@@ -124,6 +164,13 @@ class BattleIntentResult(_ImmutableValue):
             raise ValueError("accepted intents cannot have a rejection reason")
         if not self.accepted and self.rejection_reason is None:
             raise ValueError("rejected intents require a reason")
+        if self.result_batch is not None:
+            from app.combat.battle_results import BattleResultBatch
+
+            if not isinstance(self.result_batch, BattleResultBatch):
+                raise TypeError("result_batch must be a BattleResultBatch")
+        if self.result_batch is not None and not self.accepted:
+            raise ValueError("rejected intents cannot include a result batch")
 
 
 def _nonempty(name, value):
@@ -169,7 +216,16 @@ def _battle_id(battle):
     return "battle-%s" % battle._battle_number
 
 
+def battle_id_for(battle):
+    return _battle_id(battle)
+
+
 def get_battle_eligibility(battle):
+    from app.combat.battle_results import (
+        battle_initiative_projection,
+        combatant_state_projections,
+    )
+
     actor = _current_player_action_actor(battle)
     action_opportunity = (
         actor is not None
@@ -190,6 +246,7 @@ def get_battle_eligibility(battle):
                 )
             )
     super_offered = bool(actor is not None and _super_activation_offered(actor))
+    initiative = battle_initiative_projection(battle)
     return BattleEligibility(
         battle_id=_battle_id(battle),
         revision=battle._action_revision,
@@ -200,8 +257,12 @@ def get_battle_eligibility(battle):
             combatant_instance_id(battle, actor) if actor is not None else None
         ),
         super_activation_offered=super_offered,
+        momentum_position=battle.combat_state.momentum.position,
+        momentum_enabled=battle.combat_state.momentum.enabled,
         combatants=tuple(combatants),
         offers=(action_offers(battle, actor) if actor is not None else ()),
+        initiative=initiative,
+        combatant_states=combatant_state_projections(battle),
     )
 
 
@@ -240,6 +301,7 @@ def legacy_target_id(battle, instance_id):
 
 def action_offers(battle, actor):
     from app.combat.move import ResourceType, TargetType
+    from app.combat.resolver import CombatResolver
     from app.player.character_run_state import InventoryActionId
     from app.player.run_items import INVENTORY_RECIPES
 
@@ -254,7 +316,7 @@ def action_offers(battle, actor):
             if move.resource_type is ResourceType.SUPER and not _super_activation_offered(actor):
                 reason = "super_unavailable"
             else:
-                reason = _move_rejection_reason(
+                reason = CombatResolver.move_rejection_reason(
                     actor,
                     target,
                     move.name,
@@ -329,89 +391,7 @@ def action_offers(battle, actor):
     return tuple(offers)
 
 
-def _move_rejection_reason(
-    actor,
-    target,
-    move_name,
-    *,
-    combat_state=None,
-    character_run_state=None,
-):
-    from app.combat.resolver import (
-        _can_afford,
-        _capture_passive_context,
-        _effective_resource_cost,
-        _is_valid_combatant,
-        _is_valid_optional_combat_state,
-        _is_valid_target_type,
-        _resolve_owned_move,
-        authored_move_rejection_reason,
-    )
-    from app.combat.combat_state import CombatState
-    from app.combat.move import MoveKind
-    from app.player.character_run_state import (
-        CharacterRunState,
-        PreparedPayloadId,
-    )
-    from app.combat.resolver import INFUSED_BARB_MECHANIC
-
-    if not _is_valid_combatant(actor):
-        return "invalid_actor"
-    if not actor.is_alive():
-        return "actor_defeated"
-    if not _is_valid_combatant(target):
-        return "invalid_target"
-    if not target.is_alive():
-        return "target_defeated"
-    if not _is_valid_optional_combat_state(combat_state):
-        return "invalid_combat_state"
-
-    move, reason = _resolve_owned_move(actor, move_name)
-    if reason is not None:
-        return reason
-    authored_rejection = authored_move_rejection_reason(move)
-    if authored_rejection is not None:
-        return authored_rejection
-    if move.is_spell and not isinstance(combat_state, CombatState):
-        return "invalid_combat_state"
-    if not _is_valid_target_type(actor, target, move):
-        return "invalid_target_type"
-    if move.kind == MoveKind.UTILITY and not isinstance(combat_state, CombatState):
-        return "invalid_combat_state"
-    if (
-        move.mechanic == INFUSED_BARB_MECHANIC
-        and not isinstance(combat_state, CombatState)
-    ):
-        return "invalid_combat_state"
-
-    actor_effect_context = _capture_passive_context(
-        actor,
-        target,
-        move,
-        combat_state,
-    )
-    resource_cost = _effective_resource_cost(
-        actor,
-        target,
-        move,
-        combat_state,
-        actor_effect_context,
-    )
-    affordable, insufficient_reason = _can_afford(actor, move, resource_cost)
-    if not affordable:
-        return insufficient_reason
-    if move.mechanic == INFUSED_BARB_MECHANIC:
-        if not isinstance(character_run_state, CharacterRunState):
-            return "invalid_character_run_state"
-        if (
-            not character_run_state.supports_payload(PreparedPayloadId.INFUSED_BARB)
-            or character_run_state.prepared_infusion() is None
-        ):
-            return "infused_barb_unprepared"
-    return None
-
-
-def submit_battle_intent(battle, intent):
+def submit_battle_intent(battle, intent, *, include_result_batch=True):
     if not isinstance(intent, BattleIntent):
         return BattleIntentResult(False, "invalid_intent")
     if not battle._started:
@@ -437,10 +417,32 @@ def submit_battle_intent(battle, intent):
         return BattleIntentResult(False, "invalid_intent")
     if not offer.enabled:
         return BattleIntentResult(False, offer.disabled_reason)
-    return execute_battle_intent(battle, actor, intent)
+    prior_state = battle._result_capture_state
+    prior_snapshot = None if prior_state is None else tuple(prior_state)
+    if prior_state is None:
+        battle._result_capture_state = [0, 0, [], None]
+    result = execute_battle_intent(
+        battle,
+        actor,
+        intent,
+        include_result_batch=include_result_batch,
+    )
+    if not result.accepted:
+        if prior_state is None:
+            battle._result_capture_state = None
+        else:
+            prior_state[:] = prior_snapshot
+            battle._result_capture_state = prior_state
+    return result
 
 
-def execute_battle_intent(battle, actor, intent):
+def execute_battle_intent(
+    battle,
+    actor,
+    intent,
+    *,
+    include_result_batch=True,
+):
     from app.combat.battle_item_interactions import (
         consume_smoke_bomb_for_escape,
         use_battle_potion,
@@ -535,9 +537,7 @@ def execute_battle_intent(battle, actor, intent):
             allowed=battle._smoke_escape_allowed,
         ):
             return BattleIntentResult(False, "no_carried_supply")
-        battle.presentation_session.record(
-            _escape_log_entry(battle, actor, BattleEventType)
-        )
+        battle._record_escape_event(actor)
         battle._winner_result = "escaped"
         battle._action_state = battle.ACTION_OPPORTUNITY_CLOSED
         battle.interaction_phase = InteractionPhase.COMPLETE
@@ -547,7 +547,10 @@ def execute_battle_intent(battle, actor, intent):
         battle._final_view = battle._build_view()
         for hazard in battle._environmental_hazards:
             hazard.observe_player_action()
-        return BattleIntentResult(True)
+        return BattleIntentResult(
+            True,
+            result_batch=(battle.result_batch if include_result_batch else None),
+        )
     else:
         return BattleIntentResult(False, "invalid_intent")
 
@@ -566,7 +569,10 @@ def execute_battle_intent(battle, actor, intent):
     battle._clear_move_target_navigation()
     battle._action_state = battle.ACCEPTED_ACTION_PENDING
     battle.advance()
-    return BattleIntentResult(True)
+    return BattleIntentResult(
+        True,
+        result_batch=(battle.result_batch if include_result_batch else None),
+    )
 
 
 def _offer(
@@ -671,14 +677,3 @@ def _inventory_rejection_reason(recipe, character_run_state):
     if not character_run_state.has_items(requirements):
         return InventoryActionRejectionReason.MISSING_INGREDIENTS
     return None
-
-
-def _escape_log_entry(battle, actor, event_types):
-    from app.presentation.battle_models import BattleLogEntry
-
-    return BattleLogEntry(
-        event_type=event_types.ESCAPE,
-        actor_name=actor.display_name,
-        action_name="Smoke Bomb",
-        accepted=True,
-    )

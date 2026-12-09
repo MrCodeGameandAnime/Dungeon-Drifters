@@ -25,6 +25,8 @@ from app.commands.battle import (
 )
 from app.commands.battle_intent import BattleIntent, BattleIntentAction
 from app.presentation.battle_models import ActionIntent
+from app.presentation.battle_session import BattlePresentationSession
+from app.browser.projection import project
 
 
 class CountingRng:
@@ -42,7 +44,14 @@ class CountingRng:
         return values[0]
 
 
-def make_battle(*, enemy_count=2, drifter_id="branoc", party=(), defer_start=False):
+def make_battle(
+    *,
+    enemy_count=2,
+    drifter_id="branoc",
+    party=(),
+    defer_start=False,
+    momentum_enabled=True,
+):
     player = PlayerState(create_drifter(drifter_id))
     enemies = tuple(
         EnemyState(create_enemy_definition("goblin"))
@@ -57,6 +66,7 @@ def make_battle(*, enemy_count=2, drifter_id="branoc", party=(), defer_start=Fal
         rng=rng,
         party=party,
         defer_start=defer_start,
+        momentum_enabled=momentum_enabled,
     )
     return battle, player, enemies, rng
 
@@ -283,6 +293,231 @@ def test_target_first_and_ability_first_group_the_same_complete_offers():
 
     assert selected_by_target == selected_by_ability
     assert submit_battle_intent(battle, selected_by_target).accepted
+
+
+def test_legacy_and_complete_intents_share_passive_adjusted_move_eligibility():
+    def configured_battle():
+        battle, player, _enemies, _rng = make_battle(
+            enemy_count=1,
+            drifter_id="azhvielle",
+        )
+        player.gain_experience(1_000_000)
+        player.purchase_advancement("azhvielle_p07")
+        player.mana_resource.current = 5
+        return battle, player
+
+    complete_battle, complete_player = configured_battle()
+    eligibility = get_battle_eligibility(complete_battle)
+    target_id = combatant_instance_id(
+        complete_battle,
+        complete_battle.enemies[0],
+    )
+    complete_offer = next(
+        offer
+        for offer in eligibility.offers
+        if offer.intent.action is BattleIntentAction.MOVE
+        and offer.intent.move_key == "Gravemantle Rupture"
+        and offer.intent.target_instance_id == target_id
+    )
+    assert complete_offer.enabled is True
+    assert submit_battle_intent(complete_battle, complete_offer.intent).accepted
+    assert complete_player.mana_resource.current == 0
+    assert complete_battle.result_batch.events[0].resource_spent == 5
+
+    battle, player = configured_battle()
+    battle.submit(ChooseAction(ActionIntent.ATTACK))
+    legacy_move = next(
+        option
+        for option in battle.current_view().move_options
+        if option.selection_key == "Gravemantle Rupture"
+    )
+    assert legacy_move.enabled is True
+
+    battle.submit(ChooseMove("Gravemantle Rupture"))
+
+    assert player.mana_resource.current == 0
+    assert battle.result_batch is None
+
+
+def test_o3_ordered_result_batch_is_identity_bound_and_separate_from_display_log():
+    player = PlayerState(create_drifter("branoc"))
+    enemies = tuple(
+        EnemyState(create_enemy_definition("goblin"))
+        for _ in range(2)
+    )
+    session = BattlePresentationSession(max_entries=1)
+    battle = Battle(
+        player,
+        enemies,
+        ui=None,
+        resolver=CombatResolver(rng=CountingRng()),
+        rng=CountingRng(),
+        presentation_session=session,
+    )
+
+    eligibility = get_battle_eligibility(battle)
+    active_id = combatant_instance_id(battle, player)
+    assert eligibility.initiative.current_actor_instance_id == active_id
+    assert eligibility.initiative.order_instance_ids[0] == active_id
+    assert eligibility.momentum_position == 5
+    assert eligibility.momentum_enabled is True
+    assert len(eligibility.combatant_states) == 3
+    assert eligibility.combatant_states[0].instance_id == active_id
+    assert battle.result_batch is None
+
+    target_id = combatant_instance_id(battle, enemies[1])
+    offer = next(
+        item
+        for item in eligibility.offers
+        if item.enabled
+        and item.intent.action is BattleIntentAction.MOVE
+        and item.intent.target_instance_id == target_id
+    )
+    operation_result = submit_battle_intent(battle, offer.intent)
+    assert operation_result.accepted
+
+    view = battle.current_view()
+    batch = operation_result.result_batch
+    assert batch.battle_id == eligibility.battle_id
+    assert batch.action_revision == eligibility.revision
+    assert len(batch.events) >= 3
+    assert tuple(event.sequence for event in batch.events) == tuple(
+        range(1, len(batch.events) + 1)
+    )
+    assert len({event.event_id for event in batch.events}) == len(batch.events)
+    player_event = batch.events[0]
+    assert player_event.actor_instance_id == active_id
+    assert player_event.target_instance_id == target_id
+    assert player_event.action_key == offer.intent.move_key
+    assert any(
+        change.combatant_instance_id == target_id
+        and change.resource_type.value == "health"
+        and change.amount < 0
+        for change in player_event.resource_changes
+    )
+    assert any(
+        change.combatant_instance_id == active_id
+        and change.resource_type.value == "super"
+        and change.amount > 0
+        for change in player_event.resource_changes
+    )
+    assert len(view.log_entries) == 1
+    assert len(batch.events) > len(view.log_entries)
+
+    projected = project(batch)
+    assert projected["events"][0]["target_instance_id"] == target_id
+    projected_eligibility = project(get_battle_eligibility(battle))
+    assert projected_eligibility["initiative"]["current_actor_instance_id"]
+    assert projected_eligibility["combatant_states"][0]["instance_id"]
+
+    next_eligibility = get_battle_eligibility(battle)
+    next_offer = next(
+        item
+        for item in next_eligibility.offers
+        if item.enabled and item.intent.action is BattleIntentAction.MOVE
+    )
+    next_result = submit_battle_intent(battle, next_offer.intent)
+    assert next_result.accepted
+    next_batch = next_result.result_batch
+    assert next_batch.batch_id != batch.batch_id
+    assert next_batch.events[0].sequence == 1
+    assert all(event.event_id.startswith(next_batch.batch_id + ":") for event in next_batch.events)
+
+
+def test_o3_combatant_projection_exposes_typed_status_and_active_effects():
+    battle, player, _enemies, _rng = make_battle(drifter_id="azhvielle")
+    battle.combat_state.activate_arcane_overcharge(player)
+    battle.combat_state.activate_defend(player)
+    battle.combat_state.apply_burn(battle.enemies[0], player)
+
+    projection = get_battle_eligibility(battle).combatant_states[0]
+    from app.combat.status_state import StatusKind
+
+    assert projection.statuses == ("burn",)
+    assert isinstance(projection.statuses[0], StatusKind)
+    assert tuple(effect.kind for effect in projection.effects) == (
+        "defending",
+        "arcane_overcharge",
+    )
+    assert projection.mana_current == player.mana_resource.current
+    assert projection.health_current == player.health.current
+
+
+def test_o3_status_tick_batch_preserves_typed_outcome_and_instance_identity():
+    battle, player, enemies, _rng = make_battle(enemy_count=1)
+    enemy = enemies[0]
+    battle.combat_state.apply_burn(player, enemy)
+    enemy_id = combatant_instance_id(battle, enemy)
+
+    eligibility = get_battle_eligibility(battle)
+    defend = next(
+        offer
+        for offer in eligibility.offers
+        if offer.intent.action is BattleIntentAction.DEFEND
+    )
+    result = submit_battle_intent(battle, defend.intent)
+
+    assert result.accepted
+    from app.combat.result import CombatOutcomeType
+
+    tick = next(
+        event
+        for event in result.result_batch.events
+        if any(
+            outcome.outcome_type is CombatOutcomeType.BURN_TICK
+            for outcome in event.outcomes
+        )
+    )
+    assert tick.actor_instance_id == enemy_id
+    assert tick.target_instance_id == enemy_id
+    assert any(
+        change.combatant_instance_id == enemy_id
+        and change.resource_type.value == "health"
+        and change.amount < 0
+        for change in tick.resource_changes
+    )
+
+
+def test_o3_eligibility_distinguishes_disabled_neutral_momentum():
+    battle, _player, _enemies, _rng = make_battle(momentum_enabled=False)
+
+    eligibility = get_battle_eligibility(battle)
+
+    assert eligibility.momentum_position == 5
+    assert eligibility.momentum_enabled is False
+
+
+def test_o3_result_batch_carries_typed_spell_effects_and_resource_changes():
+    battle, player, _enemies, _rng = make_battle(
+        enemy_count=1,
+        drifter_id="azhvielle",
+    )
+    offer = next(
+        item
+        for item in get_battle_eligibility(battle).offers
+        if item.enabled
+        and item.intent.action is BattleIntentAction.MOVE
+        and item.intent.move_key == "Gravemantle Rupture"
+    )
+
+    operation_result = submit_battle_intent(battle, offer.intent)
+    assert operation_result.accepted
+
+    from app.combat.result import CombatOutcomeType
+
+    event = operation_result.result_batch.events[0]
+    assert any(
+        outcome.outcome_type is CombatOutcomeType.OVERCHARGE_GAINED
+        for outcome in event.outcomes
+    )
+    assert any(
+        change.combatant_instance_id == combatant_instance_id(battle, player)
+        and change.resource_type.value == "mana"
+        and change.amount == -6
+        for change in event.resource_changes
+    )
+    projection = get_battle_eligibility(battle).combatant_states[0]
+    assert any(effect.kind.value == "arcane_overcharge" for effect in projection.effects)
 
 
 @pytest.mark.parametrize("case", ("battle", "revision", "actor", "move", "target"))
@@ -582,7 +817,7 @@ def test_escape_intent_notifies_environmental_hazards_once():
         def __init__(self):
             self.observed_actions = 0
 
-        def announce(self, _presentation_session):
+        def announce(self, _presentation_session, record_event=None):
             pass
 
         def observe_player_action(self):

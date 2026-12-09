@@ -16,6 +16,7 @@ from app.combat.battle_targeting import (
 )
 from app.combat.move import ResourceType, TargetType
 from app.combat.resolver import CombatResolver
+from app.iteration import first_or_none
 from app.commands.battle import (
     ActionIntent,
     BattleInput,
@@ -178,6 +179,7 @@ class Battle:
         self._player_side_turn = None
         self._winner_result = None
         self._final_view = None
+        self._result_capture_state = None
         if self._step_driven and not defer_start:
             self._ensure_started()
 
@@ -273,6 +275,108 @@ class Battle:
     def winner(self):
         return self._winner_result
 
+    @property
+    def result_batch(self):
+        state = self._result_capture_state
+        if state is None or not state[0]:
+            return None
+        if state[3] is not None:
+            return state[3]
+        from app.combat.battle_results import build_result_batch
+
+        state[3] = build_result_batch(self)
+        return state[3]
+
+    def _begin_result_batch(self):
+        if self._result_capture_state is None:
+            self._result_capture_state = [0, 0, [], None]
+        state = self._result_capture_state
+        state[0] += 1
+        state[1] = self._action_revision
+        state[2] = []
+        state[3] = None
+
+    def _record_result_event(
+        self,
+        event_type,
+        *,
+        actor=None,
+        target=None,
+        action_key=None,
+        accepted=None,
+        hit=None,
+        critical=False,
+        damage=0,
+        healing=0,
+        resource_spent=0,
+        super_gained=0,
+        statuses_applied=(),
+        outcomes=(),
+        initiative_order=(),
+        mana_restoration=False,
+    ):
+        if self._result_capture_state is None:
+            return
+        from app.combat.battle_results import record_result_event
+
+        record_result_event(
+            self,
+            event_type,
+            actor=actor,
+            target=target,
+            action_key=action_key,
+            accepted=accepted,
+            hit=hit,
+            critical=critical,
+            damage=damage,
+            healing=healing,
+            resource_spent=resource_spent,
+            super_gained=super_gained,
+            statuses_applied=statuses_applied,
+            outcomes=outcomes,
+            initiative_order=initiative_order,
+            mana_restoration=mana_restoration,
+        )
+
+    def _record_escape_event(self, actor):
+        if self._result_capture_state is not None:
+            self._begin_result_batch()
+            self._record_result_event(
+                BattleEventType.ESCAPE,
+                actor=actor,
+                action_key="Smoke Bomb",
+                accepted=True,
+            )
+        self.presentation_session.record(
+            BattleLogEntry(
+                event_type=BattleEventType.ESCAPE,
+                actor_name=self._display_name_for(actor),
+                action_name="Smoke Bomb",
+                accepted=True,
+            )
+        )
+
+    def _record_hazard_event(
+        self,
+        entry,
+        *,
+        actor=None,
+        target=None,
+        damage=0,
+        outcomes=(),
+    ):
+        self._record_result_event(
+            entry.event_type,
+            actor=actor,
+            target=target,
+            action_key=entry.action_name,
+            accepted=entry.accepted,
+            hit=entry.hit,
+            damage=damage,
+            outcomes=outcomes,
+        )
+        self.presentation_session.record(entry)
+
     def initialize(self) -> BattleView:
         """Start this battle once and return its first authoritative view."""
         self._ensure_started()
@@ -333,6 +437,10 @@ class Battle:
         if self._started:
             return
         self._started = True
+        self._record_result_event(
+            BattleEventType.ENCOUNTER_START,
+            action_key=self._enemy_group_label(),
+        )
         self.presentation_session.record(
             BattleLogEntry(
                 event_type=BattleEventType.ENCOUNTER_START,
@@ -340,12 +448,26 @@ class Battle:
             )
         )
         for hazard in self._environmental_hazards:
-            hazard.announce(self.presentation_session)
+            hazard.announce(
+                self.presentation_session,
+                record_event=self._record_hazard_event,
+            )
 
         if self._party_mode:
             self._start_party_round()
         else:
             self._player_side_turn = self.rng.randint(1, 2) == 1
+            order = (
+                (self.player_state,) + self.enemies
+                if self._player_side_turn
+                else self.enemies + (self.player_state,)
+            )
+            order = tuple(actor for actor in order if actor.is_alive())
+            self._record_result_event(
+                BattleEventType.INITIATIVE,
+                actor=(order[0] if order else None),
+                initiative_order=order,
+            )
             self.presentation_session.record(
                 BattleLogEntry(
                     event_type=BattleEventType.INITIATIVE,
@@ -435,6 +557,11 @@ class Battle:
         )
         order = self._party_turn_sequence.start_round(combatants)
         if order:
+            self._record_result_event(
+                BattleEventType.INITIATIVE,
+                actor=order[0],
+                initiative_order=order,
+            )
             self.presentation_session.record(
                 BattleLogEntry(
                     event_type=BattleEventType.INITIATIVE,
@@ -471,13 +598,20 @@ class Battle:
         if self.is_complete:
             return self._final_view
         self._winner_result = winner
+        event_type = (
+            BattleEventType.VICTORY
+            if winner == "player"
+            else BattleEventType.DEFEAT
+        )
+        first_actor = self._party_members[0] if self._party_mode else self.player_state
+        self._record_result_event(
+            event_type,
+            actor=first_actor,
+            action_key=self._enemy_group_label(),
+        )
         self.presentation_session.record(
             BattleLogEntry(
-                event_type=(
-                    BattleEventType.VICTORY
-                    if winner == "player"
-                    else BattleEventType.DEFEAT
-                ),
+                event_type=event_type,
                 actor_name=(
                     self._party_members[0].display_name
                     if self._party_mode
@@ -533,6 +667,12 @@ class Battle:
         return None
 
     def _record_lifecycle_outcomes(self, actor, target, outcomes):
+        self._record_result_event(
+            BattleEventType.STATUS,
+            actor=actor,
+            target=target,
+            outcomes=outcomes,
+        )
         self.presentation_session.record(
             BattleLogEntry(
                 event_type=BattleEventType.STATUS,
@@ -559,6 +699,11 @@ class Battle:
                 return label
         return combatant.display_name
 
+    def _instance_id(self, combatant):
+        from app.combat.battle_operations import combatant_instance_id
+
+        return combatant_instance_id(self, combatant)
+
     def _living_enemies(self):
         return living_enemies(self.enemies)
 
@@ -568,6 +713,7 @@ class Battle:
     def _resolve_player_move(self, move, target=None):
         if target is None:
             target = self._player_target_for_move(move)
+        super_before = self.player_state.super_resource.current
         result = self.resolver.resolve_move(
             self.player_state,
             target,
@@ -575,9 +721,18 @@ class Battle:
             combat_state=self.combat_state,
             character_run_state=self.player_state.character_run_state,
         )
+        super_gained = max(
+            0,
+            self.player_state.super_resource.current - super_before,
+        )
         if result.accepted:
             self.presentation_session.begin_player_turn()
-        self._record_move_result(result, actor=self.player_state, target=target)
+        self._record_move_result(
+            result,
+            actor=self.player_state,
+            target=target,
+            super_gained=super_gained,
+        )
         return result
 
     def _enemy_target_for_move(self, move, enemy=None, target=None):
@@ -594,19 +749,58 @@ class Battle:
     def _resolve_enemy_move(self, move, enemy=None, target=None):
         enemy = self.foe if enemy is None else enemy
         target = self._enemy_target_for_move(move, enemy, target)
+        super_before = enemy.super_resource.current
         result = self.resolver.resolve_move(
             enemy,
             target,
             move.name,
             combat_state=self.combat_state,
         )
-        self._record_move_result(result, actor=enemy, target=target)
+        super_gained = max(0, enemy.super_resource.current - super_before)
+        self._record_move_result(
+            result,
+            actor=enemy,
+            target=target,
+            super_gained=super_gained,
+        )
         return result
 
-    def _record_move_result(self, result, actor, target=None, event_type=None):
+    def _record_move_result(
+        self,
+        result,
+        actor,
+        target=None,
+        event_type=None,
+        super_gained=0,
+    ):
+        resolved_event_type = event_type or self._event_type_for_result(result)
+        if (
+            self._result_capture_state is not None
+            and result.accepted
+            and self._is_party_member(actor)
+        ):
+            self._begin_result_batch()
+        self._record_result_event(
+            resolved_event_type,
+            actor=actor,
+            target=target,
+            action_key=result.move_name,
+            accepted=result.accepted,
+            hit=result.hit,
+            critical=result.critical,
+            damage=result.damage,
+            healing=result.healing,
+            resource_spent=result.resource_spent,
+            super_gained=super_gained,
+            statuses_applied=result.statuses_applied,
+            outcomes=result.outcomes,
+            mana_restoration=(
+                resolved_event_type is BattleEventType.MANA_RESTORATION
+            ),
+        )
         self.presentation_session.record(
             BattleLogEntry(
-                event_type=event_type or self._event_type_for_result(result),
+                event_type=resolved_event_type,
                 actor_name=self._display_name_for(actor),
                 target_name=(
                     self._display_name_for(target) if target is not None else None
@@ -748,6 +942,12 @@ class Battle:
                 else self.player_state.display_name
             )
         )
+        self._record_result_event(
+            BattleEventType.STATUS,
+            actor=actor,
+            action_key="action_suppressed",
+            outcomes=outcomes,
+        )
         self.presentation_session.record(
             BattleLogEntry(
                 event_type=BattleEventType.STATUS,
@@ -866,14 +1066,7 @@ class Battle:
                     allowed=self._smoke_escape_allowed,
                 ):
                     return False
-                self.presentation_session.record(
-                    BattleLogEntry(
-                        event_type=BattleEventType.ESCAPE,
-                        actor_name=self.player_state.display_name,
-                        action_name="Smoke Bomb",
-                        accepted=True,
-                    )
-                )
+                self._record_escape_event(self.player_state)
                 self._winner_result = "escaped"
                 self.interaction_phase = InteractionPhase.COMPLETE
                 self._clear_inventory_navigation()
@@ -1121,6 +1314,15 @@ class Battle:
         raise ValueError("move key was not offered")
 
     def _record_inventory_action_result(self, result):
+        if self._result_capture_state is not None and result.accepted:
+            self._begin_result_batch()
+        self._record_result_event(
+            BattleEventType.INVENTORY,
+            actor=self.player_state,
+            action_key=result.action_id.value,
+            accepted=result.accepted,
+            outcomes=result.outcomes,
+        )
         self.presentation_session.record(
             BattleLogEntry(
                 event_type=BattleEventType.INVENTORY,
@@ -1181,6 +1383,7 @@ class Battle:
                 combat_state=self.combat_state,
                 presentation_session=self.presentation_session,
                 display_name_for=self._display_name_for,
+                record_event=self._record_hazard_event,
             )
 
     def enemy_phase(self):

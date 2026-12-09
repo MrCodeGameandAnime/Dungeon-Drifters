@@ -13,14 +13,16 @@ class CaveInHazard:
         self._response_seen = False
         self._resolved = False
 
-    def announce(self, presentation_session):
-        presentation_session.record(
-            BattleLogEntry(
-                event_type=BattleEventType.HAZARD_WARNING,
-                action_name="Cave-in",
-                reason="The ceiling groans. A cave-in is imminent.",
-            )
+    def announce(self, presentation_session, record_event=None):
+        entry = BattleLogEntry(
+            event_type=BattleEventType.HAZARD_WARNING,
+            action_name="Cave-in",
+            reason="The ceiling groans. A cave-in is imminent.",
         )
+        if record_event is not None:
+            record_event(entry)
+        else:
+            presentation_session.record(entry)
 
     def observe_player_action(self):
         self._response_seen = True
@@ -34,6 +36,7 @@ class CaveInHazard:
         combat_state,
         presentation_session,
         display_name_for,
+        record_event=None,
     ):
         if self._resolved or not self._response_seen:
             return False
@@ -50,24 +53,28 @@ class CaveInHazard:
         if not result.accepted:
             raise RuntimeError("the authored cave-in damage was rejected")
         self._resolved = True
-        presentation_session.record(
-            BattleLogEntry(
-                event_type=BattleEventType.HAZARD_DAMAGE,
-                target_name=display_name_for(target),
-                action_name="Falling stone",
-                accepted=True,
-                hit=True,
-                amount=result.damage,
-            )
+        entry = BattleLogEntry(
+            event_type=BattleEventType.HAZARD_DAMAGE,
+            target_name=display_name_for(target),
+            action_name="Falling stone",
+            accepted=True,
+            hit=True,
+            amount=result.damage,
         )
+        if record_event is not None:
+            record_event(entry, target=target, damage=result.damage)
+        else:
+            presentation_session.record(entry)
         outcomes = combat_state.clear_defeated_combatant(target)
         if outcomes:
-            presentation_session.record(
-                BattleLogEntry(
-                    event_type=BattleEventType.STATUS,
-                    actor_name="The cave-in",
-                    target_name=display_name_for(target),
-                    outcomes=outcomes,
-                )
+            entry = BattleLogEntry(
+                event_type=BattleEventType.STATUS,
+                actor_name="The cave-in",
+                target_name=display_name_for(target),
+                outcomes=outcomes,
             )
+            if record_event is not None:
+                record_event(entry, target=target, outcomes=outcomes)
+            else:
+                presentation_session.record(entry)
         return True
