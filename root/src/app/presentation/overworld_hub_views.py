@@ -6,8 +6,6 @@ from app.content.hub_economy import ALCHEMY_RECIPES, SUPPLY_ITEMS, get_supply_it
 from app.content.vendor_catalog import VENDOR_MERCHANDISE
 from app.content.weapon_progression_spec import DISMANTLE_SPECS, MATERIAL_SPECS, TIER_V_ATTEMPT_SPEC, get_material_spec
 from app.game.alchemy import AlchemyService, AlchemyStatus
-from app.game.hub_vendor import HubVendorService, HubVendorStatus
-from app.game.weapon_progression import WeaponProgressionService
 from app.iteration import first_or_none
 from app.presentation.overworld_models import HubAlchemyRecipeView, HubBuybackView, HubEconomyView, HubSupplyItemView, MerchantComponentRecipeView, MerchantDismantleView, MerchantMaterialView, MerchantSlotView, MerchantTargetView, MerchantTierVMaterialView, MerchantTierVView, MerchantView, OverworldScreen
 
@@ -21,6 +19,8 @@ from app.presentation.overworld_view_support import (
 
 class HubViewBuilder:
     def _merchant_view(self, game_state, selected_target_id):
+        from app.game.weapon_progression import WeaponProgressionService
+
         party = game_state.party_state
         members = game_state.members_available_to_party
         target_specs = tuple(
@@ -174,6 +174,8 @@ class HubViewBuilder:
 
     @staticmethod
     def _hub_economy_view(game_state, screen, *, selected_target_id=None):
+        from app.game.hub_vendor import HubVendorService, HubVendorStatus
+
         party = game_state.party_state
         screen = OverworldScreen(screen)
         vendor_id = {

@@ -75,8 +75,6 @@ from app.game.route_run_policy import (
     standard_encounter_policy,
 )
 from app.runtime_contracts import is_overworld_ui
-from app.game.overworld_hub_workflow import HubWorkflow
-from app.game.overworld_equipment_workflow import EquipmentWorkflow
 from app.game.overworld_story_discovery_workflow import (
     StoryDiscoveryWorkflow,
     UNHANDLED as _UNHANDLED_STORY_DISCOVERY,
@@ -257,8 +255,8 @@ class OverworldSession:
         self._selected_weapon_target_id = None
         self._respec_preview = None
         self._respec_target_id = None
-        self._equipment_workflow = EquipmentWorkflow()
-        self._hub_workflow = HubWorkflow()
+        self._equipment_workflow = None
+        self._hub_workflow = None
         self._adventure_text = None
         self._notice = None
         self._quit_return_screen = None
@@ -279,6 +277,24 @@ class OverworldSession:
     @property
     def active_battle(self):
         return self._active_battle
+
+    def _get_equipment_workflow(self):
+        if self._equipment_workflow is None:
+            from app.game.overworld_equipment_workflow import EquipmentWorkflow
+
+            self._equipment_workflow = EquipmentWorkflow()
+            if self._selected_character_target_id is not None:
+                self._equipment_workflow.select_target(
+                    self._selected_character_target_id
+                )
+        return self._equipment_workflow
+
+    def _get_hub_workflow(self):
+        if self._hub_workflow is None:
+            from app.game.overworld_hub_workflow import HubWorkflow
+
+            self._hub_workflow = HubWorkflow()
+        return self._hub_workflow
 
     def current_view(self) -> SessionView:
         if self._active_battle is not None:
@@ -846,7 +862,8 @@ class OverworldSession:
             selected_item_key=self._selected_item_key,
             selected_character_target_id=(
                 self._equipment_workflow.selected_target_id
-                if self._screen in {
+                if self._equipment_workflow is not None
+                and self._screen in {
                     OverworldScreen.EQUIPMENT,
                     OverworldScreen.BLACKSMITH,
                     OverworldScreen.ENCHANTER,
@@ -870,7 +887,11 @@ class OverworldSession:
                 and self.game_state.party_state.phase is DungeonPhase.HUB
             ),
             respec_preview=self._respec_preview,
-            selected_equipment_instance_id=self._equipment_workflow.selected_instance_id,
+            selected_equipment_instance_id=(
+                None
+                if self._equipment_workflow is None
+                else self._equipment_workflow.selected_instance_id
+            ),
             equipment_confirmation=self._equipment_confirmation_view(),
             discovery_source_id=self._story_discovery_workflow.discovery_source_id,
             discovery_target_id=self._story_discovery_workflow.discovery_target_id,
@@ -1015,6 +1036,8 @@ class OverworldSession:
         return self._initialize_active_battle_view(battle)
 
     def _equipment_confirmation_view(self):
+        if self._equipment_workflow is None:
+            return None
         return self._equipment_workflow.confirmation_view(self._screen)
 
     def _save_available(self):
@@ -1342,7 +1365,6 @@ class OverworldSession:
         self._selected_character_target_id = drifter_id
         self._selected_merchant_target_id = drifter_id
         self._selected_weapon_target_id = drifter_id
-        self._equipment_workflow.select_target(drifter_id)
 
     def _select_merchant_target(self, view, session_input):
         if (
@@ -1356,7 +1378,7 @@ class OverworldSession:
         self._selected_merchant_target_id = session_input.drifter_id
         self._selected_character_target_id = session_input.drifter_id
         self._selected_weapon_target_id = session_input.drifter_id
-        self._equipment_workflow.select_target(session_input.drifter_id)
+        self._get_equipment_workflow().select_target(session_input.drifter_id)
         self._notice = None
 
     def _select_weapon_target(self, view, session_input):
@@ -1410,7 +1432,7 @@ class OverworldSession:
             OverworldScreen.BLACKSMITH,
             OverworldScreen.ENCHANTER,
         }:
-            self._equipment_workflow.select_target(session_input.drifter_id)
+            self._get_equipment_workflow().select_target(session_input.drifter_id)
         else:
             self._selected_character_target_id = session_input.drifter_id
             self._selected_weapon_target_id = session_input.drifter_id
@@ -1418,12 +1440,12 @@ class OverworldSession:
         self._notice = None
 
     def _select_equipment_instance(self, view, session_input):
-        self._notice = self._equipment_workflow.select_instance(
+        self._notice = self._get_equipment_workflow().select_instance(
             self.game_state, view.screen, session_input
         )
 
     def _perform_equipment_action(self, view, session_input):
-        result = self._equipment_workflow.perform_action(
+        result = self._get_equipment_workflow().perform_action(
             self.game_state,
             view,
             session_input,
@@ -1436,7 +1458,7 @@ class OverworldSession:
         self._adventure_text = result.adventure_text
 
     def _confirm_equipment_action(self, view, session_input):
-        result = self._equipment_workflow.confirm_action(
+        result = self._get_equipment_workflow().confirm_action(
             self.game_state,
             view,
             session_input,
@@ -1450,10 +1472,12 @@ class OverworldSession:
 
     @staticmethod
     def _alchemy_craft_notice(preview):
+        from app.game.overworld_hub_workflow import HubWorkflow
+
         return HubWorkflow.alchemy_craft_notice(preview)
 
     def _confirm_alchemy_craft(self):
-        result = self._hub_workflow.confirm_alchemy_craft(
+        result = self._get_hub_workflow().confirm_alchemy_craft(
             self.game_state,
             screen=self._screen,
             notice=self._notice,
@@ -1466,7 +1490,7 @@ class OverworldSession:
         self._adventure_text = result.adventure_text
 
     def _perform_hub_economy_action(self, view, session_input):
-        result = self._hub_workflow.perform_economy_action(
+        result = self._get_hub_workflow().perform_economy_action(
             self.game_state,
             view,
             session_input,
@@ -1479,7 +1503,7 @@ class OverworldSession:
         self._adventure_text = result.adventure_text
 
     def _perform_merchant_action(self, view, session_input):
-        result = self._hub_workflow.perform_blacksmith_action(
+        result = self._get_hub_workflow().perform_blacksmith_action(
             self.game_state,
             view,
             session_input,
@@ -1493,10 +1517,14 @@ class OverworldSession:
 
     @staticmethod
     def _vendor_weapon_failure(result):
+        from app.game.overworld_hub_workflow import HubWorkflow
+
         return HubWorkflow._vendor_weapon_failure(result)
 
     @staticmethod
     def _merchant_failure_message(reason):
+        from app.game.overworld_hub_workflow import HubWorkflow
+
         return HubWorkflow.merchant_failure_message(reason)
 
     def _increase_permanent_stat(self, view, overworld_input):
@@ -2123,7 +2151,7 @@ class OverworldSession:
                 self._close_story_scene()
                 return None
             if self._screen is OverworldScreen.ALCHEMY_CONFIRMATION:
-                self._screen = self._hub_workflow.cancel_alchemy_craft(
+                self._screen = self._get_hub_workflow().cancel_alchemy_craft(
                     screen=self._screen
                 )
                 self._adventure_text = None
@@ -2472,7 +2500,7 @@ class OverworldSession:
             self._adventure_text = None
             return
         if self._screen is OverworldScreen.EQUIPMENT_CONFIRMATION:
-            self._screen = self._equipment_workflow.cancel_confirmation()
+            self._screen = self._get_equipment_workflow().cancel_confirmation()
             self._notice = "Cancelled. Nothing changed."
             return
         if self._screen in {
