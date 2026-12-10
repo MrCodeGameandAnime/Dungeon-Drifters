@@ -1,5 +1,7 @@
 # G2.0 Woodland Road presentation contract proposal
 
+> Historical pre-O0–O9 material. See the [current graphics reconciliation](operations-reconciliation.md) for operative contracts and remaining G2 decisions.
+
 **Proposed for independent review and owner approval · December 5, 2026**
 
 G1 closes with its accepted isolated mock foundation. G2.0 defines the smallest contract for authoritative Woodland Road. Python owns offers, legality, resource use, resolved actions, turn progression, and durable results. The browser owns tentative selection, visual event playback, focus, and asset mapping. The target modes, save format, and existing consumers retain their current semantics. See the [dependency register](g2-readiness.md) for the G0 and G1 findings.

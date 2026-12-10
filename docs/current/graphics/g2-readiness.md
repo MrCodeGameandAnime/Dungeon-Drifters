@@ -1,5 +1,7 @@
 # G2 dependency register and proposed acceptance plan
 
+> Historical pre-O0–O9 material. See the [current graphics reconciliation](operations-reconciliation.md) for operative contracts and remaining G2 decisions.
+
 **For owner and Engine X review · December 5, 2026**
 
 G2 remains pending authorization. The G1 Woodland Road lab establishes the presentation sequence and playback behavior using isolated fixtures. The Python engine owns legality, combat outcomes, resources, turns, persistence and settlement. The browser client may project and schedule authoritative output. It may translate player input using engine offers and may retain a settled view for playback.

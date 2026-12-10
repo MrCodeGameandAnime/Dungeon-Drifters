@@ -1,6 +1,6 @@
 # Dungeon Drifters graphical production checklist
 
-**G0 and G1.1–G1.4 accepted · G1 closed locally · December 5, 2026**
+**G0 and G1.1–G1.4 accepted · O0–O9 reconciled · December 10, 2026**
 
 Use this alongside the [roadmap](development-roadmap.md), [G0 procedure](g0-readiness-audit.md), [G0 acceptance](g0-acceptance.md), the [renderer decision](g1-1-renderer-decision.md), the [G1.2 disposition](g1-2-composition-disposition.md), and the [G1 qualification report](g1-qualification.md). Each row tracks an outcome and the evidence needed to close it. `Completed` means a stated documentation or intake task has been delivered. `Verified` means direct evidence supports the stated observation at its recorded revision. `Outstanding` means work or evidence remains. `Blocked` names a dependency currently preventing the condition. `Owner decision` awaits explicit direction or acceptance. `Deferred` records an accepted dependency outside the current package. A stage's authorization applies to every row under that stage. Record SHA, source or run, result and reviewer when closing a row. Artwork delivered, offline playback, implementation and in-game qualification are distinct.
 
@@ -23,10 +23,10 @@ Use this alongside the [roadmap](development-roadmap.md), [G0 procedure](g0-read
 | --- | --- | --- |
 | SRC-01 | Verified | Locate browser shell, decomposed renderer, boot/bridge, Python decoder, projection, profile adapter, presentation models and build/test entry points at the inspected revision. |
 | SRC-02 | Verified | G0 findings trace startup, rendering, input, submission, refresh, completion, transitions, persistence and packaging. Runtime and consumer boundaries remain in place. |
-| CT-01 | Verified | Source shows separate `super_meter.activation_offered`, `MomentumView.enabled`, browser Momentum handling, stable target options and no full initiative field on `BattleView`. Runtime samples remain outstanding. |
+| CT-01 | Verified | G0 verified legacy Super and Momentum. O2/O3 now expose complete intents, battle and actor IDs, initiative, typed resource/status state, separate Super activation and independent Momentum availability. Real graphical payload and display checks remain G2 work. |
 | CT-02 | Verified | G0 captured 11 of 12 phases, denial, targeting, status sequences and disabled versus enabled-neutral Momentum. `healing_moves` coverage is deferred to integration. |
-| CT-03 | Deferred | Test repeated names/reordering, event identity, bounded log retention, grouped outcomes, ordering, refresh and victory/defeat lifecycle. Trace durable writes independently of playback. |
-| CT-04 | Deferred | Examine current asset-ID registry and state data for actor, move, scene and persistent effects. Document smallest neutral additions where evidence requires them. |
+| CT-03 | Deferred | O3 publishes ordered result batches independent of the bounded display log. Qualify repeated archetypes, automatic results, refreshed state and terminal playback when bound to the graphical client. |
+| CT-04 | Deferred | Resolve the confirmed canonical scene, actor and move presentation identity gap in [#30](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/30). Qualify typed effect reconciliation with real payloads. |
 | CT-05 | Owner decision | Coordinate evidenced shared contract changes with owner and engine chat. Record engine disposition, compatibility and authority before shared changes. |
 
 ## Environments, actors, animation and VFX · R2, R4 / G0.3, G1–G3
@@ -39,7 +39,7 @@ Use this alongside the [roadmap](development-roadmap.md), [G0 procedure](g0-read
 | DR-01 | Verified | Locate committed timing documents for Ser Branoc, Azhvielle, Zhaivra Kelyth and Joruun Veyr. |
 | DR-02 | Deferred | G0 registered starter source sheets and documented Branoc filename aliases. Advancement clip mappings and final timing remain deferred. Reviewed artwork and qualified playback remain distinct. |
 | EN-01 | Verified | Locate timing documents for Goblin, Warrior, Shaman, Elite and Lord, and the independent Battle Standard. Source confirms Lord/Goblin/Warrior final roster. |
-| EN-02 | Outstanding | Reconcile each authored enemy move and shareable prop with assets, formation anchors, relative sizes and playback. Exercise repeated archetypes and Lord prop-origin attacks. |
+| EN-02 | Outstanding | The five Cavern Beasts source packages and recorded 13 attacks are available. Reconcile authored moves and props with asset mappings, anchors and playback at the appropriate scope. Exercise repeated archetypes and Lord prop-origin attacks. |
 | FX-01 | Outstanding | Qualify idle, approach/return, attacks, VFX/audio impact, reactions, persistent effects, status removal, defeat holds, victory and interruption. Measure correct return anchors and refresh behavior. |
 | FX-02 | Verified | G1.2 mock evidence covers one-on-one, one-on-two, two-on-two and staggered four-on-four with all actual Drifter identities, shared scale, grounded pivots, dynamic overlap and combat corridor clearance. The owner accepted G1.2. Dense enemy silhouette separation remains a refinement. |
 | FX-03 | Owner decision | Approve playback revisions and any essential new static HUD asset before generation. Refer genuine art gaps to appropriate workspace. |
@@ -67,7 +67,7 @@ Use this alongside the [roadmap](development-roadmap.md), [G0 procedure](g0-read
 | REG-01 | Outstanding | Qualify content, generated manifests, Python and web tests, compilation, built-site Playwright smoke, existing browser campaign and terminal parity. Track graphical regressions and missing/degraded asset behavior. |
 | REG-02 | Outstanding | Determine applicable profile-service/PostgreSQL, migration and pinned runtime/semantic parity gates. Record exact candidate SHA and compare to accepted evidence. |
 | REL-01 | Outstanding | Merge the exact verified qualified engine SHA into `graphics`, review conflicts and qualify the exact integrated startup-to-first-Hub candidate. Record results and remaining issue dispositions. |
-| REL-02 | Owner decision | G0 and G1 are accepted. G2.0 contract planning is authorized. G2 implementation, remote publication and integration require separate authorization. Authorize subsequent milestones, G4 slice acceptance and any integration to `dungeon` as applicable. Full campaign graphical expansion and commercial release require separate authorization. |
+| REL-02 | Owner decision | G0 and G1 are accepted. O0–O9 reconciliation and publication of the graphics branch are authorized. G2 implementation and integration into dungeon require separate authorization. Authorize subsequent milestones, G4 slice acceptance and any integration to `dungeon` as applicable. Full campaign graphical expansion and commercial release require separate authorization. |
 
 ## G1 closeout and retained qualification
 
@@ -82,4 +82,4 @@ Use this alongside the [roadmap](development-roadmap.md), [G0 procedure](g0-read
 | G1Q-07 | Deferred | Authoritative integration, shared-contract implementation and integrated causal/save qualification await G2 authorization. |
 | G1Q-08 | Completed | Owner accepted the G1 foundation and fixture guardrails. All six source fingerprints match the actual worktree. A byte-for-byte copy of the omitted index.html is retained with the closeout evidence. |
 | G1Q-09 | Deferred | Measure full-application performance and memory with Python loaded, plus actual browser-process and GPU memory. Retain narrow-landscape enemy silhouette overlap for subsequent visual qualification. |
-| G1Q-10 | Owner decision | Review and approve the coordinated G2.0 contract proposal before authorizing shared runtime implementation. |
+| G1Q-10 | Owner decision | Review the [O0–O9 reconciliation](operations-reconciliation.md) and approve the first authoritative Woodland Road integration before implementation. |
