@@ -9,10 +9,17 @@ from app.iteration import first_or_none
 
 
 class CombatantInstance(_ImmutableValue):
-    _field_names = ("instance_id", "side", "ordinal", "alive", "active")
+    _field_names = (
+        "instance_id",
+        "side",
+        "ordinal",
+        "alive",
+        "active",
+        "content_id",
+    )
 
-    def __init__(self, instance_id, side, ordinal, alive, active=False):
-        self._initialize((instance_id, side, ordinal, alive, active))
+    def __init__(self, instance_id, side, ordinal, alive, active=False, content_id=None):
+        self._initialize((instance_id, side, ordinal, alive, active, content_id))
 
     def __post_init__(self):
         _nonempty("instance_id", self.instance_id)
@@ -21,13 +28,15 @@ class CombatantInstance(_ImmutableValue):
         _positive_integer("ordinal", self.ordinal)
         _boolean("alive", self.alive)
         _boolean("active", self.active)
+        if self.content_id is not None:
+            _nonempty("content_id", self.content_id)
 
 
 class BattleIntentOffer(_ImmutableValue):
-    _field_names = ("intent", "enabled", "disabled_reason")
+    _field_names = ("intent", "enabled", "disabled_reason", "move_content_id")
 
-    def __init__(self, intent, enabled, disabled_reason=None):
-        self._initialize((intent, enabled, disabled_reason))
+    def __init__(self, intent, enabled, disabled_reason=None, move_content_id=None):
+        self._initialize((intent, enabled, disabled_reason, move_content_id))
 
     def __post_init__(self):
         if not isinstance(self.intent, BattleIntent):
@@ -39,6 +48,8 @@ class BattleIntentOffer(_ImmutableValue):
             raise ValueError("enabled offers cannot have a disabled reason")
         if not self.enabled and self.disabled_reason is None:
             raise ValueError("disabled offers require a reason")
+        if self.move_content_id is not None:
+            _nonempty("move_content_id", self.move_content_id)
 
 
 class BattleEligibility(_ImmutableValue):
@@ -56,6 +67,9 @@ class BattleEligibility(_ImmutableValue):
         "offers",
         "initiative",
         "combatant_states",
+        "route_id",
+        "route_node_id",
+        "encounter_id",
     )
 
     def __init__(
@@ -73,6 +87,9 @@ class BattleEligibility(_ImmutableValue):
         offers,
         initiative,
         combatant_states,
+        route_id=None,
+        route_node_id=None,
+        encounter_id=None,
     ):
         self._initialize(
             (
@@ -89,6 +106,9 @@ class BattleEligibility(_ImmutableValue):
                 offers,
                 initiative,
                 combatant_states,
+                route_id,
+                route_node_id,
+                encounter_id,
             )
         )
 
@@ -99,6 +119,12 @@ class BattleEligibility(_ImmutableValue):
         )
 
         _nonempty("battle_id", self.battle_id)
+        for name in ("route_id", "route_node_id", "encounter_id"):
+            value = getattr(self, name)
+            if value is not None:
+                _nonempty(name, value)
+        if self.route_node_id is not None and self.route_id is None:
+            raise ValueError("route_node_id requires route_id")
         _nonnegative_integer("revision", self.revision)
         for name in (
             "initialized",
@@ -220,11 +246,18 @@ def battle_id_for(battle):
     return _battle_id(battle)
 
 
-def get_battle_eligibility(battle):
+def get_battle_eligibility(
+    battle,
+    *,
+    route_id=None,
+    route_node_id=None,
+    encounter_id=None,
+):
     from app.combat.battle_results import (
         battle_initiative_projection,
         combatant_state_projections,
     )
+    from app.combat.battle_content_identity import combatant_content_id
 
     actor = _current_player_action_actor(battle)
     action_opportunity = (
@@ -243,6 +276,7 @@ def get_battle_eligibility(battle):
                     ordinal=ordinal,
                     alive=member.is_alive(),
                     active=member is actor,
+                    content_id=combatant_content_id(member),
                 )
             )
     super_offered = bool(actor is not None and _super_activation_offered(actor))
@@ -263,6 +297,9 @@ def get_battle_eligibility(battle):
         offers=(action_offers(battle, actor) if actor is not None else ()),
         initiative=initiative,
         combatant_states=combatant_state_projections(battle),
+        route_id=route_id,
+        route_node_id=route_node_id,
+        encounter_id=encounter_id,
     )
 
 
@@ -300,6 +337,7 @@ def legacy_target_id(battle, instance_id):
 
 
 def action_offers(battle, actor):
+    from app.combat.battle_content_identity import authored_move_content_id_for
     from app.combat.move import ResourceType, TargetType
     from app.combat.resolver import CombatResolver
     from app.player.character_run_state import InventoryActionId
@@ -330,6 +368,7 @@ def action_offers(battle, actor):
                     enabled_reason=reason,
                     move_key=move.name,
                     target_instance_id=combatant_instance_id(battle, target),
+                    move_content_id=authored_move_content_id_for(actor, move.name),
                 )
             )
 
@@ -584,6 +623,7 @@ def _offer(
     target_instance_id=None,
     item_id=None,
     inventory_action_id=None,
+    move_content_id=None,
 ):
     actor = _current_player_action_actor(battle)
     intent = BattleIntent(
@@ -600,6 +640,7 @@ def _offer(
         intent=intent,
         enabled=enabled_reason is None,
         disabled_reason=enabled_reason,
+        move_content_id=move_content_id,
     )
 
 

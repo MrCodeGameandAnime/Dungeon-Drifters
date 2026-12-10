@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+import app.randomness as randomness
 from app.combat.result import CombatOutcome, CombatOutcomeType
 from app.browser.commands import command_to_input
 from app.presentation.battle_models import (
@@ -417,6 +418,54 @@ def test_bridge_projects_and_submits_existing_semantic_inputs():
         InteractionPhase.COMPLETE.value,
     }
     assert runtime._session.active_battle is not None
+
+
+def test_browser_battle_projection_exposes_canonical_route_actor_and_action_ids(
+    monkeypatch,
+):
+    monkeypatch.setattr(randomness, "randint", lambda start, _end: start)
+    runtime = bridge.BrowserRuntime(storage=MemoryBrowserStorage())
+    runtime.start_game("branoc")
+
+    runtime.submit({"kind": "overworld_action", "action": "enter_encounter"})
+    eligibility = runtime.combat_eligibility()
+
+    assert eligibility["route_id"] == "surface"
+    assert eligibility["route_node_id"] == "surface_goblin_solo"
+    assert eligibility["encounter_id"] == "surface_goblin_solo"
+
+    drifter = next(
+        item for item in eligibility["combatants"] if item["side"] == "drifter"
+    )
+    enemy = next(
+        item for item in eligibility["combatants"] if item["side"] == "enemy"
+    )
+    assert drifter["content_id"] == "branoc"
+    assert drifter["instance_id"] == f'{eligibility["battle_id"]}:drifter:1'
+    assert enemy["content_id"] == "goblin"
+    assert enemy["instance_id"] == f'{eligibility["battle_id"]}:enemy:1'
+
+    offer = next(
+        item
+        for item in eligibility["offers"]
+        if item["enabled"]
+        and item["intent"]["action"] == "move"
+        and item["intent"]["move_key"] == "Crestgrave Reaping"
+        and item["intent"]["target_instance_id"] == enemy["instance_id"]
+    )
+    assert offer["move_content_id"] == "branoc_starting_crestgrave_reaping"
+
+    submitted = runtime.submit_battle_intent(
+        dict(offer["intent"], kind="battle_intent")
+    )
+    assert submitted["accepted"] is True
+    action = next(
+        event
+        for event in submitted["result_batch"]["events"]
+        if event["action_key"] == "Crestgrave Reaping"
+    )
+    assert action["actor_instance_id"] == drifter["instance_id"]
+    assert action["action_content_id"] == "branoc_starting_crestgrave_reaping"
 
 
 def test_bridge_projection_recursively_serializes_combat_outcomes():
