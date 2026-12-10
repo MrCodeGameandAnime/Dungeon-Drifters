@@ -959,3 +959,5 @@ Final marker                       MYP20|RESULT|CLOSURE_COMPLETE
 ```
 
 One preliminary matrix invocation launched with the bundled workspace Python, rather than the repository virtual environment, reported a `MemoryError` in the M6 passive-training snapshot path while converting Hub economy state: allocation request 472 bytes, reported free heap 130,576 bytes and allocated heap 1,358,192 bytes. This invocation is preserved as a diagnostic and is not counted as a pass. No runtime code or heap threshold was changed. The two complete virtual-environment matrix runs above are the recorded O9 qualification; full per-run heap telemetry was not collected.
+
+The O9 candidate `6d78dbc4eb60f9f3af6bf6977eca7ffed170f294` passed exact-SHA hosted qualification: Tests/Profile Service [48470621123](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48470621123) passed 3,198 root tests, 102 web tests, cumulative browser smoke and 57 profile-service tests, including PostgreSQL integration, migration-from-zero and Alembic parity. Rolling engine export [48470621335](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48470621335) passed.

@@ -1,6 +1,6 @@
 # Dungeon Drifters | Operations Architecture Roadmap
 
-**Status:** O0-O8 are accepted and closed. O1 is CLOSED at qualified commit `776addf3feef12d48cfa412afd0548e1f5949788`; O2 is CLOSED at `16092783263fa33861f190bed56e5db155d8148a`; O3 is accepted and closed; O4 is closed; O5 is accepted and closed at implementation `8df56acde0e62bd04b139dbe102332dccea23ab2`; O6 is closed at `d99af761a949aa640835e5f814102c78bf95dbdc`; O7 is accepted and closed at `fa84c3508a03072c355f0414769a5df79906765f`; O8 is closed at `dcc58a489a2b5daebf8b529ab26883ed71f2eb8c`. O9 integrated qualification is locally complete; exact-SHA hosted qualification is pending on the documentation candidate. G2 remains unstarted and requires separate authorization.
+**Status:** O0-O8 are accepted and closed, with O8 at `dcc58a489a2b5daebf8b529ab26883ed71f2eb8c`. O9 integrated qualification passed locally and on exact-SHA hosted CI at candidate `6d78dbc4eb60f9f3af6bf6977eca7ffed170f294` (Tests [48470621123](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48470621123), rolling export [48470621335](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48470621335)). O9 awaits final owner acceptance. G2 remains unstarted and requires separate authorization.
 
 **Baseline:** `dungeon` at `695609f45e09b1a741606581330a05186f5601c0` (2026-12-05).
 
@@ -162,7 +162,7 @@ These results characterize tested behavior, not every cross-product of routes, f
 
 ## 8. Dependency-ordered O1-O9 plan
 
-O1-O9 are dependency-ordered package boundaries. O1-O8 are accepted and closed; O4's Rest correction and O5 implementation are recorded in Section 16, O6 in Section 17, O7 in Section 18, and O8 in Section 19. O9's integrated inventory and local qualification are recorded in Section 20; exact-SHA hosted qualification remains pending for its documentation candidate. G2 is a separate initiative and is not authorized here. Qualification is incremental; terminal/browser compatibility is maintained throughout, with O8 completing adapter separation.
+O1-O9 are dependency-ordered package boundaries. O1-O8 are accepted and closed; O4's Rest correction and O5 implementation are recorded in Section 16, O6 in Section 17, O7 in Section 18, and O8 in Section 19. O9's integrated inventory and qualification are recorded in Section 20; exact-SHA hosted checks passed on candidate `6d78dbc4eb60f9f3af6bf6977eca7ffed170f294`. O9 awaits final owner acceptance. G2 is a separate initiative and is not authorized here. Qualification is incremental; terminal/browser compatibility is maintained throughout, with O8 completing adapter separation.
 
 | Package | Scope and ownership | Dependencies | Characterization and exit evidence |
 | --- | --- | --- | --- |
@@ -509,4 +509,4 @@ The six historical route snapshot digests remain unchanged: `test_route_lifecycl
 | Profile Service local suite | 38 passed, 19 skipped because the dedicated `PROFILE_API_TEST_DATABASE_URL` / `PROFILE_API_MIGRATION_TEST_DATABASE_URL` PostgreSQL test URLs are not configured; skipped tests are not counted as qualified. |
 | Pinned runtime | Exact executable and full matrix are recorded in `docs/probe.md`; two full project-venv runs passed. One preliminary invocation through the bundled workspace Python launcher reported a MemoryError during M6 passive-training snapshot construction; it was retained as a diagnostic, not counted as a qualification pass. |
 
-Exact-SHA hosted Tests/Profile Service, PostgreSQL, migration-from-zero, Alembic parity and rolling export qualification must pass for the pushed O9 candidate. G2 and standalone engine extraction remain outside O9 and are not started.
+The exact-SHA hosted Tests/Profile Service job passed 3,198 root tests, 102 web tests, browser smoke and 57 service tests, including PostgreSQL integration, migration-from-zero and Alembic parity in [run 48470621123](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48470621123). The rolling export passed in [run 48470621335](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48470621335). Both runs checked out candidate `6d78dbc4eb60f9f3af6bf6977eca7ffed170f294`. O9 awaits final owner acceptance. G2 and standalone engine extraction remain outside O9 and are not started.
