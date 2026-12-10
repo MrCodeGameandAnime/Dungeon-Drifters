@@ -31,7 +31,7 @@ def test_site_builder_stages_only_the_static_playtest_and_runtime(tmp_path):
         output_root=output,
     )
 
-    assert result.runtime_file_count == 393
+    assert result.runtime_file_count == 394
     with ZipFile(output / "game" / "dd_runtime.zip") as runtime_archive:
         runtime_files = runtime_archive.namelist()
         assert "app/game/party_operations.py" in runtime_files
@@ -232,7 +232,7 @@ def test_site_builder_metadata_and_archive_are_deterministic(tmp_path):
     metadata = json.loads((first / "build-metadata.json").read_text())
     assert metadata == {
         "pyodide_version": "314.0.7",
-        "runtime_file_count": 393,
+        "runtime_file_count": 394,
         "shell": "play",
     }
 

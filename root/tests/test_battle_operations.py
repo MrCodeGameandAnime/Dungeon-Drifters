@@ -544,6 +544,7 @@ def test_o3_lightning_storm_result_preserves_authored_move_and_mana_spend():
     event = result.result_batch.events[0]
     assert event.action_key == "Lightning Palm"
     assert event.action_name == "Lightning Storm"
+    assert event.action_content_id == "joruun_starting_lightning_palm"
     assert event.resource_spent == 7
     assert any(
         change.combatant_instance_id == combatant_instance_id(battle, player)
@@ -611,6 +612,28 @@ def test_battle_and_combatant_instance_ids_are_stable_and_retry_scoped():
     assert not set(first_ids) & set(retry_ids)
 
 
+def test_combat_eligibility_exposes_canonical_content_and_move_identities():
+    battle, player, enemies, _rng = make_battle(enemy_count=1)
+
+    eligibility = get_battle_eligibility(battle)
+    drifter = next(item for item in eligibility.combatants if item.side == "drifter")
+    enemy = next(item for item in eligibility.combatants if item.side == "enemy")
+    offer = next(
+        item
+        for item in eligibility.offers
+        if item.intent.action is BattleIntentAction.MOVE
+        and item.intent.move_key == "Crestgrave Reaping"
+        and item.intent.target_instance_id == combatant_instance_id(battle, enemies[0])
+    )
+
+    assert drifter.instance_id == combatant_instance_id(battle, player)
+    assert drifter.content_id == "branoc"
+    assert enemy.instance_id == combatant_instance_id(battle, enemies[0])
+    assert enemy.content_id == "goblin"
+    assert offer.intent.move_key == "Crestgrave Reaping"
+    assert offer.move_content_id == "branoc_starting_crestgrave_reaping"
+
+
 def test_party_eligibility_tracks_the_current_actor_and_instance_targets():
     lead = PlayerState(get_drifter_spec("branoc").create_character())
     companion = PlayerState(get_drifter_spec("azhvielle").create_character())
@@ -647,6 +670,23 @@ def test_party_eligibility_tracks_the_current_actor_and_instance_targets():
     assert next_actor.action_opportunity
     assert next_actor.revision == first.revision + 1
     assert next_actor.actor_instance_id != active.instance_id
+
+
+def test_enemy_result_events_expose_stable_authored_move_identity():
+    battle, _player, enemies, _rng = make_battle(enemy_count=1)
+    eligibility = get_battle_eligibility(battle)
+    defend = _offer(eligibility, action=BattleIntentAction.DEFEND, enabled=True)
+
+    result = submit_battle_intent(battle, defend.intent)
+
+    assert result.accepted
+    enemy_event = next(
+        event for event in result.result_batch.events
+        if event.actor_instance_id == combatant_instance_id(battle, enemies[0])
+        and event.action_key is not None
+    )
+    assert enemy_event.action_key == "slash"
+    assert enemy_event.action_content_id == "enemy_goblin_move_slash"
 
 
 def test_unaffordable_move_is_reported_and_rejected_without_mutation():
