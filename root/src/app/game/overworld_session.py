@@ -169,6 +169,9 @@ _BATTLE_INPUT_TYPES = (
     GoBack,
 )
 _UNHANDLED_ACTION = object()
+_PENDING_ROUTE_SETTLEMENT_NOTICE = (
+    "Finalize the pending route settlement before continuing."
+)
 
 
 def _replace_instance_attributes(existing, updated):
@@ -306,6 +309,13 @@ class OverworldSession:
 
     def route_availability(self, route_id, *, destination_id=None):
         """Query route eligibility independently of the active screen."""
+        if self._active_battle is not None:
+            return "An encounter is already active."
+        if self._battle_settlement_pending:
+            return "Finalize the completed encounter before continuing."
+        pending = self._pending_route_settlement()
+        if pending is not None:
+            return _PENDING_ROUTE_SETTLEMENT_NOTICE
         return route_launch_availability(
             self.game_state,
             route_id,
@@ -330,6 +340,8 @@ class OverworldSession:
             or game_state.floor_five_reunion_settlement_pending
         ):
             return "Finalize the pending route settlement before entering another encounter."
+        if self._battle_settlement_pending:
+            return "Finalize the completed encounter before entering another encounter."
         if (
             overworld.active_route_id == "floor_two"
             and node.kind is RouteNodeKind.BOSS
@@ -445,28 +457,43 @@ class OverworldSession:
                 "floor_two_boss_settlement_pending",
                 "_finalize_floor_two_boss_clear",
             )
+            finalize_action = OverworldAction.FINALIZE_FLOOR_TWO_CLEAR
         elif route_id == "floor_three":
             pending_field, finalize_name = (
                 "floor_three_boss_settlement_pending",
                 "_finalize_floor_three_boss_clear",
             )
+            finalize_action = OverworldAction.FINALIZE_FLOOR_THREE_CLEAR
         elif route_id == "floor_four":
             pending_field, finalize_name = (
                 "floor_four_boss_settlement_pending",
                 "_finalize_floor_four_boss_clear",
             )
+            finalize_action = OverworldAction.FINALIZE_FLOOR_FOUR_CLEAR
         elif route_id == "floor_five_approach":
             pending_field, finalize_name = (
                 "floor_five_approach_settlement_pending",
                 "_finalize_floor_five_approach",
             )
+            finalize_action = OverworldAction.FINALIZE_FLOOR_FIVE_APPROACH
         elif route_id == "floor_five_reunion":
             pending_field, finalize_name = (
                 "floor_five_reunion_settlement_pending",
                 "_finalize_floor_five_reunion",
             )
+            finalize_action = OverworldAction.FINALIZE_FLOOR_FIVE_REUNION
         else:
             raise ValueError(f"route completion is unsupported: {route_id!r}")
+        if self._active_battle is not None:
+            self._notice = "An encounter is already active."
+            return False
+        if self._battle_settlement_pending:
+            self._notice = "Finalize the completed encounter before continuing."
+            return False
+        pending = self._pending_route_settlement()
+        if pending is not None and pending is not finalize_action:
+            self._notice = _PENDING_ROUTE_SETTLEMENT_NOTICE
+            return False
         if not getattr(self.game_state, pending_field):
             self._notice = "That option is not available."
             return False
@@ -592,22 +619,16 @@ class OverworldSession:
                 return self._completed_battle_view(battle)
             return self._with_expedition_status(view)
 
+        pending = self._pending_route_settlement()
+        if pending is not None and not (
+            isinstance(session_input, ChooseOverworldAction)
+            and session_input.action is pending
+        ):
+            self._notice = _PENDING_ROUTE_SETTLEMENT_NOTICE
+            return self._build_view()
+
         self._normalize_navigation_state()
         view = self._build_view()
-        if self.game_state.floor_five_reunion_settlement_pending and not (
-            isinstance(session_input, ChooseOverworldAction)
-            and session_input.action
-            is OverworldAction.FINALIZE_FLOOR_FIVE_REUNION
-        ):
-            self._notice = "Finalize the Ashen Regent victory before continuing."
-            return self._build_view()
-        if self.game_state.floor_five_approach_settlement_pending and not (
-            isinstance(session_input, ChooseOverworldAction)
-            and session_input.action
-            is OverworldAction.FINALIZE_FLOOR_FIVE_APPROACH
-        ):
-            self._notice = "Finalize the Ashen Vault approach before continuing."
-            return self._build_view()
         if isinstance(session_input, _BATTLE_INPUT_TYPES):
             return view
         if isinstance(
@@ -1918,6 +1939,16 @@ class OverworldSession:
 
     def settle_extraction(self):
         """Settle an extraction through its route-specific candidate transaction."""
+        if self._active_battle is not None:
+            self._notice = "An encounter is already active."
+            return False
+        if self._battle_settlement_pending:
+            self._notice = "Finalize the completed encounter before continuing."
+            return False
+        pending = self._pending_route_settlement()
+        if pending is not None:
+            self._notice = _PENDING_ROUTE_SETTLEMENT_NOTICE
+            return False
         route_id = self.game_state.overworld_state.active_route_id
         if route_id == "floor_five_reunion":
             self._notice = "The Ashen Regent must be resolved before returning to the Hub."
@@ -2289,6 +2320,20 @@ class OverworldSession:
             return None
 
         return self._initialize_active_battle_view(battle)
+
+    def _pending_route_settlement(self):
+        state = self.game_state
+        if state.floor_two_boss_settlement_pending:
+            return OverworldAction.FINALIZE_FLOOR_TWO_CLEAR
+        elif state.floor_three_boss_settlement_pending:
+            return OverworldAction.FINALIZE_FLOOR_THREE_CLEAR
+        elif state.floor_four_boss_settlement_pending:
+            return OverworldAction.FINALIZE_FLOOR_FOUR_CLEAR
+        elif state.floor_five_approach_settlement_pending:
+            return OverworldAction.FINALIZE_FLOOR_FIVE_APPROACH
+        elif state.floor_five_reunion_settlement_pending:
+            return OverworldAction.FINALIZE_FLOOR_FIVE_REUNION
+        return None
 
     def _publish_saved_candidate(self, original_game, candidate):
         candidate_members = {

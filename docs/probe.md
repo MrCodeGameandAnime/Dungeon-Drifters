@@ -918,3 +918,19 @@ Final marker                       MYP20|RESULT|CLOSURE_COMPLETE
 ```
 
 This O7 run did not collect per-run free-heap telemetry. It qualifies the tested runtime tree and unchanged profile, not an unmeasured heap delta or hardware-wide memory claim. Exact-SHA hosted qualification remains associated with the pushed O7 candidate.
+
+## O8 Portable Runtime Qualification (2026-12-09)
+
+The O8 runtime changes were qualified with the pinned Windows MicroPython v1.29.0 executable. Before running the matrix, the executable was verified at 488,960 bytes with SHA-256 `6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`.
+
+```text
+CPython 3.14.6 native              PASS
+CPython 3.14.6 forced overlay      PASS
+MicroPython v1.29.0 at 1488K       PASS
+MicroPython semantic parity        PASS
+1488 KiB stable profile            PASS, 3/3
+1216 KiB expected memory limit     PASS, 3/3
+Final marker                       MYP20|RESULT|CLOSURE_COMPLETE
+```
+
+The O8 matrix did not capture per-run heap telemetry. These results qualify the tested O8 runtime tree against the existing profile; they do not claim a measured heap delta or hardware-wide memory behavior. The thresholds and qualification contract were unchanged.

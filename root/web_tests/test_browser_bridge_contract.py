@@ -8,14 +8,17 @@ from pathlib import Path
 import pytest
 
 from app.combat.result import CombatOutcome, CombatOutcomeType
+from app.browser.commands import command_to_input
 from app.presentation.battle_models import (
     BattleEventType,
     BattleLogEntry,
     InteractionPhase,
 )
-from app.presentation.overworld_models import OverworldScreen
+from app.presentation.overworld_models import OverworldAction, OverworldScreen
+from app.presentation.overworld_presenter import OverworldPresenter
 from app.combat.battle import Battle
 from app.content.catalog import (
+    create_drifter,
     create_enemy_state,
     get_encounter_spec,
     get_route_spec,
@@ -23,12 +26,15 @@ from app.content.catalog import (
 )
 from app.game.overworld_session import OverworldSession
 from app.game.expedition_state import ExpeditionState
+from app.game.game_state import GameState
 from app.game.overworld_state import OverworldState
 from app.game.party_state import DungeonPhase
 from app.items.equipment import EquipmentInstance
 from app.persistence.ports import SaveLoadResult
 from app.persistence.save_port_contract import SaveLoadStatus
+from app.player.player_state import PlayerState
 from app.ui.battle_ui import ChooseAction, ChooseHealingTarget, ChooseMove, ChooseTarget
+from app.ui.terminal_overworld_input import TerminalOverworldInputTranslator
 from app.ui.overworld_ui import (
     ChooseActivePair,
     ChooseDestination,
@@ -102,6 +108,23 @@ class MemoryBrowserStorage:
 class FirstRollRng:
     def randint(self, _minimum, _maximum):
         return 1
+
+
+def test_terminal_and_browser_adapters_translate_to_the_same_python_command():
+    game = GameState(PlayerState(create_drifter("branoc")))
+    view = OverworldPresenter().build(game, screen=OverworldScreen.MAIN)
+    before = game.snapshot()
+
+    terminal_command = TerminalOverworldInputTranslator().translate_choice(
+        view,
+        "e",
+    )
+    browser_command = command_to_input(
+        {"kind": "overworld_action", "action": "enter_encounter"}
+    )
+
+    assert terminal_command == browser_command
+    assert game.snapshot() == before
 
 
 def test_browser_store_treats_pyodide_jsnull_as_a_missing_profile(monkeypatch):

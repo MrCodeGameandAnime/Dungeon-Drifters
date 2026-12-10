@@ -165,6 +165,24 @@ def set_out(session):
     return session.submit(ChooseOverworldAction(OverworldAction.SET_OUT))
 
 
+def test_direct_extraction_cannot_settle_while_a_battle_is_active():
+    game = game_at_completed_hub()
+    save_port = RecordingSavePort()
+    session = make_session(game, save_port)
+    set_out(session)
+    active_battle = session.active_battle
+    before = game.snapshot()
+    save_attempts = len(save_port.save_attempts)
+
+    settled = session.settle_extraction()
+
+    assert settled is False
+    assert session._notice == "An encounter is already active."
+    assert session.active_battle is active_battle
+    assert game.snapshot() == before
+    assert len(save_port.save_attempts) == save_attempts
+
+
 def win_current_battle(session):
     for enemy in session.active_battle.enemies:
         enemy.health.take_damage(enemy.health.current)
@@ -303,7 +321,7 @@ def test_floor_two_boss_settlement_can_retry_without_refighting():
     rejected_refight = session.submit(
         ChooseOverworldAction(OverworldAction.ENTER_ENCOUNTER)
     )
-    assert rejected_refight.notice == "That option is not available."
+    assert rejected_refight.notice == "Finalize the pending route settlement before continuing."
     assert session.active_battle is None
     assert len(save_port.save_attempts) == 2
 
@@ -359,7 +377,7 @@ def test_floor_two_boss_settlement_recovers_after_save_reload():
     rejected_refight = resumed.submit(
         ChooseOverworldAction(OverworldAction.ENTER_ENCOUNTER)
     )
-    assert rejected_refight.notice == "That option is not available."
+    assert rejected_refight.notice == "Finalize the pending route settlement before continuing."
     assert resumed.active_battle is None
     before_xp = progression_for(reloaded.recruited_members)
     before_gold = reloaded.party_state.shared_gold
@@ -441,21 +459,26 @@ def test_return_talisman_is_rejected_during_pending_boss_settlement():
     saved_count = len(save_port.saved_states)
     attempts = len(save_port.save_attempts)
     view = session.current_view()
-    assert any(
-        option.action is OverworldAction.FINALIZE_FLOOR_TWO_CLEAR
-        and option.enabled
-        for option in view.options
-    )
+    assert {option.action for option in view.options} == {
+        OverworldAction.FINALIZE_FLOOR_TWO_CLEAR
+    }
     assert not any(
         option.action is OverworldAction.RETURN_WITH_TALISMAN
         for option in view.options
     )
 
+    session.submit(ChooseOverworldAction(OverworldAction.OPTIONS))
+
+    assert session.current_view().screen is OverworldScreen.MAIN
+    assert pending.snapshot() == before
+    assert len(save_port.saved_states) == saved_count
+    assert len(save_port.save_attempts) == attempts
+
     rejected = session.submit(
         ChooseOverworldAction(OverworldAction.RETURN_WITH_TALISMAN)
     )
 
-    assert rejected.notice == "That option is not available."
+    assert rejected.notice == "Finalize the pending route settlement before continuing."
     assert pending.snapshot() == before
     assert len(save_port.saved_states) == saved_count
     assert len(save_port.save_attempts) == attempts
@@ -477,7 +500,7 @@ def test_return_talisman_is_rejected_during_pending_boss_settlement():
         ChooseOverworldAction(OverworldAction.RETURN_WITH_TALISMAN)
     )
 
-    assert rejected_after_reload.notice == "That option is not available."
+    assert rejected_after_reload.notice == "Finalize the pending route settlement before continuing."
     assert reloaded.snapshot() == resumed_before
     assert retry_save.saved_states == []
     assert retry_save.save_attempts == []

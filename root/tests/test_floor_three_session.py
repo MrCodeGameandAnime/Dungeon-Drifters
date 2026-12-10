@@ -271,16 +271,21 @@ def test_floor_three_boss_clear_recovers_after_final_save_failure_and_blocks_tal
 
     assert session.game_state.floor_three_boss_settlement_pending
     pending_view = session.current_view()
-    assert any(
-        option.action is OverworldAction.FINALIZE_FLOOR_THREE_CLEAR
-        and option.enabled
-        for option in pending_view.options
-    )
+    assert {option.action for option in pending_view.options} == {
+        OverworldAction.FINALIZE_FLOOR_THREE_CLEAR
+    }
     assert not any(
         option.action is OverworldAction.RETURN_WITH_TALISMAN
         for option in pending_view.options
     )
     pending_state = session.game_state.party_state.snapshot()
+    save_calls_before_navigation = save_port.save_calls
+    session.submit(ChooseOverworldAction(OverworldAction.OPTIONS))
+    assert session.current_view().screen is OverworldScreen.MAIN
+    assert session.game_state.floor_three_boss_settlement_pending
+    assert session.game_state.party_state.snapshot() == pending_state
+    assert save_port.save_calls == save_calls_before_navigation
+
     session.submit(ChooseOverworldAction(OverworldAction.RETURN_WITH_TALISMAN))
     assert session.game_state.floor_three_boss_settlement_pending
     assert session.game_state.party_state.snapshot() == pending_state

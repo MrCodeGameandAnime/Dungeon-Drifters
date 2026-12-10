@@ -273,9 +273,24 @@ def test_floor_four_pending_boss_settlement_is_finalizable_not_talisman_exitable
 
     assert session.game_state.floor_four_boss_settlement_pending
     pending_state = session.game_state.party_state.snapshot()
+    save_calls_before_rejected_operations = save_port.save_calls
     actions = {option.action for option in session.current_view().options}
-    assert OverworldAction.FINALIZE_FLOOR_FOUR_CLEAR in actions
+    assert actions == {OverworldAction.FINALIZE_FLOOR_FOUR_CLEAR}
     assert OverworldAction.RETURN_WITH_TALISMAN not in actions
+
+    assert session.settle_extraction() is False
+    assert session._notice == "Finalize the pending route settlement before continuing."
+    blocked_route = session.launch_route("floor_one")
+    assert blocked_route.notice == "Finalize the pending route settlement before continuing."
+    assert session.active_battle is None
+    assert session.finalize_route_completion("floor_two") is False
+    assert session._notice == "Finalize the pending route settlement before continuing."
+    session.submit(ChooseOverworldAction(OverworldAction.OPTIONS))
+
+    assert session.current_view().screen is OverworldScreen.MAIN
+    assert session.game_state.floor_four_boss_settlement_pending
+    assert session.game_state.party_state.snapshot() == pending_state
+    assert save_port.save_calls == save_calls_before_rejected_operations
 
     session.submit(ChooseOverworldAction(OverworldAction.RETURN_WITH_TALISMAN))
 

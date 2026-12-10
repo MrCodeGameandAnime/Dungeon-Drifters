@@ -546,9 +546,16 @@ def test_floor_five_arena_reveal_waits_for_atomic_settlement_retry():
     )
     assert not session.game_state.party_state.floor_five_cleared
     assert not session.game_state.party_state.region_two_unlocked
-    assert OverworldAction.FINALIZE_FLOOR_FIVE_APPROACH in {
-        option.action for option in session.current_view().options
+    assert {option.action for option in session.current_view().options} == {
+        OverworldAction.FINALIZE_FLOOR_FIVE_APPROACH
     }
+    pending_state = session.game_state.party_state.snapshot()
+    save_calls_before_navigation = port.save_calls
+    session.submit(ChooseOverworldAction(OverworldAction.OPTIONS))
+    assert session.current_view().screen is OverworldScreen.MAIN
+    assert session.game_state.floor_five_approach_settlement_pending
+    assert session.game_state.party_state.snapshot() == pending_state
+    assert port.save_calls == save_calls_before_navigation
 
     session.submit(
         ChooseOverworldAction(OverworldAction.FINALIZE_FLOOR_FIVE_APPROACH)

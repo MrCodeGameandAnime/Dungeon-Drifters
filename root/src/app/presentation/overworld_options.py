@@ -69,6 +69,8 @@ class OverworldOptionBuilder:
                 )
             else:
                 settlement_action = ()
+            if settlement_action:
+                return settlement_action
             talisman_option = self._return_talisman_option(game_state)
             return settlement_action + talisman_option + (
                 enabled(OverworldAction.CHARACTER, "Character"),
