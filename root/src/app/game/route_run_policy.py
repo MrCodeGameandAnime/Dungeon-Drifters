@@ -281,6 +281,14 @@ ROUTE_RUN_POLICIES = (
     FLOOR_FIVE_REUNION_RUN,
 )
 
+
+def route_run_policy_for(route_id):
+    for policy in ROUTE_RUN_POLICIES:
+        if policy.route_id == route_id:
+            return policy
+    return None
+
+
 STANDARD_ENCOUNTER_RUN_POLICIES = tuple(
     policy
     for policy in ROUTE_RUN_POLICIES

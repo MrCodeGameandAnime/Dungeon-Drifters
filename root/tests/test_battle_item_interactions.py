@@ -73,7 +73,7 @@ def test_battle_invokes_reusable_hazard_boundary_in_established_order():
     trace = []
 
     class RecordingHazard:
-        def announce(self, presentation_session):
+        def announce(self, presentation_session, record_event=None):
             trace.append("announce")
 
         def observe_player_action(self):
@@ -88,6 +88,7 @@ def test_battle_invokes_reusable_hazard_boundary_in_established_order():
             combat_state,
             presentation_session,
             display_name_for,
+            record_event=None,
         ):
             trace.append("resolve")
             return False
@@ -102,7 +103,7 @@ def test_battle_invokes_reusable_hazard_boundary_in_established_order():
         environmental_hazards=(RecordingHazard(),),
     )
 
-    battle.current_view()
+    battle.initialize()
     assert trace == ["announce"]
     battle.submit(ChooseMove("not-an-offered-move"))
     assert trace == ["announce"]

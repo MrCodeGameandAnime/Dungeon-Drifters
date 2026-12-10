@@ -1,23 +1,20 @@
 # Dungeon Drifters v1.0 Release Checklist
-Release deadline: 2026-12-01
 
 ## 1. Architecture & repository
-Owner: X
 
 - [x] R0–R12 architectural refinement
 - [x] Independent architectural review
 - [x] Exact-SHA CI qualification
 - [x] Pinned MicroPython qualification
-- [ ] Isolate qualified refactor at 0ca551a
-- [ ] Merge architectural refinement into master independently
+- [x] Isolate qualified refactor at 0ca551a
+- [x] Merge architectural refinement into master independently
 
 ## 2. B1 enemy content
-Owner: X
 
 - [x] Establish six factions and 30 enemy identities
 - [x] Complete B1 implementation specification
-- [ ] Implement 19 additional enemy definitions
-- [ ] Complete all 120 Tier 0–3 profiles
+- [x] Implement 19 additional enemy definitions
+- [x] Complete all 120 Tier 0–3 profiles
 - [ ] Implement attacks, XP, gold and material drops
 - [ ] Implement all 55 redesigned campaign encounters
 - [ ] Establish six unique faction bosses
@@ -25,7 +22,6 @@ Owner: X
 - [ ] Qualify and commit B1
 
 ## 3. Enemy artwork
-Owner: Enemy Sprite Chat / X
 
 - [x] Create all 30 enemy character designs
 - [x] Package all factions
@@ -35,7 +31,6 @@ Owner: Enemy Sprite Chat / X
 - [ ] Integrate enemy assets into the graphical client
 
 ## 4. Drifter artwork
-Owner: Sprite Chat / X
 
 - [x] Complete all four Drifter base sprite packages
 - [x] Complete baseline combat animations and VFX
@@ -44,7 +39,6 @@ Owner: Sprite Chat / X
 - [ ] Verify combat positioning, targeting and visual feedback
 
 ## 5. Environment artwork
-Owner: Environment Chat / X
 
 - [x] Complete 20 canonical environment masters
 - [x] Complete environment coverage across campaign routes
@@ -54,7 +48,6 @@ Owner: Environment Chat / X
 - [ ] Verify environment transitions and HUD visibility
 
 ## 6. Hub & graphical client
-Owner: Hub Chat / X
 
 - [ ] Complete required Hub artwork
 - [ ] Integrate Hub artwork and navigation
@@ -69,7 +62,6 @@ Owner: Hub Chat / X
 
 
 ## 7. M9 integrated balance (B2)
-Owner: X / Gameplay Chat
 
 - [x] Preserve B0 preliminary balance reference
 - [ ] Capture implemented B1 numerical baseline
@@ -85,7 +77,6 @@ Owner: X / Gameplay Chat
 - [ ] Capture final B2 balance evidence
 
 ## 8. Release candidate qualification
-Owner: X
 
 - [ ] Freeze release content and feature scope
 - [ ] Complete end-to-end campaign playthrough
@@ -104,7 +95,6 @@ Owner: X
 - [ ] Accept final release candidate
 
 ## 9. v1.0 publication
-Owner: 404 Builds
 
 - [ ] Update version identifiers to v1.0
 - [ ] Update README and player documentation

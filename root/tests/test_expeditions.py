@@ -2,7 +2,10 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from app.game.expedition_state import ExpeditionState as PersistentExpeditionState
+from app.game.expedition_state import (
+    ExpeditionState as PersistentExpeditionState,
+    eligible_expedition_destinations,
+)
 from app.game.expeditions import ExpeditionState
 
 
@@ -212,6 +215,25 @@ def test_only_completed_floors_are_eligible_and_training_material_are_initial_ca
     assert "no eligible" in service.category_unavailable_reason("floor_three", "equipment").casefold()
     assert "no eligible" in service.category_unavailable_reason("floor_one", "recovery").casefold()
     assert service.category_unavailable_reason("floor_four", "training") is None
+
+
+def test_expedition_eligibility_projection_is_shared_and_read_only():
+    from app.game.expeditions import ExpeditionService
+    from tests.persistence_test_support import make_test_save_port
+
+    game = _m6_ready_game()
+    service = ExpeditionService(make_test_save_port("unused"))
+    before = game.snapshot()
+    now = datetime(2026, 11, 10, 12, tzinfo=timezone.utc)
+
+    expected = ("floor_one", "floor_two", "floor_three")
+    assert eligible_expedition_destinations(game) == expected
+    assert service.eligible_destinations(game) == expected
+    assert eligible_expedition_destinations(game) == expected
+    service.current_energy(game, now=now)
+    service.current_energy(game, now=now)
+
+    assert game.snapshot() == before
 
 
 def test_confirmed_launch_spends_once_and_persists_route_assignment_atomically(tmp_path):

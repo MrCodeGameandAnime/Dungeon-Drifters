@@ -11,6 +11,7 @@ from app.commands.battle import (
     ConfirmInventoryUse,
     GoBack,
 )
+from app.commands.battle_intent import BattleIntent
 from app.commands.overworld import (
     ChooseActivePair,
     ChooseDestination,
@@ -186,4 +187,15 @@ def command_to_input(command):
         return ConfirmInventoryUse(_required(command, "confirmed"))
     if kind == "back":
         return GoBack()
+    if kind == "battle_intent":
+        return BattleIntent(
+            battle_id=_required(command, "battle_id"),
+            expected_revision=_required(command, "expected_revision"),
+            actor_instance_id=_required(command, "actor_instance_id"),
+            action=_required(command, "action"),
+            move_key=command.get("move_key"),
+            target_instance_id=command.get("target_instance_id"),
+            item_id=command.get("item_id"),
+            inventory_action_id=command.get("inventory_action_id"),
+        )
     raise ValueError("unknown browser command: " + str(kind))

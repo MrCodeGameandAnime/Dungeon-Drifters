@@ -1188,7 +1188,7 @@ def _m3_use_advancement_move(state):
         rng=FirstRollRng(),
         encounter_label="M3 Advancement Probe",
     )
-    view = battle.current_view()
+    view = battle.initialize()
     view = battle.submit(ChooseAction("attack"))
     move = None
     for option in view.move_options:

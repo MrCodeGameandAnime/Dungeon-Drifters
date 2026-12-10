@@ -14,6 +14,7 @@ from app.browser.profile_store import (
 )
 from app.browser.projection import project as _project, drifter_roster
 from app.combat.battle import Battle
+from app.commands.battle_intent import BattleIntent
 from app.content.catalog import create_enemy_state
 from app.game.browser_test_scenarios import build_browser_test_scenario
 from app.game.new_game import create_new_game
@@ -152,6 +153,15 @@ class BrowserRuntime:
             raise RuntimeError("browser runtime has not started")
         return _project(self._session.current_view())
 
+    def combat_eligibility(self):
+        if self._session is None:
+            raise RuntimeError("browser runtime has not started")
+        from app.game.battle_session_operations import (
+            get_session_battle_eligibility,
+        )
+
+        return _project(get_session_battle_eligibility(self._session))
+
     def current_view_json(self):
         return json.dumps(self.current_view(), separators=(",", ":"))
 
@@ -163,10 +173,39 @@ class BrowserRuntime:
     def submit(self, command):
         if self._session is None:
             raise RuntimeError("browser runtime has not started")
-        return _project(self._session.submit(_command_to_input(command)))
+        session_input = _command_to_input(command)
+        if isinstance(session_input, BattleIntent):
+            return self._submit_battle_intent(session_input)
+        return _project(self._session.submit(session_input))
+
+    def submit_battle_intent(self, command):
+        if self._session is None:
+            raise RuntimeError("browser runtime has not started")
+        intent = command if isinstance(command, BattleIntent) else _command_to_input(command)
+        if not isinstance(intent, BattleIntent):
+            raise TypeError("command must describe a complete battle intent")
+        return self._submit_battle_intent(intent)
+
+    def _submit_battle_intent(self, intent):
+        from app.game.battle_session_operations import (
+            submit_session_battle_intent,
+        )
+
+        result = submit_session_battle_intent(self._session, intent)
+        return {
+            "accepted": result.accepted,
+            "rejection_reason": result.rejection_reason,
+            "result_batch": _project(result.result_batch),
+            "view": _project(self._session.current_view()),
+        }
 
     def submit_json(self, command_json):
         return self.submit(json.loads(command_json))
+
+    def recover_battle_settlement(self):
+        if self._session is None:
+            raise RuntimeError("browser runtime has not started")
+        return _project(self._session.recover_battle_settlement())
 
     def restart_game(self):
         return self.start_game(self._drifter_id or "branoc")
@@ -183,12 +222,24 @@ def current_view():
     return _runtime.current_view()
 
 
+def combat_eligibility():
+    return _runtime.combat_eligibility()
+
+
 def current_expedition_clock_text():
     return _runtime.current_expedition_clock_text()
 
 
 def submit(command):
     return _runtime.submit(command)
+
+
+def submit_battle_intent(command):
+    return _runtime.submit_battle_intent(command)
+
+
+def recover_battle_settlement():
+    return _runtime.recover_battle_settlement()
 
 
 def restart_game():

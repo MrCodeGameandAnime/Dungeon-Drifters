@@ -69,6 +69,8 @@ class OverworldOptionBuilder:
                 )
             else:
                 settlement_action = ()
+            if settlement_action:
+                return settlement_action
             talisman_option = self._return_talisman_option(game_state)
             return settlement_action + talisman_option + (
                 enabled(OverworldAction.CHARACTER, "Character"),
@@ -594,10 +596,14 @@ class OverworldOptionBuilder:
         return ()
 
     def _contextual_route_option(self, game_state, screen):
-        current_node_id = game_state.overworld_state.current_route_node_id
+        overworld = game_state.overworld_state
+        helper_selected = (
+            game_state.party_state.floor_two_boss_helper_id is not None
+        )
+        current_node_id = overworld.current_route_node_id
         current_node = get_route_node_spec(current_node_id)
         unresolved_rest = current_node_id not in set(
-            game_state.overworld_state.resolved_rest_node_ids
+            overworld.resolved_rest_node_ids
         )
         if screen is OverworldScreen.MAIN and (
             current_node.kind is RouteNodeKind.REST and unresolved_rest
@@ -607,9 +613,9 @@ class OverworldOptionBuilder:
             current_node.kind is RouteNodeKind.REST and unresolved_rest
         ):
             if (
-                game_state.overworld_state.active_route_id == "floor_two"
+                overworld.active_route_id == "floor_two"
                 and current_node_id == "floor_two_pre_boss_rest"
-                and game_state.party_state.floor_two_boss_helper_id is None
+                and not helper_selected
             ):
                 return None
             return self._enabled_option(
@@ -623,6 +629,7 @@ class OverworldOptionBuilder:
             or game_state.floor_three_boss_settlement_pending
             or game_state.floor_four_boss_settlement_pending
             or game_state.floor_five_approach_settlement_pending
+            or game_state.floor_five_reunion_settlement_pending
         ):
             return None
         phase = game_state.overworld_state.current_contextual_route_phase

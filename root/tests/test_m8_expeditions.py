@@ -1118,3 +1118,62 @@ def test_historical_material_report_rejects_wrong_item_or_quantity(
         validate_profile_payload(historical)
     with pytest.raises(SaveStateValidationError, match="Material report reward"):
         validate_save_document(historical)
+
+
+def test_repeated_expedition_status_queries_preserve_clock_anchors_and_assignment(
+    tmp_path,
+):
+    from app.game.overworld_session import OverworldSession
+
+    class CountingSavePort:
+        def __init__(self, wrapped):
+            self.wrapped = wrapped
+            self.save_calls = 0
+
+        def inspect(self):
+            return self.wrapped.inspect()
+
+        def load(self):
+            return self.wrapped.load()
+
+        def save(self, game_state):
+            self.save_calls += 1
+            return self.wrapped.save(game_state)
+
+    port = CountingSavePort(
+        make_test_save_port(tmp_path / "expedition-query-purity.json")
+    )
+    launched = _service(port, 516).launch(
+        _floor_four_game(),
+        outing_floor_id="floor_four",
+        destination_floor_id="floor_four",
+        category="training",
+        confirmed=True,
+    )
+    assert launched.status is ExpeditionLaunchStatus.LAUNCHED
+    before = launched.game_state.expedition_state.snapshot()
+    save_calls = port.save_calls
+    display_times = iter(
+        (START, START + timedelta(seconds=1), START + timedelta(seconds=3))
+    )
+    session = OverworldSession(
+        launched.game_state,
+        battle_factory=lambda *_args, **_kwargs: None,
+        enemy_factory=lambda *_args, **_kwargs: None,
+        save_port=port,
+        now_factory=lambda: next(display_times),
+    )
+
+    first, second, third = (
+        session.current_view(),
+        session.current_view(),
+        session.current_view(),
+    )
+
+    assert (
+        first.expedition_status.remaining_seconds,
+        second.expedition_status.remaining_seconds,
+        third.expedition_status.remaining_seconds,
+    ) == (1200, 1199, 1197)
+    assert launched.game_state.expedition_state.snapshot() == before
+    assert port.save_calls == save_calls

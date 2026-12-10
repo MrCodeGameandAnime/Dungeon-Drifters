@@ -54,13 +54,16 @@ class RouteBattleFactory:
             def winner(self):
                 return factory.winner
 
-            def current_view(self):
+            def initialize(self):
                 if self._complete:
                     return None
                 if factory.winner == "player" and factory.defeat_enemies:
                     for enemy in self.enemies:
                         enemy.alive = False
                 self._complete = True
+                return None
+
+            def current_view(self):
                 return None
 
             def submit(self, _battle_input):

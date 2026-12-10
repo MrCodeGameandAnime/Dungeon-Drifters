@@ -11,7 +11,7 @@ from app.content.catalog import (
     get_route_node_spec,
     get_route_spec,
 )
-from app.game.overworld_session import OverworldSession
+from app.game.overworld_session import OverworldSession, OverworldSessionResult
 from app.game.overworld_state import ContextualRoutePhase
 from app.game.outing_rewards import secured_xp_awards
 from app.persistence.ports import SaveLoadResult
@@ -119,6 +119,7 @@ class FailNextSavePort:
     def __init__(self, save_port):
         self._save_port = save_port
         self.fail_next_save = False
+        self.save_calls = 0
 
     def inspect(self):
         return self._save_port.inspect()
@@ -127,6 +128,7 @@ class FailNextSavePort:
         return self._save_port.load()
 
     def save(self, game_state):
+        self.save_calls += 1
         if self.fail_next_save:
             self.fail_next_save = False
             return SaveLoadResult(
@@ -161,6 +163,24 @@ def set_out(session):
     )
     assert warning.screen is OverworldScreen.FLOOR_ONE_WARNING
     return session.submit(ChooseOverworldAction(OverworldAction.SET_OUT))
+
+
+def test_direct_extraction_cannot_settle_while_a_battle_is_active():
+    game = game_at_completed_hub()
+    save_port = RecordingSavePort()
+    session = make_session(game, save_port)
+    set_out(session)
+    active_battle = session.active_battle
+    before = game.snapshot()
+    save_attempts = len(save_port.save_attempts)
+
+    settled = session.settle_extraction()
+
+    assert settled is False
+    assert session._notice == "An encounter is already active."
+    assert session.active_battle is active_battle
+    assert game.snapshot() == before
+    assert len(save_port.save_attempts) == save_attempts
 
 
 def win_current_battle(session):
@@ -301,7 +321,7 @@ def test_floor_two_boss_settlement_can_retry_without_refighting():
     rejected_refight = session.submit(
         ChooseOverworldAction(OverworldAction.ENTER_ENCOUNTER)
     )
-    assert rejected_refight.notice == "That option is not available."
+    assert rejected_refight.notice == "Finalize the pending route settlement before continuing."
     assert session.active_battle is None
     assert len(save_port.save_attempts) == 2
 
@@ -357,7 +377,7 @@ def test_floor_two_boss_settlement_recovers_after_save_reload():
     rejected_refight = resumed.submit(
         ChooseOverworldAction(OverworldAction.ENTER_ENCOUNTER)
     )
-    assert rejected_refight.notice == "That option is not available."
+    assert rejected_refight.notice == "Finalize the pending route settlement before continuing."
     assert resumed.active_battle is None
     before_xp = progression_for(reloaded.recruited_members)
     before_gold = reloaded.party_state.shared_gold
@@ -439,21 +459,26 @@ def test_return_talisman_is_rejected_during_pending_boss_settlement():
     saved_count = len(save_port.saved_states)
     attempts = len(save_port.save_attempts)
     view = session.current_view()
-    assert any(
-        option.action is OverworldAction.FINALIZE_FLOOR_TWO_CLEAR
-        and option.enabled
-        for option in view.options
-    )
+    assert {option.action for option in view.options} == {
+        OverworldAction.FINALIZE_FLOOR_TWO_CLEAR
+    }
     assert not any(
         option.action is OverworldAction.RETURN_WITH_TALISMAN
         for option in view.options
     )
 
+    session.submit(ChooseOverworldAction(OverworldAction.OPTIONS))
+
+    assert session.current_view().screen is OverworldScreen.MAIN
+    assert pending.snapshot() == before
+    assert len(save_port.saved_states) == saved_count
+    assert len(save_port.save_attempts) == attempts
+
     rejected = session.submit(
         ChooseOverworldAction(OverworldAction.RETURN_WITH_TALISMAN)
     )
 
-    assert rejected.notice == "That option is not available."
+    assert rejected.notice == "Finalize the pending route settlement before continuing."
     assert pending.snapshot() == before
     assert len(save_port.saved_states) == saved_count
     assert len(save_port.save_attempts) == attempts
@@ -475,7 +500,7 @@ def test_return_talisman_is_rejected_during_pending_boss_settlement():
         ChooseOverworldAction(OverworldAction.RETURN_WITH_TALISMAN)
     )
 
-    assert rejected_after_reload.notice == "That option is not available."
+    assert rejected_after_reload.notice == "Finalize the pending route settlement before continuing."
     assert reloaded.snapshot() == resumed_before
     assert retry_save.saved_states == []
     assert retry_save.save_attempts == []
@@ -524,7 +549,7 @@ def test_floor_two_boss_helper_selection_is_atomic_and_survives_reload():
         for event in session.game_state.party_state.resolved_run_events
     )
     before_internal_skip = session.game_state.snapshot()
-    session._resolve_current_rest(recover=False)
+    session.resolve_rest(recover=False)
     assert session.game_state.snapshot() == before_internal_skip
     assert session.current_view().notice == (
         "Choose D3 or D4 at the Pre-Boss Rest before continuing."
@@ -815,7 +840,12 @@ def test_floor_two_death_cannot_reload_the_pre_boss_rest_checkpoint(tmp_path):
     assert loaded.game_state.party_state.outing_rewards.experience == 0
     assert loaded.game_state.overworld_state.active_route_id == "surface"
 
-    session.submit(GoBack())
+    still_pending = session.submit(GoBack())
+    assert isinstance(still_pending, BattleView)
+    assert still_pending.settlement_pending is True
+    assert session.game_state.party_state.phase is DungeonPhase.OUTING
+    recovered = session.recover_battle_settlement()
+    assert not isinstance(recovered, BattleView)
     assert session.game_state.party_state.phase is DungeonPhase.HUB
 
 
@@ -2616,7 +2646,7 @@ def test_return_talisman_after_smoke_banks_only_adjusted_xp_after_durable_save()
     )
 
 
-def test_death_save_failure_cannot_restore_the_previous_rest_checkpoint(tmp_path):
+def test_failed_battle_settlement_requires_explicit_recovery(tmp_path):
     game = game_at_completed_hub()
     store = LocalProfileStore(tmp_path / "profiles")
     coordinator = SaveCoordinator(
@@ -2641,9 +2671,11 @@ def test_death_save_failure_cannot_restore_the_previous_rest_checkpoint(tmp_path
     ).envelope.local_sequence
     save.fail_next_save = True
     failed_settlement = session.submit(GoBack())
+    calls_after_failure = save.save_calls
 
     loaded = coordinator.load()
     assert isinstance(failed_settlement, BattleView)
+    assert failed_settlement.settlement_pending is True
     assert game.snapshot() == before_failed_settlement
     assert loaded.status is SaveLoadStatus.LOADED
     assert loaded.game_state.party_state.phase is DungeonPhase.HUB
@@ -2656,10 +2688,218 @@ def test_death_save_failure_cannot_restore_the_previous_rest_checkpoint(tmp_path
     assert loaded.game_state.overworld_state.current_route_node_id == (
         "surface_dungeon_entrance"
     )
-    session.submit(GoBack())
+    session.current_view()
+    session.current_view()
+    assert save.save_calls == calls_after_failure
+    ignored_input = session.submit(GoBack())
+    assert isinstance(ignored_input, BattleView)
+    assert ignored_input.settlement_pending is True
+    assert session.active_battle is not None
+    assert game.snapshot() == before_failed_settlement
+    assert store.load(coordinator.profile_id).envelope.local_sequence == (
+        sequence_before_retry
+    )
+
+    save.fail_next_save = True
+    failed_recovery = session.recover_battle_settlement()
+    calls_after_second_failure = save.save_calls
+    assert isinstance(failed_recovery, BattleView)
+    assert failed_recovery.settlement_pending is True
+    assert game.snapshot() == before_failed_settlement
+    assert store.load(coordinator.profile_id).envelope.local_sequence == (
+        sequence_before_retry
+    )
+
+    session.current_view()
+    assert save.save_calls == calls_after_second_failure
+    assert session.active_battle is not None
+    recovered = session.recover_battle_settlement()
+    assert save.save_calls == calls_after_second_failure + 1
+    assert not isinstance(recovered, BattleView)
     assert session.game_state.party_state.phase is DungeonPhase.HUB
     persisted = store.load(coordinator.profile_id).envelope
     assert persisted.local_sequence == sequence_before_retry + 1
+
+
+def test_active_battle_queries_do_not_advance_or_attempt_persistence():
+    game = game_at_completed_hub()
+    save = RecordingSavePort()
+    session = make_session(game, save)
+    set_out(session)
+    battle = session.active_battle
+    assert battle is not None and not battle.is_complete
+    before_game = game.snapshot()
+    before_save_calls = len(save.save_attempts)
+    before_rng = (
+        tuple(getattr(battle.rng, "randint_calls", ())),
+        tuple(getattr(battle.rng, "choice_calls", ())),
+    )
+    before_log = tuple(battle.presentation_session.entries)
+
+    first = session.current_view()
+    second = session.current_view()
+    third = session.current_view()
+
+    assert first == second == third
+    assert session.active_battle is battle
+    assert not battle.is_complete
+    assert tuple(battle.presentation_session.entries) == before_log
+    assert (
+        tuple(getattr(battle.rng, "randint_calls", ())),
+        tuple(getattr(battle.rng, "choice_calls", ())),
+    ) == before_rng
+    assert game.snapshot() == before_game
+    assert len(save.save_attempts) == before_save_calls
+
+
+def test_failed_floor_one_boss_victory_is_retained_for_explicit_recovery(
+    tmp_path,
+):
+    game = game_at_completed_hub()
+    store = LocalProfileStore(tmp_path / "profiles")
+    coordinator = SaveCoordinator(
+        store,
+        UUID("00000000-0000-4000-8000-000000000025"),
+    )
+    save = FailNextSavePort(coordinator)
+    session = make_session(game, save)
+    set_out(session)
+
+    for node in get_route_spec("floor_one").nodes:
+        if game.overworld_state.current_route_node_id != node.node_id:
+            continue
+        if node.kind.value == "rest":
+            session.submit(ChooseOverworldAction(OverworldAction.SKIP_REST))
+            continue
+        if session.active_battle is None:
+            session.submit(ChooseOverworldAction(OverworldAction.ENTER_ENCOUNTER))
+        if node.kind.value == "boss":
+            break
+        win_current_battle(session)
+
+    boss_battle = session.active_battle
+    assert boss_battle is not None
+    assert game.overworld_state.current_route_node_id == "floor_one_battle_10"
+    before_boss_settlement = game.snapshot()
+    durable_before_boss_settlement = coordinator.load().game_state.snapshot()
+    sequence_before_retry = store.load(coordinator.profile_id).envelope.local_sequence
+    save.fail_next_save = True
+
+    failed = win_current_battle(session)
+
+    assert isinstance(failed, BattleView)
+    assert failed.settlement_pending is True
+    assert session.active_battle is boss_battle
+    assert boss_battle.is_complete and boss_battle.winner == "player"
+    assert game.snapshot() == before_boss_settlement
+    assert coordinator.load().game_state.snapshot() == durable_before_boss_settlement
+    assert store.load(coordinator.profile_id).envelope.local_sequence == (
+        sequence_before_retry
+    )
+
+    calls_after_failure = save.save_calls
+    assert session.current_view().settlement_pending
+    assert save.save_calls == calls_after_failure
+    save.fail_next_save = True
+    failed_retry = session.recover_battle_settlement()
+    assert isinstance(failed_retry, BattleView)
+    assert failed_retry.settlement_pending is True
+    assert session.active_battle is boss_battle
+    assert game.snapshot() == before_boss_settlement
+    assert store.load(coordinator.profile_id).envelope.local_sequence == (
+        sequence_before_retry
+    )
+
+    recovered = session.recover_battle_settlement()
+
+    assert not isinstance(recovered, BattleView)
+    assert recovered.screen is OverworldScreen.HUB
+    assert session.active_battle is None
+    assert game.party_state.floor_one_cleared is True
+    assert game.party_state.outing_rewards.snapshot() == {
+        "experience": 0,
+        "gold": 0,
+        "items": {},
+    }
+    persisted = coordinator.load().game_state
+    assert persisted.party_state.floor_one_cleared is True
+    assert persisted.party_state.outing_rewards.snapshot() == {
+        "experience": 0,
+        "gold": 0,
+        "items": {},
+    }
+    assert store.load(coordinator.profile_id).envelope.local_sequence == (
+        sequence_before_retry + 1
+    )
+
+
+def test_terminal_run_prompts_for_explicit_pending_settlement_recovery():
+    from app.ui.terminal_battle_ui import TerminalBattleUI
+
+    game = game_at_completed_hub()
+    save = RecordingSavePort()
+
+    class QuitAfterRecoveryUI:
+        def __init__(self):
+            self.views = []
+
+        def render(self, view):
+            self.views.append(view)
+
+        def read_input(self, _view):
+            if _view.screen is OverworldScreen.HUB:
+                action = OverworldAction.OPTIONS
+            elif _view.screen is OverworldScreen.OPTIONS:
+                action = OverworldAction.QUIT
+            else:
+                action = OverworldAction.CONFIRM
+            return ChooseOverworldAction(action)
+
+    inputs = iter(("r",))
+    battle_lines = []
+    overworld_ui = QuitAfterRecoveryUI()
+    battle_ui = TerminalBattleUI(
+        input_func=lambda _prompt: next(inputs),
+        output_func=battle_lines.append,
+        width_provider=lambda: 80,
+        interactive=False,
+    )
+    session = OverworldSession(
+        game,
+        ui=overworld_ui,
+        battle_factory=lambda player, enemies, **kwargs: Battle(
+            player,
+            enemies,
+            rng=StableRng(),
+            **kwargs,
+        ),
+        enemy_factory=create_enemy_state,
+        battle_ui_factory=lambda: battle_ui,
+        save_port=save,
+    )
+    reach_first_floor_one_rest(session)
+    session.submit(ChooseOverworldAction(OverworldAction.SKIP_REST))
+    session.submit(ChooseOverworldAction(OverworldAction.ENTER_ENCOUNTER))
+    for member in game.active_party_members:
+        member.health.take_damage(member.health.current)
+    session.active_battle._finish("enemy")
+    save.fail_next_save = True
+
+    pending = session.settle_completed_battle()
+    assert isinstance(pending, BattleView)
+    assert pending.settlement_pending is True
+    assert session.run() is OverworldSessionResult.QUIT
+
+    assert any("Settlement not saved" in line for line in battle_lines)
+    assert len(save.save_attempts) == len(save.saved_states) + 1
+    assert save.saved_states[-1].party_state.phase is DungeonPhase.HUB
+    assert session.active_battle is None
+    assert session.game_state.party_state.phase is DungeonPhase.HUB
+    assert tuple(view.screen for view in overworld_ui.views) == (
+        OverworldScreen.HUB,
+        OverworldScreen.OPTIONS,
+        OverworldScreen.QUIT_CONFIRMATION,
+    )
 
 
 def test_floor_one_map_tracks_active_route_cursor_not_surface_defeats():

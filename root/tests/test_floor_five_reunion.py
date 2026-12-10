@@ -476,6 +476,16 @@ def test_committed_reunion_victory_survives_failed_final_settlement_and_retries_
 
     retry = make_session(pending, port)
     assert retry.current_view().screen is OverworldScreen.MAIN
+    assert {option.action for option in retry.current_view().options} == {
+        OverworldAction.FINALIZE_FLOOR_FIVE_REUNION
+    }
+    pending_state = retry.game_state.party_state.snapshot()
+    save_calls_before_navigation = port.save_calls
+    retry.submit(ChooseOverworldAction(OverworldAction.OPTIONS))
+    assert retry.current_view().screen is OverworldScreen.MAIN
+    assert retry.game_state.floor_five_reunion_settlement_pending
+    assert retry.game_state.party_state.snapshot() == pending_state
+    assert port.save_calls == save_calls_before_navigation
     retry.submit(
         ChooseOverworldAction(OverworldAction.FINALIZE_FLOOR_FIVE_REUNION)
     )

@@ -894,3 +894,70 @@ a hardware-wide memory claim. The B2.3G implementation SHA
 qualification in [Actions run 47349839713](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/47349839713).
 The separate [rolling export run 47349839714](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/47349839714)
 also passed.
+
+## O6 Portable Runtime Stabilization and O7 Qualification (2026-12-09)
+
+O6 was compared with the qualified O5 implementation `8df56acde0e62bd04b139dbe102332dccea23ab2` using the same pinned MicroPython v1.29.0 executable, probe, 1488/1216 KiB profiles and local runtime environment. The executable was verified as 488,960 bytes with SHA-256 `6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`.
+
+O5 passed the 1488 KiB profile 3/3, with recorded lowest-free-heap observations ranging from 96,848 to 98,224 bytes. The initial O6 implementation candidate `f305d09` failed 2/3 at the 1488 KiB profile. Its first failure was `MemoryError` at `M4B_PRE_BOSS_REST` while allocating 584 bytes; available free heap was approximately 127,200 bytes and allocated heap was 1,361,568 bytes. Supplemental probing also identified pressure during `M6_PASSIVE_TRAINING_LIFECYCLE`. These were runtime memory-pressure failures, not a host environment or executable mismatch.
+
+O6 added eager Hub/workflow and vendor/progression imports to session and presenter paths used by route-only journeys. It also instantiated equipment workflow state when merely selecting the party target. Commit `d99af761a949aa640835e5f814102c78bf95dbdc` moved those workflow/service imports and instances behind their relevant operations and deferred Hub view construction until Hub screens require it. The change retained the same service validation and transaction ownership. An intermediate diagnostic after primary import deferrals but before the final helper-import deferrals recorded lowest-free-heap observations of 101,904, 103,632 and 103,248 bytes. These intermediate values are not final-candidate measurements.
+
+The formal O6 matrix on `d99af761a949aa640835e5f814102c78bf95dbdc` passed native and forced-overlay CPython, pinned MicroPython, semantic parity, 1488 KiB stable 3/3 and 1216 KiB expected memory limit 3/3. The formal matrix did not capture per-run free-heap measurements. Hosted Tests/Profile Service qualification passed in [run 48429854293](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48429854293); rolling export passed in [run 48429854303](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48429854303).
+
+The O7 runtime tree was then qualified with the same pinned executable and profile. Exact executable identity was rechecked before the matrix; the alternate `enum_980` binary (486,912 bytes, SHA-256 `E90AFC976ED7CB2EE530BE7F5D8C769C1F3B562DF4DDB04A6C589177ED912EFE`) was not used.
+
+```text
+CPython 3.14.6 native              PASS
+CPython 3.14.6 forced overlay      PASS
+MicroPython v1.29.0 at 1488K       PASS
+MicroPython semantic parity        PASS
+1488 KiB stable profile            PASS, 3/3
+1216 KiB expected memory limit     PASS, 3/3
+Final marker                       MYP20|RESULT|CLOSURE_COMPLETE
+```
+
+This O7 run did not collect per-run free-heap telemetry. It qualifies the tested runtime tree and unchanged profile, not an unmeasured heap delta or hardware-wide memory claim. Exact-SHA hosted qualification remains associated with the pushed O7 candidate.
+
+## O8 Portable Runtime Qualification (2026-12-09)
+
+The O8 runtime changes were qualified with the pinned Windows MicroPython v1.29.0 executable. Before running the matrix, the executable was verified at 488,960 bytes with SHA-256 `6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`.
+
+```text
+CPython 3.14.6 native              PASS
+CPython 3.14.6 forced overlay      PASS
+MicroPython v1.29.0 at 1488K       PASS
+MicroPython semantic parity        PASS
+1488 KiB stable profile            PASS, 3/3
+1216 KiB expected memory limit     PASS, 3/3
+Final marker                       MYP20|RESULT|CLOSURE_COMPLETE
+```
+
+The O8 matrix did not capture per-run heap telemetry. These results qualify the tested O8 runtime tree against the existing profile; they do not claim a measured heap delta or hardware-wide memory behavior. The thresholds and qualification contract were unchanged.
+
+## O9 Integrated Qualification (2026-12-09)
+
+The O9 qualification record changes documentation only; its runtime source is unchanged from O8 implementation `dcc58a489a2b5daebf8b529ab26883ed71f2eb8c`. Before qualification, the pinned executable was independently verified at the required path with the expected version, byte size and digest:
+
+```text
+Path: C:\Users\User\AppData\Local\Packages\OpenAI.Codex_2p2nqsd0c76g0\LocalCache\Local\DungeonDrifters\micropython\v1.29.0\source\ports\windows\build-standard\micropython.exe
+MicroPython: v1.29.0
+Size: 488,960 bytes
+SHA-256: 6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA
+```
+
+Two complete qualification-matrix runs were launched by the repository virtual environment's CPython 3.14.6 against the exact pinned executable. Both runs passed:
+
+```text
+CPython 3.14.6 native              PASS
+CPython 3.14.6 forced overlay      PASS
+MicroPython v1.29.0 at 1488K       PASS
+MicroPython semantic parity        PASS
+1488 KiB stable profile            PASS, 3/3
+1216 KiB expected memory limit     PASS, 3/3
+Final marker                       MYP20|RESULT|CLOSURE_COMPLETE
+```
+
+One preliminary matrix invocation launched with the bundled workspace Python, rather than the repository virtual environment, reported a `MemoryError` in the M6 passive-training snapshot path while converting Hub economy state: allocation request 472 bytes, reported free heap 130,576 bytes and allocated heap 1,358,192 bytes. This invocation is preserved as a diagnostic and is not counted as a pass. No runtime code or heap threshold was changed. The two complete virtual-environment matrix runs above are the recorded O9 qualification; full per-run heap telemetry was not collected.
+
+The O9 candidate `6d78dbc4eb60f9f3af6bf6977eca7ffed170f294` passed exact-SHA hosted qualification: Tests/Profile Service [48470621123](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48470621123) passed 3,198 root tests, 102 web tests, cumulative browser smoke and 57 profile-service tests, including PostgreSQL integration, migration-from-zero and Alembic parity. Rolling engine export [48470621335](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48470621335) passed.

@@ -86,7 +86,7 @@ def test_selected_drifter_owner_graph_survives_battle_and_return(
         def winner(self):
             return "player"
 
-        def current_view(self):
+        def initialize(self):
             if self._complete:
                 return None
             self.player_state.health.take_damage(1)
@@ -95,6 +95,9 @@ def test_selected_drifter_owner_graph_survives_battle_and_return(
             for enemy in self.enemies:
                 enemy.health.take_damage(enemy.health.current)
             self._complete = True
+            return None
+
+        def current_view(self):
             return None
 
         def submit(self, _battle_input):

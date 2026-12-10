@@ -60,12 +60,15 @@ class GrowthBattleFactory:
             def winner(self):
                 return "player"
 
-            def current_view(self):
+            def initialize(self):
                 if self._complete:
                     return None
                 for enemy in self.enemies:
                     enemy.alive = False
                 self._complete = True
+                return None
+
+            def current_view(self):
                 return None
 
             def submit(self, _battle_input):

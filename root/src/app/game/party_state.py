@@ -679,31 +679,13 @@ class PartyState:
         self._carried_items = checkpoint
 
     def use_healing_potion(self, target, *, deployed_members):
-        if self._phase not in {
-            DungeonPhase.HUB,
-            DungeonPhase.PARTY_READY,
-            DungeonPhase.OUTING,
-        }:
-            return False
-        if not (
-            self._is_floor_two_helper_party(deployed_members)
-            or self._is_floor_three_boss_party(deployed_members)
-            or self._is_floor_five_reunion_boss_party(deployed_members)
-        ):
-            self._validate_party_members(deployed_members)
-        if not isinstance(target, PlayerState) or not any(
-            target is member for member in deployed_members
-        ):
+        if self.carried_consumable_unavailable_reason(
+            "healing_potion",
+            target,
+            deployed_members=deployed_members,
+        ) is not None:
             return False
         item = get_supply_item("healing_potion")
-        if (
-            item is None
-            or item.healing_percent <= 0
-            or not target.health.is_alive()
-            or target.health.current >= target.health.maximum
-            or self._carried_items.get(item.item_id, 0) < 1
-        ):
-            return False
         amount = target.health.maximum * item.healing_percent // 100
         if amount <= 0:
             return False
@@ -713,12 +695,36 @@ class PartyState:
         return True
 
     def use_mana_potion(self, target, *, deployed_members):
+        if self.carried_consumable_unavailable_reason(
+            "mana_potion",
+            target,
+            deployed_members=deployed_members,
+        ) is not None:
+            return False
+        item = get_supply_item("mana_potion")
+        amount = (
+            target.mana_resource.maximum * item.mana_restore_percent // 100
+        )
+        if amount <= 0:
+            return False
+        if not self.consume_carried_supplies({item.item_id: 1}):
+            return False
+        target.mana_resource.restore(amount)
+        return True
+
+    def carried_consumable_unavailable_reason(
+        self,
+        item_id,
+        target,
+        *,
+        deployed_members,
+    ):
         if self._phase not in {
             DungeonPhase.HUB,
             DungeonPhase.PARTY_READY,
             DungeonPhase.OUTING,
         }:
-            return False
+            return "unavailable_phase"
         if not (
             self._is_floor_two_helper_party(deployed_members)
             or self._is_floor_three_boss_party(deployed_members)
@@ -728,23 +734,25 @@ class PartyState:
         if not isinstance(target, PlayerState) or not any(
             target is member for member in deployed_members
         ):
-            return False
-        item = get_supply_item("mana_potion")
-        if (
-            item is None
-            or item.mana_restore_percent <= 0
-            or not target.health.is_alive()
-            or target.mana_resource.current >= target.mana_resource.maximum
-            or self._carried_items.get(item.item_id, 0) < 1
-        ):
-            return False
-        amount = target.mana_resource.maximum * item.mana_restore_percent // 100
-        if amount <= 0:
-            return False
-        if not self.consume_carried_supplies({item.item_id: 1}):
-            return False
-        target.mana_resource.restore(amount)
-        return True
+            return "target_not_deployed"
+        if item_id not in {"healing_potion", "mana_potion"}:
+            return "unknown_consumable"
+        item = get_supply_item(item_id)
+        if item is None or not target.health.is_alive():
+            return "target_not_alive"
+        if item_id == "healing_potion":
+            if item.healing_percent <= 0:
+                return "no_effect"
+            if target.health.current >= target.health.maximum:
+                return "resource_full"
+        else:
+            if item.mana_restore_percent <= 0:
+                return "no_effect"
+            if target.mana_resource.current >= target.mana_resource.maximum:
+                return "resource_full"
+        if self._carried_items.get(item.item_id, 0) < 1:
+            return "no_carried_supply"
+        return None
 
     def _is_floor_two_helper_party(self, party_members):
         if (
@@ -855,26 +863,9 @@ class PartyState:
         policy = _require_route_policy(policy)
         if policy.run_id_attr is not None and not callable(run_id_factory):
             raise TypeError("run_id_factory must be callable")
-        if not self.tutorial_complete or (
-            policy.prerequisite_clear_attr is not None
-            and not getattr(self, policy.prerequisite_clear_attr)
-        ):
-            raise ValueError(policy.start_requirement_error if policy.prerequisite_clear_attr else policy.start_tutorial_error)
-        if self._phase is not DungeonPhase.HUB:
-            raise ValueError(policy.start_phase_error)
-        if len(self._active_drifter_ids) != 2:
-            raise ValueError(policy.start_party_error)
-        if (
-            policy.permanent_roster_size > 2
-            and len(self._companions) + 1 != policy.permanent_roster_size
-        ):
-            raise ValueError(policy.start_roster_error)
-        if (
-            policy.requires_helper_on_replay
-            and self._route_is_cleared(policy)
-            and floor_two_replay_requires_available_helper(self._active_drifter_ids)
-        ):
-            raise ValueError(policy.helper_replay_error)
+        reason = self.route_start_unavailable_reason(policy)
+        if reason is not None:
+            raise ValueError(reason)
 
         run_id = None
         if policy.run_id_attr is not None:
@@ -902,6 +893,35 @@ class PartyState:
             self._resolved_run_events = []
         self._phase = DungeonPhase.OUTING
         return run_id if policy.returns_run_id_on_start else rate
+
+    def route_start_unavailable_reason(self, policy):
+        """Return the existing start rejection without mutating route state."""
+        policy = _require_route_policy(policy)
+        if not self.tutorial_complete or (
+            policy.prerequisite_clear_attr is not None
+            and not getattr(self, policy.prerequisite_clear_attr)
+        ):
+            return (
+                policy.start_requirement_error
+                if policy.prerequisite_clear_attr
+                else policy.start_tutorial_error
+            )
+        if self._phase is not DungeonPhase.HUB:
+            return policy.start_phase_error
+        if len(self._active_drifter_ids) != 2:
+            return policy.start_party_error
+        if (
+            policy.permanent_roster_size > 2
+            and len(self._companions) + 1 != policy.permanent_roster_size
+        ):
+            return policy.start_roster_error
+        if (
+            policy.requires_helper_on_replay
+            and self._route_is_cleared(policy)
+            and floor_two_replay_requires_available_helper(self._active_drifter_ids)
+        ):
+            return policy.helper_replay_error
+        return None
 
     def _route_is_cleared(self, policy):
         return policy.cleared_attr is not None and bool(
@@ -1618,6 +1638,7 @@ class PartyState:
         active_drifter_ids=None,
         require_active_run_scope=True,
         _share_run_events=False,
+        _hub_economy_state=None,
     ):
         state = object.__new__(cls)
         state._companions = tuple(companions)
@@ -1651,7 +1672,12 @@ class PartyState:
             state._set_active_drifter_ids(active_drifter_ids)
         state._shared_gold = _nonnegative("shared_gold", snapshot["shared_gold"])
         state._shared_items = _item_stacks(snapshot["shared_items"])
-        state._hub_economy = HubEconomyState(snapshot.get("hub_economy"))
+        if _hub_economy_state is None:
+            state._hub_economy = HubEconomyState(snapshot.get("hub_economy"))
+        elif isinstance(_hub_economy_state, HubEconomyState):
+            state._hub_economy = _hub_economy_state
+        else:
+            raise TypeError("_hub_economy_state must be a HubEconomyState")
         state._carried_items = _item_stacks(snapshot.get("carried_items", {}))
         if sum(state._carried_items.values()) > MAX_CARRIED_SUPPLY_UNITS:
             raise ValueError("carried supplies exceed the six-unit capacity")

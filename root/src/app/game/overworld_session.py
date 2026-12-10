@@ -32,13 +32,22 @@ from app.game.alchemy import AlchemyService, AlchemyStatus
 from app.game.overworld_state import ContextualRoutePhase, OverworldState
 from app.game.party_state import DungeonPhase, PartyState
 from app.game.recruitment import available_recruitment_event
+from app.game.party_operations import (
+    recruit_drifter,
+    recruitment_offer,
+    select_active_party,
+)
 from app.game.permanent_discovery import (
     DiscoveryClaimStatus,
     PermanentDiscoveryService,
 )
 from app.game.run_events import RunEventService, RunEventStatus
-from app.game.respec import RespecService, RespecStatus
-from app.game.equipment import EquipmentActionStatus, EquipmentService
+from app.game.respec import RespecStatus
+from app.game.equipment import (
+    EquipmentActionStatus,
+    EquipmentService,
+    can_manage_equipment_target,
+)
 from app.game.armor_progression import ArmorProgressionService, ArmorProgressionStatus
 from app.game.alchemist import AlchemistService, AlchemistStatus
 from app.game.floor_two_boss_helper import (
@@ -52,17 +61,20 @@ from app.game.region_progression import (
     is_reunion_boss_eligible,
     reunion_boss_unavailable_reason,
 )
-from app.game.route_launch import prepare_route_candidate, route_floor_label
+from app.game.route_launch import (
+    prepare_route_candidate,
+    route_floor_label,
+    route_launch_availability,
+)
 from app.game.overworld_route_settlement import RouteSettlementWorkflow
 from app.game.route_run_policy import (
     FLOOR_FOUR_RUN,
     FLOOR_THREE_RUN,
     FLOOR_TWO_RUN,
+    route_run_policy_for,
     standard_encounter_policy,
 )
 from app.runtime_contracts import is_overworld_ui
-from app.game.overworld_hub_workflow import HubWorkflow
-from app.game.overworld_equipment_workflow import EquipmentWorkflow
 from app.game.overworld_story_discovery_workflow import (
     StoryDiscoveryWorkflow,
     UNHANDLED as _UNHANDLED_STORY_DISCOVERY,
@@ -157,6 +169,9 @@ _BATTLE_INPUT_TYPES = (
     GoBack,
 )
 _UNHANDLED_ACTION = object()
+_PENDING_ROUTE_SETTLEMENT_NOTICE = (
+    "Finalize the pending route settlement before continuing."
+)
 
 
 def _replace_instance_attributes(existing, updated):
@@ -243,8 +258,8 @@ class OverworldSession:
         self._selected_weapon_target_id = None
         self._respec_preview = None
         self._respec_target_id = None
-        self._equipment_workflow = EquipmentWorkflow()
-        self._hub_workflow = HubWorkflow()
+        self._equipment_workflow = None
+        self._hub_workflow = None
         self._adventure_text = None
         self._notice = None
         self._quit_return_screen = None
@@ -255,6 +270,7 @@ class OverworldSession:
         self._selected_region_id = None
         self._active_battle = None
         self._active_battle_context = None
+        self._battle_settlement_pending = False
         self._last_presented_view = None
 
     @property
@@ -265,13 +281,275 @@ class OverworldSession:
     def active_battle(self):
         return self._active_battle
 
+    def _get_equipment_workflow(self):
+        if self._equipment_workflow is None:
+            from app.game.overworld_equipment_workflow import EquipmentWorkflow
+
+            self._equipment_workflow = EquipmentWorkflow()
+            if self._selected_character_target_id is not None:
+                self._equipment_workflow.select_target(
+                    self._selected_character_target_id
+                )
+        return self._equipment_workflow
+
+    def _get_hub_workflow(self):
+        if self._hub_workflow is None:
+            from app.game.overworld_hub_workflow import HubWorkflow
+
+            self._hub_workflow = HubWorkflow()
+        return self._hub_workflow
+
     def current_view(self) -> SessionView:
         if self._active_battle is not None:
-            battle = self._active_battle
-            view = battle.current_view()
-            if battle.is_complete:
-                self._finalize_active_battle()
+            view = self._active_battle.current_view()
+            if self._battle_settlement_pending:
+                view = view.with_settlement_pending()
             return self._with_expedition_status(view)
+        return self._build_view()
+
+    def route_availability(self, route_id, *, destination_id=None):
+        """Query route eligibility independently of the active screen."""
+        if self._active_battle is not None:
+            return "An encounter is already active."
+        if self._battle_settlement_pending:
+            return "Finalize the completed encounter before continuing."
+        pending = self._pending_route_settlement()
+        if pending is not None:
+            return _PENDING_ROUTE_SETTLEMENT_NOTICE
+        return route_launch_availability(
+            self.game_state,
+            route_id,
+            destination_id=destination_id,
+        )
+
+    def encounter_availability(self, *, expected_phase=None):
+        """Query whether the current authored encounter may be entered or retried."""
+        game_state = self.game_state
+        party_state = game_state.party_state
+        overworld = game_state.overworld_state
+        if self._active_battle is not None:
+            return "An encounter is already active."
+        node = get_route_node_spec(overworld.current_route_node_id)
+        if node.kind not in {RouteNodeKind.COMBAT, RouteNodeKind.BOSS} or node.encounter_id is None:
+            return "No encounter is available here."
+        if (
+            game_state.floor_two_boss_settlement_pending
+            or game_state.floor_three_boss_settlement_pending
+            or game_state.floor_four_boss_settlement_pending
+            or game_state.floor_five_approach_settlement_pending
+            or game_state.floor_five_reunion_settlement_pending
+        ):
+            return "Finalize the pending route settlement before entering another encounter."
+        if self._battle_settlement_pending:
+            return "Finalize the completed encounter before entering another encounter."
+        if (
+            overworld.active_route_id == "floor_two"
+            and node.kind is RouteNodeKind.BOSS
+            and party_state.floor_two_boss_helper_id is None
+        ):
+            return "Choose D3 or D4 at the Pre-Boss Rest before entering this boss."
+        phase = overworld.current_contextual_route_phase
+        if expected_phase is not None:
+            expected_phase = ContextualRoutePhase(expected_phase)
+            if phase is not expected_phase:
+                return "The encounter is not available in the current route phase."
+        if (
+            phase is not ContextualRoutePhase.ENTER_ENCOUNTER
+            and phase is not ContextualRoutePhase.RETRY
+        ):
+            return "The encounter is not available in the current route phase."
+        return None
+
+    def rest_availability(self, *, operation):
+        """Query a Rest operation from route state, not presentation navigation."""
+        game_state = self.game_state
+        party_state = game_state.party_state
+        policy = route_run_policy_for(game_state.overworld_state.active_route_id)
+        if operation not in ("recover", "continue", "extract"):
+            raise ValueError("unsupported Rest operation")
+        overworld = game_state.overworld_state
+        node = get_route_node_spec(overworld.current_route_node_id)
+        if (
+            node.kind is not RouteNodeKind.REST
+            or not any(
+                route_node.node_id == node.node_id
+                for route_node in get_route_spec(overworld.active_route_id).nodes
+            )
+            or node.node_id in overworld._resolved_rest_node_ids
+        ):
+            return "That Rest is not available."
+        if (
+            self._active_battle is not None
+            or self._battle_settlement_pending
+            or game_state.floor_two_boss_settlement_pending
+            or game_state.floor_three_boss_settlement_pending
+            or game_state.floor_four_boss_settlement_pending
+            or game_state.floor_five_approach_settlement_pending
+            or game_state.floor_five_reunion_settlement_pending
+        ):
+            return "That Rest is not available."
+        surface_rest = (
+            overworld.active_route_id == "surface"
+            and party_state.phase is DungeonPhase.OUTSIDE
+        )
+        legacy_floor_one_run = (
+            overworld.active_route_id == "floor_one"
+            and party_state.phase is DungeonPhase.OUTING
+            and party_state.active_run_route_id is None
+        )
+        active_route_run = (
+            party_state.active_run_route_id == overworld.active_route_id
+            or legacy_floor_one_run
+        )
+        if (
+            operation in ("recover", "continue")
+            and not (
+                surface_rest
+                or (
+                    party_state.phase is DungeonPhase.OUTING
+                    and active_route_run
+                )
+            )
+        ):
+            return "That Rest is not available."
+        if (
+            operation == "continue"
+            and overworld.active_route_id == "floor_two"
+            and node.node_id == "floor_two_pre_boss_rest"
+            and party_state.floor_two_boss_helper_id is None
+        ):
+            return "Choose D3 or D4 at the Pre-Boss Rest before continuing."
+        if operation == "extract" and (
+            policy is None
+            or not policy.supports_extraction
+            or party_state.phase is not DungeonPhase.OUTING
+            or not active_route_run
+        ):
+            return "Extraction is not available here."
+        return None
+
+    def enter_encounter(self):
+        return self._enter_current_encounter(
+            expected_phase=ContextualRoutePhase.ENTER_ENCOUNTER
+        )
+
+    def retry_encounter(self):
+        return self._enter_current_encounter(
+            expected_phase=ContextualRoutePhase.RETRY
+        )
+
+    def _enter_current_encounter(self, *, expected_phase):
+        reason = self.encounter_availability(
+            expected_phase=expected_phase
+        )
+        if reason is not None:
+            self._notice = reason
+            return self.current_view()
+        battle = self._create_active_battle(ui=None)
+        if battle is None:
+            return self.current_view()
+        return self._initialize_active_battle_view(battle)
+
+    def finalize_route_completion(self, route_id):
+        """Explicitly retry the route-specific pending clear transaction."""
+        if route_id == "floor_two":
+            pending_field, finalize_name = (
+                "floor_two_boss_settlement_pending",
+                "_finalize_floor_two_boss_clear",
+            )
+            finalize_action = OverworldAction.FINALIZE_FLOOR_TWO_CLEAR
+        elif route_id == "floor_three":
+            pending_field, finalize_name = (
+                "floor_three_boss_settlement_pending",
+                "_finalize_floor_three_boss_clear",
+            )
+            finalize_action = OverworldAction.FINALIZE_FLOOR_THREE_CLEAR
+        elif route_id == "floor_four":
+            pending_field, finalize_name = (
+                "floor_four_boss_settlement_pending",
+                "_finalize_floor_four_boss_clear",
+            )
+            finalize_action = OverworldAction.FINALIZE_FLOOR_FOUR_CLEAR
+        elif route_id == "floor_five_approach":
+            pending_field, finalize_name = (
+                "floor_five_approach_settlement_pending",
+                "_finalize_floor_five_approach",
+            )
+            finalize_action = OverworldAction.FINALIZE_FLOOR_FIVE_APPROACH
+        elif route_id == "floor_five_reunion":
+            pending_field, finalize_name = (
+                "floor_five_reunion_settlement_pending",
+                "_finalize_floor_five_reunion",
+            )
+            finalize_action = OverworldAction.FINALIZE_FLOOR_FIVE_REUNION
+        else:
+            raise ValueError(f"route completion is unsupported: {route_id!r}")
+        if self._active_battle is not None:
+            self._notice = "An encounter is already active."
+            return False
+        if self._battle_settlement_pending:
+            self._notice = "Finalize the completed encounter before continuing."
+            return False
+        pending = self._pending_route_settlement()
+        if pending is not None and pending is not finalize_action:
+            self._notice = _PENDING_ROUTE_SETTLEMENT_NOTICE
+            return False
+        if not getattr(self.game_state, pending_field):
+            self._notice = "That option is not available."
+            return False
+        return getattr(self, finalize_name)()
+
+    def extract_from_rest(self):
+        """Begin the existing partial-extraction flow from the current Rest."""
+        reason = self.rest_availability(operation="extract")
+        if reason is not None:
+            self._notice = reason
+            return False
+        if not self._persist_route_rest_fallback(extraction=True):
+            return False
+        policy = route_run_policy_for(self.game_state.overworld_state.active_route_id)
+        if policy is None or not self.game_state.party_state.begin_route_extraction(
+            policy,
+            partial=True,
+        ):
+            self._notice = "Extraction is not available here."
+            return False
+        self._screen = OverworldScreen.EXTRACTION
+        floor_number = route_floor_label(policy.route_id)
+        self._adventure_text = (
+            f"You extract from Floor {floor_number} early. Half of adjusted XP and gold "
+            "are secured, and all run items are kept."
+        )
+        return True
+
+    def settle_completed_battle(self):
+        """Settle one resolved battle through its existing route transaction."""
+        battle = self._active_battle
+        if battle is None or not battle.is_complete:
+            raise RuntimeError("there is no completed battle to settle")
+        if self._battle_settlement_pending:
+            raise RuntimeError("pending settlement requires explicit recovery")
+        return self._attempt_battle_settlement(battle)
+
+    def recover_battle_settlement(self):
+        """Explicitly retry a retained completed battle after a save failure."""
+        battle = self._active_battle
+        if (
+            battle is None
+            or not battle.is_complete
+            or not self._battle_settlement_pending
+        ):
+            raise RuntimeError("there is no pending battle settlement to recover")
+        return self._attempt_battle_settlement(battle)
+
+    def _attempt_battle_settlement(self, battle):
+        self._battle_settlement_pending = True
+        self._finalize_active_battle()
+        if self._active_battle is battle:
+            return self._with_expedition_status(
+                battle.current_view().with_settlement_pending()
+            )
+        self._battle_settlement_pending = False
         return self._build_view()
 
     def current_expedition_status_text(self):
@@ -326,34 +604,31 @@ class OverworldSession:
             battle = self._active_battle
             current_view = battle.current_view()
             if battle.is_complete:
-                result = self._finalize_active_battle()
-                if result is not None:
-                    return result
-                return self._with_expedition_status(current_view)
+                if self._battle_settlement_pending:
+                    return self._with_expedition_status(
+                        current_view.with_settlement_pending()
+                    )
+                self.settle_completed_battle()
+                return self._completed_battle_view(battle)
             if not isinstance(session_input, _BATTLE_INPUT_TYPES):
                 return self._with_expedition_status(current_view)
             view = battle.submit(session_input)
             if battle.is_complete:
-                result = self._finalize_active_battle()
-                if result is not None:
-                    return result
+                if not self._battle_settlement_pending:
+                    self.settle_completed_battle()
+                return self._completed_battle_view(battle)
             return self._with_expedition_status(view)
 
+        pending = self._pending_route_settlement()
+        if pending is not None and not (
+            isinstance(session_input, ChooseOverworldAction)
+            and session_input.action is pending
+        ):
+            self._notice = _PENDING_ROUTE_SETTLEMENT_NOTICE
+            return self._build_view()
+
+        self._normalize_navigation_state()
         view = self._build_view()
-        if self.game_state.floor_five_reunion_settlement_pending and not (
-            isinstance(session_input, ChooseOverworldAction)
-            and session_input.action
-            is OverworldAction.FINALIZE_FLOOR_FIVE_REUNION
-        ):
-            self._notice = "Finalize the Ashen Regent victory before continuing."
-            return self._build_view()
-        if self.game_state.floor_five_approach_settlement_pending and not (
-            isinstance(session_input, ChooseOverworldAction)
-            and session_input.action
-            is OverworldAction.FINALIZE_FLOOR_FIVE_APPROACH
-        ):
-            self._notice = "Finalize the Ashen Vault approach before continuing."
-            return self._build_view()
         if isinstance(session_input, _BATTLE_INPUT_TYPES):
             return view
         if isinstance(
@@ -482,15 +757,12 @@ class OverworldSession:
             OverworldAction.ENTER_ENCOUNTER,
             OverworldAction.RETRY,
         }:
-            battle = self._create_active_battle(ui=None)
-            if battle is None:
-                return self._build_view()
-            battle_view = battle.current_view()
-            if battle.is_complete:
-                result = self._finalize_active_battle()
-                if result is not None:
-                    return result
-            return self._with_expedition_status(battle_view)
+            operation = (
+                self.retry_encounter
+                if session_input.action is OverworldAction.RETRY
+                else self.enter_encounter
+            )
+            return operation()
         if session_input.action is OverworldAction.READY:
             party_state = self.game_state.party_state
             party_members = self.game_state.active_party_members
@@ -514,12 +786,7 @@ class OverworldSession:
                 self._active_battle_context = None
                 party_state.cancel_outing_start()
                 return self._build_view()
-            battle_view = battle.current_view()
-            if battle.is_complete:
-                result = self._finalize_active_battle()
-                if result is not None:
-                    return result
-            return self._with_expedition_status(battle_view)
+            return self._initialize_active_battle_view(battle)
         result = self._dispatch(session_input.action)
         if result is OverworldSessionResult.QUIT:
             return result
@@ -541,7 +808,15 @@ class OverworldSession:
                     battle_ui = self._battle_ui_factory()
                 battle_ui.render(view)
                 if view.interaction_phase is InteractionPhase.COMPLETE:
-                    view = self.current_view()
+                    if self._active_battle is None:
+                        view = self.current_view()
+                    elif view.settlement_pending:
+                        if not battle_ui.read_settlement_recovery(view):
+                            return OverworldSessionResult.QUIT
+                        view = self.recover_battle_settlement()
+                    else:
+                        self.settle_completed_battle()
+                        view = self.current_view()
                     battle_ui = None
                     continue
                 battle_input = battle_ui.read_input(view)
@@ -602,19 +877,14 @@ class OverworldSession:
         )
 
     def _build_view(self):
-        if (
-            self._screen is OverworldScreen.COMPANION_SELECTION
-            and available_recruitment_event(self.game_state) is None
-        ):
-            self._screen = OverworldScreen.HUB
-            self._adventure_text = None
         return self._presenter.build(
             self.game_state,
             screen=self._screen,
             selected_item_key=self._selected_item_key,
             selected_character_target_id=(
                 self._equipment_workflow.selected_target_id
-                if self._screen in {
+                if self._equipment_workflow is not None
+                and self._screen in {
                     OverworldScreen.EQUIPMENT,
                     OverworldScreen.BLACKSMITH,
                     OverworldScreen.ENCHANTER,
@@ -638,7 +908,11 @@ class OverworldSession:
                 and self.game_state.party_state.phase is DungeonPhase.HUB
             ),
             respec_preview=self._respec_preview,
-            selected_equipment_instance_id=self._equipment_workflow.selected_instance_id,
+            selected_equipment_instance_id=(
+                None
+                if self._equipment_workflow is None
+                else self._equipment_workflow.selected_instance_id
+            ),
             equipment_confirmation=self._equipment_confirmation_view(),
             discovery_source_id=self._story_discovery_workflow.discovery_source_id,
             discovery_target_id=self._story_discovery_workflow.discovery_target_id,
@@ -648,6 +922,30 @@ class OverworldSession:
             story_scene_id=self._story_discovery_workflow.story_scene_id,
             now=(self._now_factory() if self._now_factory is not None else None),
         )
+
+    def _initialize_active_battle_view(self, battle):
+        view = battle.initialize()
+        if battle.is_complete:
+            if not self._battle_settlement_pending:
+                self.settle_completed_battle()
+            return self._completed_battle_view(battle)
+        return self._with_expedition_status(view)
+
+    def _completed_battle_view(self, battle):
+        view = battle.current_view()
+        if self._active_battle is battle and self._battle_settlement_pending:
+            view = view.with_settlement_pending()
+        return self._with_expedition_status(view)
+
+    def _normalize_navigation_state(self):
+        if (
+            self._screen is OverworldScreen.COMPANION_SELECTION
+            and available_recruitment_event(self.game_state) is None
+        ):
+            self._screen = OverworldScreen.HUB
+            self._adventure_text = None
+            return True
+        return False
 
     def _select_expedition_plan(self, view, session_input):
         if view.screen is not OverworldScreen.EXPEDITION_SETUP:
@@ -756,14 +1054,11 @@ class OverworldSession:
         if battle is None:
             self._notice = "Your assignment is active. Enter the encounter when ready."
             return None
-        battle_view = battle.current_view()
-        if battle.is_complete:
-            result = self._finalize_active_battle()
-            if result is not None:
-                return result
-        return battle_view
+        return self._initialize_active_battle_view(battle)
 
     def _equipment_confirmation_view(self):
+        if self._equipment_workflow is None:
+            return None
         return self._equipment_workflow.confirmation_view(self._screen)
 
     def _save_available(self):
@@ -821,29 +1116,15 @@ class OverworldSession:
         ):
             self._notice = "That skill is not available for the selected Drifter."
             return
-        try:
-            player = self.game_state.member_for_drifter_id(
-                session_input.drifter_id
-            )
-        except (TypeError, ValueError):
-            self._notice = "That Drifter is not available."
-            return
-
         if isinstance(session_input, ChooseAdvancementPurchase):
-            option = first_or_none(
-                row
-                for row in skills.advancement_options
-                if row.skill_id == session_input.skill_id
-            )
-            if option is None or not option.can_purchase:
-                self._notice = (
-                    option.blocked_reason
-                    if option is not None
-                    else "That skill is not available."
-                )
-                return
+            from app.game.character_operations import purchase_character_skill
+
             try:
-                purchased = player.purchase_advancement(session_input.skill_id)
+                purchased = purchase_character_skill(
+                    self.game_state,
+                    session_input.drifter_id,
+                    session_input.skill_id,
+                )
             except (TypeError, ValueError):
                 self._notice = "That skill is not available."
                 return
@@ -852,14 +1133,12 @@ class OverworldSession:
             )
             return
 
-        if not any(
-            move.move_id == session_input.move_id
-            for move in skills.available_moves
-        ):
-            self._notice = "That move is not unlocked for the selected Drifter."
-            return
+        from app.game.character_operations import equip_character_move
+
         try:
-            player.equip_normal_move(
+            equip_character_move(
+                self.game_state,
+                session_input.drifter_id,
                 session_input.move_id,
                 slot=session_input.slot,
             )
@@ -877,31 +1156,22 @@ class OverworldSession:
         )
         if (
             view.screen is not OverworldScreen.HEALING_TARGETS
-            or not any(
-                target.drifter_id == session_input.drifter_id
-                for target in view.healing_targets
-            )
             or item_id not in {"healing_potion", "mana_potion"}
         ):
             self._notice = "That supply target is not available."
             return
-        target = self.game_state.member_for_drifter_id(session_input.drifter_id)
-        resource = (
-            target.health if item_id == "healing_potion" else target.mana_resource
+        from app.game.inventory_operations import use_carried_consumable
+
+        result = use_carried_consumable(
+            self.game_state,
+            item_id,
+            session_input.drifter_id,
         )
-        before = resource.current
-        use_supply = (
-            self.game_state.party_state.use_healing_potion
-            if item_id == "healing_potion"
-            else self.game_state.party_state.use_mana_potion
-        )
-        if not use_supply(
-            target,
-            deployed_members=self.game_state.active_party_members,
-        ):
+        if not result[0]:
             self._notice = "That potion is no longer available."
             return
-        restored = resource.current - before
+        target = self.game_state.member_for_drifter_id(session_input.drifter_id)
+        restored = result[3]
         self._screen = OverworldScreen.ITEMS
         if self.game_state.party_state.carried_items.get(item_id, 0):
             self._selected_item_key = f"carried-item:{item_id}"
@@ -915,116 +1185,58 @@ class OverworldSession:
         if view.screen is not OverworldScreen.COMPANION_SELECTION:
             self._notice = "That Drifter is not available."
             return
-        event = available_recruitment_event(self.game_state)
-        if event is None:
+        offer = recruitment_offer(self.game_state)
+        if offer is None:
             self._screen = OverworldScreen.HUB
             self._adventure_text = None
             self._notice = "That Drifter is not available."
             return
-        choice = first_or_none(
-            choice
-            for choice in view.companion_choices
-            if choice.event_id == session_input.event_id
-            and choice.drifter_id == session_input.drifter_id
+        save_port = (
+            self._save_port_instance()
+            if offer[0] == "floor_two_hub_recruitment"
+            or offer[0] == "floor_two_d3_recruitment"
+            else None
         )
-        if choice is None or event.event_id != session_input.event_id:
+        status, result_state, event, result_drifter_id = recruit_drifter(
+            self.game_state,
+            session_input.event_id,
+            session_input.drifter_id,
+            save_port=save_port,
+        )
+        if status == "unavailable":
             self._notice = "That Drifter is not available."
             return
-        if self.game_state.party_state.shared_gold < event.cost:
-            self._notice = f"You need {event.cost} shared gold to recruit a Drifter."
-            return
-        try:
-            profile = get_drifter_spec(choice.drifter_id)
-            companion = PlayerState(profile.create_character())
-            if event.event_id == "floor_two_hub_recruitment":
-                candidate = self.game_state.clone()
-                recruited = candidate.party_state.recruit_companion(
-                    candidate.player_state,
-                    companion,
-                    cost=event.cost,
-                )
-                if not recruited:
-                    self._notice = (
-                        f"You need {event.cost} shared gold to recruit a Drifter."
-                    )
-                    return
-                try:
-                    result = self._save_port_instance().save(candidate)
-                except (SavePortError, TypeError, ValueError):
-                    result = None
-                if result is None or result.status is not SaveLoadStatus.SAVED:
-                    self._notice = (
-                        "The recruitment could not be saved. Nothing changed."
-                    )
-                    return
-                self._game_state = candidate
-                self._screen = OverworldScreen.HUB
-                self._adventure_text = (
-                    f"{profile.display_name} joins the roster at Level 1. "
-                    "Your active party remains unchanged."
-                )
-                self._notice = None
-                return
-            if event.route_id == "floor_two":
-                candidate = self.game_state.clone()
-                target_level = min(
-                    member.level_state.current
-                    for member in candidate.active_party_members
-                )
-                while companion.level_state.current < target_level:
-                    companion.gain_experience(
-                        companion.level_state.next_threshold
-                    )
-                recruited = candidate.party_state.recruit_floor_two_companion(
-                    companion,
-                    recruited_ids=tuple(
-                        member.character.profile.drifter_id
-                        for member in candidate.recruited_members
-                    ),
-                    cost=event.cost,
-                )
-                if not recruited:
-                    self._notice = (
-                        f"You need {event.cost} shared gold to recruit a Drifter."
-                    )
-                    return
-                candidate.story_state.complete_event(event.event_id)
-                try:
-                    result = self._save_port_instance().save(candidate)
-                except (SavePortError, TypeError, ValueError):
-                    result = None
-                if result is None or result.status is not SaveLoadStatus.SAVED:
-                    self._notice = (
-                        "The recruitment could not be saved. Nothing changed."
-                    )
-                    return
-                self._game_state = candidate
-                self._screen = OverworldScreen.REST
-                self._rest_return_screen = None
-                self._adventure_text = (
-                    f"{profile.display_name} joins the roster at Midway Rest. "
-                    "Your active party remains unchanged."
-                )
-                self._notice = None
-                return
-            recruited = self.game_state.party_state.recruit_companion(
-                self.game_state.player_state,
-                companion,
-                cost=event.cost,
+        if status == "insufficient_gold":
+            self._notice = (
+                f"You need {event.cost} shared gold to recruit a Drifter."
             )
-        except (TypeError, ValueError):
-            self._notice = "That Drifter is not available."
             return
-        if not recruited:
-            self._notice = f"You need {event.cost} shared gold to recruit a Drifter."
+        if status == "save_failed":
+            self._notice = "The recruitment could not be saved. Nothing changed."
             return
-        self.game_state.story_state.complete_event(event.event_id)
-        self._screen = OverworldScreen.PARTY_READY
-        lead_name = self.game_state.player_state.character.full_display_name
-        self._adventure_text = (
-            f"{profile.display_name} joins {lead_name}. "
-            "Your party is ready to set out."
-        )
+
+        profile = get_drifter_spec(result_drifter_id)
+        self._game_state = result_state
+        if event.event_id == "floor_two_hub_recruitment":
+            self._screen = OverworldScreen.HUB
+            self._adventure_text = (
+                f"{profile.display_name} joins the roster at Level 1. "
+                "Your active party remains unchanged."
+            )
+        elif event.route_id == "floor_two":
+            self._screen = OverworldScreen.REST
+            self._rest_return_screen = None
+            self._adventure_text = (
+                f"{profile.display_name} joins the roster at Midway Rest. "
+                "Your active party remains unchanged."
+            )
+        else:
+            self._screen = OverworldScreen.PARTY_READY
+            lead_name = self.game_state.player_state.character.full_display_name
+            self._adventure_text = (
+                f"{profile.display_name} joins {lead_name}. "
+                "Your party is ready to set out."
+            )
         self._notice = None
 
     def _select_floor_two_boss_helper(self, view, session_input):
@@ -1062,21 +1274,11 @@ class OverworldSession:
         self._notice = None
 
     def _select_active_pair(self, view, session_input):
-        offered = any(
-            choice.drifter_ids == session_input.drifter_ids
-            for choice in view.active_party_choices
-        )
-        if view.screen is not OverworldScreen.PARTY_SELECTION or not offered:
+        if view.screen is not OverworldScreen.PARTY_SELECTION:
             self._notice = "That party is not available."
             return
         try:
-            self.game_state.party_state.select_active_pair(
-                session_input.drifter_ids,
-                recruited_ids=tuple(
-                    member.character.profile.drifter_id
-                    for member in self.game_state.recruited_members
-                ),
-            )
+            select_active_party(self.game_state, session_input.drifter_ids)
         except (TypeError, ValueError):
             self._notice = "That party is not available."
             return
@@ -1138,17 +1340,20 @@ class OverworldSession:
             self._adventure_text = self.FLOOR_ONE_WARNING
             self._notice = None
             return
-        start_destination = {
-            "floor_two": self._start_floor_two,
-            "floor_three": self._start_floor_three,
-            "drowned_reliquary": self._start_floor_four,
-            "ashen_vault": self._start_floor_five_approach,
+        route_selection = {
+            "floor_two": ("floor_two", None),
+            "floor_three": ("floor_three", None),
+            "drowned_reliquary": ("floor_four", "drowned_reliquary"),
+            "ashen_vault": ("floor_five_approach", "ashen_vault"),
         }.get(choice.destination_id)
-        if start_destination is None:
+        if route_selection is None:
             self._notice = "This destination is not available yet."
             return
         self._selected_region_id = None
-        start_destination()
+        self.launch_route(
+            route_selection[0],
+            destination_id=route_selection[1],
+        )
 
     def _resolve_drowned_reliquary_briefing(self):
         if not is_drowned_reliquary_briefing_available(self.game_state):
@@ -1181,23 +1386,20 @@ class OverworldSession:
         self._selected_character_target_id = drifter_id
         self._selected_merchant_target_id = drifter_id
         self._selected_weapon_target_id = drifter_id
-        self._equipment_workflow.select_target(drifter_id)
 
     def _select_merchant_target(self, view, session_input):
-        merchant = view.merchant
-        if view.screen is not OverworldScreen.BLACKSMITH or merchant is None:
-            self._notice = "That Drifter is not available."
-            return
-        if not any(
-            target.drifter_id == session_input.drifter_id
-            for target in merchant.targets
+        if (
+            view.screen is not OverworldScreen.BLACKSMITH
+            or not can_manage_equipment_target(
+                self.game_state, session_input.drifter_id
+            )
         ):
             self._notice = "That Drifter is not available."
             return
         self._selected_merchant_target_id = session_input.drifter_id
         self._selected_character_target_id = session_input.drifter_id
         self._selected_weapon_target_id = session_input.drifter_id
-        self._equipment_workflow.select_target(session_input.drifter_id)
+        self._get_equipment_workflow().select_target(session_input.drifter_id)
         self._notice = None
 
     def _select_weapon_target(self, view, session_input):
@@ -1226,10 +1428,23 @@ class OverworldSession:
             OverworldScreen.EQUIPMENT,
             OverworldScreen.BLACKSMITH,
             OverworldScreen.ENCHANTER,
-        } and view.equipment is not None:
-            targets = view.equipment.targets
-        if targets is None or not any(
-            target.drifter_id == session_input.drifter_id for target in targets
+        }:
+            if not can_manage_equipment_target(
+                self.game_state, session_input.drifter_id
+            ):
+                self._notice = "That Drifter is not available."
+                return
+            targets = ()
+        if targets is None or (
+            view.screen not in {
+                OverworldScreen.EQUIPMENT,
+                OverworldScreen.BLACKSMITH,
+                OverworldScreen.ENCHANTER,
+            }
+            and not any(
+                target.drifter_id == session_input.drifter_id
+                for target in targets
+            )
         ):
             self._notice = "That Drifter is not available."
             return
@@ -1238,7 +1453,7 @@ class OverworldSession:
             OverworldScreen.BLACKSMITH,
             OverworldScreen.ENCHANTER,
         }:
-            self._equipment_workflow.select_target(session_input.drifter_id)
+            self._get_equipment_workflow().select_target(session_input.drifter_id)
         else:
             self._selected_character_target_id = session_input.drifter_id
             self._selected_weapon_target_id = session_input.drifter_id
@@ -1246,10 +1461,12 @@ class OverworldSession:
         self._notice = None
 
     def _select_equipment_instance(self, view, session_input):
-        self._notice = self._equipment_workflow.select_instance(view, session_input)
+        self._notice = self._get_equipment_workflow().select_instance(
+            self.game_state, view.screen, session_input
+        )
 
     def _perform_equipment_action(self, view, session_input):
-        result = self._equipment_workflow.perform_action(
+        result = self._get_equipment_workflow().perform_action(
             self.game_state,
             view,
             session_input,
@@ -1262,7 +1479,7 @@ class OverworldSession:
         self._adventure_text = result.adventure_text
 
     def _confirm_equipment_action(self, view, session_input):
-        result = self._equipment_workflow.confirm_action(
+        result = self._get_equipment_workflow().confirm_action(
             self.game_state,
             view,
             session_input,
@@ -1276,10 +1493,12 @@ class OverworldSession:
 
     @staticmethod
     def _alchemy_craft_notice(preview):
+        from app.game.overworld_hub_workflow import HubWorkflow
+
         return HubWorkflow.alchemy_craft_notice(preview)
 
     def _confirm_alchemy_craft(self):
-        result = self._hub_workflow.confirm_alchemy_craft(
+        result = self._get_hub_workflow().confirm_alchemy_craft(
             self.game_state,
             screen=self._screen,
             notice=self._notice,
@@ -1292,7 +1511,7 @@ class OverworldSession:
         self._adventure_text = result.adventure_text
 
     def _perform_hub_economy_action(self, view, session_input):
-        result = self._hub_workflow.perform_economy_action(
+        result = self._get_hub_workflow().perform_economy_action(
             self.game_state,
             view,
             session_input,
@@ -1305,7 +1524,7 @@ class OverworldSession:
         self._adventure_text = result.adventure_text
 
     def _perform_merchant_action(self, view, session_input):
-        result = self._hub_workflow.perform_blacksmith_action(
+        result = self._get_hub_workflow().perform_blacksmith_action(
             self.game_state,
             view,
             session_input,
@@ -1319,38 +1538,54 @@ class OverworldSession:
 
     @staticmethod
     def _vendor_weapon_failure(result):
+        from app.game.overworld_hub_workflow import HubWorkflow
+
         return HubWorkflow._vendor_weapon_failure(result)
 
     @staticmethod
     def _merchant_failure_message(reason):
+        from app.game.overworld_hub_workflow import HubWorkflow
+
         return HubWorkflow.merchant_failure_message(reason)
 
     def _increase_permanent_stat(self, view, overworld_input):
         if view.screen is not OverworldScreen.SKILLS or view.skills is None:
             self._notice = "That stat is not available."
             return
-
         row = first_or_none(
-            row
-            for row in view.skills.stats
-            if row.stat_name == overworld_input.stat_name
+            value
+            for value in view.skills.stats
+            if value.stat_name == overworld_input.stat_name
         )
-        if row is None or not row.increase_enabled:
-            self._notice = self._stat_unavailable_message(
-                row.disabled_reason if row is not None else None
-            )
-            return
+        from app.game.character_operations import increase_character_stat
 
         try:
             selected_id = view.skills.selected_target_id
             member = self.game_state.member_for_drifter_id(selected_id)
-            new_value = member.increase_permanent_stat(row.stat_name)
-        except (TypeError, ValueError):
-            self._notice = "That stat is not available."
+            new_value = increase_character_stat(
+                self.game_state,
+                selected_id,
+                overworld_input.stat_name,
+            )
+        except (TypeError, ValueError) as error:
+            message = str(error)
+            if message == "no Growth Points available":
+                self._notice = "Earn Growth Points by leveling up."
+            elif message == "stat is already at its maximum":
+                self._notice = "That stat is already at its maximum."
+            else:
+                self._notice = self._stat_unavailable_message(
+                    row.disabled_reason if row is not None else None
+                )
             return
 
+        stat_label = (
+            row.label
+            if row is not None
+            else overworld_input.stat_name.capitalize()
+        )
         self._notice = (
-            f"{row.label} increased to {new_value}. "
+            f"{stat_label} increased to {new_value}. "
             f"Growth Points remaining: "
             f"{member.growth_points}."
         )
@@ -1395,7 +1630,7 @@ class OverworldSession:
         if result is not _UNHANDLED_ACTION:
             return result
         if action is OverworldAction.RETURN_TO_HUB:
-            self._return_to_hub()
+            self.settle_extraction()
             return None
         result = self._dispatch_menu_action(action)
         if result is not _UNHANDLED_ACTION:
@@ -1404,7 +1639,9 @@ class OverworldSession:
         if result is not _UNHANDLED_ACTION:
             return result
         if action in (OverworldAction.ENTER_ENCOUNTER, OverworldAction.RETRY):
-            self._run_current_encounter()
+            self._run_current_encounter(
+                retry=action is OverworldAction.RETRY
+            )
             return None
         self._notice = self._unavailable_action_message(action)
         return None
@@ -1481,12 +1718,12 @@ class OverworldSession:
             self._resolve_drowned_reliquary_briefing()
             return None
         if action is OverworldAction.EXPEDITIONS:
-            from app.game.expeditions import ExpeditionService
+            from app.game.expedition_state import is_expeditions_unlocked
 
             if (
                 self._screen is not OverworldScreen.HUB
                 or self.game_state.party_state.phase is not DungeonPhase.HUB
-                or not ExpeditionService._is_unlocked(self.game_state)
+                or not is_expeditions_unlocked(self.game_state)
             ):
                 self._notice = "Expeditions are not available here."
                 return None
@@ -1595,91 +1832,29 @@ class OverworldSession:
             self._adventure_text = self.FLOOR_ONE_WARNING
             return None
         if action is OverworldAction.START_FLOOR_TWO:
-            return self._start_floor_two()
+            return self.launch_route("floor_two")
         if action is OverworldAction.START_FLOOR_THREE:
-            return self._start_floor_three()
+            return self.launch_route("floor_three")
         if action is OverworldAction.CHALLENGE_ASHEN_REGENT:
-            return self._start_floor_five_reunion()
+            return self.launch_route("floor_five_reunion")
         if action is OverworldAction.FINALIZE_FLOOR_TWO_CLEAR:
-            if not self.game_state.floor_two_boss_settlement_pending:
-                self._notice = "That option is not available."
-                return None
-            self._finalize_floor_two_boss_clear()
-            return None
+            return self.finalize_route_completion("floor_two")
         if action is OverworldAction.FINALIZE_FLOOR_THREE_CLEAR:
-            if not self.game_state.floor_three_boss_settlement_pending:
-                self._notice = "That option is not available."
-                return None
-            self._finalize_floor_three_boss_clear()
-            return None
+            return self.finalize_route_completion("floor_three")
         if action is OverworldAction.FINALIZE_FLOOR_FOUR_CLEAR:
-            if not self.game_state.floor_four_boss_settlement_pending:
-                self._notice = "That option is not available."
-                return None
-            self._finalize_floor_four_boss_clear()
-            return None
+            return self.finalize_route_completion("floor_four")
         if action is OverworldAction.FINALIZE_FLOOR_FIVE_APPROACH:
-            if not self.game_state.floor_five_approach_settlement_pending:
-                self._notice = "That option is not available."
-                return None
-            self._finalize_floor_five_approach()
-            return None
+            return self.finalize_route_completion("floor_five_approach")
         if action is OverworldAction.FINALIZE_FLOOR_FIVE_REUNION:
-            if not self.game_state.floor_five_reunion_settlement_pending:
-                self._notice = "That option is not available."
-                return None
-            self._finalize_floor_five_reunion()
-            return None
+            return self.finalize_route_completion("floor_five_reunion")
         if action is OverworldAction.SET_OUT:
-            return self._start_floor_one()
+            return self.launch_route("floor_one")
         if action is OverworldAction.RETURN_WITH_TALISMAN:
             self._return_with_talisman()
             return None
         if action is not OverworldAction.EXTRACT:
             return _UNHANDLED_ACTION
-        party_state = self.game_state.party_state
-        route_id = self.game_state.overworld_state.active_route_id
-        if (
-            route_id not in {
-                "floor_one",
-                "floor_two",
-                "floor_three",
-                "floor_four",
-                "floor_five_approach",
-                "floor_five_reunion",
-            }
-            or self._screen is not OverworldScreen.REST
-            or party_state.phase is not DungeonPhase.OUTING
-        ):
-            self._notice = "Extraction is not available here."
-            return None
-        if not self._persist_floor_one_rest_fallback(extraction=True):
-            return None
-        begin_extraction = (
-            {
-                "floor_one": party_state.begin_floor_one_extraction,
-                "floor_two": party_state.begin_floor_two_extraction,
-                "floor_three": party_state.begin_floor_three_extraction,
-                "floor_four": party_state.begin_floor_four_extraction,
-                "floor_five_approach": party_state.begin_floor_five_approach_extraction,
-            }[route_id]
-        )
-        if not begin_extraction(partial=True):
-            self._notice = "Extraction is not available here."
-            return None
-        self._screen = OverworldScreen.EXTRACTION
-        floor_number = {
-            "floor_one": 1,
-            "floor_two": 2,
-            "floor_three": 3,
-            "floor_four": 4,
-            "floor_five_approach": "V",
-        }[route_id]
-        self._adventure_text = (
-            f"You extract from Floor {floor_number} early. Half of adjusted XP and gold "
-            "are secured, and all run items are kept."
-        )
-        return None
+        return self.extract_from_rest()
 
     def _apply_story_discovery_update(self, result):
         if result.publish_candidate:
@@ -1762,74 +1937,22 @@ class OverworldSession:
     def _floor_display(floor_id):
         return StoryDiscoveryWorkflow.floor_display(floor_id)
 
-    def _start_floor_two(self):
-        party_state = self.game_state.party_state
-        if (
-            party_state.floor_two_cleared
-            and floor_two_replay_requires_available_helper(
-                party_state.active_drifter_ids
-            )
-        ):
-            self._notice = (
-                "Choose an active pair that leaves D3 or D4 available "
-                "for the Floor II boss."
-            )
-            return None
-        return self._start_route("floor_two")
-
-    def _start_floor_three(self):
-        party_state = self.game_state.party_state
-        overworld = self.game_state.overworld_state
-        if self.game_state.expedition_state.active_assignment is not None:
-            self._notice = "End the current outing before starting Floor 3."
-            return None
-        if not party_state.floor_two_cleared:
-            self._notice = "Clear Floor 2 before starting Floor 3."
-            return None
-        if len(self.game_state.recruited_members) != 4:
-            self._notice = "Recruit D3 and D4 before starting Floor 3."
-            return None
-
-        return self._start_route("floor_three")
-
-    def _start_floor_four(self):
-        availability = destination_availability(
-            self.game_state,
-            "drowned_reliquary",
-        )
-        if not availability.enabled:
-            self._notice = availability.reason or "The Drowned Reliquary is not available."
-            return None
-        return self._start_route(
-            "floor_four",
-            destination_id="drowned_reliquary",
-        )
-
-    def _start_floor_five_approach(self):
-        availability = destination_availability(
-            self.game_state,
-            "ashen_vault",
-        )
-        if not availability.enabled:
-            self._notice = availability.reason or "The Ashen Vault is not available."
-            return None
-        return self._start_route(
-            "floor_five_approach",
-            destination_id="ashen_vault",
-        )
-
-    def _start_floor_five_reunion(self):
-        reason = reunion_boss_unavailable_reason(self.game_state)
-        if reason is not None:
-            self._notice = reason
-            return None
-        return self._start_route("floor_five_reunion")
-
-    def _return_to_hub(self):
+    def settle_extraction(self):
+        """Settle an extraction through its route-specific candidate transaction."""
+        if self._active_battle is not None:
+            self._notice = "An encounter is already active."
+            return False
+        if self._battle_settlement_pending:
+            self._notice = "Finalize the completed encounter before continuing."
+            return False
+        pending = self._pending_route_settlement()
+        if pending is not None:
+            self._notice = _PENDING_ROUTE_SETTLEMENT_NOTICE
+            return False
         route_id = self.game_state.overworld_state.active_route_id
         if route_id == "floor_five_reunion":
             self._notice = "The Ashen Regent must be resolved before returning to the Hub."
-            return
+            return False
         dungeon_extraction = route_id in {
             "floor_one",
             "floor_two",
@@ -1837,70 +1960,37 @@ class OverworldSession:
             "floor_four",
             "floor_five_approach",
         }
-        if not dungeon_extraction:
-            candidate = self.game_state.clone()
-            party_state = candidate.party_state
-            secured_items = dict(party_state.outing_rewards.items)
-            secured_base_xp = party_state.outing_rewards.experience
-            if not party_state.complete_extraction(candidate.active_party_members):
-                self._notice = "Those rewards are no longer available."
-                return
-            self._restore_members(candidate.recruited_members)
-            candidate.refresh_equipment_projection()
-            settled = self._persist_outing_terminal_state(
-                candidate,
-                secured_base_xp=secured_base_xp,
-            )
-            if settled is None:
-                return
-            self._publish_saved_candidate(self.game_state, settled)
-            self._screen = OverworldScreen.HUB
-            self._adventure_text = (
-                "You return to the Floor 1 Hub. The tutorial rewards are secured. "
-                + _item_reward_text(secured_items, prefix="Items secured:")
-            )
-            return
-
-        candidate = self.game_state.clone()
-        party_state = candidate.party_state
-        secured_items = dict(party_state.outing_rewards.items)
-        secured_base_xp = party_state.outing_rewards.experience
-        complete_extraction = {
-            "floor_one": party_state.complete_extraction,
-            "floor_two": party_state.complete_floor_two_extraction,
-            "floor_three": party_state.complete_floor_three_extraction,
-            "floor_four": party_state.complete_floor_four_extraction,
-            "floor_five_approach": party_state.complete_floor_five_approach_extraction,
-        }.get(route_id, party_state.complete_extraction)
-        if not complete_extraction(
-            candidate.active_party_members,
-        ):
+        prepared = RouteSettlementWorkflow.prepare_hub_return_candidate(
+            self.game_state
+        )
+        if prepared is None:
             self._notice = "Those rewards are no longer available."
-            return
-        self._restore_members(candidate.recruited_members)
-        candidate.refresh_equipment_projection()
-        candidate.overworld_state.return_to_surface_entrance()
+            return False
+        candidate, secured_base_xp, secured_items, _has_active_assignment = prepared
         settled = self._persist_outing_terminal_state(
             candidate,
             secured_base_xp=secured_base_xp,
         )
         if settled is None:
-            return
+            return False
         self._publish_saved_candidate(self.game_state, settled)
         self._screen = OverworldScreen.HUB
-        floor_number = {
-            "floor_one": 1,
-            "floor_two": 2,
-            "floor_three": 3,
-            "floor_four": 4,
-            "floor_five_approach": "V",
-        }[route_id]
-        self._adventure_text = (
-            f"You extract from Floor {floor_number} to the Hub. "
-            "Your run rewards are secured and your "
-            + "recruited Drifters are fully restored. "
-            + _item_reward_text(secured_items, prefix="Items secured:")
-        )
+        secured_items = dict(secured_items)
+        if dungeon_extraction:
+            floor_number = route_floor_label(route_id)
+            self._adventure_text = (
+                f"You extract from Floor {floor_number} to the Hub. "
+                "Your run rewards are secured and your recruited Drifters are "
+                "fully restored. "
+                + _item_reward_text(secured_items, prefix="Items secured:")
+            )
+        else:
+            self._adventure_text = (
+                "You return to the Floor 1 Hub. The tutorial rewards are secured. "
+                + _item_reward_text(secured_items, prefix="Items secured:")
+            )
+        self._notice = None
+        return True
 
     def _return_with_talisman(self):
         candidate = self.game_state.clone()
@@ -1969,11 +2059,13 @@ class OverworldSession:
         ):
             self._notice = "Respec is only available for a selected Drifter at the Hub."
             return
+        from app.game.character_operations import preview_character_respec
+
         try:
-            service = RespecService(save_port=self._save_port_instance())
-            preview = service.preview(
+            preview = preview_character_respec(
                 self.game_state,
                 skills.selected_target_id,
+                save_port=self._save_port_instance(),
             )
             player = self.game_state.member_for_drifter_id(
                 skills.selected_target_id
@@ -2018,11 +2110,12 @@ class OverworldSession:
         ):
             self._notice = "That respec is not available."
             return
-        result = RespecService(
-            save_port=self._save_port_instance(),
-        ).respec(
+        from app.game.character_operations import respec_character
+
+        result = respec_character(
             self.game_state,
             self._respec_target_id,
+            save_port=self._save_port_instance(),
             confirmed=True,
         )
         target_id = self._respec_target_id
@@ -2089,7 +2182,7 @@ class OverworldSession:
                 self._close_story_scene()
                 return None
             if self._screen is OverworldScreen.ALCHEMY_CONFIRMATION:
-                self._screen = self._hub_workflow.cancel_alchemy_craft(
+                self._screen = self._get_hub_workflow().cancel_alchemy_craft(
                     screen=self._screen
                 )
                 self._adventure_text = None
@@ -2150,12 +2243,12 @@ class OverworldSession:
     def _dispatch_rest_action(self, action):
         if action is OverworldAction.REST:
             if self._screen is OverworldScreen.REST:
-                self._resolve_current_rest(recover=True)
+                self.resolve_rest(recover=True)
             else:
                 self._open_current_rest()
             return
         if action is OverworldAction.SKIP_REST:
-            self._resolve_current_rest(recover=False)
+            self.resolve_rest(recover=False)
             return
         if action is OverworldAction.MENU:
             if self._screen is OverworldScreen.REST:
@@ -2165,10 +2258,19 @@ class OverworldSession:
             return
         return _UNHANDLED_ACTION
 
-    def _start_floor_one(self):
-        return self._start_route("floor_one")
-
-    def _start_route(self, floor_id, *, destination_id=None):
+    def launch_route(self, route_id, *, destination_id=None):
+        """Launch an eligible route without depending on a presented screen."""
+        if self._active_battle is not None:
+            self._notice = "An encounter is already active."
+            return None
+        reason = self.route_availability(
+            route_id,
+            destination_id=destination_id,
+        )
+        if reason is not None:
+            self._notice = reason
+            return self._build_view()
+        floor_id = route_id
         original_game = self.game_state
         candidate = original_game.clone()
         party_members = (
@@ -2186,6 +2288,7 @@ class OverworldSession:
                 candidate,
                 floor_id,
                 destination_id=destination_id,
+                eligibility_checked=True,
             )
             self._select_party_target(candidate.active_party_members[0])
             self._screen = OverworldScreen.MAIN
@@ -2216,10 +2319,21 @@ class OverworldSession:
             self._notice = f"The Floor {floor_number} run could not be started."
             return None
 
-        battle_view = battle.current_view()
-        if battle.is_complete:
-            self._finalize_active_battle()
-        return battle_view
+        return self._initialize_active_battle_view(battle)
+
+    def _pending_route_settlement(self):
+        state = self.game_state
+        if state.floor_two_boss_settlement_pending:
+            return OverworldAction.FINALIZE_FLOOR_TWO_CLEAR
+        elif state.floor_three_boss_settlement_pending:
+            return OverworldAction.FINALIZE_FLOOR_THREE_CLEAR
+        elif state.floor_four_boss_settlement_pending:
+            return OverworldAction.FINALIZE_FLOOR_FOUR_CLEAR
+        elif state.floor_five_approach_settlement_pending:
+            return OverworldAction.FINALIZE_FLOOR_FIVE_APPROACH
+        elif state.floor_five_reunion_settlement_pending:
+            return OverworldAction.FINALIZE_FLOOR_FIVE_REUNION
+        return None
 
     def _publish_saved_candidate(self, original_game, candidate):
         candidate_members = {
@@ -2297,60 +2411,17 @@ class OverworldSession:
             return None
         return candidate
 
-    def _persist_floor_one_rest_fallback(self, *, extraction=False):
-        has_active_assignment = (
-            self.game_state.expedition_state.active_assignment is not None
+    def _persist_route_rest_fallback(self, *, extraction=False):
+        prepared = RouteSettlementWorkflow.prepare_rest_fallback_candidate(
+            self.game_state,
+            extraction=extraction,
         )
-        fallback = self.game_state.clone()
-        party_state = fallback.party_state
-        party_members = fallback.active_party_members
-        route_id = fallback.overworld_state.active_route_id
-        secured_base_xp = 0
-        if extraction:
-            begin_extraction = {
-                "floor_one": party_state.begin_floor_one_extraction,
-                "floor_two": party_state.begin_floor_two_extraction,
-                "floor_three": party_state.begin_floor_three_extraction,
-                "floor_four": party_state.begin_floor_four_extraction,
-                "floor_five_approach": party_state.begin_floor_five_approach_extraction,
-            }[route_id]
-            complete_extraction = {
-                "floor_one": party_state.complete_extraction,
-                "floor_two": party_state.complete_floor_two_extraction,
-                "floor_three": party_state.complete_floor_three_extraction,
-                "floor_four": party_state.complete_floor_four_extraction,
-                "floor_five_approach": party_state.complete_floor_five_approach_extraction,
-            }[route_id]
-            if not begin_extraction(partial=True):
-                self._notice = "The next step could not be saved. You remain at this Rest."
-                return False
-            secured_base_xp = party_state.outing_rewards.experience
-            if not complete_extraction(
-                party_members,
-            ):
-                self._notice = "The next step could not be saved. You remain at this Rest."
-                return False
-        else:
-            fail_run = {
-                "floor_one": party_state.fail_floor_one_run,
-                "floor_two": party_state.fail_floor_two_run,
-                "floor_three": party_state.fail_floor_three_run,
-                "floor_four": party_state.fail_floor_four_run,
-                "floor_five_approach": party_state.fail_floor_five_approach_run,
-            }[route_id]
-            if not fail_run(
-                party_members,
-                recruited_members=fallback.recruited_members,
-            ):
-                self._notice = "The next step could not be saved. You remain at this Rest."
-                return False
-
-        self._restore_members(fallback.recruited_members)
-        fallback.refresh_equipment_projection()
-
-        fallback.overworld_state.return_to_surface_entrance()
+        if prepared is None:
+            self._notice = "The next step could not be saved. You remain at this Rest."
+            return False
+        candidate, secured_base_xp, _secured_items, has_active_assignment = prepared
         persisted = self._persist_outing_terminal_state(
-            fallback,
+            candidate,
             secured_base_xp=secured_base_xp,
         )
         if persisted is None:
@@ -2474,7 +2545,7 @@ class OverworldSession:
             self._adventure_text = None
             return
         if self._screen is OverworldScreen.EQUIPMENT_CONFIRMATION:
-            self._screen = self._equipment_workflow.cancel_confirmation()
+            self._screen = self._get_equipment_workflow().cancel_confirmation()
             self._notice = "Cancelled. Nothing changed."
             return
         if self._screen in {
@@ -2590,22 +2661,37 @@ class OverworldSession:
             return OverworldScreen.OUTING
         return OverworldScreen.MAIN
 
-    def _run_current_encounter(self):
-        battle = self._create_active_battle(ui=None)
-        if battle is None:
+    def _run_current_encounter(self, *, retry=False):
+        view = self.retry_encounter() if retry else self.enter_encounter()
+        battle = self._active_battle
+        if battle is None or not isinstance(view, BattleView):
             return
         battle_ui = self._battle_ui_factory()
-        view = battle.current_view()
         while True:
             battle_ui.render(view)
             if battle.is_complete:
-                self._finalize_active_battle()
+                if self._active_battle is None:
+                    return
+                if view.settlement_pending:
+                    if not battle_ui.read_settlement_recovery(view):
+                        return
+                    view = self.recover_battle_settlement()
+                else:
+                    self.settle_completed_battle()
+                    if self._active_battle is None:
+                        return
+                    view = self.current_view()
+                if not isinstance(view, BattleView):
+                    return
+                continue
+            view = self.submit(battle_ui.read_input(view))
+            if not isinstance(view, BattleView):
                 return
-            view = battle.submit(battle_ui.read_input(view))
 
     def _create_active_battle(self, *, ui, tutorial=False, defer_start=False):
         if self._active_battle is not None:
             raise RuntimeError("an encounter is already active")
+        self._battle_settlement_pending = False
         if tutorial:
             party_state = self.game_state.party_state
             party_members = self.game_state.active_party_members
@@ -3694,36 +3780,23 @@ class OverworldSession:
         self._active_battle_context = None
 
     def _open_current_rest(self):
-        overworld = self.game_state.overworld_state
-        node_id = overworld.current_route_node_id
-        if (
-            get_route_node_spec(node_id).kind is not RouteNodeKind.REST
-            or node_id in overworld.resolved_rest_node_ids
-        ):
-            self._notice = "That Rest is not available."
+        reason = self.rest_availability(operation="recover")
+        if reason is not None:
+            self._notice = reason
             return
         self._screen = OverworldScreen.REST
 
-    def _resolve_current_rest(self, *, recover):
+    def resolve_rest(self, *, recover):
+        """Resolve the active authored Rest without relying on UI navigation."""
+        reason = self.rest_availability(
+            operation="recover" if recover else "continue"
+        )
+        if reason is not None:
+            self._notice = reason
+            return
         overworld = self.game_state.overworld_state
         current_node_id = overworld.current_route_node_id
         current_node = get_route_node_spec(current_node_id)
-        if (
-            current_node.kind is not RouteNodeKind.REST
-            or current_node_id in overworld.resolved_rest_node_ids
-        ):
-            self._notice = "That Rest is not available."
-            return
-        if (
-            not recover
-            and overworld.active_route_id == "floor_two"
-            and current_node_id == "floor_two_pre_boss_rest"
-            and self.game_state.party_state.floor_two_boss_helper_id is None
-        ):
-            self._notice = (
-                "Choose D3 or D4 at the Pre-Boss Rest before continuing."
-            )
-            return
 
         next_node_id = get_route_successor_id(current_node_id)
         if next_node_id is None:
@@ -3798,7 +3871,7 @@ class OverworldSession:
         if (
             overworld.active_route_id
             in {"floor_one", "floor_two", "floor_three", "floor_four"}
-            and not self._persist_floor_one_rest_fallback()
+            and not self._persist_route_rest_fallback()
         ):
             return
 

@@ -142,6 +142,7 @@ class GameState:
         self._metadata[key] = value
 
     def clone(self):
+        hub_economy_state = self.party_state.hub_economy_state.clone()
         player = self.player_state.clone()
         companions = tuple(
             companion.clone() for companion in self.party_state.companions
@@ -151,6 +152,7 @@ class GameState:
             companions=companions,
             active_drifter_ids=self.party_state.active_drifter_ids,
             _share_run_events=True,
+            _hub_economy_state=hub_economy_state,
         )
         return self.from_persistent_parts(
             player,

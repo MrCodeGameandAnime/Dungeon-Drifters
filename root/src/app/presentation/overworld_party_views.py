@@ -30,7 +30,7 @@ class PartyChoiceBuilder:
     def _companion_choices(game_state):
         event = available_recruitment_event(game_state)
         if event is None:
-            raise ValueError("no recruitment event is currently available")
+            return ()
         recruited_ids = {
             member.character.profile.drifter_id
             for member in game_state.recruited_members

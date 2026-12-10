@@ -36,7 +36,6 @@ class OverworldPresenter:
         from app.presentation.overworld_character_views import CharacterViewBuilder
         from app.presentation.overworld_equipment_views import EquipmentViewBuilder
         from app.presentation.overworld_expedition_views import ExpeditionViewBuilder
-        from app.presentation.overworld_hub_views import HubViewBuilder
         from app.presentation.overworld_inventory_views import InventoryViewBuilder
         from app.presentation.overworld_options import OverworldOptionBuilder
         from app.presentation.overworld_party_views import PartyChoiceBuilder
@@ -45,11 +44,18 @@ class OverworldPresenter:
         self._character_views = CharacterViewBuilder()
         self._equipment_views = EquipmentViewBuilder()
         self._expedition_views = ExpeditionViewBuilder()
-        self._hub_views = HubViewBuilder()
+        self._hub_views = None
         self._inventory_views = InventoryViewBuilder()
         self._party_views = PartyChoiceBuilder()
         self._route_views = RouteViewBuilder()
         self._option_builder = OverworldOptionBuilder(self._party_views)
+
+    def _hub_view_builder(self):
+        if self._hub_views is None:
+            from app.presentation.overworld_hub_views import HubViewBuilder
+
+            self._hub_views = HubViewBuilder()
+        return self._hub_views
     def build(
         self,
         game_state,
@@ -78,6 +84,11 @@ class OverworldPresenter:
         if not isinstance(game_state, GameState):
             raise TypeError("game_state must be a GameState")
         screen = OverworldScreen(screen)
+        recruitment_event = (
+            available_recruitment_event(game_state)
+            if screen is OverworldScreen.COMPANION_SELECTION
+            else None
+        )
         now = _now_utc() if now is None else now
         node = get_route_node_spec(game_state.overworld_state.current_route_node_id)
         if adventure_text is None:
@@ -246,12 +257,14 @@ class OverworldPresenter:
                 else None
             ),
             merchant=(
-                self._hub_views._merchant_view(game_state, selected_merchant_target_id)
+                self._hub_view_builder()._merchant_view(
+                    game_state, selected_merchant_target_id
+                )
                 if screen is OverworldScreen.BLACKSMITH
                 else None
             ),
             hub_economy=(
-                self._hub_views._hub_economy_view(
+                self._hub_view_builder()._hub_economy_view(
                     game_state,
                     screen,
                     selected_target_id=selected_merchant_target_id,
@@ -341,7 +354,7 @@ class OverworldPresenter:
                 else None
             ),
             recruitment_cost=(
-                available_recruitment_event(game_state).cost
+                (recruitment_event.cost if recruitment_event is not None else None)
                 if screen is OverworldScreen.COMPANION_SELECTION
                 else None
             ),

@@ -222,6 +222,66 @@ print("\\n".join(loaded + [f"{caller}:{name}" for caller, name in persistence_im
     assert result.stdout.strip() == ""
 
 
+def test_party_target_selection_defers_workflows_and_restores_equipment_target():
+    script = """
+import sys
+from app.content.catalog import get_drifter_spec
+from app.game.game_state import GameState
+from app.game.overworld_session import OverworldSession
+from app.player.player_state import PlayerState
+
+game = GameState(PlayerState(get_drifter_spec("branoc").create_character()))
+session = OverworldSession(
+    game,
+    battle_factory=lambda *args, **kwargs: None,
+    enemy_factory=lambda *args, **kwargs: None,
+)
+session._select_party_target(game.player_state)
+session.current_view()
+
+deferred = {
+    "app.game.overworld_equipment_workflow",
+    "app.game.overworld_hub_workflow",
+    "app.game.hub_vendor",
+    "app.game.weapon_progression",
+    "app.presentation.overworld_hub_views",
+}
+loaded = sorted(deferred.intersection(sys.modules))
+assert not loaded, loaded
+assert session._equipment_workflow is None
+assert session._hub_workflow is None
+assert session._presenter._hub_views is None
+workflow = session._get_equipment_workflow()
+assert workflow.selected_target_id == "branoc"
+"""
+    environment = os.environ.copy()
+    source = str(ROOT / "src")
+    environment["PYTHONPATH"] = os.pathsep.join(
+        part for part in (source, environment.get("PYTHONPATH", "")) if part
+    )
+
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=ROOT,
+        env=environment,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr or result.stdout
+
+
+def test_hub_notice_compatibility_helper_imports_owner_lazily():
+    preview = SimpleNamespace(
+        outputs=(("healing_potion", 2),),
+        experience_award=10,
+    )
+
+    assert OverworldSession._alchemy_craft_notice(preview) == (
+        "Crafted 2 Healing Potions; gained 10 Alchemy XP."
+    )
+
+
 def test_save_port_inspection_failure_keeps_options_surface_available():
     class FailingInspectPort(TrackingSavePort):
         def inspect(self):

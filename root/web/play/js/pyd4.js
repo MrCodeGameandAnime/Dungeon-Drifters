@@ -149,7 +149,9 @@
 
   async function send(command) {
     try {
-      state = await runtime.submit(command);
+      state = command && command.kind === "recover_battle_settlement"
+        ? await runtime.recoverBattleSettlement()
+        : await runtime.submit(command);
       if (state === "select_drifter") {
         await startup.openNewGameFlow();
         return;
@@ -163,6 +165,21 @@
       console.error(error);
     }
   }
+
+  window.DDCombatOperations = Object.freeze({
+    getEligibility: () => runtime.combatEligibility(),
+    submit: async (intent) => {
+      const result = await runtime.submitBattleIntent({
+        kind: "battle_intent",
+        ...intent,
+      });
+      if (result && result.view) {
+        state = result.view;
+        render();
+      }
+      return result;
+    },
+  });
 
   async function selectDrifter(drifterId) {
     try {

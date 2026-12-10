@@ -3,7 +3,14 @@
 from app.content.equipment_spec import get_equipment_template
 from app.content.hub_economy import get_supply_item
 from app.content.weapon_progression_spec import get_material_spec
-from app.game.expedition_state import ASSIGNMENT_CATEGORIES, EXPEDITION_LAUNCH_COST, FLOOR_FIVE_APPROACH_OUTING_ID, category_unavailable_reason, is_expeditions_unlocked
+from app.game.expedition_state import (
+    ASSIGNMENT_CATEGORIES,
+    EXPEDITION_LAUNCH_COST,
+    FLOOR_FIVE_APPROACH_OUTING_ID,
+    category_unavailable_reason,
+    eligible_expedition_destinations,
+    is_expeditions_unlocked,
+)
 from app.presentation.overworld_models import ExpeditionChoiceView, ExpeditionConfirmationView, ExpeditionReportView, ExpeditionStatusView
 
 from app.presentation.overworld_view_support import (
@@ -57,17 +64,7 @@ class ExpeditionViewBuilder:
     def _expedition_choices(self, game_state, now):
         if not is_expeditions_unlocked(game_state):
             return ()
-        eligible = tuple(
-            floor_id
-            for floor_id, completed in (
-                ("floor_one", game_state.party_state.floor_one_cleared),
-                ("floor_two", game_state.party_state.floor_two_cleared),
-                ("floor_three", game_state.party_state.floor_three_cleared),
-                ("floor_four", game_state.party_state.floor_four_cleared),
-                ("floor_five", game_state.party_state.floor_five_cleared),
-            )
-            if completed
-        )
+        eligible = eligible_expedition_destinations(game_state)
         energy = game_state.expedition_state.preview_energy(now)
         choices = []
         for floor_id in eligible:

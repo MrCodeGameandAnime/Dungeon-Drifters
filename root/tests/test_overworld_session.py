@@ -1,4 +1,5 @@
 import copy
+from dataclasses import replace
 
 import pytest
 
@@ -13,6 +14,8 @@ from app.content.route_spec import RouteNodeKind
 from app.game.game_state import GameState
 from app.snapshot import STATE_SCHEMA_VERSION
 from app.game.weapon_progression import WeaponProgressionService
+from app.game.overworld_equipment_workflow import EquipmentWorkflow
+from app.game.overworld_hub_workflow import HubWorkflow
 from tests.content_test_support import FIRST_SURFACE_NODE_ID, SECOND_SURFACE_NODE_ID
 from app.game.overworld_state import ContextualRoutePhase
 from tests.persistence_test_support import make_test_save_port
@@ -102,7 +105,7 @@ class BattleHarness:
             def winner(self):
                 return harness.winners[index]
 
-            def current_view(self):
+            def initialize(self):
                 if self._complete:
                     return None
                 if index < len(harness.mutations):
@@ -111,6 +114,9 @@ class BattleHarness:
                     for enemy in self.enemies:
                         enemy.alive = False
                 self._complete = True
+                return None
+
+            def current_view(self):
                 return None
 
             def submit(self, _battle_input):
@@ -397,7 +403,7 @@ def test_blacksmith_purchase_install_and_displaced_component_save_atomically(tmp
     rejected = session.submit(
         ChooseBlacksmithInstallComponent("branoc", component_id, 0)
     )
-    assert rejected.notice == "Choose that Drifter before using the Blacksmith."
+    assert rejected.notice == "That weapon improvement is not available."
     assert session.game_state.party_state.hub_economy["component_stacks"] == {}
     session.submit(ChooseMerchantTarget("branoc"))
 
@@ -423,6 +429,88 @@ def test_blacksmith_purchase_install_and_displaced_component_save_atomically(tmp
         "component_stacks"
     ] == {starter_id: 1}
     assert view.merchant.selected_target_id == "branoc"
+
+
+def test_hub_transactions_use_domain_operations_not_rendered_rows(tmp_path):
+    game = completed_hub_game()
+    game.party_state.add_shared_gold(20)
+    save_port = make_test_save_port(tmp_path / "hub-operation-without-rows.json")
+    session = make_step_session(game, save_port=save_port)
+    view = open_vendor(session, OverworldAction.MERCHANT)
+    view = replace(view, hub_economy=replace(view.hub_economy, items=()))
+
+    result = HubWorkflow().perform_economy_action(
+        game,
+        view,
+        ChooseHubSupplyAction("buy", "healing_potion", 0, 1),
+        save_port=save_port,
+    )
+
+    assert result.game_state.party_state.shared_items == {"healing_potion": 1}
+    assert result.game_state.party_state.shared_gold == game.party_state.shared_gold - 12
+    assert result.game_state.party_state.hub_economy_state.transaction_sequence == 1
+
+
+def test_blacksmith_operations_use_exact_ids_not_rendered_eligibility_lists(tmp_path):
+    game = completed_hub_game()
+    game.party_state.add_shared_items({"grade_i_metal": 1})
+    save_port = make_test_save_port(tmp_path / "blacksmith-operation-without-rows.json")
+    session = make_step_session(game, save_port=save_port)
+    view = open_vendor(session, OverworldAction.BLACKSMITH)
+    view = session.submit(ChooseMerchantTarget("azhvielle"))
+    view = replace(
+        view,
+        merchant=replace(view.merchant, component_recipes=()),
+    )
+
+    result = HubWorkflow().perform_blacksmith_action(
+        game,
+        view,
+        ChooseMerchantCraftComponent(
+            "branoc", "sunder_spire_blade_reinforced", 0
+        ),
+        save_port=save_port,
+    )
+
+    assert result.game_state.player_state.signature_weapon_state.components[
+        "blade_guard"
+    ] == "sunder_spire_blade_reinforced"
+    assert result.game_state.party_state.shared_items.get("grade_i_metal", 0) == 0
+    assert result.game_state.party_state.hub_economy_state.transaction_sequence == 1
+
+
+def test_equipment_actions_use_exact_instance_and_authoritative_target_rules(tmp_path):
+    game = completed_hub_game()
+    armor = EquipmentInstance.create(
+        instance_id="00000000-0000-4000-8000-000000000899",
+        definition_id="field_helm",
+        source_id="o6_operation_test",
+        secured=True,
+        stat_bonuses={"constitution": 1},
+    )
+    game.party_state.add_equipment_instance(armor)
+    save_port = make_test_save_port(tmp_path / "equipment-operation-without-actions.json")
+    session = make_step_session(game, save_port=save_port)
+    session.submit(ChooseOverworldAction(OverworldAction.CHARACTER))
+    view = session.submit(ChooseOverworldAction(OverworldAction.EQUIPMENT))
+    view = session.submit(ChooseCharacterTarget("azhvielle"))
+    view = replace(view, equipment=replace(view.equipment, actions=()))
+
+    result = EquipmentWorkflow().perform_action(
+        game,
+        view,
+        ChooseEquipmentAction(
+            "branoc", armor.instance_id, EquipmentOperation.EQUIP
+        ),
+        save_port=save_port,
+    )
+
+    assert result.game_state.member_for_drifter_id(
+        "branoc"
+    ).equipped_equipment_ids["helm"] == armor.instance_id
+    assert result.game_state.member_for_drifter_id(
+        "azhvielle"
+    ).equipped_equipment_ids["helm"] is None
 
 
 def test_alchemist_partial_buyback_persists_and_stale_retry_cannot_duplicate(tmp_path):
@@ -1516,7 +1604,7 @@ def test_hub_component_craft_installs_updates_combat_and_persists(tmp_path):
             "sunder_spire_blade_reinforced",
         )
     )
-    assert "recipe is not available" in duplicate.notice
+    assert "out of date" in duplicate.notice
     assert session.game_state.snapshot() == after_craft
 
     session.submit(ChooseOverworldAction(OverworldAction.BACK))
@@ -1993,3 +2081,61 @@ def test_quit_confirmation_is_transient_cancelable_and_does_not_autosave():
     ]
     assert game.snapshot() == before
     assert "confirmation" not in repr(game.snapshot()).lower()
+
+
+def test_repeated_hub_route_and_rest_queries_leave_state_and_navigation_unchanged():
+    class CountingSavePort:
+        def __init__(self):
+            self.save_calls = 0
+
+        def inspect(self):
+            return None
+
+        def load(self):
+            return None
+
+        def save(self, _game_state):
+            self.save_calls += 1
+            return None
+
+    scenarios = []
+    hub = completed_hub_game()
+    scenarios.append((hub, OverworldScreen.HUB))
+
+    route = completed_hub_game()
+    route.party_state.start_floor_one_run()
+    route.overworld_state.begin_route("floor_one")
+    scenarios.append((route, OverworldScreen.MAIN))
+
+    rest = enter_floor_one_rest(completed_hub_game())
+    scenarios.append((rest, OverworldScreen.REST))
+
+    for game, expected_screen in scenarios:
+        save_port = CountingSavePort()
+        session = make_step_session(game, save_port=save_port)
+        before_game = game.snapshot()
+        before_navigation = (
+            session._screen,
+            session._adventure_text,
+            session._selected_item_key,
+            session._selected_character_target_id,
+            session._selected_merchant_target_id,
+            session._selected_weapon_target_id,
+        )
+
+        first = session.current_view()
+        second = session.current_view()
+        third = session.current_view()
+
+        assert first.screen is expected_screen
+        assert second == first == third
+        assert game.snapshot() == before_game
+        assert before_navigation == (
+            session._screen,
+            session._adventure_text,
+            session._selected_item_key,
+            session._selected_character_target_id,
+            session._selected_merchant_target_id,
+            session._selected_weapon_target_id,
+        )
+        assert save_port.save_calls == 0

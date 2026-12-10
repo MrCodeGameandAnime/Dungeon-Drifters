@@ -203,3 +203,45 @@ def test_game_clone_preserves_active_order_and_canonical_roster_identity():
     )
     assert clone.player_state is not game.player_state
     assert clone.member_for_drifter_id("joruun") is not game.member_for_drifter_id("joruun")
+
+
+def test_game_clone_keeps_hub_economy_nested_state_independent():
+    game = _three_member_hub_game()
+    source_economy = game.party_state.hub_economy_state
+    source_economy.add_component("test_component", 2)
+    source_economy.add_buyback_record(
+        {
+            "sale_id": "sale_test",
+            "vendor_id": "merchant",
+            "item_id": "healing_potion",
+            "remaining_quantity": 1,
+            "equipment_snapshot": {"nested": [1]},
+        }
+    )
+
+    clone = game.clone()
+    cloned_economy = clone.party_state.hub_economy_state
+
+    assert cloned_economy is not source_economy
+    assert cloned_economy.snapshot() == source_economy.snapshot()
+    available_offer = next(
+        (vendor_id, item_id)
+        for vendor_id, stock in source_economy._state["vendor_stock"].items()
+        for item_id, quantity in stock.items()
+        if quantity > 0
+    )
+    assert cloned_economy.spend_vendor_stock(*available_offer, 1)
+    assert cloned_economy.update_buyback_record(
+        "sale_test",
+        remaining_quantity=2,
+    )
+    cloned_economy.add_component("test_component", 1)
+
+    assert source_economy.component_quantity("test_component") == 2
+    assert source_economy._state["vendor_stock"]["merchant"]
+    assert source_economy._state["future_stock_queue"] == []
+    assert source_economy._state["buyback_records"][0]["equipment_snapshot"]["nested"] == [1]
+    assert cloned_economy.component_quantity("test_component") == 3
+    assert cloned_economy._state["buyback_records"][0]["remaining_quantity"] == 2
+    source_economy.add_alchemy_experience(5)
+    assert cloned_economy.alchemy_experience == 0

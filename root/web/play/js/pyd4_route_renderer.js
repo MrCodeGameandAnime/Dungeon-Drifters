@@ -25,11 +25,18 @@
     if (!visible) return;
     setText(
       "companion-funds",
-      `Shared gold: ${view.shared_gold} | Recruitment cost: ${view.recruitment_cost}`,
+      view.recruitment_cost == null
+        ? `Shared gold: ${view.shared_gold}`
+        : `Shared gold: ${view.shared_gold} | Recruitment cost: ${view.recruitment_cost}`,
     );
     const container = $("companion-choices");
     clear(container);
-    for (const candidate of view.companion_choices || []) {
+    const candidates = view.companion_choices || [];
+    if (candidates.length === 0) {
+      container.textContent = "No companions are currently available to recruit.";
+      return;
+    }
+    for (const candidate of candidates) {
       const button = makeButton(
         candidate.display_name,
         {

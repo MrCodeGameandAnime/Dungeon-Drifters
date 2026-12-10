@@ -109,7 +109,7 @@ class SequenceBattleFactory:
             def winner(self):
                 return factory.winners[index]
 
-            def current_view(self):
+            def initialize(self):
                 if self._complete:
                     return None
                 if index < len(factory.mutations):
@@ -119,6 +119,9 @@ class SequenceBattleFactory:
                     for enemy in self.enemies:
                         enemy.health.take_damage(enemy.health.current)
                 self._complete = True
+                return None
+
+            def current_view(self):
                 return None
 
             def submit(self, _battle_input):

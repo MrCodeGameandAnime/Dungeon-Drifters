@@ -18,8 +18,20 @@ def project(value):
         return value.value
     module = value.__class__.__module__
     if (
-        module.startswith("app.presentation.") or module == "app.combat.result"
+        module.startswith("app.presentation.")
+        or module in {
+            "app.combat.result",
+            "app.combat.battle_operations",
+            "app.combat.battle_results",
+            "app.commands.battle",
+            "app.commands.battle_intent",
+        }
     ) and hasattr(value, "__dict__"):
+        if module == "app.combat.battle_results":
+            return {
+                name: project(getattr(value, name))
+                for name in value._field_names
+            }
         return {name: project(item) for name, item in value.__dict__.items()}
     if isinstance(value, tuple):
         return [project(item) for item in value]
