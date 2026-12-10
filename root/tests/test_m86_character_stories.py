@@ -7,6 +7,11 @@ from app.content.catalog import create_enemy_state, get_drifter_spec, get_route_
 from app.content.m8_story_scenes import M8_STORY_SCENES, get_story_scene
 from app.content.route_spec import RouteNodeKind
 from app.game.game_state import GameState
+from app.game.character_stories import (
+    StoryCompletionStatus,
+    complete_m8_story_scene,
+    eligible_m8_story_scene_ids,
+)
 from app.game.overworld_session import OverworldSession
 from app.game.overworld_state import ContextualRoutePhase
 from app.game.story_state import KnowledgeStatus
@@ -254,6 +259,91 @@ def test_pair_scene_uses_active_pair_identity_independent_of_selection_order(
         for drifter_id in pair
     )
     assert story_view.options
+
+
+def test_story_operations_are_location_bound_and_save_before_publish():
+    game = _floor_four_midpoint_game(("azhvielle", "joruun"))
+    scene_id = "m8_azh_archive_memory"
+    choice_id = "ask_about_missing_name"
+    before = game.snapshot()
+    expected_scenes = (
+        "m8_pair_scene_azhvielle_joruun",
+        scene_id,
+    )
+
+    assert eligible_m8_story_scene_ids(game) == expected_scenes
+    assert eligible_m8_story_scene_ids(game) == expected_scenes
+    assert game.snapshot() == before
+
+    port = RecordingSavePort(fail=True)
+    failed = complete_m8_story_scene(
+        game,
+        scene_id,
+        choice_id,
+        save_port=port,
+    )
+
+    assert failed.status is StoryCompletionStatus.SAVE_FAILED
+    assert failed.game_state is game
+    assert game.snapshot() == before
+    assert game.story_state.knowledge_status(
+        "m8_fact_ashen_regent"
+    ) is KnowledgeStatus.UNKNOWN
+
+    port.fail = False
+    completed = complete_m8_story_scene(
+        game,
+        scene_id,
+        choice_id,
+        save_port=port,
+    )
+
+    assert completed.status is StoryCompletionStatus.COMPLETED
+    assert completed.game_state is not game
+    assert completed.game_state.story_state.completed_events.count(scene_id) == 1
+    assert completed.game_state.story_state.player_decisions[
+        f"m8_story_choice_{scene_id}"
+    ] == choice_id
+    assert completed.game_state.story_state.knowledge_status(
+        "m8_fact_ashen_regent"
+    ) is KnowledgeStatus.CONFIRMED
+    assert game.snapshot() == before
+
+    restored = reconstruct_game_state(build_save_document(completed.game_state))
+    duplicate = complete_m8_story_scene(
+        restored,
+        scene_id,
+        choice_id,
+        save_port=port,
+    )
+    assert duplicate.status is StoryCompletionStatus.ALREADY_COMPLETED
+    assert duplicate.game_state is restored
+    assert port.save_calls == 2
+
+
+def test_story_operation_rejects_unavailable_scenes_and_choices_without_saving():
+    game = _floor_four_midpoint_game(("azhvielle", "joruun"))
+    before = game.snapshot()
+    port = RecordingSavePort()
+
+    invalid_choice = complete_m8_story_scene(
+        game,
+        "m8_azh_archive_memory",
+        "not_an_authored_choice",
+        save_port=port,
+    )
+    unavailable = complete_m8_story_scene(
+        completed_hub_game(),
+        "m8_pair_scene_azhvielle_joruun",
+        "bring_everyone_to_the_rest",
+        save_port=port,
+    )
+
+    assert invalid_choice.status is StoryCompletionStatus.INVALID_CHOICE
+    assert invalid_choice.game_state is game
+    assert unavailable.status is StoryCompletionStatus.UNAVAILABLE
+    assert port.save_calls == 0
+    assert game.snapshot() == before
 
 
 PAIR_STORY_COMPLETIONS = tuple(

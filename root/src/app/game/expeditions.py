@@ -15,6 +15,8 @@ from app.game.expedition_state import (
     MAX_EXPEDITION_ENERGY,
     ExpeditionState,
     category_unavailable_reason as _category_unavailable_reason,
+    eligible_expedition_destinations,
+    is_expeditions_unlocked,
     report_content_id_for,
     _format_utc,
     _nonnegative_int,
@@ -103,11 +105,7 @@ class ExpeditionService:
 
     @staticmethod
     def _is_unlocked(game_state):
-        return (
-            game_state.party_state.tutorial_complete
-            and game_state.party_state.floor_three_cleared
-            and len(game_state.recruited_members) == 4
-        )
+        return is_expeditions_unlocked(game_state)
 
     @staticmethod
     def expedition_pair_for_active_party(game_state):
@@ -123,17 +121,7 @@ class ExpeditionService:
         return tuple(item for item in roster_ids if item not in active_ids)
 
     def eligible_destinations(self, game_state):
-        if not self._is_unlocked(game_state):
-            return ()
-        party = game_state.party_state
-        flags = {
-            "floor_one": party.floor_one_cleared,
-            "floor_two": party.floor_two_cleared,
-            "floor_three": party.floor_three_cleared,
-            "floor_four": party.floor_four_cleared,
-            "floor_five": party.floor_five_cleared,
-        }
-        return tuple(floor_id for floor_id in FLOOR_IDS if flags[floor_id])
+        return eligible_expedition_destinations(game_state)
 
     @staticmethod
     def category_unavailable_reason(destination_floor_id, category, *, game_state=None):

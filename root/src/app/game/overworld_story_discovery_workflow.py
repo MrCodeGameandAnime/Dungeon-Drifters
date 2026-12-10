@@ -3,24 +3,25 @@
 from dataclasses import dataclass
 
 from app.commands.overworld import OverworldAction
-from app.content.catalog import (
-    get_permanent_discovery_search_source_at,
-    get_permanent_discovery_source,
-)
+from app.content.catalog import get_permanent_discovery_source
 from app.content.m8_story_scenes import format_story_scene, get_story_scene
 from app.game.character_stories import (
     M8_AZH_ARCHIVE_MEMORY_ID,
     M8_RELIQUARY_ECHO_SCENE_ID,
+    StoryCompletionStatus,
     available_m8_story_scene_ids,
+    complete_m8_story_scene,
 )
 from app.game.permanent_discovery import (
     DiscoveryClaimStatus,
-    PermanentDiscoveryService,
+    claim_permanent_discovery,
+    discovery_claim_targets,
+    discovery_search_offer,
+    discovery_source_at_current_node,
+    search_permanent_discovery,
 )
-from app.game.run_events import RunEventService, RunEventStatus
-from app.game.story_state import KnowledgeStatus
+from app.game.run_events import RunEventStatus
 from app.iteration import first_or_none
-from app.persistence.save_port_contract import SaveLoadStatus, SavePortError
 from app.presentation.overworld_models import OverworldScreen
 
 
@@ -79,24 +80,23 @@ class StoryDiscoveryWorkflow:
             return UNHANDLED
         overworld = game_state.overworld_state
         party = game_state.party_state
-        source = get_permanent_discovery_search_source_at(
-            overworld.active_route_id,
-            overworld.current_route_node_id,
-        )
+        source = discovery_source_at_current_node(game_state)
         if screen is not OverworldScreen.REST or party.phase.value != "outing" or source is None:
             return self._update(game_state, screen, adventure_text, "That discovery is not available here.")
         source_id = source.source_id
         discovered = source_id in game_state.world_state.discovered_permanent_discovery_sources
         claimed = source_id in game_state.world_state.permanent_discovery_claims
         if action is OverworldAction.SEARCH_SITE:
-            already_searched = any(
+            offer = discovery_search_offer(game_state)
+            if offer is None and (discovered or claimed or any(
                 event["run_id"] == party.active_run_id
                 and event["node_id"] == overworld.current_route_node_id
                 and event["kind"] == "discovery_search"
                 for event in party.resolved_run_events
-            )
-            if discovered or claimed or already_searched:
+            )):
                 return self._update(game_state, screen, adventure_text, "This site has already been searched in this run.")
+            if offer is None:
+                return self._update(game_state, screen, adventure_text, "That discovery is not available here.")
             self.discovery_source_id = source_id
             self.discovery_target_id = None
             return self._update(
@@ -105,7 +105,7 @@ class StoryDiscoveryWorkflow:
                 f"Choose an active Drifter to search the {self.discovery_name(source)}. Their Intuition affects the search.",
                 None,
             )
-        if claimed or not discovered:
+        if claimed or not discovered or not discovery_claim_targets(game_state, source_id):
             return self._update(game_state, screen, adventure_text, "There is no unclaimed discovery here.")
         self.discovery_source_id = source_id
         self.discovery_target_id = None
@@ -155,13 +155,12 @@ class StoryDiscoveryWorkflow:
         scene_id = self.story_scene_id
         if screen is not OverworldScreen.STORY_SCENE or scene_id is None:
             return self._update(game_state, screen, None, "That story choice is not available.")
-        scene = get_story_scene(scene_id)
         if (
             self.story_scene_completed
             or scene_id in game_state.story_state.completed_events
-            or scene_id not in available_m8_story_scene_ids(game_state, self.story_return_screen)
         ):
             return self._update(game_state, screen, None, "That story has already ended.")
+        scene = get_story_scene(scene_id)
         choice_index = {
             OverworldAction.STORY_CHOICE_ONE: 0,
             OverworldAction.STORY_CHOICE_TWO: 1,
@@ -169,31 +168,30 @@ class StoryDiscoveryWorkflow:
         if choice_index is None:
             if action is not OverworldAction.STORY_CONTINUE or scene.choices:
                 return self._update(game_state, screen, None, "That story choice is not available.")
-            choice = None
-            response = scene.completion_response
+            choice_id = None
         else:
+            scene = get_story_scene(scene_id)
             if choice_index >= len(scene.choices):
                 return self._update(game_state, screen, None, "That story choice is not available.")
-            choice = scene.choices[choice_index]
-            response = choice.response
+            choice_id = scene.choices[choice_index].choice_id
 
-        candidate = game_state.clone()
-        candidate.story_state.complete_event(scene_id)
-        if choice is not None:
-            candidate.story_state.record_decision(f"m8_story_choice_{scene_id}", choice.choice_id)
-        if scene_id == M8_AZH_ARCHIVE_MEMORY_ID:
-            candidate.story_state.reveal_knowledge_fact("m8_fact_ashen_regent", KnowledgeStatus.CONFIRMED)
-        try:
-            result = save_port.save(candidate)
-        except (OSError, SavePortError, TypeError, ValueError):
-            result = None
-        if result is None or result.status is not SaveLoadStatus.SAVED:
+        result = complete_m8_story_scene(
+            game_state,
+            scene_id,
+            choice_id,
+            save_port=save_port,
+        )
+        if result.status is StoryCompletionStatus.SAVE_FAILED:
             return self._update(game_state, screen, None, "The story could not be saved. Nothing changed.")
+        if result.status is not StoryCompletionStatus.COMPLETED:
+            if result.status is StoryCompletionStatus.INVALID_CHOICE:
+                return self._update(game_state, screen, None, "That story choice is not available.")
+            return self._update(game_state, screen, None, "That story has already ended.")
         self.story_scene_completed = True
         return self._update(
-            candidate,
+            result.game_state,
             screen,
-            format_story_scene(scene, response=response),
+            result.response_text,
             None,
             publish=True,
         )
@@ -209,7 +207,6 @@ class StoryDiscoveryWorkflow:
         if (
             view.screen is not OverworldScreen.DISCOVERY_SEARCHERS
             or self.discovery_source_id is None
-            or not any(choice.drifter_id == session_input.drifter_id for choice in view.discovery_choices)
         ):
             return self._update(game_state, view.screen, None, "That searcher is not available.")
         source = get_permanent_discovery_source(self.discovery_source_id)
@@ -219,13 +216,14 @@ class StoryDiscoveryWorkflow:
 
             rng = randomness
         try:
-            result = RunEventService(save_port=save_port, rng=rng).search_discovery(
+            result = search_permanent_discovery(
                 game_state,
-                node_id=game_state.overworld_state.current_route_node_id,
+                source_id=self.discovery_source_id,
                 searcher_drifter_id=session_input.drifter_id,
-                source=source,
+                save_port=save_port,
+                rng=rng,
             )
-        except (OSError, SavePortError, TypeError, ValueError):
+        except (OSError, TypeError, ValueError):
             result = None
         if result is None or result.status is RunEventStatus.SAVE_FAILED:
             return self._update(game_state, OverworldScreen.REST, None, "The search could not be saved. Nothing changed.")
@@ -240,7 +238,10 @@ class StoryDiscoveryWorkflow:
                 f"The {self.discovery_name(source)} is already revealed. Choose one active Drifter to receive its permanent {self.discovery_reward(source)}.",
                 None,
             )
-        if result.status not in {RunEventStatus.RESOLVED, RunEventStatus.ALREADY_RESOLVED}:
+        if result.status not in {
+            RunEventStatus.RESOLVED,
+            RunEventStatus.ALREADY_RESOLVED,
+        }:
             return self._update(game_state, OverworldScreen.REST, None, "The search could not be completed.")
         if result.found:
             return self._update(
@@ -261,7 +262,8 @@ class StoryDiscoveryWorkflow:
         if (
             view.screen is not OverworldScreen.DISCOVERY_TARGETS
             or self.discovery_source_id is None
-            or not any(choice.drifter_id == session_input.drifter_id for choice in view.discovery_choices)
+            or session_input.drifter_id
+            not in discovery_claim_targets(game_state, self.discovery_source_id)
         ):
             return self._update(game_state, view.screen, None, "Only an active Drifter can receive this discovery.")
         target = game_state.member_for_drifter_id(session_input.drifter_id)
@@ -283,13 +285,14 @@ class StoryDiscoveryWorkflow:
             return self._update(game_state, screen, adventure_text, "That discovery claim is not available.")
         source = get_permanent_discovery_source(self.discovery_source_id)
         try:
-            result = PermanentDiscoveryService((source,), save_port=save_port).consume(
+            result = claim_permanent_discovery(
                 game_state,
-                source.source_id,
-                self.discovery_target_id,
+                source_id=self.discovery_source_id,
+                target_drifter_id=self.discovery_target_id,
                 confirmed=True,
+                save_port=save_port,
             )
-        except (OSError, SavePortError, TypeError, ValueError):
+        except (OSError, TypeError, ValueError):
             result = None
         if result is not None and result.status is DiscoveryClaimStatus.CLAIMED:
             target = result.game_state.member_for_drifter_id(self.discovery_target_id)

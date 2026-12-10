@@ -1,6 +1,6 @@
 # Dungeon Drifters | Operations Architecture Roadmap
 
-**Status:** O0-O5 are accepted and closed. O1 is CLOSED at qualified commit `776addf3feef12d48cfa412afd0548e1f5949788`; O2 is CLOSED at `16092783263fa33861f190bed56e5db155d8148a`; O3 is accepted and closed; O4 is closed; O5 is accepted and closed at implementation `8df56acde0e62bd04b139dbe102332dccea23ab2`. O6 is authorized and in progress. O7-O9 and G2 are not authorized.
+**Status:** O0-O6 are accepted and closed. O1 is CLOSED at qualified commit `776addf3feef12d48cfa412afd0548e1f5949788`; O2 is CLOSED at `16092783263fa33861f190bed56e5db155d8148a`; O3 is accepted and closed; O4 is closed; O5 is accepted and closed at implementation `8df56acde0e62bd04b139dbe102332dccea23ab2`; O6 is closed at `d99af761a949aa640835e5f814102c78bf95dbdc`. O7 is authorized and in implementation/qualification. O8-O9 and G2 remain outside this authorization.
 
 **Baseline:** `dungeon` at `695609f45e09b1a741606581330a05186f5601c0` (2026-12-05).
 
@@ -162,7 +162,7 @@ These results characterize tested behavior, not every cross-product of routes, f
 
 ## 8. Dependency-ordered O1-O9 plan
 
-O1-O9 are dependency-ordered package boundaries. O1-O5 are closed; O4's Rest correction and O5 implementation are recorded in Section 16. O6 is authorized and underway; O7-O9 require separate authorization. Qualification is incremental; terminal/browser compatibility is maintained throughout, with O8 completing adapter separation.
+O1-O9 are dependency-ordered package boundaries. O1-O6 are closed; O4's Rest correction and O5 implementation are recorded in Section 16, and O6 is recorded in Section 17. O7 is authorized and underway; O8-O9 require separate authorization. Qualification is incremental; terminal/browser compatibility is maintained throughout, with O8 completing adapter separation.
 
 | Package | Scope and ownership | Dependencies | Characterization and exit evidence |
 | --- | --- | --- | --- |
@@ -425,4 +425,24 @@ O6 keeps the existing domain services as the operation owners. Read-only vendor 
 
 Armor progression and Alchemist actions continue to use their existing preview/confirmation and candidate-save boundaries. Vendor purchases, sales, buybacks, component installation, crafting and weapon actions retain transaction-sequence checks and save-before-publish behavior. Legacy Hub Inventory load/unload and legacy buy/sell behavior remain unchanged. No save schema, authored value, progression rule or client-side gameplay authority is added.
 
-O6 implementation is under qualification on the current candidate. Closure requires focused operation regressions, cumulative root/web/content/compile/browser qualification, profile-service and PostgreSQL checks, exact-SHA hosted workflows, and fresh pinned MicroPython qualification under the approved 1488 KiB stable / 1216 KiB expected-limit profile. O7, O8 completion work, O9 integrated qualification and G2 remain outside this authorization.
+O6 implementation `d99af761a949aa640835e5f814102c78bf95dbdc` is closed. Exact-SHA hosted Tests and Profile Service qualification passed in [run 48429854293](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48429854293); the rolling engine export passed in [run 48429854303](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48429854303). Its pinned-runtime comparison and stabilization are recorded below and in `docs/probe.md`. O7 implementation and cumulative qualification are recorded in Section 18. O8, O9 and G2 remain outside the current authorization.
+
+### O6 Portable Runtime Comparison and Stabilization
+
+The qualified O5 implementation `8df56acde0e62bd04b139dbe102332dccea23ab2` and O6 candidates were compared with the same MicroPython v1.29.0 Windows executable, 1488/1216 KiB probe profiles, source probe, and local runtime environment. The executable identity was MicroPython v1.29.0, 488,960 bytes, SHA-256 `6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`.
+
+O5's 1488 KiB stable runs had reported lowest-free-heap observations from 96,848 to 98,224 bytes. The initial O6 implementation `f305d09` exposed a regression: its first recorded failure occurred at `M4B_PRE_BOSS_REST`, raising `MemoryError` while allocating 584 bytes, with approximately 127,200 bytes free and 1,361,568 bytes allocated. Supplemental diagnostics also located pressure during `M6_PASSIVE_TRAINING_LIFECYCLE` when the passive-training service path was imported. The failures were engine memory pressure, not executable identity or environment failures.
+
+The source comparison identified avoidable eager imports and retained preview/workflow objects in the Hub/session path. Session construction eagerly imported and instantiated `HubWorkflow` and `EquipmentWorkflow`; route-only party-target selection also touched the equipment workflow. Presenter initialization eagerly retained `HubViewBuilder`, whose module imported Hub vendor and weapon-progression services. O6 stabilization defers those imports and instances until their relevant Hub/equipment operations are used, and avoids constructing Hub projections on unrelated screens. It does not change the shared validation or transaction owners.
+
+An intermediate diagnostic run after the primary deferrals, but before the final helper-import deferrals, recorded lowest-free observations of 101,904, 103,632 and 103,248 bytes at 1488 KiB. These are intermediate measurements, not final-candidate telemetry. The final O6 candidate `d99af761a949aa640835e5f814102c78bf95dbdc` completed the formal matrix: 1488 KiB stable 3/3 and 1216 KiB expected memory limit 3/3, with native/forced-overlay CPython and semantic parity passing. The formal matrix did not capture per-run free-heap values, so none are claimed for the final O6 candidate. Thresholds were unchanged.
+
+## 18. O7 Expeditions, Discoveries, Story and Progression
+
+O7 uses the existing operation owners rather than introducing an operation registry or parallel state. `ExpeditionService` remains the authority for assignment launch, frozen outcomes, timer settlement and claims. `eligible_expedition_destinations` in `expedition_state.py` is now the shared read-only destination projection used by both the service and presentation; the Hub session checks the public expedition-unlock predicate. Existing category eligibility, energy accounting, deployment restrictions and transaction sequences remain in place.
+
+Permanent-discovery operations now expose a pure current-node source/search offer, authoritative search execution through `RunEventService`, active-target eligibility, and atomic reward claims through `PermanentDiscoveryService`. A claim requires persisted successful-discovery evidence and the exact active Drifter target. Save-before-publish, retry, Intuition/search semantics, one-time rewards and existing world-state ownership are retained. The discovery claim owner now enforces the successful-search precondition instead of relying solely on the workflow's rendered screen.
+
+Character-story eligibility is split into a screen-independent state query and a screen-filtered presentation adapter. `complete_m8_story_scene` validates authored scene/choice IDs and current campaign prerequisites, writes StoryState decisions/completion and the Archive Memory knowledge fact on a candidate, and saves before publication. No save schema, new generic knowledge store, or client-owned progression rule is introduced. Existing route-entry, expedition-claim and story-completion owners continue to produce knowledge transitions.
+
+O7 local qualification passed: 3,197 root tests, 101 web tests, authored-content validation, Python compilation, a 393-file browser build and cumulative Playwright smoke. The smoke retained the existing campaign journeys and reached the terminal completion markers. The pinned MicroPython matrix on the O7 runtime passed native CPython 3.14.6, forced-overlay CPython, MicroPython v1.29.0, semantic parity, 1488 KiB stable 3/3 and 1216 KiB expected memory limit 3/3. The same executable identity and unchanged thresholds apply. The formal matrix did not capture per-run heap telemetry. Exact-SHA hosted qualification is required on the pushed O7 candidate; O8, O9 and G2 are not started by this package.

@@ -14,6 +14,10 @@ from app.game.overworld_state import ContextualRoutePhase
 from app.game.permanent_discovery import (
     DiscoveryClaimStatus,
     PermanentDiscoveryService,
+    claim_permanent_discovery,
+    discovery_claim_targets,
+    discovery_search_offer,
+    search_permanent_discovery,
 )
 from app.game.run_events import RunEventService, RunEventStatus
 from app.items.equipment import EquipmentInstance
@@ -400,6 +404,93 @@ def test_discovery_claim_save_failure_leaves_claim_and_reward_retryable():
     assert session.game_state.member_for_drifter_id(target_id).health.maximum == before_max_hp + 5
     assert source_id in session.game_state.world_state.permanent_discovery_claims
     assert len(port.saved_states) == 2
+
+
+def test_discovery_operations_are_navigation_independent_and_retryable():
+    source_id = "ancient_well_floor4_01"
+    game = floor_four_game_at("floor_four_rest_midpoint")
+    before = game.snapshot()
+    offer = discovery_search_offer(game)
+
+    assert offer.source_id == source_id
+    assert offer.searcher_drifter_ids == game.party_state.active_drifter_ids
+    assert discovery_search_offer(game) == offer
+    assert game.snapshot() == before
+
+    search_port = RecordingSavePort(SaveLoadStatus.INVALID)
+    failed_search = search_permanent_discovery(
+        game,
+        source_id=source_id,
+        searcher_drifter_id=offer.searcher_drifter_ids[0],
+        save_port=search_port,
+        rng=RewardRng(drop_roll=1),
+    )
+    assert failed_search.status is RunEventStatus.SAVE_FAILED
+    assert failed_search.game_state is game
+    assert game.snapshot() == before
+
+    search_port.status = SaveLoadStatus.SAVED
+    searched = search_permanent_discovery(
+        game,
+        source_id=source_id,
+        searcher_drifter_id=offer.searcher_drifter_ids[0],
+        save_port=search_port,
+        rng=RewardRng(drop_roll=1),
+    )
+    assert searched.status is RunEventStatus.RESOLVED
+    assert searched.found is True
+    assert searched.game_state.world_state.discovered_permanent_discovery_sources == (
+        source_id,
+    )
+    assert discovery_search_offer(searched.game_state) is None
+    replay = search_permanent_discovery(
+        searched.game_state,
+        source_id=source_id,
+        searcher_drifter_id=offer.searcher_drifter_ids[0],
+        save_port=search_port,
+        rng=RewardRng(drop_roll=10000),
+    )
+    assert replay.status is RunEventStatus.ALREADY_RESOLVED
+    assert replay.found is True
+    assert len(search_port.saved_states) == 1
+
+    target_id = game.party_state.active_drifter_ids[1]
+    assert discovery_claim_targets(searched.game_state, source_id) == (
+        game.party_state.active_drifter_ids
+    )
+    before_claim = searched.game_state.snapshot()
+    claim_port = RecordingSavePort(SaveLoadStatus.INVALID)
+    failed = claim_permanent_discovery(
+        searched.game_state,
+        source_id=source_id,
+        target_drifter_id=target_id,
+        confirmed=True,
+        save_port=claim_port,
+    )
+    assert failed.status is DiscoveryClaimStatus.SAVE_FAILED
+    assert failed.game_state is searched.game_state
+    assert searched.game_state.snapshot() == before_claim
+
+    claim_port.status = SaveLoadStatus.SAVED
+    claimed = claim_permanent_discovery(
+        searched.game_state,
+        source_id=source_id,
+        target_drifter_id=target_id,
+        confirmed=True,
+        save_port=claim_port,
+    )
+    assert claimed.status is DiscoveryClaimStatus.CLAIMED
+    assert claimed.game_state.world_state.permanent_discovery_claims == (source_id,)
+    restored = reconstruct_game_state(build_save_document(claimed.game_state))
+    duplicate = claim_permanent_discovery(
+        restored,
+        source_id=source_id,
+        target_drifter_id=offer.searcher_drifter_ids[0],
+        confirmed=True,
+        save_port=claim_port,
+    )
+    assert duplicate.status is DiscoveryClaimStatus.ALREADY_CLAIMED
+    assert len(claim_port.saved_states) == 1
 
 
 def test_spirit_relic_claim_awards_three_gp_once_to_one_active_drifter():

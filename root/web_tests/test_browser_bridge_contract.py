@@ -1159,7 +1159,7 @@ def test_browser_bridge_searches_and_claims_for_exact_active_drifter():
         {"kind": "discovery_searcher", "drifter_id": "joruun"}
     )
     assert rejected["screen"] == "discovery_searchers"
-    assert "not available" in rejected["notice"]
+    assert rejected["notice"] == "Only an active Drifter can search this site."
 
     found = runtime.submit(
         {"kind": "discovery_searcher", "drifter_id": "branoc"}

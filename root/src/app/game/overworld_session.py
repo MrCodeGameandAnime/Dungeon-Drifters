@@ -1697,12 +1697,12 @@ class OverworldSession:
             self._resolve_drowned_reliquary_briefing()
             return None
         if action is OverworldAction.EXPEDITIONS:
-            from app.game.expeditions import ExpeditionService
+            from app.game.expedition_state import is_expeditions_unlocked
 
             if (
                 self._screen is not OverworldScreen.HUB
                 or self.game_state.party_state.phase is not DungeonPhase.HUB
-                or not ExpeditionService._is_unlocked(self.game_state)
+                or not is_expeditions_unlocked(self.game_state)
             ):
                 self._notice = "Expeditions are not available here."
                 return None
