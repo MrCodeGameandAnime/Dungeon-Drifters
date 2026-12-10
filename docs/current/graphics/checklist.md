@@ -26,7 +26,7 @@ Use this alongside the [roadmap](development-roadmap.md), [G0 procedure](g0-read
 | CT-01 | Verified | G0 verified legacy Super and Momentum. O2/O3 now expose complete intents, battle and actor IDs, initiative, typed resource/status state, separate Super activation and independent Momentum availability. Real graphical payload and display checks remain G2 work. |
 | CT-02 | Verified | G0 captured 11 of 12 phases, denial, targeting, status sequences and disabled versus enabled-neutral Momentum. `healing_moves` coverage is deferred to integration. |
 | CT-03 | Deferred | O3 publishes ordered result batches independent of the bounded display log. Qualify repeated archetypes, automatic results, refreshed state and terminal playback when bound to the graphical client. |
-| CT-04 | Deferred | Resolve the confirmed canonical scene, actor and move presentation identity gap in [#30](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/30). Qualify typed effect reconciliation with real payloads. |
+| CT-04 | Deferred | The accepted [#30](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/30) canonical identities are used by the Woodland Road preview. [#33](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/33) and [#34](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/34) track remaining projection gaps. |
 | CT-05 | Owner decision | Coordinate evidenced shared contract changes with owner and engine chat. Record engine disposition, compatibility and authority before shared changes. |
 
 ## Environments, actors, animation and VFX · R2, R4 / G0.3, G1–G3
@@ -49,7 +49,7 @@ Use this alongside the [roadmap](development-roadmap.md), [G0 procedure](g0-read
 | ID | Status | Condition and evidence |
 | --- | --- | --- |
 | UI-01 | Outstanding | Programmatic HUD and contextual controls support readable compact turn/party displays, current actor, authoritative upcoming order when available, HP/Mana/Super, shared Momentum and four-member capacity. |
-| UI-02 | Outstanding | The owner tested and accepted the target-first interaction in G1.3. G1.4 verified the isolated states, scoped mock offers, input and focus. Authoritative eligibility, affordability and target translation remain G2 gates. |
+| UI-02 | Outstanding | The owner tested and accepted the target-first interaction in G1.3. G1.4 verified the isolated states, scoped mock offers, input and focus. The [Woodland Road preview](g2-woodland-integration.md) now consumes authoritative eligibility and submits complete target-first intents. Full slice and hardware qualification remain open. |
 | UI-03 | Outstanding | Provide distinguishable statuses, resource changes, damage/healing, miss/critical and character-specific outcomes. Verify authored semantics and safe focus after state changes. |
 | UI-04 | Owner decision | Positioned DOM scene layers and a programmatic semantic HTML/CSS HUD were selected at G1.1. Typography, sizing, visual treatment, responsive rules and any essential static artwork exception remain owner decisions. |
 | PKG-01 | Outstanding | Define asset manifest/dependencies, stable IDs and URLs, derivative policy, scene-scoped loading, early missing-file detection and runtime fallback. Verify built artifacts preserve canonical sources and omit production-unneeded review media. |
@@ -67,7 +67,7 @@ Use this alongside the [roadmap](development-roadmap.md), [G0 procedure](g0-read
 | REG-01 | Outstanding | Qualify content, generated manifests, Python and web tests, compilation, built-site Playwright smoke, existing browser campaign and terminal parity. Track graphical regressions and missing/degraded asset behavior. |
 | REG-02 | Outstanding | Determine applicable profile-service/PostgreSQL, migration and pinned runtime/semantic parity gates. Record exact candidate SHA and compare to accepted evidence. |
 | REL-01 | Outstanding | Merge the exact verified qualified engine SHA into `graphics`, review conflicts and qualify the exact integrated startup-to-first-Hub candidate. Record results and remaining issue dispositions. |
-| REL-02 | Owner decision | G0 and G1 are accepted. O0–O9 reconciliation and publication of the graphics branch are authorized. G2 implementation and integration into dungeon require separate authorization. Authorize subsequent milestones, G4 slice acceptance and any integration to `dungeon` as applicable. Full campaign graphical expansion and commercial release require separate authorization. |
+| REL-02 | Owner decision | G0 and G1 are accepted. O0–O9 reconciliation and the Woodland Road G2 preview were authorized. Broader integration into dungeon requires separate authorization. Authorize subsequent milestones, G4 slice acceptance and any integration to `dungeon` as applicable. Full campaign graphical expansion and commercial release require separate authorization. |
 
 ## G1 closeout and retained qualification
 

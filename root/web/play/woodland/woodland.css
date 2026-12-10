@@ -1,0 +1,177 @@
+#woodland-battle {
+  --woodland-ink: #fff0cd;
+  --woodland-accent: #dbb97b;
+  width: min(100%, 84rem);
+  margin-inline: auto;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--woodland-ink);
+  font-family: Georgia, "Times New Roman", serif;
+}
+#woodland-battle[hidden] { display: none; }
+.woodland-field {
+  display: grid;
+  place-items: center;
+  container-type: size;
+  min-height: 0;
+}
+.woodland-viewport {
+  container-type: inline-size;
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 16/9;
+  width: min(100cqw, calc(100cqh * 16 / 9));
+  margin-inline: auto;
+  overflow: hidden;
+  background: #171b16;
+  border: 1px solid #746247;
+}
+.woodland-world, .woodland-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: top left;
+  pointer-events: none;
+}
+.woodland-world { width: 1920px; height: 1080px; }
+.woodland-layer { background-repeat: no-repeat; }
+.woodland-upper {
+  position: absolute;
+  z-index: 1;
+  inset: clamp(4px, 1vw, 16px) clamp(4px, 1.5vw, 22px) auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 4px;
+  pointer-events: none;
+}
+.woodland-status {
+  width: fit-content;
+  max-width: 100%;
+  border: 1px solid #bd9c62;
+  padding: .3rem .48rem;
+  background: #191915eb;
+  overflow-wrap: anywhere;
+  font-size: clamp(.58rem, 2.7cqw, 1rem);
+  line-height: 1.2;
+}
+.woodland-status:last-child { justify-self: end; min-width: min(100%, 6rem); }
+.woodland-status h3, .woodland-controls h2, .woodland-detail h4 { margin: 0 0 .22rem; color: var(--woodland-accent); }
+.woodland-status h3 { font-size: inherit; }
+.woodland-initiative { display: inline-block; margin-right: .4em; }
+.woodland-status [aria-current="true"] { color: #ffe49a; text-decoration: underline; font-weight: bold; }
+.woodland-resource {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(2rem, 1fr);
+  align-items: center;
+  gap: .35rem;
+  font: .82em/1.2 system-ui, sans-serif;
+}
+.woodland-status .woodland-resource { grid-template-columns: max-content minmax(0,1fr); }
+.woodland-resource progress { min-width: 0; width: 100%; height: .65rem; accent-color: #9bb68c; }
+.woodland-resource .woodland-mana { accent-color: #82b1dc; }
+.woodland-resource .woodland-super { accent-color: #ddbc61; }
+.woodland-markers {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+}
+.woodland-markers .woodland-marker {
+  position: absolute;
+  transform: translate(-50%, -10%);
+  max-width: 40%;
+  min-height: 1.8rem;
+  padding: .2rem .4rem;
+  font: bold clamp(.63rem, 1.4vw, .9rem) system-ui, sans-serif;
+  pointer-events: auto;
+  white-space: nowrap;
+}
+.woodland-markers .woodland-marker:is(:hover,:focus-visible) { transform: translate(-50%, -10%); }
+.woodland-marker.woodland-marked, .woodland-marker:not(button) { outline: 2px solid var(--woodland-accent); }
+.woodland-controls {
+  min-width: 0;
+  width: min(100%, 61rem);
+  margin: .25rem auto 0;
+  border: 1px solid #8b7247;
+  border-top: 3px solid #b89660;
+  background: linear-gradient(110deg, #25231a, #171b16);
+  padding: clamp(.35rem, 1vw, .75rem);
+  max-height: calc(var(--app-height, 100dvh) * .47);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.woodland-control-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem;
+  margin-bottom: .25rem;
+}
+.woodland-control-heading h2 { font-size: clamp(1rem, 2vw, 1.5rem); margin-right: auto; }
+.woodland-choices { display: flex; flex-wrap: wrap; gap: .35rem; align-items: stretch; }
+.woodland-choices > .woodland-button { flex: 1 1 7rem; }
+.woodland-button {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 2.75rem;
+  color: #fff1d1;
+  background: #353027;
+  border: 1px solid #827254;
+  border-radius: .24rem;
+  padding: .32rem .55rem;
+  line-height: 1.15;
+  font-family: inherit;
+  cursor: pointer;
+}
+.woodland-button:disabled { color: #c4b9a2; background: #26241e; cursor: default; opacity: .75; }
+.woodland-button:hover:not(:disabled), .woodland-button:focus-visible {
+  background: #5b492b;
+  outline: 2px solid var(--woodland-accent);
+  outline-offset: 1px;
+}
+.woodland-reason, .woodland-effects { font: .75rem/1.2 system-ui, sans-serif; color: #d3b990; }
+.woodland-ability-grid { flex: 2 1 16rem; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .25rem; }
+.woodland-super-control {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: .4rem;
+}
+.woodland-detail { flex: 1 1 8rem; min-width: 0; padding: .3rem; border-inline-start: 1px solid #867451; }
+.woodland-detail:empty { display: none; }
+.woodland-impact {
+  position: absolute;
+  z-index: 3;
+  inset: auto 6% 5%;
+  width: fit-content;
+  max-width: 88%;
+  margin: auto;
+  padding: .3rem .5rem;
+  background: #191915ed;
+  border: 1px solid #9e8053;
+  font-weight: bold;
+  pointer-events: none;
+}
+.woodland-impact:empty { display: none; }
+.woodland-caption,.woodland-notice { margin: .1rem; line-height: 1.25; }
+.woodland-announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-height: 520px) and (orientation: landscape) {
+  .woodland-status { padding: .15rem .22rem; }
+  .woodland-status h3, .woodland-status strong, .woodland-initiative {
+    display: block;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .woodland-status .woodland-resource progress { display: none; }
+  .woodland-controls .woodland-button { padding-block: .18rem; }
+  .woodland-control-heading .woodland-button { min-height: 2.75rem; }
+  .woodland-control-heading { gap: .2rem; }
+  .woodland-controls { padding: .25rem .4rem; }
+}

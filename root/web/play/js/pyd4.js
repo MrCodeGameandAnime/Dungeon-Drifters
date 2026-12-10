@@ -5,6 +5,64 @@
   let drifters = [];
   let expeditionStatusRefreshInFlight = false;
   let startup = null;
+  const woodlandEnabled = new URLSearchParams(window.location.search).get("graphics") === "woodland";
+  let woodland = null;
+  let woodlandVersion = 0;
+  let classicUntilExit = false;
+  let woodlandModule;
+
+  function clearWoodland() {
+    woodlandVersion++;
+    woodland?.dispose();
+    woodland = null;
+    const host = $("woodland-battle");
+    host.hidden = true;
+    host.removeAttribute("aria-busy");
+    $("battle-screen").inert = false;
+  }
+
+  async function showWoodland(view) {
+    const version = ++woodlandVersion;
+    const host = $("woodland-battle");
+    const legacy = $("battle-screen");
+    legacy.inert = true;
+    legacy.hidden = true;
+    host.hidden = false;
+    host.setAttribute("aria-busy", "true");
+    host.textContent = "Preparing Woodland Road…";
+    const current = () => version === woodlandVersion && state === view;
+    try {
+      const module = await (woodlandModule ??= import("../woodland/battle.mjs"));
+      if (!current()) return;
+      const eligibility = await runtime.combatEligibility();
+      if (!current()) return;
+      if (module.sceneAvailable(eligibility) &&
+          (eligibility.action_opportunity || view.settlement_pending)) {
+        host.removeAttribute("aria-busy");
+        const exit = (next, classic) => {
+          clearWoodland();
+          classicUntilExit = classic;
+          state = next;
+          render();
+        };
+        woodland = module.mountWoodland({
+          host, runtime, eligibility, view,
+          onView: next => { state = next; },
+          onExit: next => exit(next, false),
+          onClassic: next => exit(next, true),
+        });
+        return;
+      }
+    } catch (error) {
+      if (!current()) return;
+      console.warn("Woodland Road could not start", error);
+    }
+    host.hidden = true;
+    host.removeAttribute("aria-busy");
+    legacy.inert = false;
+    legacy.hidden = false;
+    classicUntilExit = true;
+  }
   const runtime = window.DDPythonRuntimeFactory();
   const audio = window.DDAudio;
   const viewport = window.DDViewport;
@@ -41,6 +99,8 @@
   }
 
   function showDrifterSelection() {
+    clearWoodland();
+    classicUntilExit = false;
     state = null;
     if (startup) startup.closeSaveDialogs();
     if ($("shortcut-dialog").open) $("shortcut-dialog").close();
@@ -100,8 +160,17 @@
     const battle = Boolean(state.interaction_phase);
     $("overworld-screen").hidden = battle;
     $("battle-screen").hidden = !battle;
-    if (battle) battleRenderer.renderBattle(state);
-    else {
+    if (battle) {
+      battleRenderer.renderBattle(state);
+      if (woodlandEnabled && !classicUntilExit && !woodland &&
+          (state.interaction_phase === "actions" || state.settlement_pending)) {
+        void showWoodland(state);
+      } else if (woodland) {
+        $("battle-screen").hidden = true;
+      }
+    } else {
+      clearWoodland();
+      classicUntilExit = false;
       $("app").removeAttribute("data-interaction-phase");
       $("battle-screen").removeAttribute("data-interaction-phase");
       overworldRenderer.renderOverworld(state);
@@ -206,6 +275,8 @@
   async function restart() {
     try {
       await viewport.requestImmersion();
+      clearWoodland();
+      classicUntilExit = false;
       await startup.openNewGameFlow();
     } catch (error) {
       showError(error);

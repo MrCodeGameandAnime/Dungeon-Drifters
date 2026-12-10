@@ -72,6 +72,9 @@ jobs:
           echo $! > browser-server.pid
           sleep 2
 
+      - name: Run authoritative Woodland Road smoke
+        run: node web_tests/woodland_smoke.mjs http://127.0.0.1:8765
+
       - name: Run headless browser smoke
         run: node web_tests/browser_smoke.mjs http://127.0.0.1:8765
 

@@ -108,7 +108,23 @@ def build_site(source_root, output_root, shell_root=None, bridge_path=None):
         "portraits/ashen-regent.webp": asset_root / "m8" / "portraits" / "ashen-regent.webp",
     }
 
+    woodland = shell_root / "woodland"
+    woodland_modules = (
+        "catalog.json", "catalog.mjs", "projection.mjs", "scene.mjs",
+        "battle.mjs", "woodland.css",
+    )
+    catalog = json.loads((woodland / "catalog.json").read_text(encoding="utf-8"))
+    woodland_art = tuple(dict.fromkeys(entry["path"] for entry in catalog["clips"].values()))
+    for path in woodland_art:
+        relative = Path(path)
+        source = (asset_root / relative).resolve()
+        if (relative.anchor or ".." in relative.parts or
+                not source.is_relative_to(asset_root.resolve()) or source.suffix != ".png"):
+            raise ValueError("invalid Woodland Road art path: " + path)
+
     required = (
+        *(woodland / name for name in woodland_modules),
+        *(asset_root / path for path in woodland_art),
         shell_root / "index.html",
         shell_root / "styles.css",
         shell_root / "js" / "pyd4_runtime.js",
@@ -170,6 +186,11 @@ def build_site(source_root, output_root, shell_root=None, bridge_path=None):
         _copy(source, output_root / "assets" / "drifters" / name)
     for relative_path, source in m8_visual_assets.items():
         _copy(source, output_root / "assets" / "m8" / relative_path)
+
+    for name in woodland_modules:
+        _copy(woodland / name, output_root / "woodland" / name)
+    for path in woodland_art:
+        _copy(asset_root / path, output_root / "assets" / "woodland" / path)
 
     runtime_path = output_root / "game" / "dd_runtime.zip"
     runtime_file_count = len(_runtime_builder()(source_root, runtime_path))

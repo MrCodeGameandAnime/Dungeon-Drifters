@@ -1,0 +1,427 @@
+import {catalog} from "./catalog.mjs";
+import {actorLayout, labelStatus, moveOffers, orderedBatch, resultText, sceneAvailable as matchesScene, supportsSuperOffers, targetChoices} from "./projection.mjs";
+import {createScene} from "./scene.mjs";
+
+export const sceneAvailable = value => matchesScene(value) && supportsSuperOffers(value);
+
+const commands = [["Attack","move"],["Defend","defend"],["Heal","heal"],["Items","items"]];
+const itemNames = {healing_potion:"Healing Potion",mana_potion:"Mana Potion"};
+const pretty = value => labelStatus(value ?? "").replace(/^./, letter=>letter.toUpperCase());
+
+function el(tag, className, text = "") {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.textContent = text;
+  return node;
+}
+
+export function mountWoodland({host, runtime, eligibility, view, onView, onExit, onClassic}) {
+  const actors = actorLayout(eligibility);
+  const battleId = eligibility.battle_id;
+  const actorIndex = new Map(actors.map(actor=>[actor.instance_id,actor]));
+  const names = new Map(actors.map(actor => {
+    const character = catalog.actors[actor.content_id];
+    const repeated = actors.filter(member=>member.content_id===actor.content_id).length>1;
+    return [actor.instance_id, character.label+(repeated?` ${actor.ordinal}`:"")];
+  }));
+  const name = id => names.get(id) ?? "";
+  const viewport = el("div","woodland-viewport");
+  const upper = el("div","woodland-upper");
+  const markers = el("div","woodland-markers");
+  const feedback = el("p","woodland-impact");
+  feedback.setAttribute("aria-hidden","true");
+  viewport.append(upper,markers,feedback);
+  const controls = el("div","woodland-controls");
+  const announcements = el("p","woodland-announcement");
+  announcements.setAttribute("role","status");
+  announcements.setAttribute("aria-live","polite");
+  const field = el("div","woodland-field");
+  field.append(viewport);
+  host.replaceChildren(field,controls,announcements);
+  host.hidden = false;
+
+  const scene = createScene(viewport,actors);
+  const life = new AbortController();
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let stage = "loading";
+  let current = eligibility;
+  let currentView = view;
+  let context = null;
+  let selected = null;
+  let superMode = false;
+  let lastBatch = null;
+  let busy = false;
+  let playback = null;
+  let notice = "";
+  let gamepadFrame;
+  let lastButtons = [];
+
+  const lookup = id=>current.combatant_states.find(value=>value.instance_id===id);
+  const activeName = ()=>name(current.actor_instance_id);
+  const isCurrent = ()=>!life.signal.aborted;
+
+  function button(label,key,fn,enabled=true,reason="") {
+    const result = el("button","woodland-button");
+    result.type = "button";
+    result.dataset.choice = key;
+    result.append(el("span","woodland-button-label",label));
+    result.disabled = !enabled;
+    if (reason) {
+      result.append(el("small","woodland-reason",pretty(reason)));
+      result.title = pretty(reason);
+    }
+    result.addEventListener("click", fn);
+    return result;
+  }
+
+  function appendResources(node,id,{compact=false,onlySuper=false}={}) {
+    const state = lookup(id);
+    if (!state) return;
+    for (const [metric, label] of [["health","HP"],["mana","MP"],["super","Super"]]) {
+      const max = state[metric+"_maximum"];
+      if (max == null || max <= 0 || (compact && metric !== "health") ||
+          (metric === "super") !== onlySuper) continue;
+      const currentValue = state[metric+"_current"];
+      const row = el("div","woodland-resource");
+      const gauge = el("progress","woodland-"+metric);
+      gauge.max=max;gauge.value=currentValue;
+      gauge.setAttribute("aria-label",`${name(id)} ${label}`);
+      row.append(el("span","",`${label} ${currentValue}/${max}`),gauge);
+      node.append(row);
+    }
+    if (!compact && !onlySuper) {
+      const effects = [...state.statuses.map(pretty),
+        ...state.effects.map(effect=>pretty(effect.kind)+(effect.value?` ${effect.value}`:""))];
+      if (effects.length) node.append(el("p","woodland-effects",effects.join(" · ")));
+    }
+  }
+
+  function statusCell(title) {
+    const region = el("div","woodland-status");
+    region.append(el("h3","",title));
+    upper.append(region);
+    return region;
+  }
+
+  function renderStatus() {
+    upper.replaceChildren();
+    const initiative = statusCell("Turn Order");
+    const currentActor = current.initiative?.current_actor_instance_id;
+    for (const id of current.initiative?.order_instance_ids ?? []) {
+      const label = el("span","woodland-initiative",name(id));
+      if (id === currentActor) label.setAttribute("aria-current","true");
+      initiative.append(label);
+    }
+    if (!current.initiative?.order_instance_ids?.length) initiative.append(el("span","","—"));
+    const momentum = statusCell("Momentum");
+    const value = currentView.momentum;
+    momentum.append(el("span","", current.momentum_enabled
+      ? (value?.control_label ?? "Neutral")+ (current.momentum_position ? ` · ${current.momentum_position}`:"")
+      : "Unavailable"));
+    const party = statusCell("Party");
+    for (const actor of actors.filter(member=>member.side==="drifter")) {
+      const label = el("strong","",name(actor.instance_id));
+      if (actor.instance_id===current.actor_instance_id)label.setAttribute("aria-current","true");
+      party.append(label);
+      appendResources(party,actor.instance_id,{compact:true});
+    }
+  }
+
+  function contextOffers() {
+    if (context==="move") return moveOffers(current,superMode);
+    if (context==="items") return current.offers.filter(({intent}) =>
+      ["potion","inventory","escape"].includes(intent.action));
+    return current.offers.filter(({intent})=>intent.action===context);
+  }
+
+  function superButton() {
+    const hasOffer = moveOffers(current,true).some(offer=>offer.enabled);
+    return button(superMode?"Super active":"Activate Super","super",()=>{
+      superMode=!superMode;
+      enter("move","super");
+    },hasOffer||superMode,hasOffer||superMode?"":"super_unavailable");
+  }
+
+  function enter(action,focusKey) {
+    context=action;selected=null;
+    const offers = contextOffers();
+    if (action==="defend"||action==="heal") {
+      const offer=offers.find(value=>value.enabled);
+      if(offer)void execute(offer);
+      return;
+    }
+    stage = targetChoices(offers).length ? "targeting" : "abilities";
+    render(focusKey==="super"?null:focusKey);
+  }
+
+  function chooseTarget(id) {
+    if (busy || stage!=="targeting") return;
+    selected=id;
+    stage="abilities";
+    render();
+  }
+
+  function goBack() {
+    if(busy)return;
+    if (stage==="abilities" && targetChoices(contextOffers()).length) {
+      const previous=selected;
+      selected=null;stage="targeting";
+      render(previous);
+      return;
+    }
+    const from=context;
+    selected=null;context=null;superMode=false;stage="commands";
+    render(from);
+  }
+
+  function renderMarkers() {
+    markers.replaceChildren();
+    const choices = stage==="targeting" ? targetChoices(contextOffers()) : [];
+    for (const {instance_id:id,anchor:[x,y]} of actors) {
+      const candidate = choices.find(value=>value.id===id);
+      if (!candidate && selected!==id) continue;
+      const marker = candidate
+        ? button(name(id),"sprite-"+id,()=>chooseTarget(id),candidate.enabled)
+        : el("span","woodland-button",name(id));
+      marker.classList.add("woodland-marker");
+      marker.dataset.actor=id;
+      marker.style.left=`${x/19.2}%`;
+      marker.style.top=`${y/10.8}%`;
+      markers.append(marker);
+    }
+  }
+
+  function details(label,id) {
+    const section = el("section","woodland-detail");
+    if (id) {
+      section.append(el("h4","",label+" · "+name(id)));
+      appendResources(section,id);
+    }
+    return section;
+  }
+
+  function labelOffer(offer) {
+    const {intent} = offer;
+    if (intent.action==="move")return intent.move_key;
+    if (intent.action==="escape")return "Smoke Bomb";
+    if (intent.action==="potion")return itemNames[intent.item_id]??pretty(intent.item_id);
+    return pretty(intent.inventory_action_id ?? intent.action);
+  }
+
+  function render(focusKey) {
+    if (!isCurrent()) return;
+    renderStatus();
+    renderMarkers();
+    host.dataset.stage=stage;
+    controls.replaceChildren();
+    const title = {loading:"Woodland Road",commands:activeName()||"Commands",targeting:"Choose a target",abilities:"Choose an ability",execution:"Resolving action",recovery:"Result awaiting save",error:"Woodland Road unavailable"}[stage];
+    const heading=el("div","woodland-control-heading");
+    heading.append(el("h2","",title));
+    controls.append(heading);
+    if (["commands","recovery","error"].includes(stage)) {
+      heading.append(button("Classic view","classic",()=>onClassic(currentView)));
+    }
+    const choices=el("div","woodland-choices");
+    controls.append(choices);
+    if (stage==="loading") choices.append(el("p","","Preparing the battlefield…"));
+    if (stage==="commands") {
+      for (const [label,kind] of commands) {
+        const offers=kind==="items" ? current.offers.filter(({intent})=>["potion","inventory","escape"].includes(intent.action))
+          : kind==="move"?moveOffers(current):current.offers.filter(({intent})=>intent.action===kind);
+        const available=offers.some(offer=>offer.enabled);
+        choices.append(button(label,kind,()=>enter(kind),available,available?"":offers[0]?.disabled_reason??"unavailable"));
+      }
+      heading.append(superButton());
+    }
+    if (stage==="targeting") {
+      for (const option of targetChoices(contextOffers())) {
+        const related=contextOffers().find(offer=>offer.intent.target_instance_id===option.id);
+        const target = button(name(option.id),option.id,()=>chooseTarget(option.id),option.enabled,
+          option.enabled?"":related?.disabled_reason);
+        target.dataset.actor=option.id;
+        choices.append(target);
+      }
+      if(context==="items"&&contextOffers().some(({intent})=>intent.target_instance_id==null)) {
+        choices.append(button("Other items","other-items",()=>{stage="abilities";selected=null;render();}));
+      }
+    }
+    if (stage==="targeting"||stage==="abilities") {
+      heading.append(button("Back","back",goBack));
+    }
+    if (stage==="abilities") {
+      const grid=el("div","woodland-ability-grid");
+      const offers=contextOffers().filter(({intent})=>intent.target_instance_id===selected);
+      for (const [index,offer] of offers.entries()) {
+        grid.append(button(labelOffer(offer),"offer-"+index,()=>void execute(offer),offer.enabled,offer.disabled_reason));
+      }
+      if(!offers.length)grid.append(el("p","","No offered abilities."));
+      const available=moveOffers(current,true).some(offer=>
+        offer.enabled && (selected===null||offer.intent.target_instance_id===selected));
+      if (context === "move") {
+        const activation = el("div","woodland-super-control");
+        appendResources(activation,current.actor_instance_id,{onlySuper:true});
+        activation.append(button(superMode?"Return to abilities":"Activate Super","super",()=>{
+          superMode=!superMode;
+          if(!contextOffers().some(offer=>offer.intent.target_instance_id===selected)) {
+            selected=null;stage="targeting";
+          }
+          render();
+        },available||superMode,available||superMode?"":"super_unavailable"));
+        grid.append(activation);
+      }
+      choices.append(grid,details("Active",current.actor_instance_id),details("Target",selected));
+    }
+    if (stage==="execution") {
+      choices.append(el("p","woodland-caption",feedback.textContent||"Waiting for the engine result…"));
+      if (playback) heading.append(button("Skip playback","skip",()=>playback?.abort()));
+    }
+    if (stage==="recovery") choices.append(button("Retry saving result","recover",()=>void recover()));
+    if (stage==="error") choices.append(el("p","",notice));
+    renderNotice(notice);
+    if (stage!=="loading") {
+      const focus=Array.from(controls.querySelectorAll("button:not(:disabled)"));
+      (focus.find(node=>node.dataset.choice===focusKey) ??
+        focus.find(node=>!["classic","super","back"].includes(node.dataset.choice)) ??
+        focus[0])?.focus({preventScroll:true});
+    }
+  }
+
+  function renderNotice(message) {
+    announcements.textContent=message;
+    let label=controls.querySelector(".woodland-notice");
+    if(!label){label=el("p","woodland-notice");controls.append(label);}
+    label.textContent=message;
+    label.hidden=!message||stage==="error";
+  }
+
+  function showEvent(event) {
+    const message=resultText(event);
+    const affected=name(event.target_instance_id ?? event.actor_instance_id);
+    const details=[...event.resource_changes.map(change=>`${change.amount>0?"+":""}${change.amount} ${({health:"HP",mana:"MP",super:"Super"})[change.resource_type]??change.resource_type}`),
+      ...event.statuses_applied.map(pretty),...event.outcomes.map(outcome=>pretty(outcome.outcome_type))];
+    feedback.textContent=[affected,message,...details].filter(Boolean).join(" · ");
+    feedback.dataset.eventId=event.event_id;
+    announcements.textContent=feedback.textContent;
+    const caption=controls.querySelector(".woodland-caption");
+    if(caption)caption.textContent=feedback.textContent;
+    host.dispatchEvent(new CustomEvent("woodland-result",{detail:{
+      eventId:event.event_id,contentId:event.action_content_id,sequence:event.sequence,
+    }}));
+  }
+
+  async function reconcile(nextView, message) {
+    if (!isCurrent()) return;
+    currentView=nextView;
+    onView(nextView);
+    notice=message;
+    const next = await runtime.combatEligibility();
+    if (!isCurrent()) return;
+    if (!next || next.battle_id!==battleId || !nextView.interaction_phase) {onExit(nextView);return;}
+    current=next;
+    selected=null;context=null;superMode=false;
+    stage=nextView.settlement_pending?"recovery":"commands";
+    if (stage !== "recovery" && (!next.action_opportunity || !supportsSuperOffers(next))) {
+      onClassic(nextView);
+      return;
+    }
+    await scene.reconcile(next.combatants);
+    if (!isCurrent()) return;
+    feedback.textContent="";
+    busy=false;
+    render();
+  }
+
+  async function recover() {
+    if(busy)return;
+    busy=true;stage="execution";render();
+    try {await reconcile(await runtime.recoverBattleSettlement(),"");}
+    catch {await recoverView("Could not confirm the save. Check the current battle before trying again.");}
+  }
+
+  async function recoverView(message) {
+    if(!isCurrent())return;
+    try {await reconcile(await runtime.currentView(),message);}
+    catch {
+      if(!isCurrent())return;
+      busy=false;stage="error";notice=message;render();
+    }
+  }
+
+  async function execute(offer) {
+    if (!offer.enabled||busy||!isCurrent()) return;
+    busy=true;stage="execution";notice="";render();
+    try {
+      const result=await runtime.submitBattleIntent({kind:"battle_intent",...offer.intent});
+      if(!isCurrent())return;
+      const batch=result.result_batch;
+      if (result.accepted && batch?.batch_id!==lastBatch) {
+        const events=orderedBatch(batch,battleId);
+        if(events.length) {
+          lastBatch=batch.batch_id;
+          playback=new AbortController();
+          const {signal}=playback;
+          render("skip");
+          for (const event of events) {
+            if(signal.aborted||!isCurrent())break;
+            await scene.play(event,()=>showEvent(event),signal,reduced.matches);
+          }
+          playback=null;
+        }
+      }
+      await reconcile(result.view,result.accepted?"":pretty(result.rejection_reason));
+    } catch {
+      await recoverView("The result could not be confirmed. The current state was refreshed without retrying your action.");
+    }
+  }
+
+  function directional(delta) {
+    const buttons=Array.from(controls.querySelectorAll("button:not(:disabled)"));
+    if(!buttons.length)return;
+    const at=buttons.indexOf(document.activeElement);
+    buttons[(Math.max(0,at)+delta+buttons.length)%buttons.length]?.focus();
+  }
+  host.addEventListener("keydown",event=>{
+    if(event.key==="Escape"&&["targeting","abilities"].includes(stage)){event.preventDefault();goBack();}
+    const keyDelta={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[event.key];
+    if(keyDelta){event.preventDefault();directional(keyDelta);}
+  },{signal:life.signal});
+  host.addEventListener("focusin",event=>{
+    const id=event.target.dataset.actor;
+    for(const marker of markers.children)marker.classList.toggle("woodland-marked",marker.dataset.actor===id);
+  },{signal:life.signal});
+  function gamepad() {
+    const pad=Array.from(navigator.getGamepads?.()??[]).find(value=>value?.mapping==="standard");
+    const buttons=pad?.buttons??[];
+    const press=(i)=>buttons[i]?.pressed&&!lastButtons[i];
+    if(document.activeElement && host.contains(document.activeElement)) {
+      if(press(12)||press(14))directional(-1);
+      if(press(13)||press(15))directional(1);
+      if(press(0)&&document.activeElement instanceof HTMLButtonElement) document.activeElement.click();
+      if(press(1)&&["targeting","abilities"].includes(stage))goBack();
+    }
+    lastButtons=buttons.map(value=>value.pressed);
+    gamepadFrame=requestAnimationFrame(gamepad);
+  }
+
+  render();
+  gamepadFrame=requestAnimationFrame(gamepad);
+  void scene.start().then(()=>{
+    if(!isCurrent())return;
+    stage=currentView.settlement_pending?"recovery":"commands";
+    render();
+  }).catch(()=>{
+    if(!isCurrent())return;
+    scene.dispose();
+    stage="error";notice="Battlefield artwork could not load. You can continue in the classic view.";
+    render();
+  });
+
+  return {dispose(){
+    life.abort();
+    playback?.abort();
+    cancelAnimationFrame(gamepadFrame);
+    scene.dispose();
+    host.replaceChildren();
+    host.hidden=true;
+  }};
+}

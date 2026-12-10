@@ -68,6 +68,14 @@ def test_site_builder_stages_only_the_static_playtest_and_runtime(tmp_path):
     assert (output / ".nojekyll").is_file()
     assert (output / "build-metadata.json").is_file()
     assert not (output / "app").exists()
+    assert not (output / "graphics-lab").exists()
+    manifest = json.loads((output / "woodland" / "catalog.json").read_text(encoding="utf-8"))
+    assert (output / "woodland" / "battle.mjs").is_file()
+    for entry in manifest["clips"].values():
+        path = entry["path"]
+        assert (output / "assets" / "woodland" / path).read_bytes() == (ROOT / "res" / path).read_bytes()
+    assert not (output / "assets" / "woodland" / "environments" /
+                "Dungeon Approach" / "Woodland Road" / "Environment MASTER.png").exists()
 
 
 def test_browser_rendering_is_split_by_screen_family_and_combat_boundary():
