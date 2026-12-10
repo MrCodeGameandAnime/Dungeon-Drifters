@@ -102,7 +102,7 @@ def test_post_battle_overworld_render_clears_the_final_battle_frame():
     enemy_factory = EnemyFactory()
 
     class WinningBattle:
-        def __init__(self, acting_player, enemy, *, ui, encounter_label=None):
+        def __init__(self, acting_player, enemy, *, ui, encounter_label=None, **_battle_options):
             assert acting_player is player
             self.enemies = tuple(enemy)
             self._complete = False
@@ -115,7 +115,7 @@ def test_post_battle_overworld_render_clears_the_final_battle_frame():
         def winner(self):
             return "player"
 
-        def current_view(self):
+        def initialize(self):
             if self._complete:
                 return None
             for enemy in self.enemies:
@@ -123,6 +123,9 @@ def test_post_battle_overworld_render_clears_the_final_battle_frame():
             output.append("FINAL BATTLE FRAME")
             player.health.take_damage(7)
             self._complete = True
+            return None
+
+        def current_view(self):
             return None
 
         def submit(self, _battle_input):

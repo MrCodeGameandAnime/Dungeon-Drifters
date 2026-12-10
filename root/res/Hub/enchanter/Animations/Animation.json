@@ -1,0 +1,71 @@
+{
+  "vendor": "enchanter",
+  "action": "Two quill strokes, lift and reset",
+  "canvas": [
+    1920,
+    1080
+  ],
+  "static_master": "../Enchanter MASTER.png",
+  "base": "../Layers/Clean Plate.png",
+  "portrait": "Dialogue Portrait.png",
+  "preview": "Loop Preview.gif",
+  "loop": {
+    "frames": 24,
+    "frame_ms": 110,
+    "order": "row-major, zero-based",
+    "repeat": true
+  },
+  "tracks": [
+    {
+      "name": "Parchment Motes",
+      "file": "Parchment Motes.png",
+      "origin": [
+        968,
+        754
+      ],
+      "cell": [
+        122,
+        71
+      ],
+      "grid": [
+        6,
+        4
+      ],
+      "opacity": 1.0
+    },
+    {
+      "name": "Parchment Light",
+      "file": "Parchment Light.png",
+      "origin": [
+        847,
+        773
+      ],
+      "cell": [
+        309,
+        147
+      ],
+      "grid": [
+        6,
+        4
+      ],
+      "opacity": 1.0
+    },
+    {
+      "name": "Quill Writing",
+      "file": "Quill Writing.png",
+      "origin": [
+        643,
+        465
+      ],
+      "cell": [
+        354,
+        370
+      ],
+      "grid": [
+        6,
+        4
+      ],
+      "opacity": 1.0
+    }
+  ]
+}

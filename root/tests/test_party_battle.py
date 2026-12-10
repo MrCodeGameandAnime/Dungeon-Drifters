@@ -307,7 +307,7 @@ def test_party_turns_project_and_resolve_each_drifters_own_combat_state():
         rng=StableRng(),
     )
 
-    lead_view = battle.current_view()
+    lead_view = battle.initialize()
     assert lead_view.active_player_id == "drifter_branoc"
     assert lead_view.player.super_current == 23
     assert lead_view.super_meter.current == 23
@@ -386,7 +386,7 @@ def test_four_member_party_uses_each_drifters_moves_and_combat_state():
         rng=StableRng(),
     )
 
-    opening = battle.current_view()
+    opening = battle.initialize()
     assert tuple(member.target_id for member in opening.party_members) == tuple(
         f"drifter_{member.character.profile.drifter_id}" for member in party
     )
@@ -455,7 +455,7 @@ def test_four_member_battle_continues_after_lead_falls_and_defeat_requires_all_d
         rng=StableRng(),
     )
 
-    opening = battle.current_view()
+    opening = battle.initialize()
     assert battle.is_complete is False
     assert opening.active_player_id == "drifter_joruun"
     view = defend(battle)
@@ -473,7 +473,7 @@ def test_four_member_battle_continues_after_lead_falls_and_defeat_requires_all_d
         party=party[1:],
         rng=StableRng(),
     )
-    defeated = defeated_battle.current_view()
+    defeated = defeated_battle.initialize()
     assert defeated_battle.is_complete is True
     assert defeated_battle.winner == "enemy"
     assert tuple(member.hp_current for member in defeated.party_members) == (0, 0, 0, 0)
@@ -497,7 +497,7 @@ def test_party_battle_healing_potion_targets_exact_member_and_consumes_actor_tur
     )
 
     action = next(
-        option for option in battle.current_view().action_options
+        option for option in battle.initialize().action_options
         if option.intent is ActionIntent.HEALING_POTION
     )
     assert action.enabled
@@ -543,7 +543,7 @@ def test_party_battle_mana_potion_targets_exact_member_and_consumes_actor_turn()
     assert intent is not None
     before_mana = companion.mana_resource.current
 
-    action = next(option for option in battle.current_view().action_options if option.intent is intent)
+    action = next(option for option in battle.initialize().action_options if option.intent is intent)
     assert action.enabled
     target_view = battle.submit(ChooseAction(intent))
     assert target_view.interaction_phase.value == "healing_targets"
@@ -577,7 +577,7 @@ def test_party_battle_interleaves_individual_dexterity_order_and_projects_party(
         rng=StableRng(),
     )
 
-    first_view = battle.current_view()
+    first_view = battle.initialize()
     second_view = defend(battle)
     third_view = defend(battle)
 
@@ -622,7 +622,7 @@ def test_equal_dexterity_uses_injected_rng_for_party_turn_order(pick, expected):
         rng=StableRng(pick=pick),
     )
 
-    assert battle.current_view().active_player_id == expected
+    assert battle.initialize().active_player_id == expected
 
 
 def test_dexterity_change_immediately_reranks_only_unacted_combatants():
@@ -647,7 +647,7 @@ def test_dexterity_change_immediately_reranks_only_unacted_combatants():
     )
     battle.resolver = LowerCompanionDexterityResolver()
 
-    first_view = battle.current_view()
+    first_view = battle.initialize()
     after_lead = defend(battle)
 
     assert first_view.active_player_id == "drifter_branoc"
@@ -670,7 +670,7 @@ def test_defeated_lead_does_not_end_battle_while_companion_lives():
         rng=StableRng(),
     )
 
-    battle.current_view()
+    battle.initialize()
     view = defend(battle)
 
     assert battle.is_complete is False
@@ -691,7 +691,7 @@ def test_battle_ends_in_defeat_when_both_drifters_are_down():
         rng=StableRng(),
     )
 
-    view = battle.current_view()
+    view = battle.initialize()
 
     assert battle.is_complete is True
     assert battle.winner == "enemy"
@@ -710,7 +710,7 @@ def test_enemy_selects_only_living_drifters_for_its_target():
         rng=StableRng(),
     )
 
-    battle.current_view()
+    battle.initialize()
     view = defend(battle)
 
     assert view.active_player_id == "drifter_azhvielle"
@@ -744,7 +744,7 @@ def test_cave_in_warning_allows_response_and_resolves_once_before_normal_enemy_a
         cave_in_power=20,
     )
 
-    opening = battle.current_view()
+    opening = battle.initialize()
     assert any(
         entry.event_type.value == "hazard_warning"
         for entry in opening.log_entries

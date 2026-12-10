@@ -75,6 +75,16 @@ ROUTE = RouteSpec(
             RouteNodeKind.DUNGEON_ENTRANCE,
         ),
     ),
+    combat_configurations=(
+        ("surface_goblin_solo", 65, False),
+        ("surface_goblin_pair", 65, False),
+        ("surface_warrior_solo", 65, False),
+        ("surface_warrior_pair", 65, False),
+        ("surface_shaman_solo", 65, False),
+        ("surface_shaman_pair", 65, False),
+        ("surface_elite_patrol", 65, False),
+        ("surface_goblin_lord", 50, False),
+    ),
 )
 
 

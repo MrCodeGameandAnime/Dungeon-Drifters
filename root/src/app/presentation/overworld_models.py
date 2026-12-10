@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from enum import StrEnum
 
+from app.commands.overworld import OverworldAction
 
 class OverworldScreen(StrEnum):
     MAIN = "main"
@@ -45,70 +46,6 @@ class OverworldScreen(StrEnum):
     LOAD_CONFIRMATION = "load_confirmation"
     REST = "rest"
     STORY_SCENE = "story_scene"
-
-
-class OverworldAction(StrEnum):
-    CHARACTER = "character"
-    ITEMS = "items"
-    MAP = "map"
-    OPTIONS = "options"
-    SKILLS = "skills"
-    RESPEC = "respec"
-    WEAPON = "weapon"
-    EQUIPMENT = "equipment"
-    VENDORS = "vendors"
-    HUB_INVENTORY = "hub_inventory"
-    MERCHANT = "merchant"
-    BLACKSMITH = "blacksmith"
-    ENCHANTER = "enchanter"
-    ALCHEMIST = "alchemist"
-    CRAFT = "craft"
-    INSPECT = "inspect"
-    USE = "use"
-    SAVE = "save"
-    LOAD = "load"
-    QUIT = "quit"
-    BACK = "back"
-    CONFIRM = "confirm"
-    CANCEL = "cancel"
-    ENTER_ENCOUNTER = "enter_encounter"
-    RETRY = "retry"
-    REST = "rest"
-    SKIP_REST = "skip_rest"
-    MENU = "menu"
-    RECRUIT_COMPANION = "recruit_companion"
-    CHOOSE_FLOOR_TWO_HELPER = "choose_floor_two_helper"
-    SELECT_PARTY = "select_party"
-    READY = "ready"
-    RETURN_TO_HUB = "return_to_hub"
-    START_FLOOR_ONE = "start_floor_one"
-    START_FLOOR_TWO = "start_floor_two"
-    FINALIZE_FLOOR_TWO_CLEAR = "finalize_floor_two_clear"
-    START_FLOOR_THREE = "start_floor_three"
-    FINALIZE_FLOOR_THREE_CLEAR = "finalize_floor_three_clear"
-    FINALIZE_FLOOR_FOUR_CLEAR = "finalize_floor_four_clear"
-    FINALIZE_FLOOR_FIVE_APPROACH = "finalize_floor_five_approach"
-    CHALLENGE_ASHEN_REGENT = "challenge_ashen_regent"
-    FINALIZE_FLOOR_FIVE_REUNION = "finalize_floor_five_reunion"
-    SET_OUT = "set_out"
-    EXTRACT = "extract"
-    RETURN_WITH_TALISMAN = "return_with_talisman"
-    SEARCH_SITE = "search_site"
-    CLAIM_DISCOVERY = "claim_discovery"
-    EXPEDITIONS = "expeditions"
-    START_EXPEDITION = "start_expedition"
-    PREPARE_EXPEDITION_FLOOR_ONE = "prepare_expedition_floor_one"
-    PREPARE_EXPEDITION_FLOOR_TWO = "prepare_expedition_floor_two"
-    PREPARE_EXPEDITION_FLOOR_FOUR = "prepare_expedition_floor_four"
-    PREPARE_EXPEDITION_FLOOR_FIVE_APPROACH = "prepare_expedition_floor_five_approach"
-    REGION_PORTAL = "region_portal"
-    DROWNED_RELIQUARY_BRIEFING = "drowned_reliquary_briefing"
-    OPEN_PAIR_STORY = "open_pair_story"
-    OPEN_ARCHIVE_MEMORY = "open_archive_memory"
-    OPEN_RELIQUARY_ECHO = "open_reliquary_echo"
-    STORY_CHOICE_ONE = "story_choice_one"
-    STORY_CHOICE_TWO = "story_choice_two"
-    STORY_CONTINUE = "story_continue"
 
 
 class OverworldAvailabilityReason(StrEnum):
@@ -1420,10 +1357,14 @@ class OverworldView:
         if (self.screen in equipment_screens) != (self.equipment is not None):
             raise ValueError("equipment data belongs only to equipment services")
         if self.screen is OverworldScreen.COMPANION_SELECTION:
-            if not 1 <= len(self.companion_choices) <= 3:
-                raise ValueError("companion selection must offer one to three choices")
-            if self.shared_gold is None or self.recruitment_cost is None:
-                raise ValueError("companion selection must show shared gold and cost")
+            if len(self.companion_choices) > 3:
+                raise ValueError("companion selection supports at most three choices")
+            if self.shared_gold is None:
+                raise ValueError("companion selection must show shared gold")
+            if bool(self.companion_choices) != (self.recruitment_cost is not None):
+                raise ValueError(
+                    "recruitment cost must match available companion choices"
+                )
         elif self.companion_choices:
             raise ValueError("companion choices are only valid on their selection screen")
         if self.screen is OverworldScreen.FLOOR_TWO_HELPER_SELECTION:

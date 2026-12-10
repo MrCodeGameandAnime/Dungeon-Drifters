@@ -65,6 +65,7 @@ def _view(
     inventory_confirmation=None,
     momentum=None,
     log_entries=(),
+    settlement_pending=False,
 ):
     player = CombatantView("Ser Branoc", 116, 116, 46, 46, 0, 100)
     enemy = EnemyCombatantView("enemy_1", "Goblin", 60, 60)
@@ -115,6 +116,7 @@ def _view(
         inventory_companions=inventory_companions,
         inventory_confirmation=inventory_confirmation,
         log_entries=log_entries,
+        settlement_pending=settlement_pending,
     )
 
 
@@ -137,6 +139,20 @@ def test_action_numbers_and_aliases_return_semantic_actions():
     for raw, expected in (("1", ActionIntent.ATTACK), ("defend", ActionIntent.DEFEND)):
         ui, _ = _ui((raw,))
         assert ui.read_input(_view()) == ChooseAction(expected)
+
+
+def test_pending_settlement_has_an_explicit_terminal_retry_prompt():
+    ui, harness = _ui(("r",))
+    view = _view(
+        phase=InteractionPhase.COMPLETE,
+        settlement_pending=True,
+    )
+
+    ui.render(view)
+
+    assert _contains(harness, "Settlement not saved")
+    assert ui.read_settlement_recovery(view) is True
+    assert any("[R]etry or [Q]uit" in line for line in harness.lines)
 
 
 def test_mnemonic_action_bindings_are_case_insensitive():
@@ -1147,6 +1163,18 @@ def test_terminal_momentum_neutral_label_explains_no_advantage():
 
     rendered = "\n".join(harness.lines)
     assert "Momentum 5/10 - Neutral" in rendered
+    assert "No Momentum bonuses active" in rendered
+
+
+def test_terminal_momentum_disabled_is_distinct_from_neutral_control():
+    ui, harness = _ui(())
+    ui.render(
+        _view(momentum=MomentumView(5, "Neutral", 0, 0, 0, enabled=False))
+    )
+
+    rendered = "\n".join(harness.lines)
+    assert "Momentum 5/10 - Disabled" in rendered
+    assert "Momentum 5/10 - Neutral" not in rendered
     assert "No Momentum bonuses active" in rendered
 
 

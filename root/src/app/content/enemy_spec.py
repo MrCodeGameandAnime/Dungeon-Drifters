@@ -106,8 +106,9 @@ class EnemyTierSpec:
         )
         if not isinstance(self.item_drops, tuple):
             raise TypeError("item_drops must be a tuple")
-        if any(not isinstance(drop, ItemDropSpec) for drop in self.item_drops):
-            raise TypeError("tier item_drops must contain ItemDropSpec values")
+        for drop in self.item_drops:
+            if not isinstance(drop, ItemDropSpec):
+                raise TypeError("tier item_drops must contain ItemDropSpec values")
 
 
 @dataclass(frozen=True)
@@ -162,48 +163,56 @@ class EnemySpec:
 
         if not isinstance(self.capabilities, frozenset):
             raise TypeError("capabilities must be a frozenset")
-        if any(
-            not isinstance(capability, EnemyCapability)
-            for capability in self.capabilities
-        ):
-            raise TypeError("capabilities must contain only EnemyCapability members")
+        for capability in self.capabilities:
+            if not isinstance(capability, EnemyCapability):
+                raise TypeError("capabilities must contain only EnemyCapability members")
 
         if not isinstance(self.moves, tuple):
             raise TypeError("moves must be a tuple")
         if not self.moves:
             raise ValueError("moves must not be empty")
-        if any(not isinstance(move, Move) for move in self.moves):
-            raise TypeError("moves must contain only Move values")
-        move_names = tuple(move.name for move in self.moves)
-        if len(set(move_names)) != len(move_names):
-            raise ValueError("moves must use unique names")
+        for index, move in enumerate(self.moves):
+            if not isinstance(move, Move):
+                raise TypeError("moves must contain only Move values")
+        for index, move in enumerate(self.moves):
+            for previous_index in range(index):
+                if self.moves[previous_index].name == move.name:
+                    raise ValueError("moves must use unique names")
 
         if not isinstance(self.supported_tiers, tuple):
             raise TypeError("supported_tiers must be a tuple")
         for tier in self.supported_tiers:
             validate_enemy_tier(tier)
-        if (
-            not self.supported_tiers
-            or self.supported_tiers[0] != 0
-            or tuple(sorted(set(self.supported_tiers))) != self.supported_tiers
-        ):
+        if not self.supported_tiers or self.supported_tiers[0] != 0:
             raise ValueError("supported_tiers must be unique, ordered, and start at 0")
+        previous_tier = -1
+        for tier in self.supported_tiers:
+            if tier <= previous_tier:
+                raise ValueError(
+                    "supported_tiers must be unique, ordered, and start at 0"
+                )
+            previous_tier = tier
 
         if not isinstance(self.tier_profiles, tuple):
             raise TypeError("tier_profiles must be a tuple")
-        if any(not isinstance(profile, EnemyTierSpec) for profile in self.tier_profiles):
-            raise TypeError("tier_profiles must contain only EnemyTierSpec values")
-        profile_tiers = tuple(profile.tier for profile in self.tier_profiles)
-        if len(set(profile_tiers)) != len(profile_tiers):
-            raise ValueError("tier_profiles must use unique tiers")
-        if tuple(sorted(profile_tiers)) != profile_tiers:
-            raise ValueError("tier_profiles must be ordered by tier")
-        if self.supported_tiers != (0,) + profile_tiers:
+        for profile in self.tier_profiles:
+            if not isinstance(profile, EnemyTierSpec):
+                raise TypeError("tier_profiles must contain only EnemyTierSpec values")
+        for index, profile in enumerate(self.tier_profiles):
+            for previous_index in range(index):
+                if self.tier_profiles[previous_index].tier == profile.tier:
+                    raise ValueError("tier_profiles must use unique tiers")
+        for index in range(1, len(self.tier_profiles)):
+            if self.tier_profiles[index].tier < self.tier_profiles[index - 1].tier:
+                raise ValueError("tier_profiles must be ordered by tier")
+        if len(self.supported_tiers) != len(self.tier_profiles) + 1:
             raise ValueError("tier_profiles must match supported_tiers")
+        for index, profile in enumerate(self.tier_profiles):
+            if self.supported_tiers[index + 1] != profile.tier:
+                raise ValueError("tier_profiles must match supported_tiers")
 
         if not isinstance(self.item_drops, tuple):
             raise TypeError("item_drops must be a tuple")
-        drop_ids = []
         for drop in self.item_drops:
             if not isinstance(drop, tuple) or len(drop) != 2:
                 raise TypeError("each item drop must be an (item_id, quantity) tuple")
@@ -214,9 +223,11 @@ class EnemySpec:
             ):
                 raise ValueError("item drop IDs must be lowercase snake case")
             _validate_integer("item drop quantity", quantity, minimum=1)
-            drop_ids.append(item_id)
-        if len(set(drop_ids)) != len(drop_ids):
-            raise ValueError("item drop IDs must be unique")
+        for index, drop in enumerate(self.item_drops):
+            item_id = drop[0]
+            for previous_index in range(index):
+                if self.item_drops[previous_index][0] == item_id:
+                    raise ValueError("item drop IDs must be unique")
 
         resistances = validate_damage_identity_keys(
             "damage_resistances",

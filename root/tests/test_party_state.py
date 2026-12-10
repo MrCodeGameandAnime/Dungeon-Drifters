@@ -36,6 +36,35 @@ def test_hub_entry_transfers_route_gold_once():
     assert lead.gold == 0
 
 
+def test_snapshot_reconstruction_does_not_build_discarded_default_vendor_stock(
+    monkeypatch,
+):
+    import app.game.hub_economy_state as hub_economy_state_module
+
+    source = PartyState()
+    lead = _player("branoc")
+    assert source.arrive_at_hub(lead) is True
+    assert source.recruit_companion(lead, _player("azhvielle"), cost=0) is True
+    snapshot = source.snapshot()
+
+    def unexpected_default_state():
+        raise AssertionError("snapshot reconstruction built unused default stock")
+
+    monkeypatch.setattr(
+        hub_economy_state_module,
+        "new_hub_economy_snapshot",
+        unexpected_default_state,
+    )
+
+    restored = PartyState.from_snapshot(
+        snapshot,
+        companions=source.companions,
+        active_drifter_ids=source.active_drifter_ids,
+    )
+
+    assert restored.snapshot() == snapshot
+
+
 def test_later_floor_progression_requires_predecessor_and_full_roster_then_stays_monotonic():
     game = completed_hub_game()
     party = game.party_state

@@ -210,8 +210,8 @@ def test_disposal_rejects_equipped_armor_without_mutation(operation):
     item_id = "00000000-0000-4000-8000-000000000501"
     refs = game.player_state.equipped_equipment_ids
     refs["chest"] = item_id
-    game.player_state._set_equipped_equipment_ids(refs)
-    game._bind_equipment_state()
+    game.player_state.set_equipped_equipment_ids(refs)
+    game.refresh_equipment_projection()
     service = AlchemistService(save_port=MemorySavePort())
     before = copy.deepcopy(game.snapshot())
 
@@ -266,8 +266,8 @@ def test_affix_allows_equipped_armor_and_rebinds_its_combat_effect():
     game.party_state.add_modifier_instance(modifier)
     refs = game.player_state.equipped_equipment_ids
     refs["chest"] = item_id
-    game.player_state._set_equipped_equipment_ids(refs)
-    game._bind_equipment_state()
+    game.player_state.set_equipped_equipment_ids(refs)
+    game.refresh_equipment_projection()
     service = AlchemistService(save_port=MemorySavePort())
 
     quote = service.preview_affix(

@@ -152,18 +152,20 @@ def rekey_run_events(events, *, source_run_id, target_run_id):
     return rekeyed
 
 
-def test_floor_five_reunion_authors_the_approved_one_boss_encounter():
+def test_floor_five_reunion_uses_the_b1_three_enemy_boss_package():
     route = get_route_spec("floor_five_reunion")
     assert tuple((node.node_id, node.kind, node.encounter_id) for node in route.nodes) == (
         (
             "floor_five_reunion_battle_01",
             RouteNodeKind.BOSS,
-            "m8_ashen_regent_boss",
+            "b1_floor_five_reunion_battle_01",
         ),
     )
-    assert get_encounter_spec("m8_ashen_regent_boss").enemy_archetype_ids == (
+    assert route.nodes[0].legacy_encounter_id == "m8_ashen_regent_boss"
+    assert get_encounter_spec("b1_floor_five_reunion_battle_01").enemy_archetype_ids == (
         "ashen_regent",
         "brine_oracle",
+        "ashbound_hound",
     )
 
 
@@ -467,13 +469,23 @@ def test_committed_reunion_victory_survives_failed_final_settlement_and_retries_
     assert pending.floor_five_reunion_settlement_pending
     assert not pending.party_state.floor_five_cleared
     assert not pending.party_state.region_two_unlocked
-    assert pending.party_state.outing_rewards.items.get("grade_iv_cores") == 1
+    assert pending.party_state.outing_rewards.items.get("grade_iv_cores") == 2
     assert pending.party_state.shared_items.get("grade_iv_cores", 0) == 0
     assert session.game_state.snapshot() == pending.snapshot()
     assert game.snapshot() == original_snapshot
 
     retry = make_session(pending, port)
     assert retry.current_view().screen is OverworldScreen.MAIN
+    assert {option.action for option in retry.current_view().options} == {
+        OverworldAction.FINALIZE_FLOOR_FIVE_REUNION
+    }
+    pending_state = retry.game_state.party_state.snapshot()
+    save_calls_before_navigation = port.save_calls
+    retry.submit(ChooseOverworldAction(OverworldAction.OPTIONS))
+    assert retry.current_view().screen is OverworldScreen.MAIN
+    assert retry.game_state.floor_five_reunion_settlement_pending
+    assert retry.game_state.party_state.snapshot() == pending_state
+    assert port.save_calls == save_calls_before_navigation
     retry.submit(
         ChooseOverworldAction(OverworldAction.FINALIZE_FLOOR_FIVE_REUNION)
     )
@@ -485,7 +497,7 @@ def test_committed_reunion_victory_survives_failed_final_settlement_and_retries_
         "m8_ashen_regent_defeated"
     ) == 1
     assert settled.party_state.shared_items["grade_iv_magic_crystal"] == 1
-    assert settled.party_state.shared_items["grade_iv_cores"] == 1
+    assert settled.party_state.shared_items["grade_iv_cores"] == 2
     assert settled.party_state.floor_five_reunion_run_id is None
     assert settled.party_state.phase.value == "hub"
 
@@ -694,7 +706,7 @@ def test_failed_boss_victory_write_can_retry_without_partial_rewards():
     assert session.game_state.party_state.floor_five_cleared
     assert session.game_state.party_state.region_two_unlocked
     assert session.game_state.party_state.shared_items["grade_iv_magic_crystal"] == 1
-    assert session.game_state.party_state.shared_items["grade_iv_cores"] == 1
+    assert session.game_state.party_state.shared_items["grade_iv_cores"] == 2
     assert session.game_state.story_state.completed_events.count(
         "m8_ashen_regent_defeated"
     ) == 1
@@ -713,7 +725,7 @@ def test_reunion_boss_xp_is_split_four_ways_with_personal_intuition_and_replay()
     port = ReloadableSavePort()
     session = make_session(game, port)
     members = session.game_state.recruited_members
-    exp, _ = get_encounter_rewards("m8_ashen_regent_boss")
+    exp, _ = get_encounter_rewards("b1_floor_five_reunion_battle_01")
     share = exp // 4
     awards = {}
     expected = {}
@@ -741,7 +753,7 @@ def test_reunion_boss_xp_is_split_four_ways_with_personal_intuition_and_replay()
         for member in session.game_state.recruited_members
     } == expected
     assert session.game_state.party_state.shared_items["grade_iv_magic_crystal"] == 1
-    assert session.game_state.party_state.shared_items["grade_iv_cores"] == 1
+    assert session.game_state.party_state.shared_items["grade_iv_cores"] == 2
 
     replay_expected = {}
     for member in session.game_state.recruited_members:
@@ -756,7 +768,7 @@ def test_reunion_boss_xp_is_split_four_ways_with_personal_intuition_and_replay()
     defeat_current_encounter(session)
 
     assert session.game_state.party_state.shared_items["grade_iv_magic_crystal"] == 1
-    assert session.game_state.party_state.shared_items["grade_iv_cores"] == 2
+    assert session.game_state.party_state.shared_items["grade_iv_cores"] == 4
     assert session.game_state.story_state.completed_events.count(
         "m8_ashen_regent_defeated"
     ) == 1

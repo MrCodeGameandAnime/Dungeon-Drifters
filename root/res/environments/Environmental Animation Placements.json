@@ -1,0 +1,1062 @@
+{
+  "schema": 1,
+  "coordinates": "1920 x 1080 composition, top-left origin, pixels",
+  "timing_unit": "milliseconds",
+  "frame_indexing": "1-based, row-major",
+  "source_columns": 4,
+  "assets": {
+    "cflame": {
+      "file": "_shared/Animations/Campfire/Campfire Flame.png",
+      "cell_size": [
+        136,
+        148
+      ],
+      "frame_count": 16,
+      "columns": 4,
+      "rows": 4,
+      "anchor": [
+        68,
+        133
+      ],
+      "frame_ms": 80,
+      "playback": "cycle"
+    },
+    "csmoke": {
+      "file": "_shared/Animations/Smoke/Campfire Smoke.png",
+      "cell_size": [
+        108,
+        214
+      ],
+      "frame_count": 16,
+      "columns": 4,
+      "rows": 4,
+      "anchor": [
+        30,
+        202
+      ],
+      "frame_ms": 320,
+      "playback": "cycle"
+    },
+    "cembers": {
+      "file": "_shared/Animations/Embers/Campfire Embers.png",
+      "cell_size": [
+        62,
+        105
+      ],
+      "frame_count": 16,
+      "columns": 4,
+      "rows": 4,
+      "anchor": [
+        30,
+        96
+      ],
+      "frame_ms": 160,
+      "playback": "cycle"
+    },
+    "entrydust": {
+      "file": "_shared/Animations/Dust/Entrance Dust Motes.png",
+      "cell_size": [
+        345,
+        202
+      ],
+      "frame_count": 16,
+      "columns": 4,
+      "rows": 4,
+      "anchor": [
+        0,
+        0
+      ],
+      "frame_ms": 500,
+      "playback": "cycle"
+    },
+    "tidal": {
+      "file": "_shared/Animations/Water/Tidal Ripples.png",
+      "cell_size": [
+        310,
+        55
+      ],
+      "frame_count": 16,
+      "columns": 4,
+      "rows": 4,
+      "anchor": [
+        0,
+        0
+      ],
+      "frame_ms": 200,
+      "playback": "cycle"
+    },
+    "leaves": {
+      "file": "_shared/Animations/Leaves/Falling Leaves.png",
+      "cell_size": [
+        314,
+        228
+      ],
+      "frame_count": 16,
+      "columns": 4,
+      "rows": 4,
+      "anchor": [
+        0,
+        0
+      ],
+      "frame_ms": 400,
+      "playback": "cycle"
+    },
+    "thinmist": {
+      "file": "_shared/Animations/Mist/Thin Drift Mist.png",
+      "cell_size": [
+        560,
+        88
+      ],
+      "frame_count": 16,
+      "columns": 4,
+      "rows": 4,
+      "anchor": [
+        0,
+        0
+      ],
+      "frame_ms": 600,
+      "playback": "cycle"
+    },
+    "ritualdrift": {
+      "file": "_shared/Animations/Ritual/Ritual Residue Drift.png",
+      "cell_size": [
+        312,
+        76
+      ],
+      "frame_count": 12,
+      "columns": 4,
+      "rows": 3,
+      "anchor": [
+        0,
+        0
+      ],
+      "frame_ms": 480,
+      "playback": "cycle"
+    },
+    "mineralfall": {
+      "file": "_shared/Animations/Dust/Falling Mineral Dust.png",
+      "cell_size": [
+        218,
+        184
+      ],
+      "frame_count": 12,
+      "columns": 4,
+      "rows": 3,
+      "anchor": [
+        0,
+        0
+      ],
+      "frame_ms": 190,
+      "playback": "one shot with variable idle"
+    },
+    "ashdrift": {
+      "file": "_shared/Animations/Ash/Drifting Ash.png",
+      "cell_size": [
+        552,
+        196
+      ],
+      "frame_count": 16,
+      "columns": 4,
+      "rows": 4,
+      "anchor": [
+        0,
+        0
+      ],
+      "frame_ms": 500,
+      "playback": "cycle"
+    }
+  },
+  "placements": {
+    "Woodland Road": {
+      "region": "Dungeon Approach",
+      "base_bottom_to_top": [
+        "Background",
+        "Midground",
+        "Combat Ground"
+      ],
+      "foreground_after_actors": "Foreground",
+      "omit_static_layers": [],
+      "effects_back_to_front": [
+        {
+          "asset": "leaves",
+          "top_left": [
+            330,
+            350
+          ],
+          "draw_size": [
+            314,
+            228
+          ],
+          "opacity": 0.82,
+          "start_frame": 1,
+          "frame_ms": 400,
+          "treatment": "none"
+        }
+      ],
+      "condition_note": "Leaf patch stays behind the fight. Keep the fixed foreground on top."
+    },
+    "Woodland Rest": {
+      "region": "Dungeon Approach",
+      "base_bottom_to_top": [
+        "Background",
+        "Campfire Light"
+      ],
+      "foreground_after_actors": null,
+      "omit_static_layers": [
+        "Campfire Flame"
+      ],
+      "effects_back_to_front": [
+        {
+          "asset": "csmoke",
+          "top_left": [
+            1261,
+            479
+          ],
+          "draw_size": [
+            108,
+            214
+          ],
+          "opacity": 1.0,
+          "start_frame": 6,
+          "frame_ms": 320,
+          "treatment": "none"
+        },
+        {
+          "asset": "cflame",
+          "top_left": [
+            1221,
+            573
+          ],
+          "draw_size": [
+            136,
+            148
+          ],
+          "opacity": 1.0,
+          "start_frame": 1,
+          "frame_ms": 80,
+          "treatment": "none"
+        },
+        {
+          "asset": "cembers",
+          "top_left": [
+            1260,
+            584
+          ],
+          "draw_size": [
+            62,
+            105
+          ],
+          "opacity": 1.0,
+          "start_frame": 4,
+          "frame_ms": 160,
+          "treatment": "none"
+        }
+      ],
+      "condition_note": "Campfire reviewed with held Joruun pose."
+    },
+    "Ritual Clearing": {
+      "region": "Dungeon Approach",
+      "base_bottom_to_top": [
+        "Background"
+      ],
+      "foreground_after_actors": null,
+      "omit_static_layers": [
+        "Ritual Residue"
+      ],
+      "effects_back_to_front": [
+        {
+          "asset": "ritualdrift",
+          "top_left": [
+            1268,
+            590
+          ],
+          "draw_size": [
+            312,
+            76
+          ],
+          "opacity": 0.94,
+          "start_frame": 2,
+          "frame_ms": 480,
+          "treatment": "none"
+        }
+      ],
+      "condition_note": "Replace Ritual Residue. Omit this motion during recovery."
+    },
+    "Final Approach": {
+      "region": "Dungeon Approach",
+      "base_bottom_to_top": [
+        "Background",
+        "Patrol Barricade"
+      ],
+      "foreground_after_actors": null,
+      "omit_static_layers": [],
+      "effects_back_to_front": [
+        {
+          "asset": "leaves",
+          "top_left": [
+            410,
+            335
+          ],
+          "draw_size": [
+            250,
+            183
+          ],
+          "opacity": 0.64,
+          "start_frame": 7,
+          "frame_ms": 400,
+          "treatment": "none"
+        }
+      ],
+      "condition_note": "The patrol barricade remains fixed and can be omitted for recovery."
+    },
+    "Goblin Lord Battlefield": {
+      "region": "Dungeon Approach",
+      "base_bottom_to_top": [
+        "Environment MASTER"
+      ],
+      "foreground_after_actors": null,
+      "omit_static_layers": [],
+      "effects_back_to_front": [
+        {
+          "asset": "entrydust",
+          "top_left": [
+            155,
+            354
+          ],
+          "draw_size": [
+            345,
+            202
+          ],
+          "opacity": 0.77,
+          "start_frame": 6,
+          "frame_ms": 500,
+          "treatment": "none"
+        }
+      ],
+      "condition_note": "Dust stays behind all actors, the existing Battle Standard, and the sampled cleaver trail."
+    },
+    "Dungeon Entrance": {
+      "region": "Dungeon Approach",
+      "base_bottom_to_top": [
+        "Background"
+      ],
+      "foreground_after_actors": null,
+      "omit_static_layers": [
+        "Threshold Mist"
+      ],
+      "effects_back_to_front": [
+        {
+          "asset": "thinmist",
+          "top_left": [
+            851,
+            645
+          ],
+          "draw_size": [
+            560,
+            88
+          ],
+          "opacity": 0.88,
+          "start_frame": 4,
+          "frame_ms": 600,
+          "treatment": "none"
+        }
+      ],
+      "condition_note": "Replace Threshold Mist. Keep the threshold, architecture and Hub landing fixed."
+    },
+    "Upper Stone Galleries": {
+      "region": "Floor I",
+      "base_bottom_to_top": [
+        "Background"
+      ],
+      "foreground_after_actors": "Peripheral Stone",
+      "omit_static_layers": [],
+      "effects_back_to_front": [
+        {
+          "asset": "entrydust",
+          "top_left": [
+            172,
+            374
+          ],
+          "draw_size": [
+            345,
+            202
+          ],
+          "opacity": 1.0,
+          "start_frame": 1,
+          "frame_ms": 500,
+          "treatment": "none"
+        }
+      ],
+      "condition_note": "Two Drifters and four Goblins, with an existing held Third Gate frame.",
+      "fire_state": {
+        "base_bottom_to_top": [
+          "Background",
+          "Animations/Fire Support"
+        ],
+        "omit_static_layers": [
+          "Rest Light Kit"
+        ],
+        "support": {
+          "file": "Floor I/Upper Stone Galleries/Animations/Fire Support.png",
+          "top_left": [
+            1134,
+            716
+          ],
+          "size": [
+            333,
+            149
+          ]
+        },
+        "effects_back_to_front": [
+          {
+            "asset": "csmoke",
+            "top_left": [
+              1280,
+              621
+            ],
+            "draw_size": [
+              75,
+              148
+            ],
+            "opacity": 0.84,
+            "start_frame": 6,
+            "frame_ms": 320,
+            "treatment": "none"
+          },
+          {
+            "asset": "cflame",
+            "top_left": [
+              1253,
+              687
+            ],
+            "draw_size": [
+              94,
+              102
+            ],
+            "opacity": 0.88,
+            "start_frame": 1,
+            "frame_ms": 80,
+            "treatment": "none"
+          },
+          {
+            "asset": "cembers",
+            "top_left": [
+              1280,
+              693
+            ],
+            "draw_size": [
+              43,
+              72
+            ],
+            "opacity": 0.82,
+            "start_frame": 4,
+            "frame_ms": 160,
+            "treatment": "none"
+          }
+        ],
+        "foreground_after_actors": "Peripheral Stone"
+      }
+    },
+    "Upper Guard Court": {
+      "region": "Floor I",
+      "base_bottom_to_top": [
+        "Environment MASTER"
+      ],
+      "foreground_after_actors": null,
+      "omit_static_layers": [],
+      "effects_back_to_front": [
+        {
+          "asset": "entrydust",
+          "top_left": [
+            173,
+            303
+          ],
+          "draw_size": [
+            345,
+            202
+          ],
+          "opacity": 0.82,
+          "start_frame": 4,
+          "frame_ms": 500,
+          "treatment": "warm"
+        }
+      ],
+      "condition_note": "Place the motes in the entrance spill; the independent Battle Standard stays outside the ambient stack."
+    },
+    "Supported Workings": {
+      "region": "Floor II",
+      "base_bottom_to_top": [
+        "Background"
+      ],
+      "foreground_after_actors": "Timber Foreground",
+      "omit_static_layers": [],
+      "effects_back_to_front": [
+        {
+          "asset": "entrydust",
+          "top_left": [
+            146,
+            318
+          ],
+          "draw_size": [
+            307,
+            180
+          ],
+          "opacity": 0.72,
+          "start_frame": 8,
+          "frame_ms": 500,
+          "treatment": "warm"
+        }
+      ],
+      "condition_note": "Local motes over the permanent plate. Timbers stay stationary and the existing rest kit remains off on this combat preview.",
+      "fire_state": {
+        "base_bottom_to_top": [
+          "Background",
+          "Animations/Fire Support"
+        ],
+        "omit_static_layers": [
+          "Rest Light Kit"
+        ],
+        "support": {
+          "file": "Floor II/Supported Workings/Animations/Fire Support.png",
+          "top_left": [
+            1190,
+            713
+          ],
+          "size": [
+            307,
+            149
+          ]
+        },
+        "effects_back_to_front": [
+          {
+            "asset": "csmoke",
+            "top_left": [
+              1323,
+              618
+            ],
+            "draw_size": [
+              75,
+              148
+            ],
+            "opacity": 0.84,
+            "start_frame": 6,
+            "frame_ms": 320,
+            "treatment": "none"
+          },
+          {
+            "asset": "cflame",
+            "top_left": [
+              1296,
+              684
+            ],
+            "draw_size": [
+              94,
+              102
+            ],
+            "opacity": 0.88,
+            "start_frame": 1,
+            "frame_ms": 80,
+            "treatment": "none"
+          },
+          {
+            "asset": "cembers",
+            "top_left": [
+              1323,
+              690
+            ],
+            "draw_size": [
+              43,
+              72
+            ],
+            "opacity": 0.82,
+            "start_frame": 4,
+            "frame_ms": 160,
+            "treatment": "none"
+          }
+        ],
+        "foreground_after_actors": "Timber Foreground"
+      }
+    },
+    "Fractured Ceiling Chamber": {
+      "region": "Floor II",
+      "base_bottom_to_top": [
+        "Environment MASTER"
+      ],
+      "foreground_after_actors": null,
+      "omit_static_layers": [],
+      "effects_back_to_front": [
+        {
+          "asset": "mineralfall",
+          "top_left": [
+            860,
+            327
+          ],
+          "draw_size": [
+            218,
+            184
+          ],
+          "opacity": 0.92,
+          "start_frame": 1,
+          "frame_ms": 190,
+          "treatment": "none"
+        }
+      ],
+      "condition_note": "Idle mineral fall only. Neither Cave-In Fragments nor Cave-In Dust from the gameplay-event study is active here.",
+      "suggested_idle_interval_ms": [
+        10000,
+        20000
+      ]
+    },
+    "Well Refuge": {
+      "region": "Floor II",
+      "base_bottom_to_top": [
+        "Environment MASTER",
+        "Ancient Well"
+      ],
+      "foreground_after_actors": null,
+      "omit_static_layers": [
+        "Well Reflection"
+      ],
+      "effects_back_to_front": [
+        {
+          "asset": "tidal",
+          "top_left": [
+            1301,
+            664
+          ],
+          "draw_size": [
+            110,
+            24
+          ],
+          "opacity": 0.78,
+          "start_frame": 5,
+          "frame_ms": 250,
+          "treatment": "well"
+        }
+      ],
+      "condition_note": "Discovery view only. Replace Well Reflection when the Ancient Well is shown; omit both well motion and well prop in the idle clean plate."
+    },
+    "Lower Guard Court": {
+      "region": "Floor II",
+      "base_bottom_to_top": [
+        "Environment MASTER"
+      ],
+      "foreground_after_actors": null,
+      "omit_static_layers": [],
+      "effects_back_to_front": [
+        {
+          "asset": "entrydust",
+          "top_left": [
+            235,
+            350
+          ],
+          "draw_size": [
+            280,
+            164
+          ],
+          "opacity": 0.54,
+          "start_frame": 10,
+          "frame_ms": 500,
+          "treatment": "warm"
+        }
+      ],
+      "condition_note": "Far-left dust behind the full roster and the independent standard."
+    },
+    "Deep Stone Galleries": {
+      "region": "Floor III",
+      "base_bottom_to_top": [
+        "Background"
+      ],
+      "foreground_after_actors": "Peripheral Masonry",
+      "omit_static_layers": [],
+      "effects_back_to_front": [
+        {
+          "asset": "thinmist",
+          "top_left": [
+            1062,
+            514
+          ],
+          "draw_size": [
+            415,
+            67
+          ],
+          "opacity": 0.63,
+          "start_frame": 9,
+          "frame_ms": 600,
+          "treatment": "cool"
+        }
+      ],
+      "condition_note": "Cool mist stays in a remote back bay, separated from the foreground masonry."
+    },
+    "Deep Refuge": {
+      "region": "Floor III",
+      "base_bottom_to_top": [
+        "Background"
+      ],
+      "foreground_after_actors": null,
+      "omit_static_layers": [
+        "Rest Light Kit"
+      ],
+      "effects_back_to_front": [],
+      "condition_note": "Use the stationary fire support and shared campfire trio. Omit the original combined Rest Light Kit in the animated stack.",
+      "fire_state": {
+        "base_bottom_to_top": [
+          "Background",
+          "Animations/Fire Support"
+        ],
+        "omit_static_layers": [
+          "Rest Light Kit"
+        ],
+        "support": {
+          "file": "Floor III/Deep Refuge/Animations/Fire Support.png",
+          "top_left": [
+            1161,
+            723
+          ],
+          "size": [
+            339,
+            149
+          ]
+        },
+        "effects_back_to_front": [
+          {
+            "asset": "csmoke",
+            "top_left": [
+              1310,
+              628
+            ],
+            "draw_size": [
+              75,
+              148
+            ],
+            "opacity": 0.84,
+            "start_frame": 6,
+            "frame_ms": 320,
+            "treatment": "none"
+          },
+          {
+            "asset": "cflame",
+            "top_left": [
+              1283,
+              694
+            ],
+            "draw_size": [
+              94,
+              102
+            ],
+            "opacity": 0.88,
+            "start_frame": 1,
+            "frame_ms": 80,
+            "treatment": "none"
+          },
+          {
+            "asset": "cembers",
+            "top_left": [
+              1310,
+              700
+            ],
+            "draw_size": [
+              43,
+              72
+            ],
+            "opacity": 0.82,
+            "start_frame": 4,
+            "frame_ms": 160,
+            "treatment": "none"
+          }
+        ],
+        "foreground_after_actors": null
+      }
+    },
+    "Deep Goblin Court": {
+      "region": "Floor III",
+      "base_bottom_to_top": [
+        "Environment MASTER"
+      ],
+      "foreground_after_actors": null,
+      "omit_static_layers": [],
+      "effects_back_to_front": [
+        {
+          "asset": "entrydust",
+          "top_left": [
+            721,
+            285
+          ],
+          "draw_size": [
+            292,
+            171
+          ],
+          "opacity": 0.55,
+          "start_frame": 12,
+          "frame_ms": 500,
+          "treatment": "cool"
+        }
+      ],
+      "condition_note": "Rear-bay dust behind the full 4v3 encounter, the Battle Standard, and the sampled attack/Super layers."
+    },
+    "Flooded Arcades": {
+      "region": "Drowned Reliquary",
+      "base_bottom_to_top": [
+        "Background"
+      ],
+      "foreground_after_actors": "Peripheral Masonry",
+      "omit_static_layers": [
+        "Peripheral Ripples"
+      ],
+      "effects_back_to_front": [
+        {
+          "asset": "tidal",
+          "top_left": [
+            1218,
+            561
+          ],
+          "draw_size": [
+            310,
+            55
+          ],
+          "opacity": 1.0,
+          "start_frame": 1,
+          "frame_ms": 200,
+          "treatment": "none"
+        }
+      ],
+      "condition_note": "Two Drifters. All late enemy sprite dependencies remain."
+    },
+    "Dry Archive Ledge": {
+      "region": "Drowned Reliquary",
+      "base_bottom_to_top": [
+        "Environment MASTER"
+      ],
+      "foreground_after_actors": null,
+      "omit_static_layers": [],
+      "effects_back_to_front": [
+        {
+          "asset": "thinmist",
+          "top_left": [
+            386,
+            487
+          ],
+          "draw_size": [
+            310,
+            68
+          ],
+          "opacity": 0.57,
+          "start_frame": 5,
+          "frame_ms": 600,
+          "treatment": "archive"
+        }
+      ],
+      "condition_note": "Mask the mist to the open water seen through the far arch. Discovery pieces remain independent and static."
+    },
+    "Curator Archive Court": {
+      "region": "Drowned Reliquary",
+      "base_bottom_to_top": [
+        "Background"
+      ],
+      "foreground_after_actors": null,
+      "omit_static_layers": [
+        "Water Sheen"
+      ],
+      "effects_back_to_front": [
+        {
+          "asset": "tidal",
+          "top_left": [
+            1451,
+            650
+          ],
+          "draw_size": [
+            245,
+            29
+          ],
+          "opacity": 0.74,
+          "start_frame": 8,
+          "frame_ms": 200,
+          "treatment": "curator"
+        }
+      ],
+      "condition_note": "Use the clean Background and replace Water Sheen. Motion is confined to an off-lane water strip."
+    },
+    "Ashen Gate Galleries": {
+      "region": "Ashen Vault",
+      "base_bottom_to_top": [
+        "Background"
+      ],
+      "foreground_after_actors": null,
+      "omit_static_layers": [
+        "Ash Haze"
+      ],
+      "effects_back_to_front": [
+        {
+          "asset": "ashdrift",
+          "top_left": [
+            1060,
+            401
+          ],
+          "draw_size": [
+            584,
+            194
+          ],
+          "opacity": 0.86,
+          "start_frame": 5,
+          "frame_ms": 500,
+          "treatment": "none"
+        }
+      ],
+      "condition_note": "Replace Ash Haze. Add the independent Spirit Relic only for its discovery state."
+    },
+    "Regent Audience Court": {
+      "region": "Ashen Vault",
+      "base_bottom_to_top": [
+        "Background"
+      ],
+      "foreground_after_actors": null,
+      "omit_static_layers": [
+        "High Ash Haze"
+      ],
+      "effects_back_to_front": [
+        {
+          "asset": "ashdrift",
+          "top_left": [
+            891,
+            273
+          ],
+          "draw_size": [
+            690,
+            222
+          ],
+          "opacity": 0.53,
+          "start_frame": 11,
+          "frame_ms": 500,
+          "treatment": "cool"
+        }
+      ],
+      "condition_note": "Replace High Ash Haze. Use a lower opacity and a different start phase from Ashen Gate Galleries."
+    }
+  },
+  "target_space_masks": {
+    "curator": [
+      [
+        5,
+        6
+      ],
+      [
+        232,
+        3
+      ],
+      [
+        239,
+        10
+      ],
+      [
+        231,
+        23
+      ],
+      [
+        166,
+        27
+      ],
+      [
+        55,
+        23
+      ],
+      [
+        5,
+        20
+      ]
+    ],
+    "well": [
+      [
+        10,
+        3
+      ],
+      [
+        30,
+        1
+      ],
+      [
+        76,
+        1
+      ],
+      [
+        102,
+        5
+      ],
+      [
+        107,
+        11
+      ],
+      [
+        100,
+        17
+      ],
+      [
+        74,
+        22
+      ],
+      [
+        42,
+        22
+      ],
+      [
+        13,
+        17
+      ],
+      [
+        3,
+        11
+      ]
+    ],
+    "archive": [
+      [
+        4,
+        6
+      ],
+      [
+        292,
+        6
+      ],
+      [
+        296,
+        21
+      ],
+      [
+        270,
+        33
+      ],
+      [
+        246,
+        58
+      ],
+      [
+        64,
+        61
+      ],
+      [
+        51,
+        39
+      ],
+      [
+        12,
+        33
+      ]
+    ]
+  },
+  "color_treatments": {
+    "cool": [
+      [
+        144,
+        156,
+        155
+      ],
+      0.26
+    ],
+    "warm": [
+      [
+        188,
+        158,
+        112
+      ],
+      0.2
+    ]
+  }
+}

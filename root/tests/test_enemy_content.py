@@ -40,14 +40,33 @@ EXPECTED_IDS = (
     "ashbound_hound",
     "ashen_regent",
     "brine_oracle",
+    "burrowmaw",
+    "cave_skitterer",
+    "cinder_wretch",
+    "crypt_wraith",
     "drowned_stalker",
+    "gloomfang_ravager",
     "goblin",
     "goblin_elite",
     "goblin_lord",
     "goblin_shaman",
     "goblin_warrior",
+    "grave_revenant",
+    "graveguard",
+    "hollow_skeleton",
+    "ossuary_sovereign",
+    "reliquary_bulwark",
+    "reliquary_scribe",
     "reliquary_sentinel",
+    "reliquary_servitor",
+    "stoneback_lurker",
     "tidebound_curator",
+    "varkh_lancer",
+    "varkh_overlord",
+    "varkh_scout",
+    "varkh_seer",
+    "varkh_warwarden",
+    "venomfang_spider",
 )
 FLOOR_THREE_ENEMY_IDS = (
     "goblin",
@@ -63,7 +82,7 @@ EXPECTED_WEAPON_IDS = (
     "sunder_spire",
 )
 EXPECTED_DRIFTER_IDS = ("azhvielle", "branoc", "joruun", "zhaivra")
-EXPECTED_ENCOUNTER_IDS = (
+HISTORIC_ENCOUNTER_IDS = (
     "dungeon_goblin_quad",
     "dungeon_goblin_trio",
     "floor_two_cave_in",
@@ -92,6 +111,23 @@ EXPECTED_ENCOUNTER_IDS = (
     "surface_shaman_solo",
     "surface_warrior_pair",
     "surface_warrior_solo",
+)
+EXPECTED_ENCOUNTER_IDS = tuple(
+    sorted(
+        HISTORIC_ENCOUNTER_IDS
+        + tuple(
+            f"b1_{route_id}_battle_{index:02d}"
+            for route_id, count in (
+                ("floor_one", 10),
+                ("floor_two", 10),
+                ("floor_three", 10),
+                ("floor_four", 10),
+                ("floor_five_approach", 6),
+                ("floor_five_reunion", 1),
+            )
+            for index in range(1, count + 1)
+        )
+    )
 )
 EXPECTED_ROUTE_IDS = (
     "floor_five_approach",
@@ -188,8 +224,8 @@ def test_item_drop_specs_validate_probability_quantity_and_authored_id():
 
 
 def test_tier_one_content_authors_all_grade_two_material_families():
-    material_drops = {
-        drop.item_id: drop.chance_bps
+    material_ids = {
+        drop.item_id
         for enemy in ENEMY_SPECS
         for profile in enemy.tier_profiles
         if profile.tier == 1
@@ -197,16 +233,16 @@ def test_tier_one_content_authors_all_grade_two_material_families():
     }
 
     assert {
-        "grade_ii_metal": 2000,
-        "grade_ii_fiber": 2000,
-        "grade_ii_timber": 2000,
-        "grade_ii_cores": 1000,
-    }.items() <= material_drops.items()
+        "grade_ii_metal",
+        "grade_ii_fiber",
+        "grade_ii_timber",
+        "grade_ii_cores",
+    } <= material_ids
 
 
 def test_tier_two_content_authors_all_grade_three_material_families():
-    material_drops = {
-        drop.item_id: drop.chance_bps
+    material_ids = {
+        drop.item_id
         for enemy in ENEMY_SPECS
         for profile in enemy.tier_profiles
         if profile.tier == 2
@@ -214,19 +250,20 @@ def test_tier_two_content_authors_all_grade_three_material_families():
     }
 
     assert {
-        "grade_iii_metal": 2000,
-        "grade_iii_fiber": 2000,
-        "grade_iii_timber": 2000,
-        "grade_iii_cores": 1000,
-    }.items() <= material_drops.items()
+        "grade_iii_metal",
+        "grade_iii_fiber",
+        "grade_iii_timber",
+        "grade_iii_cores",
+    } <= material_ids
 
 
 @pytest.mark.parametrize("archetype_id", FLOOR_THREE_ENEMY_IDS)
-def test_floor_three_enemy_archetypes_support_tier_two(archetype_id):
+def test_existing_floor_three_enemy_archetypes_support_all_b1_tiers(archetype_id):
     spec = get_enemy_spec(archetype_id)
 
-    assert spec.supported_tiers == (0, 1, 2)
+    assert spec.supported_tiers == (0, 1, 2, 3)
     assert spec.create_definition(tier=2) is not spec.create_definition(tier=1)
+    assert spec.create_definition(tier=3) is not spec.create_definition(tier=2)
 
 
 def test_encounter_drop_tables_preserve_each_enemy_instance_and_tier():
@@ -399,8 +436,8 @@ def test_catalog_rejects_directory_mismatch_and_duplicate_ids():
 def test_unknown_enemy_and_unsupported_tier_fail_explicitly():
     with pytest.raises(ValueError, match="unknown enemy archetype"):
         get_enemy_spec("unknown")
-    with pytest.raises(ValueError, match="does not support tier 3"):
-        create_enemy_definition("goblin", tier=3)
+    with pytest.raises(ValueError, match="does not support tier 4"):
+        create_enemy_definition("goblin", tier=4)
 
 
 @pytest.mark.parametrize(

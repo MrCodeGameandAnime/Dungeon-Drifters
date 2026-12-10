@@ -6,24 +6,24 @@ import sys
 import textwrap
 
 from app.presentation.battle_models import (
-    ActionIntent,
     BattleEventType,
     BattleView,
     InputRejectionReason,
     InteractionPhase,
 )
-from app.combat.result import CombatOutcomeTarget, CombatOutcomeType
-from app.ui.battle_ui import (
+from app.commands.battle import (
+    ActionIntent,
     ChooseAction,
+    ChooseHealingTarget,
     ChooseInventoryCommand,
     ChooseInventoryCompanion,
     ChooseInventoryItem,
-    ChooseHealingTarget,
     ChooseMove,
     ChooseTarget,
     ConfirmInventoryUse,
     GoBack,
 )
+from app.combat.result import CombatOutcomeTarget, CombatOutcomeType
 
 
 class TerminalBattleUI:
@@ -229,6 +229,8 @@ class TerminalBattleUI:
             sections.append(self._control_lines(view, width - 4))
         sections.append(self._momentum_lines(view, width - 4))
         sections.append((self._super_meter_line(view, width - 4),))
+        if view.settlement_pending:
+            sections.append(("Settlement not saved. [R]etry saving or [Q]uit.",))
         for section_index, section in enumerate(sections):
             if section_index:
                 lines.append(
@@ -263,11 +265,30 @@ class TerminalBattleUI:
             lines.extend(self._control_lines(view, width))
         lines.extend(self._momentum_lines(view, width))
         lines.append(self._super_meter_line(view, width))
+        if view.settlement_pending:
+            lines.append("Settlement not saved. [R]etry saving or [Q]uit.")
         return tuple(
             wrapped
             for line in lines
             for wrapped in self._wrap(line, width)
         )
+
+    def read_settlement_recovery(self, view):
+        if (
+            not isinstance(view, BattleView)
+            or view.interaction_phase is not InteractionPhase.COMPLETE
+            or not view.settlement_pending
+        ):
+            raise ValueError("view must contain a pending completed battle")
+        while True:
+            raw_value = self._input("Settlement save failed. [R]etry or [Q]uit? ")
+            if isinstance(raw_value, str):
+                choice = raw_value.strip().lower()
+                if choice in {"r", "retry"}:
+                    return True
+                if choice in {"q", "quit"}:
+                    return False
+            self._output("Enter R to retry the save or Q to quit.")
 
     def _status_lines(self, view, width):
         separator = " │ " if self._unicode_enabled else " | "
@@ -516,6 +537,15 @@ class TerminalBattleUI:
 
     def _momentum_lines(self, view, width):
         momentum = view.momentum
+        if not momentum.enabled:
+            return tuple(
+                wrapped
+                for line in (
+                    f"Momentum {momentum.position}/10 - Disabled",
+                    "No Momentum bonuses active",
+                )
+                for wrapped in self._wrap(line, width)
+            )
         landmarks = ["!", ".", "|", ".", ".", "N", ".", ".", "|", ".", "!"]
         landmarks[momentum.position] = "●" if self._unicode_enabled else "X"
         control_track = " ".join(landmarks)

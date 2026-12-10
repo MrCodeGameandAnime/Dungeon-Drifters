@@ -58,6 +58,20 @@ def is_expeditions_unlocked(game_state):
     )
 
 
+def eligible_expedition_destinations(game_state):
+    if not is_expeditions_unlocked(game_state):
+        return ()
+    party = game_state.party_state
+    completed = {
+        "floor_one": party.floor_one_cleared,
+        "floor_two": party.floor_two_cleared,
+        "floor_three": party.floor_three_cleared,
+        "floor_four": party.floor_four_cleared,
+        "floor_five": party.floor_five_cleared,
+    }
+    return tuple(floor_id for floor_id in FLOOR_IDS if completed[floor_id])
+
+
 def category_unavailable_reason(destination_floor_id, category, *, game_state=None):
     if destination_floor_id not in FLOOR_IDS:
         return "This destination has no eligible authored reward source."
@@ -723,5 +737,6 @@ __all__ = (
     "MAX_EXPEDITION_ENERGY",
     "ExpeditionState",
     "category_unavailable_reason",
+    "eligible_expedition_destinations",
     "is_expeditions_unlocked",
 )

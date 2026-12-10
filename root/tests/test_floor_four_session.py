@@ -1,9 +1,26 @@
+import hashlib
+import json
+from dataclasses import replace
+
 from app.combat.battle import Battle
-from app.content.catalog import create_enemy_state, get_drifter_spec, get_route_spec
+from app.content.catalog import (
+    create_enemy_state,
+    get_drifter_spec,
+    get_route_node_spec,
+    get_route_spec,
+)
 from app.content.route_spec import RouteNodeKind
 from app.game.game_state import GameState
+import app.game.overworld_session as overworld_session_module
 from app.game.overworld_session import OverworldSession
 from app.game.overworld_state import ContextualRoutePhase
+from app.game.party_state import PartyState
+from app.game.route_run_policy import (
+    FLOOR_FOUR_RUN,
+    PERSISTED_ROUTE_RUN_POLICIES,
+    STANDARD_ENCOUNTER_RUN_POLICIES,
+    standard_encounter_policy,
+)
 from app.game.story_state import KnowledgeStatus
 from app.persistence.ports import SaveLoadResult
 from app.persistence.save_document import build_save_document, reconstruct_game_state
@@ -256,9 +273,24 @@ def test_floor_four_pending_boss_settlement_is_finalizable_not_talisman_exitable
 
     assert session.game_state.floor_four_boss_settlement_pending
     pending_state = session.game_state.party_state.snapshot()
+    save_calls_before_rejected_operations = save_port.save_calls
     actions = {option.action for option in session.current_view().options}
-    assert OverworldAction.FINALIZE_FLOOR_FOUR_CLEAR in actions
+    assert actions == {OverworldAction.FINALIZE_FLOOR_FOUR_CLEAR}
     assert OverworldAction.RETURN_WITH_TALISMAN not in actions
+
+    assert session.settle_extraction() is False
+    assert session._notice == "Finalize the pending route settlement before continuing."
+    blocked_route = session.launch_route("floor_one")
+    assert blocked_route.notice == "Finalize the pending route settlement before continuing."
+    assert session.active_battle is None
+    assert session.finalize_route_completion("floor_two") is False
+    assert session._notice == "Finalize the pending route settlement before continuing."
+    session.submit(ChooseOverworldAction(OverworldAction.OPTIONS))
+
+    assert session.current_view().screen is OverworldScreen.MAIN
+    assert session.game_state.floor_four_boss_settlement_pending
+    assert session.game_state.party_state.snapshot() == pending_state
+    assert save_port.save_calls == save_calls_before_rejected_operations
 
     session.submit(ChooseOverworldAction(OverworldAction.RETURN_WITH_TALISMAN))
 
@@ -329,13 +361,10 @@ def test_floor_four_ordinary_victory_persists_provenance_without_immediate_xp():
 
     assert event["floor_id"] == "floor_four"
     assert event["node_id"] == "floor_four_battle_01"
-    assert source_ids == {
-        "m8_floor_four_metal_drop_01",
-        "m8_floor_four_fiber_drop_01",
-    }
+    assert source_ids == {"m8_floor_four_metal_drop_01"}
     assert party.outing_rewards.items == {
-        "grade_iv_fiber": 1,
         "grade_iv_metal": 1,
+        "grade_iv_timber": 1,
     }
     assert all(
         member.exp_state.current == experience_before[
@@ -349,6 +378,91 @@ def test_floor_four_ordinary_victory_persists_provenance_without_immediate_xp():
     assert session.game_state.overworld_state.current_route_node_id == (
         "floor_four_battle_02"
     )
+
+
+def test_test_only_route_policy_reuses_session_settlement_and_registered_save_identity(
+    monkeypatch,
+):
+    # This test-only descriptor substitutes the ordinary-route policy while
+    # borrowing Floor IV's already registered identity for the real save path.
+    # A genuinely new run identity needs snapshot/validator registration; it
+    # does not need another lifecycle or battle-finalizer implementation.
+    future_route = replace(FLOOR_FOUR_RUN, route_id="test_only_ordinary_route")
+    assert future_route not in PERSISTED_ROUTE_RUN_POLICIES
+    assert future_route not in STANDARD_ENCOUNTER_RUN_POLICIES
+
+    real_policy_lookup = standard_encounter_policy
+
+    def test_policy_lookup(route_id):
+        if route_id == "floor_four":
+            return future_route
+        return real_policy_lookup(route_id)
+
+    monkeypatch.setattr(
+        overworld_session_module,
+        "standard_encounter_policy",
+        test_policy_lookup,
+    )
+    current_node_lookup = overworld_session_module.get_route_node_spec
+
+    def historical_node_lookup(node_id):
+        node = current_node_lookup(node_id)
+        if node_id == "floor_four_battle_01" and node.legacy_encounter_id:
+            return replace(
+                node,
+                encounter_id=node.legacy_encounter_id,
+                legacy_encounter_id=None,
+            )
+        return node
+
+    monkeypatch.setattr(
+        overworld_session_module,
+        "get_route_node_spec",
+        historical_node_lookup,
+    )
+
+    original_start = PartyState.start_floor_four_run
+
+    def deterministic_start(self, *, run_id_factory=None):
+        return original_start(
+            self,
+            run_id_factory=lambda: "r9-fixed-floor-four-run",
+        )
+
+    monkeypatch.setattr(PartyState, "start_floor_four_run", deterministic_start)
+
+    game = floor_four_ready_game()
+    save_port = RecordingSavePort()
+    session = start_floor_four_session(game, save_port)
+    assert tuple(
+        enemy.archetype_id for enemy in session.active_battle.enemies
+    ) == ("reliquary_sentinel", "drowned_stalker")
+    for enemy in session.active_battle.enemies:
+        enemy.health.take_damage(enemy.health.current)
+
+    session._finalize_active_battle(winner="player")
+
+    document = build_save_document(session.game_state)
+    canonical = json.dumps(document, sort_keys=True, separators=(",", ":"))
+    assert hashlib.sha256(canonical.encode("utf-8")).hexdigest() == (
+        "c04263d99989769a3a859f257f2090ca043fdb29c4ce1aa3397ad129a5dd8156"
+    )
+    assert session.game_state.party_state.floor_four_run_id == (
+        "r9-fixed-floor-four-run"
+    )
+    assert session.game_state.overworld_state.current_route_node_id == (
+        "floor_four_battle_02"
+    )
+    assert len(session.game_state.party_state.resolved_run_events) == 3
+    assert build_save_document(save_port.saved_states[-1]) == document
+
+    restored = reconstruct_game_state(document)
+    assert build_save_document(restored) == document
+    assert restored.party_state.floor_four_run_id == (
+        "r9-fixed-floor-four-run"
+    )
+    assert "floor_four_run_id" in document["party"]
+    assert "test_only_ordinary_route_run_id" not in document["party"]
 
 
 def test_floor_four_replay_can_award_repeatable_grade_four_materials():
@@ -374,13 +488,10 @@ def test_floor_four_replay_can_award_repeatable_grade_four_materials():
         if "source_id" in entry
     }
 
-    assert source_ids == {
-        "m8_floor_four_metal_drop_01",
-        "m8_floor_four_fiber_drop_01",
-    }
+    assert source_ids == {"m8_floor_four_metal_drop_01"}
     assert party.outing_rewards.items == {
-        "grade_iv_fiber": 1,
         "grade_iv_metal": 1,
+        "grade_iv_timber": 1,
     }
 
 

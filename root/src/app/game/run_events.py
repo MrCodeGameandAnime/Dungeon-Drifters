@@ -17,6 +17,10 @@ from app.content.permanent_discovery_spec import PermanentDiscoverySource
 from app.game.game_state import GameState
 from app.game.armor_generation import ArmorGenerationService
 from app.game.party_state import DungeonPhase
+from app.game.run_event_validation import (
+    nonnegative_int as _nonnegative,
+    run_event_key as _event_key,
+)
 from app.persistence.save_port_contract import (
     SaveLoadStatus,
     SavePortError,
@@ -562,13 +566,6 @@ def _positive_item_stacks(items):
     return {item_id: quantity for item_id, quantity in items.items() if quantity > 0}
 
 
-def _event_key(run_id, node_id, kind, position=None, *, floor_id="floor_two"):
-    key = f"{floor_id}:{run_id}:{node_id}:{kind}"
-    if position is not None:
-        key += f":{position}"
-    return key
-
-
 def _event_record(
     *,
     event_key,
@@ -588,14 +585,6 @@ def _event_record(
         "position": position,
         "result": result,
     }
-
-
-def _nonnegative(name, value):
-    if isinstance(value, bool) or not isinstance(value, int):
-        raise TypeError(f"{name} must be an integer")
-    if value < 0:
-        raise ValueError(f"{name} must not be negative")
-    return value
 
 
 __all__ = ["RunEventResult", "RunEventService", "RunEventStatus"]

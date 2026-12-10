@@ -5,6 +5,7 @@ import re
 import tempfile
 from pathlib import Path
 from urllib.parse import unquote
+from zipfile import ZipFile
 
 import pytest
 
@@ -30,10 +31,28 @@ def test_site_builder_stages_only_the_static_playtest_and_runtime(tmp_path):
         output_root=output,
     )
 
-    assert result.runtime_file_count == 213
+    assert result.runtime_file_count == 393
+    with ZipFile(output / "game" / "dd_runtime.zip") as runtime_archive:
+        runtime_files = runtime_archive.namelist()
+        assert "app/game/party_operations.py" in runtime_files
+        assert "app/game/character_operations.py" in runtime_files
+        assert "app/game/inventory_operations.py" in runtime_files
     assert (output / "index.html").is_file()
     assert (output / "styles.css").is_file()
-    assert (output / "js" / "pyd4.js").is_file()
+    for script_name in (
+        "pyd4_runtime.js",
+        "pyd4_startup.js",
+        "pyd4_audio.js",
+        "pyd4_viewport.js",
+        "pyd4_renderer_shared.js",
+        "pyd4_character_renderer.js",
+        "pyd4_hub_renderer.js",
+        "pyd4_route_renderer.js",
+        "pyd4_overworld_renderer.js",
+        "pyd4_battle_renderer.js",
+        "pyd4.js",
+    ):
+        assert (output / "js" / script_name).is_file()
     assert (output / "python" / "boot.py").is_file()
     assert (output / "python" / "dd_bridge.py").is_file()
     assert (output / "game" / "dd_runtime.zip").is_file()
@@ -49,6 +68,28 @@ def test_site_builder_stages_only_the_static_playtest_and_runtime(tmp_path):
     assert (output / ".nojekyll").is_file()
     assert (output / "build-metadata.json").is_file()
     assert not (output / "app").exists()
+
+
+def test_browser_rendering_is_split_by_screen_family_and_combat_boundary():
+    javascript = ROOT / "web" / "play" / "js"
+    character = (javascript / "pyd4_character_renderer.js").read_text(
+        encoding="utf-8"
+    )
+    hub = (javascript / "pyd4_hub_renderer.js").read_text(encoding="utf-8")
+    route = (javascript / "pyd4_route_renderer.js").read_text(encoding="utf-8")
+    battle = (javascript / "pyd4_battle_renderer.js").read_text(
+        encoding="utf-8"
+    )
+    overworld = (javascript / "pyd4_overworld_renderer.js").read_text(
+        encoding="utf-8"
+    )
+
+    assert "function renderEquipment(view)" in character
+    assert "function renderHubEconomy(view)" in hub
+    assert "function renderExpeditions(view)" in route
+    assert "function renderBattle(view)" in battle
+    assert "function renderOverworld(view)" in overworld
+    assert "renderBattle" not in overworld
 
 
 def test_custom_repository_build_output_requires_preview_opt_in(monkeypatch):
@@ -191,7 +232,7 @@ def test_site_builder_metadata_and_archive_are_deterministic(tmp_path):
     metadata = json.loads((first / "build-metadata.json").read_text())
     assert metadata == {
         "pyodide_version": "314.0.7",
-        "runtime_file_count": 213,
+        "runtime_file_count": 393,
         "shell": "play",
     }
 
@@ -201,14 +242,16 @@ def test_site_paths_are_relative_for_project_pages_deployment(tmp_path):
     site_builder.build_site(ROOT / "src", output)
     html = (output / "index.html").read_text()
     javascript = (output / "js" / "pyd4.js").read_text()
+    runtime_javascript = (output / "js" / "pyd4_runtime.js").read_text()
 
     assert 'href="styles.css"' in html
     assert 'src="js/pyd4.js"' in html
+    assert 'src="js/pyd4_runtime.js"' in html
     assert 'src="assets/theme.m4a"' in html
-    assert 'fetch("game/dd_runtime.zip")' in javascript
-    assert 'fetch("python/dd_bridge.py")' in javascript
+    assert 'fetch("game/dd_runtime.zip")' in runtime_javascript
+    assert 'fetch("python/dd_bridge.py")' in runtime_javascript
     assert "src=\"/" not in html
-    assert "fetch(\"/" not in javascript
+    assert "fetch(\"/" not in javascript + runtime_javascript
 
 
 def test_play_navigation_follows_home_on_every_normal_website_page():

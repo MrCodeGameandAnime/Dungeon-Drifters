@@ -9,18 +9,17 @@ from app.combat.move import (
 from app.content.enemy_spec import EnemySpec, EnemyTierSpec, ItemDropSpec, StatBlockSpec
 from app.enemies.definition import EnemyBehavior, EnemyCapability, EnemyRank, EnemyRole
 
-
 ENEMY = EnemySpec(
-    archetype_id="reliquary_sentinel",
-    name="Reliquary Sentinel",
+    archetype_id='reliquary_sentinel',
+    name='Reliquary Sentinel',
     stats=StatBlockSpec(
-        constitution=10,
-        spirit=4,
-        intelligence=3,
-        strength=12,
-        dexterity=6,
-        intuition=4,
-    ),
+                constitution=10,
+                spirit=4,
+                intelligence=3,
+                strength=12,
+                dexterity=6,
+                intuition=4,
+            ),
     hp=160,
     mana=0,
     exp_reward=130,
@@ -29,6 +28,51 @@ ENEMY = EnemySpec(
     role=EnemyRole.BRUTE,
     behavior=EnemyBehavior.AGGRESSIVE,
     capabilities=frozenset({EnemyCapability.BASIC_ATTACKS, EnemyCapability.DEFEND}),
+    supported_tiers=(0, 1, 2, 3),
+    tier_profiles=(
+        EnemyTierSpec(
+                tier=1,
+                stats=StatBlockSpec(
+                constitution=12,
+                spirit=5,
+                intelligence=4,
+                strength=13,
+                dexterity=7,
+                intuition=5,
+            ),
+                hp=145,
+                mana=0,
+                item_drops=(ItemDropSpec('grade_ii_metal', 1, 3000),)
+            ),
+        EnemyTierSpec(
+                tier=2,
+                stats=StatBlockSpec(
+                constitution=14,
+                spirit=5,
+                intelligence=4,
+                strength=14,
+                dexterity=8,
+                intuition=5,
+            ),
+                hp=130,
+                mana=0,
+                item_drops=(ItemDropSpec('grade_iii_metal', 1, 3000),)
+            ),
+        EnemyTierSpec(
+                tier=3,
+                stats=StatBlockSpec(
+                constitution=16,
+                spirit=6,
+                intelligence=5,
+                strength=15,
+                dexterity=9,
+                intuition=6,
+            ),
+                hp=115,
+                mana=0,
+                item_drops=(ItemDropSpec('grade_iv_metal', 1, 3000, source_id='m8_floor_four_metal_drop_01'),)
+            )
+    ),
     moves=(
         Move(
             name="Tidal Mace",
@@ -57,31 +101,7 @@ ENEMY = EnemySpec(
             description="The Sentinel commits its weight to a crushing blow.",
         ),
     ),
-    supported_tiers=(0, 3),
-    tier_profiles=(
-        EnemyTierSpec(
-            tier=3,
-            stats=StatBlockSpec(
-                constitution=16,
-                spirit=6,
-                intelligence=5,
-                strength=15,
-                dexterity=9,
-                intuition=6,
-            ),
-            hp=115,
-            mana=0,
-            item_drops=(
-                ItemDropSpec(
-                    "grade_iv_metal",
-                    1,
-                    3000,
-                    source_id="m8_floor_four_metal_drop_01",
-                ),
-            ),
-        ),
-    ),
-    item_drops=(("grade_i_metal", 1),),
+    item_drops=(('grade_i_metal', 1),),
 )
 
 

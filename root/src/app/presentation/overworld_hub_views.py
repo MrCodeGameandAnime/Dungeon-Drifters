@@ -1,0 +1,429 @@
+"""Renderer-neutral hubview view projections."""
+
+from app.content.catalog import DRIFTER_SPECS, get_weapon_spec
+from app.content.equipment_spec import get_equipment_template
+from app.content.hub_economy import ALCHEMY_RECIPES, SUPPLY_ITEMS, get_supply_item
+from app.content.vendor_catalog import VENDOR_MERCHANDISE
+from app.content.weapon_progression_spec import DISMANTLE_SPECS, MATERIAL_SPECS, TIER_V_ATTEMPT_SPEC, get_material_spec
+from app.game.alchemy import AlchemyService, AlchemyStatus
+from app.iteration import first_or_none
+from app.presentation.overworld_models import HubAlchemyRecipeView, HubBuybackView, HubEconomyView, HubSupplyItemView, MerchantComponentRecipeView, MerchantDismantleView, MerchantMaterialView, MerchantSlotView, MerchantTargetView, MerchantTierVMaterialView, MerchantTierVView, MerchantView, OverworldScreen
+
+from app.presentation.overworld_view_support import (
+    _component_effect_summary,
+    _display_item_name,
+    _member_drifter_spec,
+    _shared_item_display_name,
+)
+
+
+class HubViewBuilder:
+    def _merchant_view(self, game_state, selected_target_id):
+        from app.game.weapon_progression import WeaponProgressionService
+
+        party = game_state.party_state
+        members = game_state.members_available_to_party
+        target_specs = tuple(
+            (
+                member,
+                _member_drifter_spec(member),
+            )
+            for member in members
+        )
+        target_ids = {spec.drifter_id for _member, spec in target_specs}
+        if selected_target_id is None:
+            selected_target_id = target_specs[0][1].drifter_id
+        elif selected_target_id not in target_ids:
+            raise ValueError("selected Drifter is not available in this phase")
+        target_member = next(
+            member
+            for member, spec in target_specs
+            if spec.drifter_id == selected_target_id
+        )
+        weapon_state = target_member.signature_weapon_state
+        weapon_spec = get_weapon_spec(weapon_state.weapon_id)
+        weapon_operations = WeaponProgressionService(game_state)
+        target_views = tuple(
+            MerchantTargetView(
+                drifter_id=spec.drifter_id,
+                display_name=member.character.full_display_name,
+                selected=spec.drifter_id == selected_target_id,
+            )
+            for member, spec in target_specs
+        )
+
+        slots = []
+        for slot in weapon_spec.progression.slots:
+            current = weapon_state.slot_progress[slot.slot_id]
+            preview = weapon_operations.preview_improve_slot(
+                target_drifter_id=selected_target_id,
+                slot_id=slot.slot_id,
+            )
+            slots.append(
+                MerchantSlotView(
+                    slot_id=slot.slot_id,
+                    label=slot.label,
+                    material_family=slot.material_family,
+                    progress=current,
+                    material_id=preview.material_id,
+                    material_name=get_material_spec(preview.material_id).display_name,
+                    material_cost=preview.material_quantity,
+                    material_quantity=preview.available_quantity,
+                    can_improve=preview.can_apply,
+                    blocked_reason=preview.reason,
+                )
+            )
+
+        stock_by_id = dict(party.shared_items)
+        material_ids = {
+            spec.item_id for spec in MATERIAL_SPECS if spec.grade == 1
+        }
+        known_material_ids = {spec.item_id for spec in MATERIAL_SPECS}
+        material_ids.update(
+            item_id for item_id in stock_by_id if item_id in known_material_ids
+        )
+        materials = tuple(
+            MerchantMaterialView(
+                item_id=item_id,
+                display_name=get_material_spec(item_id).display_name,
+                quantity=stock_by_id.get(item_id, 0),
+            )
+            for item_id in sorted(material_ids)
+        )
+        dismantle_items = []
+        for spec in DISMANTLE_SPECS:
+            quantity = stock_by_id.get(spec.item_id, 0)
+            if quantity <= 0:
+                continue
+            preview = weapon_operations.preview_dismantle(
+                target_drifter_id=selected_target_id,
+                item_id=spec.item_id,
+                quantity=1,
+            )
+            if preview.can_apply:
+                dismantle_items.append(MerchantDismantleView(
+                    item_id=spec.item_id,
+                    display_name=_shared_item_display_name(spec.item_id),
+                    quantity=quantity,
+                    output_material_names=tuple(
+                        get_material_spec(item_id).display_name
+                        for item_id in preview.output_material_ids
+                    ),
+                    maximum_yield=preview.maximum_yield,
+                ))
+        component_recipes = []
+        for component in weapon_spec.progression.components:
+            if component.is_starting or weapon_state.components[component.slot_id] == component.component_id:
+                continue
+            preview = weapon_operations.preview_craft_component(
+                target_drifter_id=selected_target_id,
+                component_id=component.component_id,
+            )
+            component_recipes.append(MerchantComponentRecipeView(
+                component_id=component.component_id,
+                display_name=component.display_name,
+                slot_id=component.slot_id,
+                slot_label=next(
+                    slot.label
+                    for slot in weapon_spec.progression.slots
+                    if slot.slot_id == component.slot_id
+                ),
+                material_name=get_material_spec(component.recipe_material_id).display_name,
+                material_cost=component.recipe_cost,
+                material_quantity=stock_by_id.get(component.recipe_material_id, 0),
+                crafting_award=component.crafting_award,
+                can_craft=preview.can_apply,
+                effect_summary=_component_effect_summary(component),
+                blocked_reason=preview.blocked_reason or preview.reason,
+            ))
+        tier_v_materials = tuple(
+            MerchantTierVMaterialView(
+                item_id=material_id,
+                display_name=get_material_spec(material_id).display_name,
+                required=quantity,
+                available=stock_by_id.get(material_id, 0),
+            )
+            for material_id, quantity in TIER_V_ATTEMPT_SPEC.material_costs
+        )
+        tier_v_completed = weapon_state.tier_v_success
+        tier_v_preview = weapon_operations.preview_tier_v(
+            target_drifter_id=selected_target_id
+        )
+        tier_v_blocked_reason = (
+            None if tier_v_completed else tier_v_preview.reason
+        )
+        tier_v = MerchantTierVView(
+            success_chance_percent=TIER_V_ATTEMPT_SPEC.success_chance_percent,
+            materials=tier_v_materials,
+            can_attempt=tier_v_preview.can_apply,
+            completed=tier_v_completed,
+            blocked_reason=tier_v_blocked_reason,
+        )
+        return MerchantView(
+            crafting_level=party.crafting_level,
+            crafting_experience=party.crafting_experience,
+            targets=target_views,
+            selected_target_id=selected_target_id,
+            weapon_name=weapon_spec.name,
+            slots=tuple(slots),
+            materials=materials,
+            dismantle_items=tuple(dismantle_items),
+            component_recipes=tuple(component_recipes),
+            tier_v=tier_v,
+        )
+
+    @staticmethod
+    def _hub_economy_view(game_state, screen, *, selected_target_id=None):
+        from app.game.hub_vendor import HubVendorService, HubVendorStatus
+
+        party = game_state.party_state
+        screen = OverworldScreen(screen)
+        vendor_id = {
+            OverworldScreen.MERCHANT: "merchant",
+            OverworldScreen.BLACKSMITH: "blacksmith",
+            OverworldScreen.ALCHEMIST: "alchemist",
+        }.get(screen)
+        if screen is OverworldScreen.BLACKSMITH:
+            available_members = game_state.members_available_to_party
+            if selected_target_id is None:
+                selected_target_id = _member_drifter_spec(
+                    available_members[0]
+                ).drifter_id
+            target = game_state.member_for_drifter_id(selected_target_id)
+            target_weapon = get_weapon_spec(target.signature_weapon_state.weapon_id)
+        else:
+            target = None
+            target_weapon = None
+        economy_state = party.hub_economy_state
+        component_stacks = economy_state.snapshot()["component_stacks"]
+        authored_ids = {item.item_id for item in SUPPLY_ITEMS}
+        item_ids = [item.item_id for item in SUPPLY_ITEMS]
+        if vendor_id is not None:
+            item_ids.extend(
+                item.item_id
+                for item in VENDOR_MERCHANDISE
+                if any(offer.vendor_id == vendor_id for offer in item.offers)
+                and item.item_id not in authored_ids
+            )
+        item_ids.extend(sorted(
+            (set(party.shared_items) | set(party.carried_items)
+             | set(component_stacks))
+            - set(item_ids)
+        ))
+        items = []
+        for item_id in item_ids:
+            spec = get_supply_item(item_id)
+            merchandise = first_or_none(
+                row for row in VENDOR_MERCHANDISE if row.item_id == item_id
+            )
+            offer = (
+                None
+                if merchandise is None or vendor_id is None
+                else first_or_none(
+                    row for row in merchandise.offers if row.vendor_id == vendor_id
+                )
+            )
+            stored = (
+                component_stacks.get(item_id, 0)
+                if merchandise is not None and merchandise.category == "component"
+                else party.shared_items.get(item_id, 0)
+            )
+            carried = party.carried_items.get(item_id, 0)
+            if spec is None:
+                display_name = _shared_item_display_name(item_id)
+                description = (
+                    "Blacksmith component"
+                    if merchandise is not None and merchandise.category == "component"
+                    else "Authored vendor merchandise"
+                )
+                base_price = (
+                    merchandise.base_price if merchandise is not None else 0
+                )
+                carryable = False
+            else:
+                display_name = spec.display_name
+                description = spec.description
+                base_price = spec.base_price
+                carryable = (
+                    screen is OverworldScreen.HUB_INVENTORY and spec.carryable
+                )
+            if offer is not None:
+                base_price = offer.unit_price
+            shop_stocked = offer is not None
+            stock_quantity = (
+                economy_state.vendor_stock_quantity(vendor_id, item_id)
+                if shop_stocked
+                else 0
+            )
+            sellable = (
+                merchandise is not None
+                and merchandise.sale_vendor_id == vendor_id
+                and merchandise.resale_price is not None
+                and merchandise.category not in {"armor", "accessory"}
+            )
+            is_component = (
+                merchandise is not None and merchandise.category == "component"
+            )
+            purchase_preview = (
+                HubVendorService.preview_purchase(
+                    game_state,
+                    vendor_id=vendor_id,
+                    item_id=item_id,
+                    quantity=1,
+                    expected_transaction_sequence=economy_state.transaction_sequence,
+                )
+                if shop_stocked
+                else None
+            )
+            sale_preview = (
+                HubVendorService.preview_sell(
+                    game_state,
+                    vendor_id=vendor_id,
+                    item_id=item_id,
+                    quantity=1,
+                    expected_transaction_sequence=economy_state.transaction_sequence,
+                )
+                if sellable
+                else None
+            )
+            install_preview = (
+                HubVendorService.preview_install_component(
+                    game_state,
+                    target_drifter_id=selected_target_id,
+                    component_id=item_id,
+                    expected_transaction_sequence=economy_state.transaction_sequence,
+                )
+                if is_component and target_weapon is not None and stored
+                else None
+            )
+            if vendor_id is not None and not (
+                shop_stocked or sellable or stored or carried
+            ):
+                continue
+            items.append(
+                HubSupplyItemView(
+                    item_id=item_id,
+                    display_name=display_name,
+                    description=description,
+                    base_price=base_price,
+                    stored_quantity=stored,
+                    carried_quantity=carried,
+                    shop_stocked=shop_stocked,
+                    sellable=sellable,
+                    carryable=carryable,
+                    can_buy=(
+                        purchase_preview is not None
+                        and purchase_preview.status is HubVendorStatus.PURCHASED
+                    ),
+                    can_sell=(
+                        sale_preview is not None
+                        and sale_preview.status is HubVendorStatus.SOLD
+                    ),
+                    can_load=carryable and stored > 0 and party.carried_item_units < 6,
+                    can_unload=carryable and carried > 0,
+                    vendor_id=vendor_id,
+                    stock_quantity=stock_quantity,
+                    resale_price=(
+                        merchandise.resale_price
+                        if sellable and merchandise is not None
+                        else 0
+                    ),
+                    is_component=is_component,
+                    can_install_component=(
+                        install_preview is not None
+                        and install_preview.status
+                        is HubVendorStatus.COMPONENT_INSTALLED
+                    ),
+                    max_buy_quantity=(
+                        0
+                        if purchase_preview is None
+                        else purchase_preview.maximum_quantity
+                    ),
+                    max_sell_quantity=(
+                        0
+                        if sale_preview is None
+                        else sale_preview.available_quantity
+                    ),
+                )
+            )
+
+        names = {item.item_id: item.display_name for item in SUPPLY_ITEMS}
+        recipes = []
+        recipe_specs = (
+            ALCHEMY_RECIPES if screen is OverworldScreen.ALCHEMIST else ()
+        )
+        for recipe in recipe_specs:
+            preview = AlchemyService.preview_recipe(
+                game_state,
+                recipe_id=recipe.recipe_id,
+                expected_transaction_sequence=economy_state.transaction_sequence,
+            )
+            recipes.append(
+                HubAlchemyRecipeView(
+                    recipe_id=recipe.recipe_id,
+                    display_name=recipe.display_name,
+                    ingredient_summary=tuple(
+                        f"{_display_item_name(item_id, names)} x{quantity}"
+                        for item_id, quantity in recipe.ingredient_costs
+                    ),
+                    output_summary=tuple(
+                        f"{_display_item_name(item_id, names)} x{quantity}"
+                        for item_id, quantity in preview.outputs
+                    ),
+                    can_craft=preview.status is AlchemyStatus.READY,
+                    experience_award=preview.experience_award,
+                    requires_confirmation=preview.requires_confirmation,
+                )
+            )
+        buybacks = []
+        visit_id = economy_state.current_hub_visit_id
+        if vendor_id is not None and visit_id is not None:
+            for record in party.hub_economy["buyback_records"]:
+                if (
+                    record["vendor_id"] != vendor_id
+                    or record["visit_id"] != visit_id
+                ):
+                    continue
+                unique_equipment = "equipment_snapshot" in record
+                supply = get_supply_item(record["item_id"])
+                display_name = (
+                    get_equipment_template(record["item_id"]).name
+                    if unique_equipment
+                    else supply.display_name
+                    if supply is not None
+                    else _shared_item_display_name(record["item_id"])
+                )
+                buybacks.append(
+                    HubBuybackView(
+                        sale_id=record["sale_id"],
+                        item_id=record["item_id"],
+                        display_name=display_name,
+                        remaining_quantity=(
+                            1
+                            if unique_equipment
+                            else record["remaining_quantity"]
+                        ),
+                        unit_price=record["original_unit_payout"],
+                        is_unique_equipment=unique_equipment,
+                        can_recover=(
+                            HubVendorService.preview_buyback(
+                                game_state,
+                                vendor_id=vendor_id,
+                                sale_id=record["sale_id"],
+                                quantity=1,
+                                expected_transaction_sequence=economy_state.transaction_sequence,
+                            ).status
+                            is HubVendorStatus.BOUGHT_BACK
+                        ),
+                    )
+                )
+        return HubEconomyView(
+            shared_gold=party.shared_gold,
+            carried_units=party.carried_item_units,
+            carried_capacity=6,
+            items=tuple(items),
+            recipes=tuple(recipes),
+            buybacks=tuple(buybacks),
+            alchemy_level=economy_state.alchemy_level,
+            alchemy_experience=economy_state.alchemy_experience,
+        )

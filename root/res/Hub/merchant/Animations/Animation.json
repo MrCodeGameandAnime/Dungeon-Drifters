@@ -1,0 +1,88 @@
+{
+  "vendor": "merchant",
+  "action": "Coin toss and catch",
+  "canvas": [
+    1920,
+    1080
+  ],
+  "static_master": "../Merchant MASTER.png",
+  "base": "../Layers/Clean Plate.png",
+  "portrait": "Dialogue Portrait.png",
+  "preview": "Loop Preview.gif",
+  "loop": {
+    "frames": 24,
+    "frame_ms": 120,
+    "order": "row-major, zero-based",
+    "repeat": true
+  },
+  "tracks": [
+    {
+      "name": "Breathing",
+      "file": "Breathing.png",
+      "origin": [
+        865,
+        435
+      ],
+      "cell": [
+        249,
+        299
+      ],
+      "grid": [
+        6,
+        4
+      ],
+      "opacity": 1.0
+    },
+    {
+      "name": "Coin Toss",
+      "file": "Coin Toss.png",
+      "origin": [
+        597,
+        131
+      ],
+      "cell": [
+        95,
+        202
+      ],
+      "grid": [
+        6,
+        4
+      ],
+      "opacity": 1.0
+    },
+    {
+      "name": "Tossing Hand",
+      "file": "Tossing Hand.png",
+      "origin": [
+        477,
+        248
+      ],
+      "cell": [
+        250,
+        430
+      ],
+      "grid": [
+        6,
+        4
+      ],
+      "opacity": 1.0
+    },
+    {
+      "name": "Blink",
+      "file": "Blink.png",
+      "origin": [
+        876,
+        149
+      ],
+      "cell": [
+        154,
+        57
+      ],
+      "grid": [
+        6,
+        4
+      ],
+      "opacity": 1.0
+    }
+  ]
+}

@@ -7,7 +7,7 @@ from app.game.party_state import DungeonPhase
 from app.game.world_state import WorldState
 from app.game.expedition_state import ExpeditionState
 from app.player.player_state import PlayerState
-from app.snapshot import STATE_SCHEMA_VERSION, to_plain_value
+from app.snapshot import STATE_SCHEMA_VERSION, to_plain_value, validate_plain_value
 
 
 class GameState:
@@ -142,14 +142,17 @@ class GameState:
         self._metadata[key] = value
 
     def clone(self):
+        hub_economy_state = self.party_state.hub_economy_state.clone()
         player = self.player_state.clone()
         companions = tuple(
             companion.clone() for companion in self.party_state.companions
         )
         party = PartyState.from_snapshot(
-            self.party_state.snapshot(),
+            self.party_state._snapshot_for_clone(),
             companions=companions,
             active_drifter_ids=self.party_state.active_drifter_ids,
+            _share_run_events=True,
+            _hub_economy_state=hub_economy_state,
         )
         return self.from_persistent_parts(
             player,
@@ -192,7 +195,7 @@ class GameState:
                 if default_active_ids:
                     party_state._set_active_drifter_ids(default_active_ids)
             game_state._validate_active_membership()
-        game_state._bind_equipment_state()
+        game_state.refresh_equipment_projection()
         game_state._metadata = dict(metadata)
         if expedition_state is not None:
             if not isinstance(expedition_state, ExpeditionState):
@@ -200,7 +203,7 @@ class GameState:
             game_state._expedition_state = expedition_state
         return game_state
 
-    def _bind_equipment_state(self):
+    def refresh_equipment_projection(self):
         instances = {
             instance.instance_id: instance
             for instance in self.party_state.equipment_instances
@@ -226,8 +229,10 @@ class GameState:
                 for stat_name, value in instance.stat_bonuses.items():
                     bonuses[stat_name] = bonuses.get(stat_name, 0) + value
                 combat_effects.extend(instance.combat_effects)
-            member._set_equipment_stat_bonuses(bonuses)
-            member._set_equipment_combat_effects(tuple(combat_effects))
+            member.apply_equipment_projection(
+                bonuses,
+                tuple(combat_effects),
+            )
 
     def _validate_active_membership(self):
         member_ids = tuple(
@@ -243,19 +248,18 @@ class GameState:
             raise ValueError("active Drifter IDs must refer to recruited members")
 
     def snapshot(self):
-        return to_plain_value(
-            {
-                "schema_version": STATE_SCHEMA_VERSION,
-                "player": self.player_state.snapshot(),
-                "story": self.story_state.snapshot(),
-                "world": self.world_state.snapshot(),
-                "overworld": self.overworld_state.snapshot(),
-                "party": self.party_state.snapshot(),
-                "expedition": self.expedition_state.snapshot(),
-                "metadata": self.metadata,
-            },
-            "game",
-        )
+        snapshot = {
+            "schema_version": STATE_SCHEMA_VERSION,
+            "player": self.player_state.snapshot(),
+            "story": self.story_state.snapshot(),
+            "world": self.world_state.snapshot(),
+            "overworld": self.overworld_state.snapshot(),
+            "party": self.party_state.snapshot(),
+            "expedition": self.expedition_state.snapshot(),
+            "metadata": to_plain_value(self.metadata, "game.metadata"),
+        }
+        validate_plain_value(snapshot, "game")
+        return snapshot
 
 
 def _canonical_drifter_id(player_state):

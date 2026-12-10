@@ -1913,6 +1913,57 @@ def test_equivalent_player_and_enemy_runtime_combatants_resolve_without_type_bra
     assert enemy.super_resource.current == 0
 
 
+def test_enemy_damage_scaling_is_applied_once_after_resolution_and_reports_hp_removed():
+    actor = SimpleEnemyCombatant(
+        moves=(
+            make_move(
+                name="scaled strike",
+                scales_with=(ScalingAttribute.NONE,),
+                power=10,
+            ),
+        ),
+    )
+    target = SimpleCombatant()
+    state = CombatState(enemy_damage_retained_percent=65)
+    before = target.health.current
+
+    result = CombatResolver(rng=ScriptedRng(1)).resolve_move(
+        actor,
+        target,
+        "scaled strike",
+        combat_state=state,
+    )
+
+    assert result.accepted
+    assert result.damage == 5
+    assert target.health.current == before - 5
+
+
+def test_enemy_damage_scaling_preserves_positive_minimum_and_caps_overkill():
+    actor = SimpleEnemyCombatant(
+        moves=(
+            make_move(
+                name="scaled overkill",
+                scales_with=(ScalingAttribute.NONE,),
+                power=100,
+            ),
+        ),
+    )
+    target = SimpleCombatant()
+    target.health.take_damage(target.health.current - 3)
+    state = CombatState(enemy_damage_retained_percent=50)
+
+    result = CombatResolver(rng=ScriptedRng(1)).resolve_move(
+        actor,
+        target,
+        "scaled overkill",
+        combat_state=state,
+    )
+
+    assert result.damage == 3
+    assert target.health.current == 0
+
+
 def test_common_goblin_non_super_actions_do_not_generate_super_on_hit_or_miss():
     target = PlayerState(create_drifter("branoc"))
     hit_actor = EnemyState(create_enemy_definition("goblin"))

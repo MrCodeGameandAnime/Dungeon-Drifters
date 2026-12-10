@@ -6,8 +6,15 @@ class MomentumState:
     NEUTRAL_POSITION = 5
     MAX_POSITION = 10
 
-    def __init__(self):
+    def __init__(self, enabled=True):
+        if not isinstance(enabled, bool):
+            raise TypeError("Momentum enabled must be a boolean")
+        self._enabled = enabled
         self._position = self.NEUTRAL_POSITION
+
+    @property
+    def enabled(self):
+        return self._enabled
 
     @property
     def position(self):
@@ -16,6 +23,8 @@ class MomentumState:
     def advantage_for(self, is_enemy_faction):
         if not isinstance(is_enemy_faction, bool):
             raise TypeError("faction identity must be a boolean")
+        if not self.enabled:
+            return 0
         if is_enemy_faction:
             return max(0, self.NEUTRAL_POSITION - self._position)
         return max(0, self._position - self.NEUTRAL_POSITION)
@@ -32,6 +41,9 @@ class MomentumState:
     def shift(self, delta):
         if isinstance(delta, bool) or not isinstance(delta, int):
             raise TypeError("momentum shift must be an integer")
+
+        if not self.enabled:
+            return self.NEUTRAL_POSITION
 
         self._position = min(
             self.MAX_POSITION,

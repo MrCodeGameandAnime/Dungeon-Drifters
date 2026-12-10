@@ -15,6 +15,15 @@ _FLOOR_FLAGS = {
 _AUTHORED_AFFIX_IDS = frozenset(
     modifier.modifier_id for modifier in MODIFIER_DEFINITIONS
 )
+_SHARED_FIELD_BITS = {
+    "known_affix_ids": 1,
+    "component_stacks": 2,
+    "vendor_stock": 4,
+    "future_stock_queue": 8,
+    "buyback_records": 16,
+    "active_outing": 32,
+}
+_ALL_SHARED_FIELDS = 63
 
 
 def new_hub_economy_snapshot(
@@ -97,9 +106,37 @@ class HubEconomyState:
             if snapshot is None
             else to_plain_value(snapshot, "party.hub_economy")
         )
+        self._state_shared = False
+        self._shared_fields = 0
 
     def snapshot(self):
         return to_plain_value(self._state, "party.hub_economy")
+
+    def clone(self):
+        clone = object.__new__(HubEconomyState)
+        clone._state = self._state
+        clone._state_shared = True
+        clone._shared_fields = _ALL_SHARED_FIELDS
+        self._state_shared = True
+        self._shared_fields = _ALL_SHARED_FIELDS
+        return clone
+
+    def _ensure_owned(self, field=None, second_field=None):
+        if self._state_shared:
+            self._state = self._state.copy()
+            self._state_shared = False
+        if field is not None:
+            self._copy_shared_field(field)
+        if second_field is not None:
+            self._copy_shared_field(second_field)
+
+    def _copy_shared_field(self, field):
+        bit = _SHARED_FIELD_BITS[field]
+        if self._shared_fields & bit:
+            self._state[field] = to_plain_value(
+                self._state[field], "party.hub_economy." + field
+            )
+            self._shared_fields &= ~bit
 
     @property
     def current_hub_visit_id(self):
@@ -135,10 +172,14 @@ class HubEconomyState:
         return tuple(self._state["known_affix_ids"])
 
     def add_alchemy_experience(self, amount):
-        self._state["alchemy_xp"] += _nonnegative_quantity(amount)
+        amount = _nonnegative_quantity(amount)
+        self._ensure_owned()
+        self._state["alchemy_xp"] += amount
 
     def add_enchanting_experience(self, amount):
-        self._state["enchanting_xp"] += _nonnegative_quantity(amount)
+        amount = _nonnegative_quantity(amount)
+        self._ensure_owned()
+        self._state["enchanting_xp"] += amount
 
     def knows_affix(self, modifier_id):
         return modifier_id in self._state["known_affix_ids"]
@@ -149,6 +190,8 @@ class HubEconomyState:
         known = self._state["known_affix_ids"]
         if modifier_id in known:
             return False
+        self._ensure_owned("known_affix_ids")
+        known = self._state["known_affix_ids"]
         known.append(modifier_id)
         known.sort()
         return True
@@ -160,6 +203,8 @@ class HubEconomyState:
         stock = self._state["vendor_stock"].get(vendor_id)
         if stock is None or stock.get(item_id, 0) < quantity:
             return False
+        self._ensure_owned("vendor_stock")
+        stock = self._state["vendor_stock"].get(vendor_id)
         stock[item_id] -= quantity
         return True
 
@@ -170,6 +215,7 @@ class HubEconomyState:
         if not isinstance(component_id, str) or not component_id:
             raise ValueError("component ID must be nonempty")
         quantity = _positive_quantity(quantity)
+        self._ensure_owned("component_stacks")
         stacks = self._state["component_stacks"]
         stacks[component_id] = stacks.get(component_id, 0) + quantity
 
@@ -178,6 +224,8 @@ class HubEconomyState:
         stacks = self._state["component_stacks"]
         if stacks.get(component_id, 0) < quantity:
             return False
+        self._ensure_owned("component_stacks")
+        stacks = self._state["component_stacks"]
         remaining = stacks[component_id] - quantity
         if remaining:
             stacks[component_id] = remaining
@@ -188,7 +236,9 @@ class HubEconomyState:
     def add_buyback_record(self, record):
         if not isinstance(record, dict):
             raise TypeError("buyback record must be a mapping")
-        self._state["buyback_records"].append(to_plain_value(record))
+        normalized = to_plain_value(record)
+        self._ensure_owned("buyback_records")
+        self._state["buyback_records"].append(normalized)
 
     def buyback_record(self, sale_id):
         for record in self._state["buyback_records"]:
@@ -200,6 +250,8 @@ class HubEconomyState:
         for index, record in enumerate(self._state["buyback_records"]):
             if record["sale_id"] != sale_id:
                 continue
+            self._ensure_owned("buyback_records")
+            record = self._state["buyback_records"][index]
             if remaining_quantity == 0:
                 del self._state["buyback_records"][index]
             else:
@@ -211,10 +263,13 @@ class HubEconomyState:
         records = self._state["buyback_records"]
         for index, record in enumerate(records):
             if record["sale_id"] == sale_id:
+                self._ensure_owned("buyback_records")
+                records = self._state["buyback_records"]
                 return records.pop(index)
         return None
 
     def expire_buybacks(self):
+        self._ensure_owned("future_stock_queue")
         queue = self._state["future_stock_queue"]
         for record in self._state["buyback_records"]:
             if "equipment_snapshot" in record:
@@ -235,6 +290,7 @@ class HubEconomyState:
     def advance_transaction(self, expected_sequence):
         if self._state["transaction_sequence"] != expected_sequence:
             return False
+        self._ensure_owned()
         self._state["transaction_sequence"] += 1
         return True
 
@@ -247,6 +303,7 @@ class HubEconomyState:
         floor_three_cleared=False,
         floor_four_cleared=False,
     ):
+        self._ensure_owned("vendor_stock")
         clear_flags = {
             "floor_one_cleared": floor_one_cleared,
             "floor_two_cleared": floor_two_cleared,
@@ -259,6 +316,7 @@ class HubEconomyState:
         current = self._state["current_hub_visit_id"]
         if current is not None:
             return current
+        self._ensure_owned()
         sequence = self._state["hub_visit_sequence"] + 1
         visit_id = f"hub_visit_{sequence}"
         self._state["hub_visit_sequence"] = sequence
@@ -266,6 +324,7 @@ class HubEconomyState:
         return visit_id
 
     def leave_hub(self):
+        self._ensure_owned()
         self.expire_buybacks()
         self._state["current_hub_visit_id"] = None
 
@@ -281,6 +340,7 @@ class HubEconomyState:
             raise ValueError("outing floor ID is not authored")
         if self._state["active_outing"] is not None:
             raise ValueError("an M6.5 outing is already active")
+        self._ensure_owned()
         sequence = self._state["outing_sequence"] + 1
         outing_id = f"outing_{sequence}"
         self._state["outing_sequence"] = sequence
@@ -296,6 +356,8 @@ class HubEconomyState:
         outing = self._state["active_outing"]
         if outing is None:
             return False
+        self._ensure_owned("active_outing")
+        outing = self._state["active_outing"]
         outing["has_encounter_progress"] = True
         return True
 
@@ -303,6 +365,8 @@ class HubEconomyState:
         outing = self._state["active_outing"]
         if outing is None:
             return None
+        self._ensure_owned()
+        outing = self._state["active_outing"]
         settled = to_plain_value(outing, "party.hub_economy.active_outing")
         self._state["active_outing"] = None
         self._state["last_settled_outing_id"] = settled["outing_id"]
@@ -312,10 +376,12 @@ class HubEconomyState:
     def cancel_outing(self):
         if self._state["active_outing"] is None:
             return False
+        self._ensure_owned()
         self._state["active_outing"] = None
         return True
 
     def mark_replenished(self, outing_id):
+        self._ensure_owned()
         self._state["last_replenished_outing_id"] = outing_id
 
     def replenish_for_qualifying_return(
@@ -339,6 +405,7 @@ class HubEconomyState:
         ):
             return False
 
+        self._ensure_owned("vendor_stock", "future_stock_queue")
         clear_flags = {
             "floor_one_cleared": floor_one_cleared,
             "floor_two_cleared": floor_two_cleared,

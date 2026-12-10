@@ -2,6 +2,7 @@ import pytest
 
 from app.content.catalog import create_drifter, get_weapon_spec
 from app.content.catalog import create_weapon
+from app.combat.passive_effect import PassiveCombatEffect, PassiveEffectKind
 from app.items.weapon import Weapon
 from app.combat.move import DamageType
 from app.player.inventory import Inventory
@@ -445,3 +446,35 @@ def test_replacing_and_unequipping_weapon_updates_effective_stats_once():
 
     assert player_state.effective_stat("strength") == 15
     assert player_state.effective_stat("spirit") == 6
+
+
+def test_player_state_applies_validated_equipment_projection():
+    player_state = PlayerState(create_drifter("branoc"))
+    effect = PassiveCombatEffect(kind=PassiveEffectKind.CRITICAL, value=2)
+    constitution = player_state.effective_stat("constitution")
+    maximum_hp = player_state.health.maximum
+
+    player_state.apply_equipment_projection(
+        {"constitution": 1},
+        (effect,),
+    )
+
+    assert player_state.effective_stat("constitution") == constitution + 1
+    assert player_state.health.maximum > maximum_hp
+    assert player_state.combat_passive_effects[-1] is effect
+
+
+def test_invalid_equipment_projection_does_not_partially_mutate_player_state():
+    player_state = PlayerState(create_drifter("branoc"))
+    constitution = player_state.effective_stat("constitution")
+    maximum_hp = player_state.health.maximum
+
+    with pytest.raises(TypeError, match="equipment combat effects"):
+        player_state.apply_equipment_projection(
+            {"constitution": 1},
+            [object()],
+        )
+
+    assert player_state.effective_stat("constitution") == constitution
+    assert player_state.health.maximum == maximum_hp
+    assert player_state.combat_passive_effects == ()

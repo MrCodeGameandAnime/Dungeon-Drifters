@@ -1,13 +1,36 @@
 import app.randomness as random
 from collections.abc import Sequence
 
+from app.combat.battle_interaction import (
+    back_navigation_transition,
+    input_rejection_reason,
+)
+from app.combat.battle_turn_sequence import BattleTurnSequence
 from app.combat.combat_state import CombatState
 from app.combat.combatant import is_enemy_combatant
+from app.combat.battle_targeting import (
+    enemy_for_target_id,
+    enemy_target_for_move,
+    living_enemies,
+    player_target_for_move,
+)
 from app.combat.move import ResourceType, TargetType
 from app.combat.resolver import CombatResolver
-from app.combat.result import MoveResult
-from app.presentation.battle_models import (
+from app.iteration import first_or_none
+from app.commands.battle import (
     ActionIntent,
+    BattleInput,
+    ChooseAction,
+    ChooseHealingTarget,
+    ChooseInventoryCommand,
+    ChooseInventoryCompanion,
+    ChooseInventoryItem,
+    ChooseMove,
+    ChooseTarget,
+    ConfirmInventoryUse,
+    GoBack,
+)
+from app.presentation.battle_models import (
     BattleEventType,
     BattleLogEntry,
     BattleView,
@@ -19,20 +42,6 @@ from app.presentation.battle_session import BattlePresentationSession
 from app.player.inventory_action import InventoryActionResolver
 from app.player.player_state import PlayerState
 from app.player.run_items import InventoryCommand
-from app.ui.battle_ui import (
-    BattleInput,
-    ChooseAction,
-    ChooseInventoryCommand,
-    ChooseInventoryCompanion,
-    ChooseInventoryItem,
-    ChooseHealingTarget,
-    ChooseMove,
-    ChooseTarget,
-    ConfirmInventoryUse,
-    GoBack,
-)
-
-
 _MISSING_UI = object()
 
 
@@ -53,6 +62,11 @@ def select_enemy_move(enemy, rng=random):
 
 
 class Battle:
+    _identity_sequence = 0
+    ACTION_OPPORTUNITY_CLOSED = 0
+    ACTION_OPPORTUNITY_OPEN = 1
+    ACCEPTED_ACTION_PENDING = 2
+
     def __init__(
         self,
         player_state,
@@ -69,7 +83,14 @@ class Battle:
         smoke_escape_allowed=False,
         cave_in_power=None,
         defer_start=False,
+        environmental_hazards=(),
+        enemy_damage_retained_percent=100,
+        momentum_enabled=True,
     ):
+        Battle._identity_sequence += 1
+        self._battle_number = Battle._identity_sequence
+        self._action_revision = 0
+        self._action_state = self.ACTION_OPPORTUNITY_CLOSED
         if not isinstance(player_state, PlayerState):
             raise TypeError("player_state must be a PlayerState")
         self.player_state = player_state
@@ -86,8 +107,6 @@ class Battle:
             if len(set(drifter_ids)) != len(drifter_ids):
                 raise ValueError("party Drifter IDs must be unique")
             self._party_members = party_members
-            self._party_turn_queue = []
-            self._party_dexterity_snapshot = {}
         if party_state is not None and not callable(
             getattr(party_state, "consume_carried_supplies", None)
         ):
@@ -96,18 +115,31 @@ class Battle:
             raise TypeError("smoke_escape_allowed must be a boolean")
         if not isinstance(defer_start, bool):
             raise TypeError("defer_start must be a boolean")
-        if cave_in_power is not None and (
-            isinstance(cave_in_power, bool)
-            or not isinstance(cave_in_power, int)
+        if not isinstance(environmental_hazards, Sequence) or isinstance(
+            environmental_hazards,
+            (str, bytes, bytearray),
         ):
-            raise TypeError("cave_in_power must be a positive integer or None")
-        if cave_in_power is not None and cave_in_power < 1:
-            raise ValueError("cave_in_power must be positive")
+            raise TypeError("environmental_hazards must be a sequence")
+        hazards = tuple(environmental_hazards)
+        for hazard in hazards:
+            if not all(
+                callable(getattr(hazard, method, None))
+                for method in (
+                    "announce",
+                    "observe_player_action",
+                    "resolve_before_enemy_action",
+                )
+            ):
+                raise TypeError(
+                    "environmental hazards must provide the battle hazard operations"
+                )
+        if cave_in_power is not None:
+            from app.combat.battle_hazards import CaveInHazard
+
+            hazards += (CaveInHazard(cave_in_power),)
         self._party_state = party_state
         self._smoke_escape_allowed = smoke_escape_allowed
-        self._cave_in_power = cave_in_power
-        self._cave_in_response_seen = False
-        self._cave_in_resolved = False
+        self._environmental_hazards = hazards
         self.player = player_state.character
         self._enemies = self._normalize_enemies(enemies)
         self._enemy_target_ids = tuple(
@@ -122,7 +154,12 @@ class Battle:
         if not callable(getattr(rng, "choice", None)):
             raise TypeError("rng must provide choice")
         self.rng = rng
-        self.combat_state = CombatState()
+        if party:
+            self._party_turn_sequence = BattleTurnSequence(self.rng)
+        self.combat_state = CombatState(
+            enemy_damage_retained_percent=enemy_damage_retained_percent,
+            momentum_enabled=momentum_enabled,
+        )
         self.resolver = resolver or CombatResolver(rng=self.rng)
         self._step_driven = ui is None
         self.ui = None if ui is _MISSING_UI else ui
@@ -142,6 +179,7 @@ class Battle:
         self._player_side_turn = None
         self._winner_result = None
         self._final_view = None
+        self._result_capture_state = None
         if self._step_driven and not defer_start:
             self._ensure_started()
 
@@ -230,11 +268,149 @@ class Battle:
         return self._winner_result is not None
 
     @property
+    def is_initialized(self):
+        return self._started
+
+    @property
     def winner(self):
         return self._winner_result
 
-    def current_view(self) -> BattleView:
+    @property
+    def result_batch(self):
+        state = self._result_capture_state
+        if state is None or not state[0]:
+            return None
+        if state[3] is not None:
+            return state[3]
+        from app.combat.battle_results import build_result_batch
+
+        state[3] = build_result_batch(self)
+        return state[3]
+
+    def _begin_result_batch(self):
+        if self._result_capture_state is None:
+            self._result_capture_state = [0, 0, [], None]
+        state = self._result_capture_state
+        state[0] += 1
+        state[1] = self._action_revision
+        state[2] = []
+        state[3] = None
+
+    def _record_result_event(
+        self,
+        event_type,
+        *,
+        actor=None,
+        target=None,
+        action_key=None,
+        action_name=None,
+        accepted=None,
+        hit=None,
+        critical=False,
+        damage=0,
+        healing=0,
+        resource_spent=0,
+        super_gained=0,
+        statuses_applied=(),
+        outcomes=(),
+        initiative_order=(),
+        mana_restoration=False,
+    ):
+        if self._result_capture_state is None:
+            return
+        from app.combat.battle_results import record_result_event
+
+        record_result_event(
+            self,
+            event_type,
+            actor=actor,
+            target=target,
+            action_key=action_key,
+            action_name=action_name,
+            accepted=accepted,
+            hit=hit,
+            critical=critical,
+            damage=damage,
+            healing=healing,
+            resource_spent=resource_spent,
+            super_gained=super_gained,
+            statuses_applied=statuses_applied,
+            outcomes=outcomes,
+            initiative_order=initiative_order,
+            mana_restoration=mana_restoration,
+        )
+
+    def _record_escape_event(self, actor):
+        if self._result_capture_state is not None:
+            self._begin_result_batch()
+            self._record_result_event(
+                BattleEventType.ESCAPE,
+                actor=actor,
+                action_key="Smoke Bomb",
+                accepted=True,
+            )
+        self.presentation_session.record(
+            BattleLogEntry(
+                event_type=BattleEventType.ESCAPE,
+                actor_name=self._display_name_for(actor),
+                action_name="Smoke Bomb",
+                accepted=True,
+            )
+        )
+
+    def _record_hazard_event(
+        self,
+        entry,
+        *,
+        actor=None,
+        target=None,
+        damage=0,
+        outcomes=(),
+    ):
+        self._record_result_event(
+            entry.event_type,
+            actor=actor,
+            target=target,
+            action_key=entry.action_name,
+            accepted=entry.accepted,
+            hit=entry.hit,
+            damage=damage,
+            outcomes=outcomes,
+        )
+        self.presentation_session.record(entry)
+
+    def initialize(self) -> BattleView:
+        """Start this battle once and return its first authoritative view."""
         self._ensure_started()
+        return self.current_view()
+
+    def advance(self) -> BattleView:
+        """Resolve automatic engine progression after an authorized action."""
+        if not self._started:
+            raise RuntimeError("battle must be initialized before advancing")
+        if self._action_state == self.ACCEPTED_ACTION_PENDING:
+            self._action_state = self.ACTION_OPPORTUNITY_CLOSED
+            for hazard in self._environmental_hazards:
+                hazard.observe_player_action()
+            if self.is_complete:
+                return self._final_view
+            winner = self._winner()
+            if winner is not None:
+                return self._finish(winner)
+            if self._party_mode:
+                self._consume_party_turn(self.player_state)
+            else:
+                self._player_side_turn = False
+        if self.is_complete:
+            return self._final_view
+        if self._action_state == self.ACTION_OPPORTUNITY_OPEN:
+            return self.current_view()
+        self._advance_automatic_state()
+        return self.current_view()
+
+    def current_view(self) -> BattleView:
+        if not self._started:
+            raise RuntimeError("battle must be initialized before requesting a view")
         if self._final_view is not None:
             return self._final_view
         return self._build_view()
@@ -252,25 +428,8 @@ class Battle:
 
         accepted_action = self._process_player_input(view, battle_input)
         if accepted_action:
-            if self._cave_in_power is not None:
-                self._cave_in_response_seen = True
-            if self.is_complete:
-                return self._final_view
-            if self._party_mode:
-                acting_player = self.player_state
-                winner = self._winner()
-                if winner is not None:
-                    return self._finish(winner)
-                self._consume_party_turn(acting_player)
-                self._advance_automatic_state()
-                if self._final_view is not None:
-                    return self._final_view
-                return self._build_view()
-            winner = self._winner()
-            if winner is not None:
-                return self._finish(winner)
-            self._player_side_turn = False
-            self._advance_automatic_state()
+            self._action_state = self.ACCEPTED_ACTION_PENDING
+            return self.advance()
 
         if self._final_view is not None:
             return self._final_view
@@ -280,25 +439,37 @@ class Battle:
         if self._started:
             return
         self._started = True
+        self._record_result_event(
+            BattleEventType.ENCOUNTER_START,
+            action_key=self._enemy_group_label(),
+        )
         self.presentation_session.record(
             BattleLogEntry(
                 event_type=BattleEventType.ENCOUNTER_START,
                 target_name=self._enemy_group_label(),
             )
         )
-        if self._cave_in_power is not None:
-            self.presentation_session.record(
-                BattleLogEntry(
-                    event_type=BattleEventType.HAZARD_WARNING,
-                    action_name="Cave-in",
-                    reason="The ceiling groans. A cave-in is imminent.",
-                )
+        for hazard in self._environmental_hazards:
+            hazard.announce(
+                self.presentation_session,
+                record_event=self._record_hazard_event,
             )
 
         if self._party_mode:
             self._start_party_round()
         else:
             self._player_side_turn = self.rng.randint(1, 2) == 1
+            order = (
+                (self.player_state,) + self.enemies
+                if self._player_side_turn
+                else self.enemies + (self.player_state,)
+            )
+            order = tuple(actor for actor in order if actor.is_alive())
+            self._record_result_event(
+                BattleEventType.INITIATIVE,
+                actor=(order[0] if order else None),
+                initiative_order=order,
+            )
             self.presentation_session.record(
                 BattleLogEntry(
                     event_type=BattleEventType.INITIATIVE,
@@ -308,7 +479,6 @@ class Battle:
                 )
             )
         self._advance_automatic_state()
-
     def _advance_automatic_state(self):
         if self._party_mode:
             self._advance_party_state()
@@ -323,6 +493,8 @@ class Battle:
                 if self._skip_action_opportunity_suppression(self.player_state):
                     self._player_side_turn = False
                     continue
+                self._action_state = self.ACTION_OPPORTUNITY_OPEN
+                self._action_revision += 1
                 return
 
             self._advance_enemy_phase()
@@ -338,13 +510,13 @@ class Battle:
             if winner is not None:
                 self._finish(winner)
                 return
-            if not self._party_turn_queue:
+            if not self._party_turn_sequence.has_turns:
                 self._start_party_round()
-                if not self._party_turn_queue:
+                if not self._party_turn_sequence.has_turns:
                     self._finish("enemy")
                     return
 
-            actor = self._party_turn_queue[0]
+            actor = self._party_turn_sequence.current_actor
             if not actor.is_alive():
                 self._consume_party_turn(actor)
                 continue
@@ -352,7 +524,7 @@ class Battle:
             if actor_is_party_member:
                 self._activate_party_member(actor)
             else:
-                self._resolve_pending_cave_in()
+                self._resolve_environmental_hazards()
                 winner = self._winner()
                 if winner is not None:
                     self._finish(winner)
@@ -369,6 +541,8 @@ class Battle:
                 self._consume_party_turn(actor)
                 continue
             if actor_is_party_member:
+                self._action_state = self.ACTION_OPPORTUNITY_OPEN
+                self._action_revision += 1
                 return
             self._process_enemy_action(actor)
             winner = self._winner()
@@ -383,60 +557,28 @@ class Battle:
             for actor in self._party_members + self.enemies
             if actor.is_alive()
         )
-        self._party_turn_queue = self._ordered_by_dexterity(combatants)
-        self._party_dexterity_snapshot = {
-            id(actor): self._effective_dexterity(actor)
-            for actor in self._party_members + self.enemies
-        }
-        if self._party_turn_queue:
+        order = self._party_turn_sequence.start_round(combatants)
+        if order:
+            self._record_result_event(
+                BattleEventType.INITIATIVE,
+                actor=order[0],
+                initiative_order=order,
+            )
             self.presentation_session.record(
                 BattleLogEntry(
                     event_type=BattleEventType.INITIATIVE,
                     actor_name=" -> ".join(
                         self._display_name_for(actor)
-                        for actor in self._party_turn_queue
+                        for actor in order
                     ),
                 )
             )
 
-    def _ordered_by_dexterity(self, combatants):
-        groups = {}
-        for actor in combatants:
-            groups.setdefault(self._effective_dexterity(actor), []).append(actor)
-        ordered = []
-        for dexterity in sorted(groups, reverse=True):
-            tied = groups[dexterity]
-            while tied:
-                actor = self.rng.choice(tuple(tied))
-                tied.remove(actor)
-                ordered.append(actor)
-        return ordered
-
     def _consume_party_turn(self, actor):
-        if self._party_turn_queue and self._party_turn_queue[0] is actor:
-            self._party_turn_queue.pop(0)
-        else:
-            self._party_turn_queue = [
-                current for current in self._party_turn_queue if current is not actor
-            ]
-
-        current_snapshot = {
-            id(combatant): self._effective_dexterity(combatant)
-            for combatant in self._party_members + self.enemies
-        }
-        remaining = tuple(
-            combatant
-            for combatant in self._party_turn_queue
-            if combatant.is_alive()
+        self._party_turn_sequence.consume_turn(
+            actor,
+            self._party_members + self.enemies,
         )
-        dexterity_changed = any(
-            self._party_dexterity_snapshot.get(id(combatant))
-            != current_snapshot[id(combatant)]
-            for combatant in remaining
-        )
-        if dexterity_changed:
-            self._party_turn_queue = self._ordered_by_dexterity(remaining)
-        self._party_dexterity_snapshot = current_snapshot
 
     def _activate_party_member(self, player_state):
         self.player_state = player_state
@@ -448,37 +590,30 @@ class Battle:
         return any(member is combatant for member in self._party_members)
 
     @staticmethod
-    def _effective_dexterity(combatant):
-        return combatant.effective_stat("dexterity")
-
-    @staticmethod
     def _drifter_id(player_state):
-        profile = getattr(player_state.character, "profile", None)
-        if profile is None:
-            raise ValueError("party members require canonical Drifter profiles")
-        from app.content.catalog import get_drifter_spec
+        from app.content.drifter_identity import canonical_drifter_id
 
-        try:
-            canonical_profile = get_drifter_spec(profile.drifter_id)
-        except (AttributeError, ValueError) as error:
-            raise ValueError(
-                "party members require canonical Drifter profiles"
-            ) from error
-        if profile is not canonical_profile:
-            raise ValueError("party members require canonical Drifter profiles")
-        return canonical_profile.drifter_id
+        profile = getattr(player_state.character, "profile", None)
+        return canonical_drifter_id(profile)
 
     def _finish(self, winner):
         if self.is_complete:
             return self._final_view
         self._winner_result = winner
+        event_type = (
+            BattleEventType.VICTORY
+            if winner == "player"
+            else BattleEventType.DEFEAT
+        )
+        first_actor = self._party_members[0] if self._party_mode else self.player_state
+        self._record_result_event(
+            event_type,
+            actor=first_actor,
+            action_key=self._enemy_group_label(),
+        )
         self.presentation_session.record(
             BattleLogEntry(
-                event_type=(
-                    BattleEventType.VICTORY
-                    if winner == "player"
-                    else BattleEventType.DEFEAT
-                ),
+                event_type=event_type,
                 actor_name=(
                     self._party_members[0].display_name
                     if self._party_mode
@@ -534,6 +669,12 @@ class Battle:
         return None
 
     def _record_lifecycle_outcomes(self, actor, target, outcomes):
+        self._record_result_event(
+            BattleEventType.STATUS,
+            actor=actor,
+            target=target,
+            outcomes=outcomes,
+        )
         self.presentation_session.record(
             BattleLogEntry(
                 event_type=BattleEventType.STATUS,
@@ -560,25 +701,21 @@ class Battle:
                 return label
         return combatant.display_name
 
+    def _instance_id(self, combatant):
+        from app.combat.battle_operations import combatant_instance_id
+
+        return combatant_instance_id(self, combatant)
+
     def _living_enemies(self):
-        return tuple(enemy for enemy in self.enemies if enemy.is_alive())
+        return living_enemies(self.enemies)
 
     def _player_target_for_move(self, move):
-        if move.target == TargetType.ENEMY:
-            living_enemies = self._living_enemies()
-            if len(living_enemies) == 1:
-                return living_enemies[0]
-            if not living_enemies:
-                raise ValueError("no living enemy is available")
-            raise ValueError("an exact enemy target is required")
-        if move.target == TargetType.SELF:
-            return self.player_state
-
-        raise ValueError(f"Unsupported player move target: {move.target!r}")
+        return player_target_for_move(move, self.player_state, self.enemies)
 
     def _resolve_player_move(self, move, target=None):
         if target is None:
             target = self._player_target_for_move(move)
+        super_before = self.player_state.super_resource.current
         result = self.resolver.resolve_move(
             self.player_state,
             target,
@@ -586,55 +723,90 @@ class Battle:
             combat_state=self.combat_state,
             character_run_state=self.player_state.character_run_state,
         )
+        super_gained = max(
+            0,
+            self.player_state.super_resource.current - super_before,
+        )
         if result.accepted:
             self.presentation_session.begin_player_turn()
-        self._record_move_result(result, actor=self.player_state, target=target)
+        self._record_move_result(
+            result,
+            actor=self.player_state,
+            target=target,
+            action_key=move.name,
+            super_gained=super_gained,
+        )
         return result
 
     def _enemy_target_for_move(self, move, enemy=None, target=None):
         enemy = self.foe if enemy is None else enemy
-        if move.target == TargetType.ENEMY:
-            if target is not None:
-                if self._party_mode:
-                    valid_target = any(
-                        target is member for member in self._party_members
-                    )
-                else:
-                    valid_target = target is self.player_state
-                if not valid_target:
-                    raise ValueError("enemy target does not belong to this party")
-                if not target.is_alive():
-                    raise ValueError("defeated Drifters cannot be targeted")
-                return target
-            if self._party_mode:
-                living_party = tuple(
-                    member for member in self._party_members if member.is_alive()
-                )
-                if not living_party:
-                    raise ValueError("no living Drifter is available")
-                return self.rng.choice(living_party)
-            return self.player_state
-        if move.target == TargetType.SELF:
-            return enemy
-
-        raise ValueError(f"Unsupported enemy move target: {move.target!r}")
+        return enemy_target_for_move(
+            move,
+            enemy,
+            self.player_state,
+            party_members=(self._party_members if self._party_mode else None),
+            rng=self.rng,
+            target=target,
+        )
 
     def _resolve_enemy_move(self, move, enemy=None, target=None):
         enemy = self.foe if enemy is None else enemy
         target = self._enemy_target_for_move(move, enemy, target)
+        super_before = enemy.super_resource.current
         result = self.resolver.resolve_move(
             enemy,
             target,
             move.name,
             combat_state=self.combat_state,
         )
-        self._record_move_result(result, actor=enemy, target=target)
+        super_gained = max(0, enemy.super_resource.current - super_before)
+        self._record_move_result(
+            result,
+            actor=enemy,
+            target=target,
+            action_key=move.name,
+            super_gained=super_gained,
+        )
         return result
 
-    def _record_move_result(self, result, actor, target=None, event_type=None):
+    def _record_move_result(
+        self,
+        result,
+        actor,
+        target=None,
+        event_type=None,
+        super_gained=0,
+        action_key=None,
+    ):
+        resolved_event_type = event_type or self._event_type_for_result(result)
+        if (
+            self._result_capture_state is not None
+            and result.accepted
+            and self._is_party_member(actor)
+        ):
+            self._begin_result_batch()
+        self._record_result_event(
+            resolved_event_type,
+            actor=actor,
+            target=target,
+            action_key=(action_key if action_key is not None else result.move_name),
+            action_name=result.move_name,
+            accepted=result.accepted,
+            hit=result.hit,
+            critical=result.critical,
+            damage=result.damage,
+            healing=result.healing,
+            resource_spent=result.resource_spent,
+            super_gained=super_gained,
+            statuses_applied=result.statuses_applied,
+            outcomes=result.outcomes,
+            mana_restoration=(
+                resolved_event_type is BattleEventType.MANA_RESTORATION
+            ),
+        )
         self.presentation_session.record(
             BattleLogEntry(
-                event_type=event_type or self._event_type_for_result(result),
+                event_type=resolved_event_type,
                 actor_name=self._display_name_for(actor),
                 target_name=(
                     self._display_name_for(target) if target is not None else None
@@ -700,7 +872,7 @@ class Battle:
             raise RuntimeError("Battle UI is required by Battle.run()")
         if "player_action" in self.__dict__ or "enemy_action" in self.__dict__:
             return self._run_with_compatibility_overrides()
-        view = self.current_view()
+        view = self.initialize()
         while True:
             self.ui.render(view)
             if self.is_complete:
@@ -708,7 +880,7 @@ class Battle:
             view = self.submit(self.ui.read_input(view))
 
     def _run_with_compatibility_overrides(self):
-        self._ensure_started()
+        self.initialize()
         while not self.is_complete:
             if self._player_side_turn:
                 self._advance_start_turn_effects(self.player_state)
@@ -775,6 +947,12 @@ class Battle:
                 if self._party_mode
                 else self.player_state.display_name
             )
+        )
+        self._record_result_event(
+            BattleEventType.STATUS,
+            actor=actor,
+            action_key="action_suppressed",
+            outcomes=outcomes,
         )
         self.presentation_session.record(
             BattleLogEntry(
@@ -885,22 +1063,16 @@ class Battle:
                 self.interaction_phase = InteractionPhase.HEALING_TARGETS
                 return False
             if battle_input.intent == ActionIntent.ESCAPE:
-                if (
-                    not self._smoke_escape_allowed
-                    or self._party_state is None
-                    or not self._party_state.consume_carried_supplies(
-                        {"smoke_bomb": 1}
-                    )
+                from app.combat.battle_item_interactions import (
+                    consume_smoke_bomb_for_escape,
+                )
+
+                if not consume_smoke_bomb_for_escape(
+                    self._party_state,
+                    allowed=self._smoke_escape_allowed,
                 ):
                     return False
-                self.presentation_session.record(
-                    BattleLogEntry(
-                        event_type=BattleEventType.ESCAPE,
-                        actor_name=self.player_state.display_name,
-                        action_name="Smoke Bomb",
-                        accepted=True,
-                    )
-                )
+                self._record_escape_event(self.player_state)
                 self._winner_result = "escaped"
                 self.interaction_phase = InteractionPhase.COMPLETE
                 self._clear_inventory_navigation()
@@ -1026,47 +1198,18 @@ class Battle:
             return False
 
         if isinstance(battle_input, ChooseHealingTarget):
-            target = None
-            for member in self.party_states:
-                if f"drifter_{self._drifter_id(member)}" == battle_input.target_id:
-                    target = member
-                    break
-            if (
-                target is None
-                or self._party_state is None
-            ):
+            from app.combat.battle_item_interactions import use_battle_potion
+
+            potion_use = use_battle_potion(
+                self._party_state,
+                self.party_states,
+                item_id=battle_input.item_id,
+                target_id=battle_input.target_id,
+            )
+            if potion_use is None:
                 return False
-            item_id = battle_input.item_id
-            resource = (
-                target.health
-                if item_id == "healing_potion"
-                else target.mana_resource
-            )
-            before_restoring = resource.current
-            use_potion = (
-                self._party_state.use_healing_potion
-                if item_id == "healing_potion"
-                else self._party_state.use_mana_potion
-            )
-            if not use_potion(
-                target,
-                deployed_members=tuple(self.party_states),
-            ):
-                return False
-            restored = resource.current - before_restoring
-            is_healing = item_id == "healing_potion"
-            item = MoveResult(
-                accepted=True,
-                hit=True,
-                move_name=(
-                    "Healing Potion" if is_healing else "Mana Potion"
-                ),
-                resource_spent=0,
-                damage=0,
-                healing=restored,
-                statuses_applied=(),
-                reason=None,
-            )
+            target, item = potion_use
+            is_healing = battle_input.item_id == "healing_potion"
             self.presentation_session.begin_player_turn()
             self._record_move_result(
                 item,
@@ -1091,32 +1234,24 @@ class Battle:
         return False
 
     def _navigate_back(self):
-        if self.interaction_phase == InteractionPhase.TARGETS:
-            self.interaction_phase = self._originating_move_phase
-            self._clear_move_target_navigation()
-            return
-        if self.interaction_phase == InteractionPhase.HEALING_TARGETS:
-            self.interaction_phase = InteractionPhase.ACTIONS
-            self._selected_healing_item_id = None
-            return
-        if self.interaction_phase == InteractionPhase.INVENTORY_ITEM:
-            self.interaction_phase = InteractionPhase.INVENTORY
+        (
+            self.interaction_phase,
+            clear_inventory_navigation,
+            clear_inventory_companion,
+            clear_move_target_navigation,
+            clear_healing_selection,
+        ) = back_navigation_transition(
+            self.interaction_phase,
+            self._originating_move_phase,
+        )
+        if clear_inventory_navigation:
             self._clear_inventory_navigation()
-            return
-        if self.interaction_phase in {
-            InteractionPhase.INVENTORY_INSPECT,
-            InteractionPhase.INVENTORY_COMBINATION,
-        }:
-            self.interaction_phase = InteractionPhase.INVENTORY_ITEM
+        elif clear_inventory_companion:
             self._selected_inventory_companion_id = None
-            return
-        if self.interaction_phase == InteractionPhase.INVENTORY_CONFIRMATION:
-            self.interaction_phase = InteractionPhase.INVENTORY_COMBINATION
-            self._selected_inventory_companion_id = None
-            return
-        self.interaction_phase = InteractionPhase.ACTIONS
-        self._clear_inventory_navigation()
-        self._clear_move_target_navigation()
+        if clear_move_target_navigation:
+            self._clear_move_target_navigation()
+        if clear_healing_selection:
+            self._selected_healing_item_id = None
 
     def _clear_inventory_navigation(self):
         self._selected_inventory_item_id = None
@@ -1127,13 +1262,11 @@ class Battle:
         self._originating_move_phase = None
 
     def _enemy_for_target_id(self, target_id):
-        for current_id, enemy in zip(
+        return enemy_for_target_id(
+            target_id,
             self.enemy_target_ids,
             self.enemies,
-        ):
-            if current_id == target_id:
-                return enemy
-        raise ValueError("target ID does not belong to this Battle")
+        )
 
     def _pending_move(self):
         if self.interaction_phase != InteractionPhase.TARGETS:
@@ -1187,6 +1320,15 @@ class Battle:
         raise ValueError("move key was not offered")
 
     def _record_inventory_action_result(self, result):
+        if self._result_capture_state is not None and result.accepted:
+            self._begin_result_batch()
+        self._record_result_event(
+            BattleEventType.INVENTORY,
+            actor=self.player_state,
+            action_key=result.action_id.value,
+            accepted=result.accepted,
+            outcomes=result.outcomes,
+        )
         self.presentation_session.record(
             BattleLogEntry(
                 event_type=BattleEventType.INVENTORY,
@@ -1199,90 +1341,11 @@ class Battle:
         )
 
     def _input_rejection_reason(self, view, battle_input):
-        if isinstance(battle_input, ChooseAction):
-            if battle_input.intent == ActionIntent.SUPER:
-                if view.super_meter.activation_offered:
-                    return None
-                return InputRejectionReason.SUPER_UNAVAILABLE
-            if view.interaction_phase != InteractionPhase.ACTIONS:
-                return InputRejectionReason.ACTION_UNAVAILABLE
-            if any(
-                option.intent == battle_input.intent and option.enabled
-                for option in view.action_options
-            ):
-                return None
-            return InputRejectionReason.ACTION_UNAVAILABLE
-
-        if isinstance(battle_input, ChooseMove):
-            if view.interaction_phase == InteractionPhase.ACTIONS:
-                return InputRejectionReason.MOVE_UNAVAILABLE
-            if any(
-                option.selection_key == battle_input.move_key and option.enabled
-                for option in view.move_options
-            ):
-                return None
-            return InputRejectionReason.MOVE_UNAVAILABLE
-
-        if isinstance(battle_input, ChooseTarget):
-            return self._target_rejection_reason(battle_input.target_id)
-
-        if isinstance(battle_input, ChooseHealingTarget):
-            if view.interaction_phase != InteractionPhase.HEALING_TARGETS:
-                return InputRejectionReason.TARGET_UNAVAILABLE
-            return (
-                None
-                if battle_input.item_id == view.healing_item_id
-                and any(
-                    option.target_id == battle_input.target_id
-                    for option in view.healing_target_options
-                )
-                else InputRejectionReason.TARGET_UNAVAILABLE
-            )
-
-        if isinstance(battle_input, ChooseInventoryItem):
-            if view.interaction_phase != InteractionPhase.INVENTORY:
-                return InputRejectionReason.INVENTORY_ITEM_UNAVAILABLE
-            if any(
-                option.item_id == battle_input.item_id and option.enabled
-                for option in view.inventory_items
-            ):
-                return None
-            return InputRejectionReason.INVENTORY_ITEM_UNAVAILABLE
-
-        if isinstance(battle_input, ChooseInventoryCommand):
-            if view.interaction_phase != InteractionPhase.INVENTORY_ITEM:
-                return InputRejectionReason.INVENTORY_COMMAND_UNAVAILABLE
-            if any(
-                option.command == battle_input.command and option.enabled
-                for option in view.inventory_commands
-            ):
-                return None
-            return InputRejectionReason.INVENTORY_COMMAND_UNAVAILABLE
-
-        if isinstance(battle_input, ChooseInventoryCompanion):
-            if view.interaction_phase != InteractionPhase.INVENTORY_COMBINATION:
-                return InputRejectionReason.INVENTORY_COMPANION_UNAVAILABLE
-            if any(
-                option.item_id == battle_input.item_id and option.enabled
-                for option in view.inventory_companions
-            ):
-                return None
-            return InputRejectionReason.INVENTORY_COMPANION_UNAVAILABLE
-
-        if isinstance(battle_input, ConfirmInventoryUse):
-            if (
-                view.interaction_phase == InteractionPhase.INVENTORY_CONFIRMATION
-                and view.inventory_confirmation is not None
-            ):
-                return None
-            return InputRejectionReason.INVENTORY_CONFIRMATION_UNAVAILABLE
-
-        if isinstance(battle_input, GoBack):
-            if view.interaction_phase != InteractionPhase.ACTIONS:
-                return None
-            return InputRejectionReason.BACK_UNAVAILABLE
-
-        return InputRejectionReason.ACTION_UNAVAILABLE
+        return input_rejection_reason(
+            view,
+            battle_input,
+            target_rejection_reason=self._target_rejection_reason,
+        )
 
     def _record_input_rejection(self, reason):
         entry = BattleLogEntry(
@@ -1300,7 +1363,7 @@ class Battle:
                 return
             if not enemy.is_alive():
                 continue
-            self._resolve_pending_cave_in()
+            self._resolve_environmental_hazards()
             if self._winner() is not None:
                 return
             self._advance_start_turn_effects(enemy)
@@ -1316,48 +1379,18 @@ class Battle:
             if self._winner() is not None:
                 return
 
-    def _resolve_pending_cave_in(self):
-        if (
-            self._cave_in_power is None
-            or self._cave_in_resolved
-            or not self._cave_in_response_seen
-        ):
-            return False
+    def _resolve_environmental_hazards(self):
         members = self._party_members if self._party_mode else (self.player_state,)
-        living_party = tuple(member for member in members if member.is_alive())
-        if not living_party:
-            return False
-
-        target = self.rng.choice(living_party)
-        result = self.resolver.resolve_environmental_physical_damage(
-            target,
-            self._cave_in_power,
-            combat_state=self.combat_state,
-        )
-        if not result.accepted:
-            raise RuntimeError("the authored cave-in damage was rejected")
-        self._cave_in_resolved = True
-        self.presentation_session.record(
-            BattleLogEntry(
-                event_type=BattleEventType.HAZARD_DAMAGE,
-                target_name=self._display_name_for(target),
-                action_name="Falling stone",
-                accepted=True,
-                hit=True,
-                amount=result.damage,
+        for hazard in self._environmental_hazards:
+            hazard.resolve_before_enemy_action(
+                party_members=members,
+                rng=self.rng,
+                resolver=self.resolver,
+                combat_state=self.combat_state,
+                presentation_session=self.presentation_session,
+                display_name_for=self._display_name_for,
+                record_event=self._record_hazard_event,
             )
-        )
-        outcomes = self.combat_state.clear_defeated_combatant(target)
-        if outcomes:
-            self.presentation_session.record(
-                BattleLogEntry(
-                    event_type=BattleEventType.STATUS,
-                    actor_name="The cave-in",
-                    target_name=self._display_name_for(target),
-                    outcomes=outcomes,
-                )
-            )
-        return True
 
     def enemy_phase(self):
         return self._advance_enemy_phase()

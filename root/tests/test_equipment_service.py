@@ -369,10 +369,10 @@ def test_game_clone_preserves_equipped_equipment_reference_and_projection():
     game = completed_hub_game()
     item = _field_helm()
     game.party_state.add_equipment_instance(item)
-    game.player_state._set_equipped_equipment_ids(
+    game.player_state.set_equipped_equipment_ids(
         {**game.player_state.equipped_equipment_ids, "helm": item.instance_id}
     )
-    game._bind_equipment_state()
+    game.refresh_equipment_projection()
 
     clone = game.clone()
 

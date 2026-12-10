@@ -50,8 +50,8 @@ def add_test_armor(game, *, instance_id, definition_id, secured, owner_id):
     owner = game.member_for_drifter_id(owner_id)
     refs = owner.equipped_equipment_ids
     refs[armor.slot_id] = armor.instance_id
-    owner._set_equipped_equipment_ids(refs)
-    game._bind_equipment_state()
+    owner.set_equipped_equipment_ids(refs)
+    game.refresh_equipment_projection()
     return armor
 
 
@@ -426,6 +426,37 @@ def test_run_event_outcomes_and_found_sources_round_trip():
     assert restored_world.discovered_permanent_discovery_sources == (
         "ancient_well_floor2_01",
     )
+
+
+def test_game_clone_shares_validated_run_events_but_detaches_public_reads():
+    game = floor_one_cleared_game()
+    party = game.party_state
+    party.start_floor_two_run(run_id_factory=lambda: "floor-two-clone")
+    event = {
+        "event_key": "floor_two:floor-two-clone:floor_two_pre_boss_rest:discovery_search",
+        "run_id": "floor-two-clone",
+        "floor_id": "floor_two",
+        "node_id": "floor_two_pre_boss_rest",
+        "kind": "discovery_search",
+        "position": None,
+        "result": {
+            "source_id": "ancient_well_floor2_01",
+            "searcher_drifter_id": "branoc",
+            "effective_chance_bps": 1000,
+            "roll": 500,
+            "found": True,
+        },
+    }
+    party.record_run_event(event)
+
+    cloned = game.clone()
+
+    assert cloned.party_state._resolved_run_events is not party._resolved_run_events
+    assert cloned.party_state._resolved_run_events[0] is party._resolved_run_events[0]
+    cloned_events = cloned.party_state.resolved_run_events
+    cloned_events[0]["result"]["found"] = False
+    assert party.resolved_run_events == (event,)
+    assert cloned.party_state.resolved_run_events == (event,)
 
 
 def test_run_event_rejects_outcome_that_disagrees_with_its_roll():

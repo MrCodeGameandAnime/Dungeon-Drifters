@@ -3,7 +3,8 @@
 from app.combat.brace import BRACE_RULES
 from app.combat.infused_barb import INFUSED_BARB_MECHANIC
 from app.combat.frost import FROST_ATTACK_MECHANIC, FROST_RULES
-from app.combat.move import DamageType, MoveKind, ResourceType
+from app.combat.move import DamageType, MoveKind, ResourceType, TargetType
+from app.combat.resolver import CombatResolver
 from app.combat.move_presentation import MoveRole
 from app.combat.status_state import StatusKind
 from app.combat.storm import LIGHTNING_PALM_MECHANIC, STORM_RULES
@@ -85,7 +86,6 @@ class BattlePresenter:
         if encounter_label is None:
             encounter_label = ", ".join(enemy_display_labels)
         living_enemies = tuple(current for current in enemies if current.is_alive())
-        exact_move_target = living_enemies[0] if len(living_enemies) == 1 else None
         selected_item = self._selected_inventory_item(
             player,
             phase,
@@ -175,7 +175,7 @@ class BattlePresenter:
         )
         move_options = self._move_options(
             player,
-            exact_move_target,
+            living_enemies,
             combat_state,
             phase,
         )
@@ -276,6 +276,7 @@ class BattlePresenter:
                 momentum.incoming_mitigation_percent(False),
                 momentum.incoming_mitigation_percent(True),
             ),
+            enabled=momentum.enabled,
         )
 
     @staticmethod
@@ -701,7 +702,7 @@ class BattlePresenter:
             activation_offered=ready and activation_allowed,
         )
 
-    def _move_options(self, player, enemy, combat_state, phase):
+    def _move_options(self, player, enemies, combat_state, phase):
         if phase not in {
             InteractionPhase.REGULAR_MOVES,
             InteractionPhase.HEALING_MOVES,
@@ -711,8 +712,45 @@ class BattlePresenter:
         moves = self._moves_for_phase(player, phase)
 
         return tuple(
-            self._move_option(player, enemy, combat_state, move, number)
+            self._menu_move_option(
+                player,
+                enemies,
+                combat_state,
+                move,
+                number,
+            )
             for number, move in enumerate(moves, start=1)
+        )
+
+    def _menu_move_option(self, player, enemies, combat_state, move, number):
+        targets = (player,) if move.target == TargetType.SELF else enemies
+        eligible_target = first_or_none(
+            target
+            for target in targets
+            if CombatResolver.move_rejection_reason(
+                player,
+                target,
+                move.name,
+                combat_state=combat_state,
+                character_run_state=player.character_run_state,
+            )
+            is None
+        )
+        eligibility_target = (
+            eligible_target if eligible_target is not None else first_or_none(targets)
+        )
+        display_target = (
+            player
+            if move.target == TargetType.SELF
+            else first_or_none(enemies) if len(enemies) == 1 else None
+        )
+        return self._move_option(
+            player,
+            display_target,
+            combat_state,
+            move,
+            number,
+            eligibility_target=eligibility_target,
         )
 
     def _target_options(
@@ -781,7 +819,16 @@ class BattlePresenter:
             return self._super_moves(player)
         return ()
 
-    def _move_option(self, player, enemy, combat_state, move, number):
+    def _move_option(
+        self,
+        player,
+        enemy,
+        combat_state,
+        move,
+        number,
+        *,
+        eligibility_target=None,
+    ):
         resource_label = self._resource_label(move)
         tags = [self._static_category(move)]
         conductive_lightning = False
@@ -812,10 +859,8 @@ class BattlePresenter:
             overcharge_bonus = combat_state.arcane_overcharge_bonus_percent(player)
             if overcharge_bonus:
                 tags.append(f"Overcharged +{overcharge_bonus}%")
-        infusion_ready = True
         if move.mechanic == INFUSED_BARB_MECHANIC:
             infusion_kind = player.character_run_state.prepared_infusion()
-            infusion_ready = infusion_kind is not None
             if infusion_kind == InfusionKind.FIRE:
                 tags.append("Ready: Fire")
             elif infusion_kind == InfusionKind.POISON:
@@ -825,14 +870,29 @@ class BattlePresenter:
         if resource_label is not None:
             tags.append(resource_label)
 
-        affordable = self._can_afford(player, move)
-        enabled = affordable and infusion_ready
+        legality_target = eligibility_target
+        if legality_target is None:
+            legality_target = player if move.target == TargetType.SELF else enemy
+        rejection_reason = (
+            "target_defeated"
+            if legality_target is None
+            else CombatResolver.move_rejection_reason(
+                player,
+                legality_target,
+                move.name,
+                combat_state=combat_state,
+                character_run_state=player.character_run_state,
+            )
+        )
+        enabled = rejection_reason is None
         if enabled:
             disabled_reason = None
-        elif not affordable:
+        elif rejection_reason in {"insufficient_mana", "insufficient_super"}:
             disabled_reason = MoveAvailabilityReason.INSUFFICIENT_RESOURCE
-        else:
+        elif rejection_reason == "infused_barb_unprepared":
             disabled_reason = MoveAvailabilityReason.REQUIRES_PREPARED_PAYLOAD
+        else:
+            disabled_reason = MoveAvailabilityReason.UNAVAILABLE
         return MoveOptionView(
             selection_key=move.name,
             number=number,

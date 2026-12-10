@@ -274,7 +274,7 @@ class AlchemistService:
         party.hub_economy_state.add_enchanting_experience(
             _operation_experience(incoming.grade)
         )
-        candidate._bind_equipment_state()
+        candidate.refresh_equipment_projection()
         return self._commit(candidate, game_state, AlchemistStatus.REPLACED if preview.displaced_modifiers else AlchemistStatus.AFFIXED, preview)
 
     def apply_learned_affix(
@@ -328,7 +328,7 @@ class AlchemistService:
         party.hub_economy_state.add_enchanting_experience(
             _operation_experience(definition.grade)
         )
-        candidate._bind_equipment_state()
+        candidate.refresh_equipment_projection()
         success = (
             AlchemistStatus.REPLACED
             if preview.displaced_modifiers

@@ -262,8 +262,8 @@ def test_equipped_generated_modifier_projects_into_existing_combat_passives():
     game.party_state.add_equipment_instance(armor)
     refs = game.player_state.equipped_equipment_ids
     refs["helm"] = armor.instance_id
-    game.player_state._set_equipped_equipment_ids(refs)
-    game._bind_equipment_state()
+    game.player_state.set_equipped_equipment_ids(refs)
+    game.refresh_equipment_projection()
 
     effect = game.player_state.combat_passive_effects[-1]
 

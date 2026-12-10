@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from app.combat.arcane import ArcaneDischarge, GRAVEMANTLE_RULES
 from app.combat.brace import BRACE_RULES
+from app.combat.damage_scaling import validate_damage_retained_percent
 from app.combat.move import DamageType
 from app.combat.momentum import MomentumState
 from app.combat.result import CombatOutcome, CombatOutcomeTarget, CombatOutcomeType
@@ -36,16 +37,24 @@ class _ArcaneChargeState:
 
 
 class CombatState:
-    def __init__(self):
+    def __init__(self, enemy_damage_retained_percent=100, momentum_enabled=True):
+        validate_damage_retained_percent(enemy_damage_retained_percent)
+        if not isinstance(momentum_enabled, bool):
+            raise TypeError("Momentum enabled must be a boolean")
         self.turn_count = 0
         self._defending_combatants = []
         self._brace_states = []
         self._heal_cooldowns = []
         self._arcane_charge_states = []
         self._status_state = StatusState()
-        self.momentum = MomentumState()
+        self.momentum = MomentumState(enabled=momentum_enabled)
+        self._enemy_damage_retained_percent = enemy_damage_retained_percent
         self.buffs = {}
         self.debuffs = {}
+
+    @property
+    def enemy_damage_retained_percent(self):
+        return self._enemy_damage_retained_percent
 
     def advance_turn(self):
         self.turn_count += 1
@@ -335,6 +344,7 @@ class CombatState:
         return self._status_state.advance_turn_start(
             actor,
             opposing_sources=opposing_sources,
+            damage_retained_percent=self.enemy_damage_retained_percent,
         )
 
     def clear_defeated_combatant(self, combatant):

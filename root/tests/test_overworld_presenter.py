@@ -182,6 +182,29 @@ def test_vendor_views_expose_only_their_owned_actions():
     assert enchanter.hub_economy is None
 
 
+def test_alchemist_view_uses_portable_names_for_non_supply_inventory():
+    game = completed_hub_game()
+    game.party_state.add_shared_items({
+        "goblin_scrap": 1,
+        "grade_i_fiber": 2,
+    })
+    game.party_state.hub_economy_state.add_component(
+        "sunder_spire_blade_reinforced", 1
+    )
+
+    view = OverworldPresenter().build(
+        game, screen=OverworldScreen.ALCHEMIST
+    )
+    items = {item.item_id: item for item in view.hub_economy.items}
+
+    assert items["goblin_scrap"].display_name == "Goblin Scrap"
+    assert items["grade_i_fiber"].display_name == "Cord"
+    assert (
+        items["sunder_spire_blade_reinforced"].display_name
+        == "Reinforced Blade and Guard"
+    )
+
+
 def test_items_separate_carried_supplies_from_storage_and_only_pack_is_usable():
     game = completed_hub_game()
     game.party_state.add_shared_items({"healing_potion": 2})
@@ -777,7 +800,7 @@ def test_equipment_benefits_add_same_stat_across_equipped_pieces():
     )
     for item in (helm, chest, unequipped):
         game.party_state.add_equipment_instance(item)
-    game.player_state._set_equipped_equipment_ids(
+    game.player_state.set_equipped_equipment_ids(
         {
             "helm": helm.instance_id,
             "chest": chest.instance_id,

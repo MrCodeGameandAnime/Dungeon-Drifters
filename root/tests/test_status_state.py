@@ -3,7 +3,9 @@ from dataclasses import FrozenInstanceError, dataclass, field
 import pytest
 
 from app.content.catalog import create_drifter
+from app.content.catalog import create_enemy_definition
 from app.combat.combat_state import CombatState
+from app.enemies.state import EnemyState
 from app.combat.result import CombatOutcome, CombatOutcomeTarget, CombatOutcomeType
 from app.combat.status_state import (
     BURN_DURATION_TICKS,
@@ -102,6 +104,69 @@ def test_turn_start_status_phase_reports_only_actual_opposing_source_damage():
         5,
         5,
     )
+    assert opposing_damage == 10
+
+
+def test_enemy_status_damage_is_scaled_at_tick_time_without_changing_potency():
+    source = EnemyState(create_enemy_definition("goblin"))
+    target = PlayerState(create_drifter("branoc"))
+    state = StatusState()
+    state.apply_frostbite(source, target, damage_per_tick=10, ticks=3)
+
+    outcomes, opposing_damage = state.advance_turn_start(
+        target,
+        opposing_sources=(source,),
+        damage_retained_percent=65,
+    )
+
+    assert outcomes[0].amount == 6
+    assert target.health.current == target.health.maximum - 6
+    assert opposing_damage == 6
+    assert state.frostbite_status(target).damage_per_tick == 10
+
+
+@pytest.mark.parametrize("status_kind", ("burn", "poison", "frostbite"))
+def test_each_enemy_dot_uses_the_shared_scaler(status_kind):
+    source = EnemyState(create_enemy_definition("goblin"))
+    target = PlayerState(create_drifter("branoc"))
+    state = StatusState()
+    if status_kind == "burn":
+        state.apply_burn(source, target)
+        potency = state.burn_status(target).damage_per_tick
+    elif status_kind == "poison":
+        state.apply_poison(source, target)
+        potency = state.poison_status(target).damage_per_tick
+    else:
+        state.apply_frostbite(source, target, damage_per_tick=10, ticks=3)
+        potency = state.frostbite_status(target).damage_per_tick
+    expected_damage = max(1, potency * 65 // 100)
+
+    outcomes, opposing_damage = state.advance_turn_start(
+        target,
+        opposing_sources=(source,),
+        damage_retained_percent=65,
+    )
+
+    assert outcomes[0].amount == expected_damage
+    assert target.health.current == target.health.maximum - expected_damage
+    assert opposing_damage == expected_damage
+
+
+def test_drifter_status_damage_is_not_scaled_by_enemy_damage_configuration():
+    source = PlayerState(create_drifter("branoc"))
+    target = EnemyState(create_enemy_definition("goblin"))
+    state = StatusState()
+    state.apply_frostbite(source, target, damage_per_tick=10, ticks=3)
+    before = target.health.current
+
+    outcomes, opposing_damage = state.advance_turn_start(
+        target,
+        opposing_sources=(source,),
+        damage_retained_percent=65,
+    )
+
+    assert outcomes[0].amount == 10
+    assert target.health.current == before - 10
     assert opposing_damage == 10
 
 

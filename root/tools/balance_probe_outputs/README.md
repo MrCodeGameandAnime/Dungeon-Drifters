@@ -1,5 +1,11 @@
 # Balance Probe Outputs
 
+The preliminary B0 balance snapshot and the existing timestamped output
+directories are historical reference material. Preserve their contents; do
+not regenerate, overwrite, or reclassify them as current campaign-balance
+evidence. Future campaign playthrough observations use the separate
+`tools/campaign_measurement.py` capture format.
+
 Run the tracked probe from the repository root:
 
 ```powershell

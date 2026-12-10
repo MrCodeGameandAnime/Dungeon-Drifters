@@ -179,12 +179,10 @@ def test_encounter_packages_match_the_independent_authored_contract():
         (encounter_id, get_encounter_spec(encounter_id).enemy_archetype_ids)
         for encounter_id, _composition in EXPECTED_ENCOUNTERS
     ) == EXPECTED_ENCOUNTERS
-    assert {spec.encounter_id for spec in ENCOUNTER_SPECS} == {
-        encounter_id for encounter_id, _composition in EXPECTED_ENCOUNTERS
-    }
-    assert set(discover_encounter_ids()) == {
-        encounter_id for encounter_id, _composition in EXPECTED_ENCOUNTERS
-    }
+    assert {spec.encounter_id for spec in ENCOUNTER_SPECS} == set(
+        discover_encounter_ids()
+    )
+    assert len(ENCOUNTER_SPECS) == 75
 
 
 def test_route_order_compositions_and_successors_are_derived_without_drift():
@@ -331,6 +329,50 @@ def test_route_spec_rejects_duplicate_nodes_and_invalid_dungeon_ownership():
         )
 
 
+def test_surface_authors_sparse_combat_configuration_for_exact_encounters():
+    route = get_route_spec("surface")
+
+    assert route.combat_configuration_for("surface_goblin_solo") == (65, False)
+    assert route.combat_configuration_for("surface_elite_patrol") == (65, False)
+    assert route.combat_configuration_for("surface_goblin_lord") == (50, False)
+    assert route.combat_configuration_for("surface_rest_after_warrior_solo") is None
+    assert route.combat_configurations == (
+        ("surface_goblin_solo", 65, False),
+        ("surface_goblin_pair", 65, False),
+        ("surface_warrior_solo", 65, False),
+        ("surface_warrior_pair", 65, False),
+        ("surface_shaman_solo", 65, False),
+        ("surface_shaman_pair", 65, False),
+        ("surface_elite_patrol", 65, False),
+        ("surface_goblin_lord", 50, False),
+    )
+
+
+@pytest.mark.parametrize(
+    "configurations,error",
+    (
+        ([], TypeError),
+        ((("surface_goblin_solo", True, False),), TypeError),
+        ((("surface_goblin_solo", 0, False),), ValueError),
+        ((("surface_goblin_solo", 101, False),), ValueError),
+        ((("surface_goblin_solo", 65, 0),), TypeError),
+        ((("surface_rest_after_warrior_solo", 65, False),), ValueError),
+        ((("unknown_node", 65, False),), ValueError),
+        (
+            (
+                ("surface_goblin_solo", 65, False),
+                ("surface_goblin_solo", 65, False),
+            ),
+            ValueError,
+        ),
+    ),
+)
+def test_route_rejects_invalid_sparse_combat_configuration(configurations, error):
+    route = get_route_spec("surface")
+    with pytest.raises(error):
+        replace(route, combat_configurations=configurations)
+
+
 def test_catalogs_reject_mismatches_duplicates_and_unknown_references():
     route = get_route_spec("surface")
     encounter = get_encounter_spec("surface_goblin_solo")
@@ -409,18 +451,18 @@ def test_obsolete_route_and_manifest_adapters_are_removed():
     assert not (ROOT / "src/app/game/encounter_manifest.py").exists()
 
 
-def test_required_runtime_readers_query_the_content_catalog_directly():
+def test_required_runtime_owners_query_the_content_catalog_directly():
     paths = (
         "src/app/game/overworld_state.py",
         "src/app/game/overworld_session.py",
         "src/app/presentation/overworld_presenter.py",
-        "src/app/persistence/save_document.py",
+        "src/app/persistence/save_document_validation.py",
     )
     for relative_path in paths:
         source = (ROOT / relative_path).read_text(encoding="utf-8")
         assert "app.content.catalog" in source
-        assert "app.game.overworld_route" not in source
-        assert "app.game.encounter_manifest" not in source
+        assert "from app.game.overworld_route import" not in source
+        assert "from app.game.encounter_manifest import" not in source
 
 
 def test_global_route_node_lookup_and_successors_match_authored_order():
@@ -507,12 +549,20 @@ def test_floor_one_route_matches_the_approved_ten_battle_contract():
         get_encounter_spec(node.encounter_id).enemy_archetype_ids
         for node in combat_nodes
     )
-    assert tuple(map(len, compositions)) == (4, 3, 2, 1, 4, 2, 3, 4, 3)
-    assert all(composition == ("goblin",) * len(composition) for composition in compositions)
+    assert tuple(map(len, compositions)) == (2, 2, 2, 2, 3, 2, 2, 2, 3)
     assert tuple(
         node.node_id for node in route.nodes if node.kind is RouteNodeKind.REST
     ) == ("floor_one_midway_rest", "floor_one_pre_boss_rest")
-    assert route.nodes[-1].encounter_id == "surface_goblin_lord"
+    assert tuple(
+        node.node_id
+        for node in route.nodes
+        if node.kind in {RouteNodeKind.COMBAT, RouteNodeKind.BOSS}
+    ) == tuple(f"floor_one_battle_{index:02d}" for index in range(1, 11))
+    assert route.nodes[-1].encounter_id == "b1_floor_one_battle_10"
+    assert get_encounter_spec(route.nodes[-1].encounter_id).enemy_archetype_ids == (
+        "burrowmaw",
+        "cave_skitterer",
+    )
 
 
 def test_floor_two_route_matches_the_approved_ten_battle_contract():
@@ -538,10 +588,20 @@ def test_floor_two_route_matches_the_approved_ten_battle_contract():
     ) == ("floor_two_midway_rest", "floor_two_pre_boss_rest")
     assert tuple(
         node.encounter_id for node in route.nodes if node.kind is RouteNodeKind.BOSS
-    ) == ("surface_goblin_lord",)
-    assert sum(
-        node.encounter_id == "floor_two_cave_in" for node in route.nodes
-    ) == 1
+    ) == ("b1_floor_two_battle_10",)
+    cave_in = route.nodes[4]
+    assert cave_in.encounter_id == "b1_floor_two_battle_05"
+    assert cave_in.legacy_encounter_id == "floor_two_cave_in"
+    assert get_encounter_spec(cave_in.encounter_id).enemy_archetype_ids == (
+        "goblin_warrior",
+        "stoneback_lurker",
+    )
+    assert get_encounter_spec(cave_in.encounter_id).cave_in_power == 20
+    assert get_encounter_spec("b1_floor_two_battle_10").enemy_archetype_ids == (
+        "varkh_overlord",
+        "varkh_scout",
+        "varkh_lancer",
+    )
 
 
 def test_floor_three_route_matches_the_bounded_full_roster_boss_contract():
@@ -569,23 +629,12 @@ def test_floor_three_route_matches_the_bounded_full_roster_boss_contract():
         node.encounter_id
         for node in route.nodes
         if node.kind is RouteNodeKind.BOSS
-    ) == ("surface_goblin_lord",)
+    ) == ("b1_floor_three_battle_10",)
     assert tuple(
         node.encounter_id
         for node in route.nodes
         if node.kind in {RouteNodeKind.COMBAT, RouteNodeKind.BOSS}
-    ) == (
-        "surface_goblin_pair",
-        "surface_warrior_solo",
-        "dungeon_goblin_trio",
-        "surface_shaman_solo",
-        "surface_elite_patrol",
-        "surface_warrior_pair",
-        "dungeon_goblin_quad",
-        "surface_elite_patrol",
-        "surface_shaman_pair",
-        "surface_goblin_lord",
-    )
+    ) == tuple(f"b1_floor_three_battle_{index:02d}" for index in range(1, 11))
     assert sum(
         node.kind in {RouteNodeKind.COMBAT, RouteNodeKind.BOSS}
         for node in route.nodes

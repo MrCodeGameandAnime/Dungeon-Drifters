@@ -3,20 +3,9 @@
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+from app.commands.battle import ActionIntent
 from app.combat.result import CombatOutcome
 from app.player.run_items import InventoryCommand
-
-
-class ActionIntent(StrEnum):
-    ATTACK = "attack"
-    DEFEND = "defend"
-    HEAL = "heal"
-    ITEMS = "items"
-    HEALING_POTION = "healing_potion"
-    MANA_POTION = "mana_potion"
-    ESCAPE = "escape"
-    SUPER = "super"
-
 
 class InteractionPhase(StrEnum):
     ACTIONS = "actions"
@@ -80,6 +69,7 @@ class ActionAvailabilityReason(StrEnum):
 class MoveAvailabilityReason(StrEnum):
     INSUFFICIENT_RESOURCE = "insufficient_resource"
     REQUIRES_PREPARED_PAYLOAD = "requires_prepared_payload"
+    UNAVAILABLE = "unavailable"
 
 
 class InventoryAvailabilityReason(StrEnum):
@@ -521,8 +511,11 @@ class MomentumView:
     critical_bonus_percent_points: int
     outgoing_damage_bonus_percent: int
     incoming_mitigation_percent: int
+    enabled: bool = True
 
     def __post_init__(self):
+        if not isinstance(self.enabled, bool):
+            raise TypeError("enabled must be a boolean")
         position = _validate_nonnegative_integer("position", self.position)
         if position > 10:
             raise ValueError("position must not exceed 10")
@@ -564,6 +557,7 @@ class BattleView:
     visual: BattleVisualView = field(default_factory=BattleVisualView)
     party_members: tuple[PartyCombatantView, ...] = ()
     expedition_status: str | None = None
+    settlement_pending: bool = False
 
     def __post_init__(self):
         object.__setattr__(
@@ -595,6 +589,7 @@ class BattleView:
             "expedition_status",
             _validate_optional_string("expedition_status", self.expedition_status),
         )
+        _validate_bool("settlement_pending", self.settlement_pending)
         object.__setattr__(
             self,
             "action_options",
@@ -705,7 +700,9 @@ class BattleView:
             if sum(member.active for member in self.party_members) != 1:
                 raise ValueError("exactly one party member must be active")
 
-    def with_expedition_status(self, status):
+    def with_expedition_status(self, status, *, settlement_pending=None):
+        if settlement_pending is None:
+            settlement_pending = self.settlement_pending
         return BattleView(
             interaction_phase=self.interaction_phase,
             player=self.player,
@@ -728,6 +725,13 @@ class BattleView:
             visual=self.visual,
             party_members=self.party_members,
             expedition_status=status,
+            settlement_pending=settlement_pending,
+        )
+
+    def with_settlement_pending(self, pending=True):
+        return self.with_expedition_status(
+            self.expedition_status,
+            settlement_pending=pending,
         )
 
     @property

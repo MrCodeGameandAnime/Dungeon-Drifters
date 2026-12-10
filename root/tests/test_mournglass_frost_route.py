@@ -38,7 +38,7 @@ def test_mournglass_marker_preserves_authored_values_and_presents_frost_route():
     move = next(move for move in actor.combat_moves if move.name == "Mournglass Bloom")
 
     assert move.mechanic == FROST_ATTACK_MECHANIC
-    assert (move.resource_cost, move.power, move.accuracy) == (6, 12, 90)
+    assert (move.resource_cost, move.power, move.accuracy) == (3, 12, 90)
     assert move.is_spell is True
     assert move.frost_backlash is True
 
@@ -49,7 +49,7 @@ def test_mournglass_marker_preserves_authored_values_and_presents_frost_route():
         interaction_phase=InteractionPhase.REGULAR_MOVES,
     )
     option = next(option for option in view.move_options if option.name == move.name)
-    assert option.tags == ("Magical", "Frost", "6 Mana")
+    assert option.tags == ("Magical", "Frost", "3 Mana")
     assert "At 3 Frost" in option.rules_summary
 
 
@@ -65,6 +65,7 @@ def test_first_and_second_mournglass_hits_apply_frost_without_backlash_rng():
     assert [outcome.charge_count for outcome in first.outcomes] == [1]
     assert [outcome.charge_count for outcome in second.outcomes] == [2]
     assert state.frost_charge_count(actor, target) == 2
+    assert actor.mana_resource.current == actor.mana_resource.maximum - 6
     assert first_rng.calls == [(1, 100), (1, 100)]
     assert second_rng.calls == [(1, 100), (1, 100)]
 
@@ -93,6 +94,7 @@ def test_third_mournglass_hit_procs_target_then_rolls_one_backlash_check():
     assert not state.frostbite_active(actor)
     assert state.frost_charge_count(actor, actor) == 0
     assert actor.health.current == actor.health.maximum
+    assert actor.mana_resource.current == actor.mana_resource.maximum - 9
     assert rng.calls == [(1, 100), (1, 100), (1, 100)]
 
 
@@ -126,20 +128,23 @@ def test_miss_rejection_and_lethal_hit_never_roll_frost_backlash():
     assert miss_rng.calls == [(1, 100)]
     assert state.frost_charge_count(actor, target) == 2
 
-    actor.mana_resource.spend(actor.mana_resource.current)
+    actor.mana_resource.spend(actor.mana_resource.current - 2)
     rejected_rng = ScriptedRng()
     rejected = _cast(actor, target, state, rejected_rng)
     assert rejected.accepted is False
+    assert actor.mana_resource.current == 2
     assert rejected_rng.calls == []
     assert state.frost_charge_count(actor, target) == 2
 
-    actor.mana_resource.restore(6)
+    actor.mana_resource.restore(1)
+    assert actor.mana_resource.current == 3
     target.health.current = 1
     lethal_rng = ScriptedRng(1, 100)
     lethal = _cast(actor, target, state, lethal_rng)
     assert lethal.hit is True
     assert target.is_alive() is False
     assert lethal_rng.calls == [(1, 100), (1, 100)]
+    assert actor.mana_resource.current == 0
     assert all(
         outcome.outcome_type != CombatOutcomeType.FROST_BACKLASH_TRIGGERED
         for outcome in lethal.outcomes

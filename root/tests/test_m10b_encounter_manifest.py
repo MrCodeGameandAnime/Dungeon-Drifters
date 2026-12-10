@@ -107,26 +107,39 @@ def test_surface_route_manifest_matches_the_approved_contract_exactly():
 
 
 def test_surface_and_floor_one_encounters_keep_the_approved_contract():
-    route_encounter_ids = {
-        node.encounter_id
-        for route_id in ("surface", "floor_one")
-        for node in get_route_spec(route_id).nodes
-        if node.encounter_id is not None
-    }
-    existing_route_encounters = tuple(
+    surface_encounters = tuple(
         encounter
         for encounter in ENCOUNTER_SPECS
-        if encounter.encounter_id in route_encounter_ids
+        if encounter.encounter_id
+        in {
+            node.encounter_id
+            for node in get_route_spec("surface").nodes
+            if node.encounter_id is not None
+        }
     )
-    assert len(existing_route_encounters) == 10
+    floor_one_encounters = tuple(
+        get_encounter_spec(node.encounter_id)
+        for node in get_route_spec("floor_one").nodes
+        if node.encounter_id is not None
+    )
+    assert len(surface_encounters) == 8
+    assert len(floor_one_encounters) == 10
     assert sum(
         get_encounter_rewards(spec.encounter_id)[0]
-        for spec in existing_route_encounters
-    ) == 1340
+        for spec in surface_encounters
+    ) == 1060
     assert sum(
         get_encounter_rewards(spec.encounter_id)[1]
-        for spec in existing_route_encounters
-    ) == 96
+        for spec in surface_encounters
+    ) == 75
+    assert sum(
+        get_encounter_rewards(spec.encounter_id)[0]
+        for spec in floor_one_encounters
+    ) == 1700
+    assert sum(
+        get_encounter_rewards(spec.encounter_id)[1]
+        for spec in floor_one_encounters
+    ) == 104
     assert tuple(
         node.encounter_id
         for node in SURFACE_ROUTE_NODES
@@ -134,7 +147,7 @@ def test_surface_and_floor_one_encounters_keep_the_approved_contract():
     ) == ("surface_goblin_lord",)
     assert sum(
         archetype_id == "goblin_lord"
-        for encounter in existing_route_encounters
+        for encounter in surface_encounters + floor_one_encounters
         for archetype_id in encounter.enemy_archetype_ids
     ) == 1
 

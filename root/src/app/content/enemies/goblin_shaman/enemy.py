@@ -9,18 +9,17 @@ from app.combat.move import (
 from app.content.enemy_spec import EnemySpec, EnemyTierSpec, ItemDropSpec, StatBlockSpec
 from app.enemies.definition import EnemyBehavior, EnemyCapability, EnemyRank, EnemyRole
 
-
 ENEMY = EnemySpec(
-    archetype_id="goblin_shaman",
-    name="Goblin Shaman",
+    archetype_id='goblin_shaman',
+    name='Goblin Shaman',
     stats=StatBlockSpec(
-        constitution=2,
-        spirit=5,
-        intelligence=6,
-        strength=1,
-        dexterity=3,
-        intuition=4,
-    ),
+                constitution=2,
+                spirit=5,
+                intelligence=6,
+                strength=1,
+                dexterity=3,
+                intuition=4,
+            ),
     hp=65,
     mana=25,
     exp_reward=90,
@@ -28,14 +27,12 @@ ENEMY = EnemySpec(
     rank=EnemyRank.SPECIALIST,
     role=EnemyRole.CASTER,
     behavior=EnemyBehavior.AGGRESSIVE,
-    capabilities=frozenset(
-        {EnemyCapability.BASIC_ATTACKS, EnemyCapability.MAGIC}
-    ),
-    supported_tiers=(0, 1, 2),
+    capabilities=frozenset({EnemyCapability.BASIC_ATTACKS, EnemyCapability.MAGIC}),
+    supported_tiers=(0, 1, 2, 3),
     tier_profiles=(
         EnemyTierSpec(
-            tier=1,
-            stats=StatBlockSpec(
+                tier=1,
+                stats=StatBlockSpec(
                 constitution=3,
                 spirit=6,
                 intelligence=7,
@@ -43,13 +40,13 @@ ENEMY = EnemySpec(
                 dexterity=4,
                 intuition=5,
             ),
-            hp=75,
-            mana=30,
-            item_drops=(ItemDropSpec("grade_ii_cores", 1, 1000),),
-        ),
+                hp=75,
+                mana=30,
+                item_drops=(ItemDropSpec('grade_ii_cores', 1, 1000),)
+            ),
         EnemyTierSpec(
-            tier=2,
-            stats=StatBlockSpec(
+                tier=2,
+                stats=StatBlockSpec(
                 constitution=4,
                 spirit=7,
                 intelligence=8,
@@ -57,10 +54,24 @@ ENEMY = EnemySpec(
                 dexterity=5,
                 intuition=6,
             ),
-            hp=90,
-            mana=36,
-            item_drops=(ItemDropSpec("grade_iii_cores", 1, 1000),),
-        ),
+                hp=90,
+                mana=36,
+                item_drops=(ItemDropSpec('grade_iii_cores', 1, 1000),)
+            ),
+        EnemyTierSpec(
+                tier=3,
+                stats=StatBlockSpec(
+                constitution=5,
+                spirit=8,
+                intelligence=9,
+                strength=1,
+                dexterity=6,
+                intuition=7,
+            ),
+                hp=108,
+                mana=43,
+                item_drops=(ItemDropSpec('grade_iv_cores', 1, 1000),)
+            )
     ),
     moves=(
         Move(
@@ -103,7 +114,7 @@ ENEMY = EnemySpec(
             description="The Shaman compresses unstable ritual energy into a violent magical discharge.",
         ),
     ),
-    item_drops=(("goblin_scrap", 1),),
+    item_drops=(('goblin_scrap', 1),),
 )
 
 

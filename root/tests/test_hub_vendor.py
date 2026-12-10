@@ -2,6 +2,7 @@ import pytest
 
 from app.game.hub_vendor import HubVendorService, HubVendorStatus
 from app.game.alchemist import AlchemistService, AlchemistStatus
+from app.game.weapon_progression import WeaponProgressionService
 from app.items.equipment import EquipmentInstance
 from app.persistence.save_document import (
     SaveStateValidationError,
@@ -458,6 +459,115 @@ def test_vendor_views_expose_current_buybacks_and_installable_components():
     assert alchemist.buybacks[0].remaining_quantity == 1
     assert blacksmith.buybacks == ()
     assert component.can_install_component is True
+
+
+def test_vendor_operation_previews_share_rules_and_do_not_mutate_state():
+    game = hub_game(gold=100)
+    game.party_state.add_shared_items({"medicinal_herb": 2})
+    game.party_state.hub_economy_state.add_component(
+        "sunder_spire_blade_reinforced", 1
+    )
+    before = game.snapshot()
+
+    purchase = HubVendorService.preview_purchase(
+        game,
+        vendor_id="merchant",
+        item_id="healing_potion",
+        quantity=1,
+        expected_transaction_sequence=0,
+    )
+    stale = HubVendorService.preview_purchase(
+        game,
+        vendor_id="merchant",
+        item_id="healing_potion",
+        quantity=1,
+        expected_transaction_sequence=1,
+    )
+    sale = HubVendorService.preview_sell(
+        game,
+        vendor_id="alchemist",
+        item_id="medicinal_herb",
+        quantity=1,
+        expected_transaction_sequence=0,
+    )
+    install = HubVendorService.preview_install_component(
+        game,
+        target_drifter_id="branoc",
+        component_id="sunder_spire_blade_reinforced",
+        expected_transaction_sequence=0,
+    )
+
+    assert purchase.status is HubVendorStatus.PURCHASED
+    assert purchase.unit_price == 12
+    assert purchase.maximum_quantity == 1
+    assert stale.status is HubVendorStatus.STALE_TRANSACTION
+    assert sale.status is HubVendorStatus.SOLD
+    assert sale.available_quantity == 2
+    assert install.status is HubVendorStatus.COMPONENT_INSTALLED
+    assert not hasattr(purchase, "__dict__")
+    with pytest.raises(AttributeError, match="immutable"):
+        purchase.quantity = 2
+    assert game.snapshot() == before
+
+    sold = HubVendorService(save_port=MemorySavePort()).sell(
+        game,
+        vendor_id="alchemist",
+        item_id="medicinal_herb",
+        quantity=1,
+        expected_transaction_sequence=0,
+    )
+    before_buyback = sold.game_state.snapshot()
+    buyback = HubVendorService.preview_buyback(
+        sold.game_state,
+        vendor_id="alchemist",
+        sale_id=sold.sale_id,
+        quantity=1,
+        expected_transaction_sequence=1,
+    )
+
+    assert buyback.status is HubVendorStatus.BOUGHT_BACK
+    assert buyback.item_id == "medicinal_herb"
+    assert buyback.total_price == 2
+    assert buyback.maximum_quantity == 1
+    assert sold.game_state.snapshot() == before_buyback
+
+
+def test_weapon_progression_previews_are_authoritative_and_rng_free():
+    game = hub_game(gold=100)
+    game.party_state.add_shared_items({"grade_i_metal": 1})
+    weapon = game.player_state.signature_weapon_state
+    slot_id = next(iter(weapon.components))
+
+    class NoRandom:
+        def randint(self, *_args):
+            raise AssertionError("eligibility preview consumed randomness")
+
+        def choice(self, _values):
+            raise AssertionError("eligibility preview consumed randomness")
+
+    service = WeaponProgressionService(game, rng=NoRandom())
+    before = game.snapshot()
+    improve = service.preview_improve_slot(
+        target_drifter_id="branoc",
+        slot_id=slot_id,
+    )
+    craft = service.preview_craft_component(
+        target_drifter_id="branoc",
+        component_id="sunder_spire_blade_reinforced",
+    )
+    tier_v = service.preview_tier_v(target_drifter_id="branoc")
+
+    assert improve.can_apply
+    assert improve.material_id == "grade_i_metal"
+    assert improve.material_quantity == 1
+    assert craft.can_apply
+    assert craft.slot_id == "blade_guard"
+    assert not tier_v.can_apply
+    assert tier_v.reason == "tier_locked"
+    assert not hasattr(improve, "__dict__")
+    with pytest.raises(AttributeError, match="immutable"):
+        improve.reason = None
+    assert game.snapshot() == before
 
 
 def test_failed_local_purchase_save_does_not_publish_gold_stock_or_items():

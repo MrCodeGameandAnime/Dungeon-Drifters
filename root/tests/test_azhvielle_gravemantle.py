@@ -25,6 +25,25 @@ def _goblin():
     return EnemyState(create_enemy_definition("goblin"))
 
 
+def test_azhvielle_starting_spell_costs_match_approved_global_values():
+    actor = _azhvielle()
+    costs = {
+        move.name: move.resource_cost
+        for move in actor.combat_moves
+        if move.name in {
+            "Gloamweight Sepulcher",
+            "Mournglass Bloom",
+            "Gravemantle Rupture",
+        }
+    }
+
+    assert costs == {
+        "Gloamweight Sepulcher": 4,
+        "Mournglass Bloom": 3,
+        "Gravemantle Rupture": 6,
+    }
+
+
 def test_atomic_arcane_discharge_returns_facts_and_clears_live_state():
     actor = _azhvielle()
     target = _goblin()
@@ -64,7 +83,7 @@ def test_gravemantle_charge_break_backlash_and_discharge(rolls, hit, backlash_da
     assert result.accepted
     assert result.hit is hit
     assert (result.damage > 0) is hit
-    assert actor.mana_resource.current == 44
+    assert actor.mana_resource.current == 50
     assert actor.health.current == actor.health.maximum - backlash_damage
     assert state.arcane_overcharge_active(actor) is True
     assert state.gravemantle_break_active(target) is hit
@@ -89,6 +108,7 @@ def test_gravemantle_charge_break_backlash_and_discharge(rolls, hit, backlash_da
         actor, target, "Gloamweight Sepulcher", combat_state=state,
     )
     assert discharge.accepted
+    assert actor.mana_resource.current == 46
     assert CombatOutcomeType.OVERCHARGE_CONSUMED in tuple(
         outcome.outcome_type for outcome in discharge.outcomes
     )

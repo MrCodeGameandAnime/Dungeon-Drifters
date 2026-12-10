@@ -116,12 +116,13 @@ def test_probe_preserves_myp17_stage_prefix_before_route_qualification():
 
     route_stage_index = stages.index("ROUTE_CONSTRUCTION")
     assert route_stage_index >= len(SEALED_STAGE_PREFIX)
-    assert tuple(stages[route_stage_index : route_stage_index + 12]) == (
+    assert tuple(stages[route_stage_index : route_stage_index + 13]) == (
         "ROUTE_CONSTRUCTION",
         "ROUTE_INITIAL_VIEW",
         "SURFACE_ROUTE_COMPLETE",
         "ROUTE_FINAL_STATE",
         "ROUTE_EVIDENCE_RELEASE",
+        "B2_3G_RUNTIME_COMBAT_CONFIGURATION",
         "M4_FLOOR_TWO_PROBE",
         "M4_FLOOR_THREE_PROBE",
         "M5_EQUIPMENT_PROBE",
@@ -134,8 +135,63 @@ def test_probe_preserves_myp17_stage_prefix_before_route_qualification():
     assert stages.index("ROUTE_EVIDENCE_RELEASE") > stages.index(
         "ROUTE_FINAL_STATE"
     )
+    assert stages.index("B2_3G_RUNTIME_COMBAT_CONFIGURATION") > stages.index(
+        "ROUTE_EVIDENCE_RELEASE"
+    )
     assert stages.index("ROUTE_SESSION_TEARDOWN") > stages.index("M6_EXPEDITION_PROBE")
     assert stages.index("ROUTE_SESSION_TEARDOWN") > stages.index("M65_PROFESSION_PROBE")
+
+
+def test_m5_probe_helper_is_loaded_before_heap_fragmentation():
+    tree = _probe_tree()
+    preload = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef)
+        and node.name == "_preload_m5_probe"
+    )
+    assert any(
+        isinstance(node, ast.Import)
+        and any(alias.name == "micropython_m5_probe" for alias in node.names)
+        for node in ast.walk(preload)
+    )
+
+    main = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "main"
+    )
+    preload_index = next(
+        index
+        for index, node in enumerate(main.body)
+        if isinstance(node, ast.Expr)
+        and isinstance(node.value, ast.Call)
+        and isinstance(node.value.func, ast.Name)
+        and node.value.func.id == "_preload_m5_probe"
+    )
+    source_path_index = next(
+        index
+        for index, node in enumerate(main.body)
+        if isinstance(node, ast.Expr)
+        and isinstance(node.value, ast.Call)
+        and isinstance(node.value.func, ast.Name)
+        and node.value.func.id == "_run_stage"
+        and node.value.args
+        and isinstance(node.value.args[0], ast.Constant)
+        and node.value.args[0].value == "SOURCE_PATH"
+    )
+    assert preload_index < source_path_index
+
+    runner = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "_run_m5_probe"
+    )
+    assert not any(
+        isinstance(node, ast.Import)
+        and any(alias.name == "micropython_m5_probe" for alias in node.names)
+        for node in ast.walk(runner)
+    )
 
 
 def test_floor_three_probe_covers_tier_two_recruitment_full_boss_and_teardown():

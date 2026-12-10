@@ -14,18 +14,17 @@ from app.content.enemy_spec import (
 )
 from app.enemies.definition import EnemyBehavior, EnemyCapability, EnemyRank, EnemyRole
 
-
 ENEMY = EnemySpec(
-    archetype_id="ashen_regent",
-    name="Ashen Regent",
+    archetype_id='ashen_regent',
+    name='Ashen Regent',
     stats=StatBlockSpec(
-        constitution=14,
-        spirit=14,
-        intelligence=15,
-        strength=12,
-        dexterity=11,
-        intuition=12,
-    ),
+                constitution=14,
+                spirit=14,
+                intelligence=15,
+                strength=12,
+                dexterity=11,
+                intuition=12,
+            ),
     hp=320,
     mana=110,
     exp_reward=720,
@@ -34,6 +33,51 @@ ENEMY = EnemySpec(
     role=EnemyRole.BOSS,
     behavior=EnemyBehavior.AGGRESSIVE,
     capabilities=frozenset({EnemyCapability.BASIC_ATTACKS, EnemyCapability.MAGIC}),
+    supported_tiers=(0, 1, 2, 3),
+    tier_profiles=(
+        EnemyTierSpec(
+                tier=1,
+                stats=StatBlockSpec(
+                constitution=17,
+                spirit=16,
+                intelligence=17,
+                strength=14,
+                dexterity=12,
+                intuition=14,
+            ),
+                hp=387,
+                mana=127,
+                item_drops=(ItemDropSpec('grade_ii_cores', 1, 10000),)
+            ),
+        EnemyTierSpec(
+                tier=2,
+                stats=StatBlockSpec(
+                constitution=20,
+                spirit=17,
+                intelligence=18,
+                strength=17,
+                dexterity=13,
+                intuition=15,
+            ),
+                hp=453,
+                mana=143,
+                item_drops=(ItemDropSpec('grade_iii_cores', 1, 10000),)
+            ),
+        EnemyTierSpec(
+                tier=3,
+                stats=StatBlockSpec(
+                constitution=23,
+                spirit=19,
+                intelligence=20,
+                strength=19,
+                dexterity=14,
+                intuition=17,
+            ),
+                hp=520,
+                mana=160,
+                item_drops=(ItemDropSpec('grade_iv_cores', 1, 10000, source_id='m8_ashen_regent_grade_iv_core_01'),)
+            )
+    ),
     moves=(
         Move(
             name="Cindersteel Sweep",
@@ -75,30 +119,7 @@ ENEMY = EnemySpec(
             description="The Regent releases a forceful, single-target burst of ashfire.",
         ),
     ),
-    supported_tiers=(0, 3),
-    tier_profiles=(
-        EnemyTierSpec(
-            tier=3,
-            stats=StatBlockSpec(
-                constitution=23,
-                spirit=19,
-                intelligence=20,
-                strength=19,
-                dexterity=14,
-                intuition=17,
-            ),
-            hp=520,
-            mana=160,
-            item_drops=(
-                ItemDropSpec(
-                    "grade_iv_cores",
-                    1,
-                    10000,
-                    source_id="m8_ashen_regent_grade_iv_core_01",
-                ),
-            ),
-        ),
-    ),
+    item_drops=(),
 )
 
 

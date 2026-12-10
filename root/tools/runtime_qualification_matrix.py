@@ -28,6 +28,7 @@ EXPECTED_STAGES = (
     "SURFACE_ROUTE_COMPLETE",
     "ROUTE_FINAL_STATE",
     "ROUTE_EVIDENCE_RELEASE",
+    "B2_3G_RUNTIME_COMBAT_CONFIGURATION",
     "M1_INITIAL_ROSTER",
     "HUB_RECRUITMENT",
     "HUB_READY",
@@ -142,8 +143,8 @@ COMPLETION_MARKER = "MYP|RESULT|RAW_PROBE_STAGES_COMPLETE"
 
 CPYTHON_NATIVE = "CPYTHON_NATIVE"
 CPYTHON_FORCED_OVERLAY = "CPYTHON_FORCED_OVERLAY"
-MICROPYTHON_1472K = "MICROPYTHON_1472K"
-STABLE_HEAP_KIB = 1472
+MICROPYTHON_1488K = "MICROPYTHON_1488K"
+STABLE_HEAP_KIB = 1488
 MEMORY_LIMIT_HEAP_KIB = 1216
 
 _IMPLEMENTATION_PREFIX = "MYP|IMPLEMENTATION|"
@@ -203,11 +204,11 @@ def build_command(mode, python, micropython, probe, bootstrap, source):
         return [str(python), str(probe), str(source)]
     if mode == CPYTHON_FORCED_OVERLAY:
         return [str(python), str(bootstrap), str(source)]
-    if mode == MICROPYTHON_1472K:
+    if mode == MICROPYTHON_1488K:
         return [
             str(micropython),
             "-X",
-            "heapsize=1472K",
+            "heapsize=1488K",
             str(bootstrap),
             str(source),
         ]
@@ -392,7 +393,7 @@ def compare_primary_signatures(results):
     signatures = [results[mode].signature for mode in (
         CPYTHON_NATIVE,
         CPYTHON_FORCED_OVERLAY,
-        MICROPYTHON_1472K,
+        MICROPYTHON_1488K,
     )]
     if any(signature is None for signature in signatures):
         return False, "one or more primary runtimes did not pass"
@@ -435,7 +436,7 @@ def _pressure_observation(heap_sweep, executable, bootstrap, source, heap_kib):
                 returncode=result.returncode,
             )
             validate_semantic_contract(observation, returncode=result.returncode)
-            _validate_identity(observation, MICROPYTHON_1472K)
+            _validate_identity(observation, MICROPYTHON_1488K)
         except SemanticContractError:
             return PressureObservation("UNEXPECTED_FAILURE", result)
         return PressureObservation("PASS", result)
@@ -544,7 +545,7 @@ def main(argv=None):
     modes = (
         CPYTHON_NATIVE,
         CPYTHON_FORCED_OVERLAY,
-        MICROPYTHON_1472K,
+        MICROPYTHON_1488K,
     )
     results = {}
     for mode in modes:

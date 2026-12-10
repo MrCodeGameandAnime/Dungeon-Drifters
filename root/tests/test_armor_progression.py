@@ -47,7 +47,7 @@ def _game_with_armor(*, secured=True, rarity="common", upgrade_rank=0):
     game.party_state.add_equipment_instance(
         _armor(secured=secured, rarity=rarity, upgrade_rank=upgrade_rank)
     )
-    game._bind_equipment_state()
+    game.refresh_equipment_projection()
     return game
 
 
@@ -55,8 +55,8 @@ def test_stat_upgrade_is_deterministic_authored_and_preserves_instance():
     game = _game_with_armor()
     refs = game.player_state.equipped_equipment_ids
     refs["chest"] = "00000000-0000-4000-8000-000000000411"
-    game.player_state._set_equipped_equipment_ids(refs)
-    game._bind_equipment_state()
+    game.player_state.set_equipped_equipment_ids(refs)
+    game.refresh_equipment_projection()
     game.party_state.add_shared_gold(1000)
     game.party_state.add_shared_items({"grade_i_metal": 10})
     save_port = MemorySavePort()

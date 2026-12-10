@@ -43,7 +43,7 @@ class GrowthEnemyFactory:
 
 
 class GrowthBattleFactory:
-    def __call__(self, player_state, enemies, *, ui, encounter_label=None):
+    def __call__(self, player_state, enemies, *, ui, encounter_label=None, **_battle_options):
         class WinningBattle:
             def __init__(self):
                 self.player_state = player_state
@@ -60,12 +60,15 @@ class GrowthBattleFactory:
             def winner(self):
                 return "player"
 
-            def current_view(self):
+            def initialize(self):
                 if self._complete:
                     return None
                 for enemy in self.enemies:
                     enemy.alive = False
                 self._complete = True
+                return None
+
+            def current_view(self):
                 return None
 
             def submit(self, _battle_input):

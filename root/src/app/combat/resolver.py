@@ -7,6 +7,7 @@ from app.combat.infused_barb import INFUSED_BARB_MECHANIC
 from app.combat.frost import FROST_ATTACK_MECHANIC, FROST_RULES
 from app.combat.combat_state import CombatState, HEAL_COOLDOWN_ACTIONS
 from app.combat.combatant import is_combatant, is_enemy_combatant
+from app.combat.damage_scaling import scale_resolved_damage
 from app.combat.move import (
     DamageComponentIdentity,
     DamageDefenseClass,
@@ -87,6 +88,25 @@ class CombatResolver:
     def __init__(self, rng=random):
         self.rng = rng
 
+    @staticmethod
+    def move_rejection_reason(
+        actor,
+        target,
+        move_name,
+        *,
+        combat_state=None,
+        character_run_state=None,
+    ):
+        """Return the authoritative, side-effect-free move rejection reason."""
+        return _prepare_move(
+            actor,
+            target,
+            move_name,
+            combat_state=combat_state,
+            character_run_state=character_run_state,
+            include_target_context=False,
+        )[2]
+
     def resolve_move(
         self,
         actor,
@@ -96,75 +116,26 @@ class CombatResolver:
         combat_state=None,
         character_run_state=None,
     ):
-        result_move_name = move_name if isinstance(move_name, str) and move_name else "unknown"
-
-        if not _is_valid_combatant(actor):
-            return _rejected(result_move_name, "invalid_actor")
-        if not actor.is_alive():
-            return _rejected(result_move_name, "actor_defeated")
-
-        if not _is_valid_combatant(target):
-            return _rejected(result_move_name, "invalid_target")
-        if not target.is_alive():
-            return _rejected(result_move_name, "target_defeated")
-
-        if not _is_valid_optional_combat_state(combat_state):
-            return _rejected(result_move_name, "invalid_combat_state")
-
-        move, reason = _resolve_owned_move(actor, move_name)
-        if reason is not None:
-            return _rejected(result_move_name, reason)
-
-        authored_rejection = authored_move_rejection_reason(move)
-        if authored_rejection is not None:
-            return _rejected(move.name, authored_rejection)
-
-        if move.is_spell and not isinstance(combat_state, CombatState):
-            return _rejected(move.name, "invalid_combat_state")
-
-        if not _is_valid_target_type(actor, target, move):
-            return _rejected(move.name, "invalid_target_type")
-
-        if move.kind == MoveKind.UTILITY and not isinstance(combat_state, CombatState):
-            return _rejected(move.name, "invalid_combat_state")
-
-        if (
-            move.mechanic == INFUSED_BARB_MECHANIC
-            and not isinstance(combat_state, CombatState)
-        ):
-            return _rejected(move.name, "invalid_combat_state")
-
-        actor_effect_context = _capture_passive_context(
-            actor,
-            target,
+        (
             move,
-            combat_state,
-        )
-        target_effect_context = _capture_passive_context(
-            target,
-            actor,
-            move,
-            combat_state,
-        )
-        resource_cost = _effective_resource_cost(
-            actor,
-            target,
-            move,
-            combat_state,
+            result_move_name,
+            reason,
             actor_effect_context,
+            target_effect_context,
+            resource_cost,
+        ) = _prepare_move(
+            actor,
+            target,
+            move_name,
+            combat_state=combat_state,
+            character_run_state=character_run_state,
+            include_target_context=True,
         )
-        affordable, insufficient_reason = _can_afford(actor, move, resource_cost)
-        if not affordable:
-            return _rejected(move.name, insufficient_reason)
-
-        if move.mechanic == INFUSED_BARB_MECHANIC:
-            if not isinstance(character_run_state, CharacterRunState):
-                return _rejected(move.name, "invalid_character_run_state")
-            if (
-                not character_run_state.supports_payload(PreparedPayloadId.INFUSED_BARB)
-                or character_run_state.prepared_infusion() is None
-            ):
-                return _rejected(move.name, "infused_barb_unprepared")
+        if reason is not None:
+            return _rejected(
+                move.name if move is not None else result_move_name,
+                reason,
+            )
 
         resource_spent = _spend_resource(actor, move, resource_cost)
 
@@ -597,6 +568,90 @@ def _outcomes_for_discharge(discharge):
     return tuple(outcomes)
 
 
+def _prepare_move(
+    actor,
+    target,
+    move_name,
+    *,
+    combat_state,
+    character_run_state,
+    include_target_context,
+):
+    result_move_name = (
+        move_name if isinstance(move_name, str) and move_name else "unknown"
+    )
+    if not _is_valid_combatant(actor):
+        return None, result_move_name, "invalid_actor", None, None, 0
+    if not actor.is_alive():
+        return None, result_move_name, "actor_defeated", None, None, 0
+    if not _is_valid_combatant(target):
+        return None, result_move_name, "invalid_target", None, None, 0
+    if not target.is_alive():
+        return None, result_move_name, "target_defeated", None, None, 0
+    if not _is_valid_optional_combat_state(combat_state):
+        return None, result_move_name, "invalid_combat_state", None, None, 0
+
+    move, reason = _resolve_owned_move(actor, move_name)
+    if reason is not None:
+        return None, result_move_name, reason, None, None, 0
+    authored_rejection = authored_move_rejection_reason(move)
+    if authored_rejection is not None:
+        return move, result_move_name, authored_rejection, None, None, 0
+    if move.is_spell and not isinstance(combat_state, CombatState):
+        return move, result_move_name, "invalid_combat_state", None, None, 0
+    if not _is_valid_target_type(actor, target, move):
+        return move, result_move_name, "invalid_target_type", None, None, 0
+    if move.kind == MoveKind.UTILITY and not isinstance(combat_state, CombatState):
+        return move, result_move_name, "invalid_combat_state", None, None, 0
+    if (
+        move.mechanic == INFUSED_BARB_MECHANIC
+        and not isinstance(combat_state, CombatState)
+    ):
+        return move, result_move_name, "invalid_combat_state", None, None, 0
+
+    actor_effect_context = _capture_passive_context(
+        actor,
+        target,
+        move,
+        combat_state,
+    )
+    resource_cost = _effective_resource_cost(
+        actor,
+        target,
+        move,
+        combat_state,
+        actor_effect_context,
+    )
+    affordable, insufficient_reason = _can_afford(actor, move, resource_cost)
+    if not affordable:
+        return move, result_move_name, insufficient_reason, None, None, resource_cost
+    if move.mechanic == INFUSED_BARB_MECHANIC:
+        if not isinstance(character_run_state, CharacterRunState):
+            return move, result_move_name, "invalid_character_run_state", None, None, resource_cost
+        if (
+            not character_run_state.supports_payload(PreparedPayloadId.INFUSED_BARB)
+            or character_run_state.prepared_infusion() is None
+        ):
+            return move, result_move_name, "infused_barb_unprepared", None, None, resource_cost
+
+    target_effect_context = None
+    if include_target_context:
+        target_effect_context = _capture_passive_context(
+            target,
+            actor,
+            move,
+            combat_state,
+        )
+    return (
+        move,
+        result_move_name,
+        None,
+        actor_effect_context,
+        target_effect_context,
+        resource_cost,
+    )
+
+
 def _is_valid_combatant(value):
     if not is_combatant(value):
         return False
@@ -855,6 +910,13 @@ def _apply_damage(
         actor_effect_context=actor_effect_context,
         target_effect_context=target_effect_context,
     )
+    if combat_state is not None:
+        final_damage = scale_resolved_damage(
+            actor,
+            target,
+            final_damage,
+            combat_state.enemy_damage_retained_percent,
+        )
 
     before = target.health.current
     target.health.take_damage(final_damage)

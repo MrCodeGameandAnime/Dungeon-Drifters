@@ -741,8 +741,8 @@ def test_schema19_equipment_migration_adds_common_defaults_without_mutating_hist
     refs = game.player_state.equipped_equipment_ids
     refs["helm"] = armor.instance_id
     refs["ring"] = ring.instance_id
-    game.player_state._set_equipped_equipment_ids(refs)
-    game._bind_equipment_state()
+    game.player_state.set_equipped_equipment_ids(refs)
+    game.refresh_equipment_projection()
     historical = build_save_document(game)
     historical["schema_version"] = 19
     _remove_floor_three_state(historical)

@@ -1,210 +1,98 @@
 ![](<../root/res/Dungeon Drifters Heros.png>)
----
-Dungeon Drifters is a character-driven fantasy RPG set in Ketlyv.
 
-**Current version: v0.9**
+# Dungeon Drifters
 
-Choose one of four distinct Drifters, master their unique combat style, grow
-stronger through battle, evolve their signature weapon, and push deeper into
-a dangerous world shaped by each character's identity and abilities.
+**Release preparation:** v0.9.5. The latest published release is v0.9; v0.9.5 has not yet been tagged or published.
 
-The v0.9 game is a single-player RPG with a complete campaign through the
-Floor V reunion boss, persistent progression, Hub services, expeditions, and
-optional character stories. The same Python-authoritative gameplay rules power
-the browser and terminal clients.
+Dungeon Drifters is a single-player, character-driven fantasy RPG set in Ketlyv. Choose a Drifter, develop a permanent roster, and take a legal pair through a dangerous campaign where each character's combat identity and the choices made at the Hub shape the expedition.
 
 ## The Drifters
 
-# <img src="../root/res/sprites/Ser%20Branoc/Ser%20Branoc%20Sprite.png" width="48" height="48"> Ser Branoc, the Unbroken Crest
+### <img src="../root/res/sprites/Ser%20Branoc/Ser%20Branoc%20Sprite.png" width="48" height="48" alt=""> Ser Branoc, the Unbroken Crest
 
-A relentless close-range fighter built around endurance, retaliation, and
-overwhelming physical force.
+A relentless close-range fighter built around endurance, retaliation, and physical force. His Sunder-Spire, Brace, and Ironwake techniques reward holding ground and answering pressure.
 
-Branoc plants himself in the fight, survives what should break him, and answers
-with brutal counterpressure. His signature weapon, Sunder-Spire, and techniques
-such as Brace and Ironwake Dismemberment reinforce his identity:
+### <img src="../root/res/sprites/Azhvielle/Azhvielle%20Sprite.png" width="48" height="48" alt=""> Azhvielle, the Unconfessed
 
-**plant → endure → answer**
+A dangerous Black Mage who combines elemental pressure, Frost, and Gravemantle with calculated resource use. Her spells can control the pace of a fight, but her physical defenses are limited.
 
-# <img src="../root/res/sprites/Azhvielle/Azhvielle%20Sprite.png" width="48" height="48"> Azhvielle, the Unconfessed
+### <img src="../root/res/sprites/Zhaivra%20Kelyth/Zhaivra%20Kelyth%20Sprite.png" width="48" height="48" alt=""> Zhaivra Kelyth, the Uncontrolled Reagent
 
-A dangerous Black Mage whose combat style revolves around powerful magic,
-Frost, Gravemantle, and calculated resource use.
+A Rogue Archer built around preparation, precision, and alchemical aggression. Fire and Poison Infused Barbs make inventory preparation part of her combat style.
 
-Azhvielle can shape the pace of a fight through elemental pressure and
-high-impact spell routes rather than meeting enemies head-on.
+### <img src="../root/res/sprites/Joruun%20Veyr/Joruun%20Veyr%20Sprite.png" width="48" height="48" alt=""> Joruun Veyr, the Bloody Storm Monk
 
-# <img src="../root/res/sprites/Zhaivra%20Kelyth/Zhaivra%20Kelyth%20Sprite.png" width="48" height="48"> Zhaivra Kelyth, the Uncontrolled Reagent
+A fast, aggressive Monk whose techniques draw on Water, Air, and Lightning. He chains martial pressure with Stun and elemental techniques to keep combat moving.
 
-A Rogue Archer built around preparation, precision, and alchemical aggression.
+## Campaign And Systems
 
-Zhaivra can prepare specialized payloads, including Fire and Poison Infused
-Barbs, turning inventory preparation and status pressure into part of her
-combat identity.
+The playable campaign runs from the Surface through Floor V:
 
-# <img src="../root/res/sprites/Joruun%20Veyr/Joruun%20Veyr%20Sprite.png" width="48" height="48"> Joruun Veyr, the Bloody Storm Monk
+- Begin alone, recruit companions, and form a permanent four-Drifter roster. Ordinary outings use a legal two-member active pair.
+- Progress through Floors I-III, including the Floor II temporary boss helper and the four-Drifter Floor III reunion encounter.
+- Explore the Drowned Reliquary on Floor IV with its paired route, Rest checkpoints, permanent discoveries, equipment and recovery rewards, and Tidebound Curator boss.
+- Reach the Ashen Vault on Floor V with a paired approach. Revealing its arena enables a separate Hub-launched four-Drifter battle against the Ashen Regent. Victory permanently unlocks Region 2; Region 2 has no playable route yet.
+- Use the Hub for progression, shared inventory, equipment, finite-stock vendors, weapon crafting, Alchemy, Enchanting, and expeditions. The inactive pair can run passive assignments while the active pair explores.
+- Complete optional pair stories, archive memories, discoveries, and authored expedition reports. Eligible reports have frozen outcomes and claim-once settlement.
+- Fight with character-specific moves, status effects, Supers, and shared encounter Momentum. Momentum updates symmetrically as either faction establishes control.
 
-A fast, aggressive Monk whose techniques draw on Water, Air, and Lightning.
+Local saves preserve campaign progression and support validated historical migrations. Cloud synchronization is not enabled in the playable game.
 
-Joruun chains martial pressure with elemental techniques, Stun, and rapid
-combat flow to overwhelm enemies before they can settle into the fight.
+### Current Balance Disposition
 
-## Current Playable Game
+The qualified balance work includes two owner-approved production adjustments: Azhvielle's Gloamweight Sepulcher, Mournglass Bloom, and Gravemantle Rupture cost 4, 3, and 6 Mana respectively; Surface enemy-attributed damage is retained at 65% for ordinary Dungeon Approach encounters and 50% for the Goblin Lord, with Momentum disabled on the Surface. Canonical Momentum and damage behavior apply from Floor I onward. These settings are qualified gameplay values, not a claim that every build or strategy succeeds. B2 remains open pending its final independent review.
 
-The campaign is playable in the browser and terminal, from the opening surface
-route through the Floor V boss:
+## Engine And Clients
 
-- Begin with the surface route, recruit companions, and grow a permanent
-  four-Drifter roster. Choose a legal active pair for ordinary dungeon runs.
-- Clear Floors I-III. Floor II lets the player choose D3 or D4 as a temporary
-  third boss combatant; after its clear, both can be recruited independently
-  at the Hub. Floor III's reunion boss requires all four permanent Drifters.
-- Explore the Drowned Reliquary (Floor IV) with a pair, including its Rest
-  checkpoints, discoveries, equipment and recovery rewards, and Tidebound
-  Curator boss.
-- Enter the Ashen Vault (Floor V) for a paired approach. Revealing its arena
-  opens a separate Hub-launched battle against the Ashen Regent using all four
-  permanent Drifters. On victory, Region 2 is permanently unlocked.
-- Return to Region 1, replay completed floors, and continue the two-plus-two
-  loop: the active pair explores while the other two Drifters can undertake a
-  passive expedition. Reports are frozen at launch and claimed once; assignment
-  categories appear only when their authored reward sources are eligible.
-- Manage general goods, weapons and armor, enchanting, and consumable Alchemy
-  through the Merchant, Blacksmith, Enchanter, and Alchemist. Vendor stock is
-  finite; equipment inspection and equipping remain available independently.
-- Advance each Drifter, spend Growth Points, respec, improve signature weapons,
-  upgrade armor, equip fixed Rings and Pendants, and learn compatible armor
-  affixes. Shared Momentum adds symmetric critical, damage, and mitigation
-  advantages as either faction gains control in battle.
-- Discover permanent world sources, complete optional pair stories and
-  character memories, and use the Hub Region Portal to select available
-  destinations.
-- Save locally, reload, and continue persistent progression in either client.
-  Cloud synchronization is not enabled in v0.9 builds.
+The O0-O9 operations architecture is complete and closed. Python owns gameplay state, eligibility, validation, combat resolution, progression, settlement, and persistence. Its renderer-independent operations expose complete combat intents, stable battle and combatant identities, ordered combat result batches, initiative projections, and party, inventory, Hub, route, expedition, discovery, and story actions. The terminal and browser clients translate input and render authoritative projections; they do not maintain parallel gameplay rules.
 
-**Campaign boundary:** M8 completes the finite Region 1 campaign through the
-Ashen Regent and unlocks Region 2. Region 2 currently has no playable route, and
-no Floor VI is included in v0.9. The static region and enemy illustrations are
-presentation assets; the game does not include animated or graphical combat.
+The browser build uses Pyodide and shares the Python gameplay authority with the terminal client. Saves are local-first. Cloud synchronization is not active.
 
-## Play Instructions
+## Artwork And Graphical Development
 
-From the `root/` project directory, run:
+The playable browser game includes two static region illustrations and six static enemy/boss portraits, with accessible descriptions and fallbacks. The repository also contains a completed environmental animation asset library and baseline animation/VFX packages for all four Drifters. These are delivered source assets, not animated features in the game. Animated environment playback, animated combat, enemy move animation coverage, and full graphical battle/overworld integration remain incomplete and are governed separately by the [graphical development roadmap](current/graphics/development-roadmap.md).
+
+## Play And Development
+
+**Browser:** [Play Dungeon Drifters](https://mrcodegameandanime.github.io/Dungeon-Drifters/play/). The public Pages site deploys from `master`; the v0.9.5 preparation branch is not live until production integration is completed.
+
+**Terminal:** Use CPython 3.14 from the `root/` directory:
 
 ```powershell
-..\.venv\Scripts\python.exe src\run_game.py
+python src\run_game.py
 ```
 
-You can also run `root/src/run_game.py` directly from PyCharm.
-
-## Screenshots
-
-The current terminal presentation is shown below:
-
-![Structured move menu with Brace and empowered Ironwake](../root/res/screenshots/DD_001.jpeg)
-
-*Structured move menu showing authored roles, resource costs, Brace rules, and the dynamic Ironwake payoff label.*
-
-![Battle HUD with five ordinary actions and persistent Super meter](../root/res/screenshots/DD_002.jpeg)
-
-*Battle HUD showing the five ordinary actions, unavailable-state labels, bounded battle log, and persistent Super meter.*
-
-![Brace payoff resolved through Ironwake Dismemberment](../root/res/screenshots/DD_003.jpeg)
-
-*Battle log after Brace and an empowered Ironwake Dismemberment action.*
-
-
-## Architecture
-
-Dungeon Drifters is built around a modular, testable architecture that separates
-game state, combat rules, authored content, presentation, and persistence.
-
-Key foundations include:
-
-- Structured `GameState` and player/world state ownership.
-- A deterministic content-authoring system for Drifters, enemies, weapons,
-  encounters, and routes.
-- Resolver-driven turn-based combat with structured moves and results.
-- Separate domain, presentation, and terminal UI layers.
-- Versioned persistent game state with save/load support.
-- Development tooling for content scaffolding, validation, and balance testing.
-
-### Save and Cloud Data
-
-The versioned `GameState` payload stores gameplay progression, including the
-permanent roster and active pair, character advancement, shared inventory and
-carried supplies, signature weapons, equipment, route state, and pending outing
-rewards. Supported legacy disk saves are validated and migrated before use; the
-original saved envelope is not mutated. A separate local profile envelope
-stores the stable profile ID, optional DD account association, local sequence,
-accepted remote revision, sync state, and payload digest. The local profile
-store is authoritative for immediate play: saves are committed locally first,
-and a player can continue playing, saving, quitting, and loading without an
-account or network connection. **Cloud synchronization is not enabled in v0.9
-builds.** The repository contains profile-sync interfaces and a DD-owned
-HTTPS/JSON API backed by PostgreSQL as integration foundations for future host
-support; they do not provide account linking or cloud sync in the v0.9 game.
-
-The synchronization foundation keeps remote revisions immutable and idempotent.
-A stale revision preserves the local branch and remote head as separate conflict
-evidence; resolving it is explicit, with recovery data retained before the
-active profile changes. Sync ordering does not depend on timestamps or silently
-merge progression. These are architectural contracts, not features enabled in
-the distributed v0.9 builds.
-
-Accounts, linked platform identities, sessions, and entitlements remain service
-data outside progression. Entitlements are account-scoped and service-owned;
-source, expiry, and revocation can be represented without granting authority to
-the client save. Ordinary earned gold remains gameplay data in `GameState`,
-with dungeon-hub funds represented in the party state. Any future
-platform-restricted currency must use separate account/service data rather than
-game-state fields. Firebase has not been selected; provider integrations must
-sit behind the DD contracts and be qualified independently on each platform.
-
-See the project documentation and change log for detailed implementation history
-and architecture.
-
-## Testing
-
-From the `root/` project directory:
+For tests and development tools, install the development dependency from `root/`:
 
 ```powershell
-..\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-..\.venv\Scripts\python.exe -m pytest
-..\.venv\Scripts\python.exe -m compileall src tests tools
+python -m pip install -r requirements-dev.txt
+python -m pytest
+python -m pytest web_tests
 ```
 
-## Project Structure
+The project uses CPython 3.14.6 for current hosted qualification. Browser qualification builds the Pyodide site and runs the real Playwright smoke journey. MicroPython v1.29.0 is separately qualified as a portability probe, not as a shipped game client. Its current accepted profile is 1488 KiB stable (3/3) and 1216 KiB expected memory limit (3/3), with native/forced-overlay CPython and semantic parity passing. See [`probe.md`](probe.md) for executable identity and historical evidence.
 
-```text
-Dungeon-Drifters/
-├── docs/           # Project documentation
-├── root/
-│   ├── src/        # Game source
-│   ├── tests/      # Test suite
-│   └── tools/      # Development and validation tools
-│   └── res/        # Game resources and screenshots
-└── .github/        # CI workflows
-```
+## Qualification Snapshot
 
-The runnable Python project lives under `root/`; documentation, resources, and
-repository-level configuration remain at the repository root.
+The latest fully qualified gameplay baseline before this documentation update is `090d3fc852d84ed43e66f349dcdcea70d1bb2c67`:
 
-## Change Log
+- 3,198 root tests and 102 web tests passed.
+- 57 profile-service tests passed, including PostgreSQL integration, migration-from-zero, and Alembic parity.
+- Authored-content validation, Python compilation, browser build, and cumulative Playwright smoke passed.
+- Exact-SHA hosted [Tests](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48559492284) and [rolling engine export](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48559491932) passed.
 
-The complete version history is maintained in the [change log](CHANGE_LOG.md).
+The O0-O9 architecture and M8 campaign have been accepted and closed. B2 balance review and graphical integration remain separate work; M9 is governed by its own release qualification plan.
 
-## Contact
+## Project References
 
-For questions or support, please get in touch with the maintainer:
+- [Change log](CHANGE_LOG.md)
+- [Development roadmap](current/milestones/development-roadmap.md)
+- [Operations architecture roadmap](current/operations-architecture-roadmap.md)
+- [M8 finite campaign record](current/milestones/m8-region-content-loop.md)
+- [Integrated campaign balance report](current/milestones/b2-integrated-campaign-balance.md)
+- [M9 release qualification](current/milestones/m9-release-qualification.md)
+- [Content authoring guide](CONTENT_AUTHORING.md)
+- [Balance probe](../root/tools/balance_probe.py)
+- [Campaign measurement tool](../root/tools/campaign_measurement.py)
 
-- Email: [support@404builds.com](support@404builds.com)
-- GitHub: [MrCodeGameAndAnime](https://github.com/MrCodeGameAndAnime)
-
-## Development
-
-- Use the [content authoring guide](CONTENT_AUTHORING.md)
-  to add Drifters, enemies, weapons, encounters, or routes through the supported
-  scaffolding and validation workflow.
-- `root/tools/balance_probe.py` provides deterministic combat simulations and
-  reproducible balance artifacts.
+The [change log](CHANGE_LOG.md) preserves prior release history. The current development roadmap links to milestone records and identifies which work is complete, open, or separately governed.

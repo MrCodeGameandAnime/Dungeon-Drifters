@@ -8,7 +8,7 @@ from app.game.permanent_discovery import (
     DiscoveryClaimStatus,
     PermanentDiscoveryService,
 )
-from app.persistence import save_document
+from app.persistence import save_document_validation
 from app.persistence.save_port_contract import SaveLoadStatus
 from tests.game_test_support import completed_hub_game, three_member_hub_game
 from tests.persistence_test_support import make_test_save_port
@@ -35,7 +35,7 @@ SOURCES = (
 
 @pytest.fixture(autouse=True)
 def register_controlled_discovery_sources(monkeypatch):
-    lookup = save_document.get_known_permanent_discovery_source
+    lookup = save_document_validation.get_known_permanent_discovery_source
     controlled = {source.source_id: source for source in SOURCES}
 
     def get_known_source(source_id):
@@ -44,7 +44,7 @@ def register_controlled_discovery_sources(monkeypatch):
         return lookup(source_id)
 
     monkeypatch.setattr(
-        save_document,
+        save_document_validation,
         "get_known_permanent_discovery_source",
         get_known_source,
     )
@@ -90,6 +90,7 @@ def test_confirmed_discovery_targets_one_active_drifter_and_claims_atomically(
     target = active[member_index]
     other = active[1 - member_index]
     source = SOURCES[source_index]
+    game.world_state.discover_permanent_discovery_source(source.source_id)
     before_target = player_value(target, attribute)
     before_other = player_value(other, attribute)
     before_current = (target.health.current, target.mana_resource.current)
@@ -124,6 +125,7 @@ def test_confirmed_discovery_targets_one_active_drifter_and_claims_atomically(
 
 def test_discovery_offers_only_the_current_active_party():
     game = three_member_hub_game()
+    game.world_state.discover_permanent_discovery_source(SOURCES[0].source_id)
     service = service_for(None)
 
     targets = service.eligible_targets(game, SOURCES[0].source_id)
@@ -134,6 +136,7 @@ def test_discovery_offers_only_the_current_active_party():
 
 def test_non_active_target_is_rejected_without_mutation(tmp_path):
     game = three_member_hub_game()
+    game.world_state.discover_permanent_discovery_source(SOURCES[0].source_id)
     before = game.snapshot()
     port = make_test_save_port(tmp_path / "profile.json")
 
@@ -149,6 +152,7 @@ def test_non_active_target_is_rejected_without_mutation(tmp_path):
 
 def test_cancel_keeps_source_unclaimed_and_does_not_save(tmp_path):
     game = completed_hub_game()
+    game.world_state.discover_permanent_discovery_source(SOURCES[0].source_id)
     before = game.snapshot()
     port = make_test_save_port(tmp_path / "profile.json")
     service = service_for(port)
@@ -171,6 +175,7 @@ def test_cancel_keeps_source_unclaimed_and_does_not_save(tmp_path):
 
 def test_repeated_claim_cannot_award_again_after_save_reload(tmp_path):
     game = completed_hub_game()
+    game.world_state.discover_permanent_discovery_source(SOURCES[0].source_id)
     port = make_test_save_port(tmp_path / "profile.json")
     service = service_for(port)
     source = SOURCES[0]
@@ -204,6 +209,27 @@ def test_unknown_source_id_is_rejected():
 
     with pytest.raises(ValueError, match="unknown permanent discovery"):
         service.eligible_targets(game, "ancient_well_not_authored")
+
+
+def test_undiscovered_source_cannot_be_claimed_or_offer_targets(tmp_path):
+    game = completed_hub_game()
+    source = SOURCES[0]
+    before = game.snapshot()
+    port = make_test_save_port(tmp_path / "profile.json")
+    service = service_for(port)
+
+    assert service.eligible_targets(game, source.source_id) == ()
+    result = service.consume(
+        game,
+        source.source_id,
+        game.party_state.active_drifter_ids[0],
+        confirmed=True,
+    )
+
+    assert result.status is DiscoveryClaimStatus.INVALID_SOURCE
+    assert result.game_state is game
+    assert game.snapshot() == before
+    assert port.inspect().status is SaveLoadStatus.MISSING
 
 
 def test_malformed_source_id_is_rejected_without_mutation():
@@ -251,6 +277,7 @@ def test_failed_save_leaves_reward_and_claim_uncommitted():
             return type("Result", (), {"status": SaveLoadStatus.INVALID})()
 
     game = completed_hub_game()
+    game.world_state.discover_permanent_discovery_source(SOURCES[0].source_id)
     before = game.snapshot()
     service = service_for(FailingSavePort())
 
@@ -272,6 +299,7 @@ def test_failed_save_exception_leaves_reward_and_claim_uncommitted():
             raise OSError("disk write failed")
 
     game = completed_hub_game()
+    game.world_state.discover_permanent_discovery_source(SOURCES[0].source_id)
     before = game.snapshot()
     result = PermanentDiscoveryService(
         SOURCES,

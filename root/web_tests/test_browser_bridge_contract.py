@@ -7,10 +7,18 @@ from pathlib import Path
 
 import pytest
 
-from app.presentation.battle_models import InteractionPhase
-from app.presentation.overworld_models import OverworldScreen
+from app.combat.result import CombatOutcome, CombatOutcomeType
+from app.browser.commands import command_to_input
+from app.presentation.battle_models import (
+    BattleEventType,
+    BattleLogEntry,
+    InteractionPhase,
+)
+from app.presentation.overworld_models import OverworldAction, OverworldScreen
+from app.presentation.overworld_presenter import OverworldPresenter
 from app.combat.battle import Battle
 from app.content.catalog import (
+    create_drifter,
     create_enemy_state,
     get_encounter_spec,
     get_route_spec,
@@ -18,12 +26,15 @@ from app.content.catalog import (
 )
 from app.game.overworld_session import OverworldSession
 from app.game.expedition_state import ExpeditionState
+from app.game.game_state import GameState
 from app.game.overworld_state import OverworldState
 from app.game.party_state import DungeonPhase
 from app.items.equipment import EquipmentInstance
 from app.persistence.ports import SaveLoadResult
 from app.persistence.save_port_contract import SaveLoadStatus
+from app.player.player_state import PlayerState
 from app.ui.battle_ui import ChooseAction, ChooseHealingTarget, ChooseMove, ChooseTarget
+from app.ui.terminal_overworld_input import TerminalOverworldInputTranslator
 from app.ui.overworld_ui import (
     ChooseActivePair,
     ChooseDestination,
@@ -97,6 +108,23 @@ class MemoryBrowserStorage:
 class FirstRollRng:
     def randint(self, _minimum, _maximum):
         return 1
+
+
+def test_terminal_and_browser_adapters_translate_to_the_same_python_command():
+    game = GameState(PlayerState(create_drifter("branoc")))
+    view = OverworldPresenter().build(game, screen=OverworldScreen.MAIN)
+    before = game.snapshot()
+
+    terminal_command = TerminalOverworldInputTranslator().translate_choice(
+        view,
+        "e",
+    )
+    browser_command = command_to_input(
+        {"kind": "overworld_action", "action": "enter_encounter"}
+    )
+
+    assert terminal_command == browser_command
+    assert game.snapshot() == before
 
 
 def test_browser_store_treats_pyodide_jsnull_as_a_missing_profile(monkeypatch):
@@ -325,7 +353,7 @@ def test_browser_shortcut_f01ba_starts_after_branoc_and_azhvielle_clear_floor_on
     assert runtime._game.party_state.phase is DungeonPhase.HUB
     assert runtime._game.party_state.tutorial_complete is True
     assert runtime._game.party_state.floor_one_cleared is True
-    assert runtime._game.party_state.shared_gold == 106
+    assert runtime._game.party_state.shared_gold == 114
     assert runtime._game.party_state.shared_items
     assert runtime._game.party_state.outing_rewards.snapshot() == {
         "experience": 0,
@@ -389,6 +417,22 @@ def test_bridge_projects_and_submits_existing_semantic_inputs():
         InteractionPhase.COMPLETE.value,
     }
     assert runtime._session.active_battle is not None
+
+
+def test_bridge_projection_recursively_serializes_combat_outcomes():
+    entry = BattleLogEntry(
+        BattleEventType.DAMAGE,
+        outcomes=(CombatOutcome(CombatOutcomeType.BREAK_APPLIED),),
+    )
+
+    assert bridge._project(entry)["outcomes"] == [
+        {
+            "outcome_type": "break_applied",
+            "amount": 0,
+            "target": "target",
+            "charge_count": None,
+        }
+    ]
 
 
 def test_browser_expedition_clock_query_is_read_only_at_completion_boundary():
@@ -1138,7 +1182,7 @@ def test_browser_bridge_searches_and_claims_for_exact_active_drifter():
         {"kind": "discovery_searcher", "drifter_id": "joruun"}
     )
     assert rejected["screen"] == "discovery_searchers"
-    assert "not available" in rejected["notice"]
+    assert rejected["notice"] == "Only an active Drifter can search this site."
 
     found = runtime.submit(
         {"kind": "discovery_searcher", "drifter_id": "branoc"}
@@ -1424,7 +1468,9 @@ def test_bridge_completes_floor_one_through_semantic_actions():
     assert "Death means returning to the Hub" in warning["adventure_text"]
     view = runtime.submit({"kind": "overworld_action", "action": "set_out"})
     floor_route = get_route_spec("floor_one")
-    assert len(runtime._session.active_battle.enemies) == 4
+    assert tuple(
+        enemy.archetype_id for enemy in runtime._session.active_battle.enemies
+    ) == ("goblin", "cave_skitterer")
     completed_battles = 0
     recovered_at_midway = False
     skipped_pre_boss_rest = False
@@ -1484,7 +1530,7 @@ def test_bridge_completes_floor_one_through_semantic_actions():
     assert completed_battles == 10
     assert recovered_at_midway and skipped_pre_boss_rest
     assert game.party_state.floor_one_cleared is True
-    assert game.party_state.shared_gold == 115
+    assert game.party_state.shared_gold == 123
     assert game.party_state.outing_rewards.experience == 0
     assert game.party_state.outing_rewards.gold == 0
     assert game.world_state.defeated_encounters == surface_history
@@ -1517,6 +1563,118 @@ def test_bridge_completes_floor_one_through_semantic_actions():
     for member in (game.player_state, *game.party_state.companions):
         assert member.health.current == member.health.maximum
         assert member.mana_resource.current == member.mana_resource.maximum
+
+
+def test_browser_bridge_recovers_completed_battle_save_without_resubmission():
+    class FailOnceSavePort:
+        def __init__(self):
+            self.fail_next_save = False
+            self.save_attempts = []
+            self.saved_states = []
+
+        def inspect(self):
+            return SaveLoadResult(SaveLoadStatus.MISSING)
+
+        def load(self):
+            return SaveLoadResult(SaveLoadStatus.MISSING)
+
+        def save(self, state):
+            self.save_attempts.append(state)
+            if self.fail_next_save:
+                self.fail_next_save = False
+                return SaveLoadResult(SaveLoadStatus.INVALID)
+            self.saved_states.append(state)
+            return SaveLoadResult(SaveLoadStatus.SAVED)
+
+    runtime = bridge.BrowserRuntime(storage=MemoryBrowserStorage())
+    game = enter_floor_one_rest(completed_hub_game())
+    save = FailOnceSavePort()
+    runtime._game = game
+    runtime._session = OverworldSession(
+        game,
+        battle_factory=Battle,
+        enemy_factory=create_enemy_state,
+        save_port=save,
+    )
+    runtime.submit({"kind": "overworld_action", "action": "skip_rest"})
+    runtime.submit({"kind": "overworld_action", "action": "enter_encounter"})
+    for member in game.active_party_members:
+        member.health.take_damage(member.health.current)
+    runtime._session.active_battle._finish("enemy")
+    save.fail_next_save = True
+
+    pending = runtime.submit({"kind": "action", "intent": "defend"})
+    assert pending["interaction_phase"] == "complete"
+    assert pending["settlement_pending"] is True
+    attempts_before_query = len(save.save_attempts)
+    successful_saves_before_query = len(save.saved_states)
+
+    assert json.loads(runtime.current_view_json())["settlement_pending"] is True
+    assert len(save.save_attempts) == attempts_before_query
+    recovered = runtime.recover_battle_settlement()
+
+    assert recovered["screen"] == OverworldScreen.HUB.value
+    assert len(save.save_attempts) == attempts_before_query + 1
+    assert len(save.saved_states) == successful_saves_before_query + 1
+    assert save.saved_states[-1].party_state.phase is DungeonPhase.HUB
+    with pytest.raises(RuntimeError, match="pending battle settlement"):
+        runtime.recover_battle_settlement()
+
+
+def test_browser_bridge_projects_and_submits_revision_bound_combat_intents():
+    runtime = bridge.BrowserRuntime(storage=MemoryBrowserStorage())
+    game = completed_hub_game()
+    save_port = QualificationSavePort()
+    runtime._game = game
+    runtime._session = OverworldSession(
+        game,
+        battle_factory=Battle,
+        enemy_factory=create_enemy_state,
+        save_port=save_port,
+    )
+
+    runtime.submit({"kind": "overworld_action", "action": "start_floor_one"})
+    runtime.submit({"kind": "overworld_action", "action": "set_out"})
+    eligibility = runtime.combat_eligibility()
+    assert eligibility["action_opportunity"] is True
+    assert eligibility["actor_instance_id"]
+    assert (
+        eligibility["initiative"]["current_actor_instance_id"]
+        == eligibility["actor_instance_id"]
+    )
+    assert eligibility["combatant_states"]
+    offer = next(
+        offer
+        for offer in eligibility["offers"]
+        if offer["enabled"]
+        and offer["intent"]["action"] == "move"
+        and offer["intent"]["target_instance_id"].endswith(":enemy:1")
+    )
+    intent = offer["intent"]
+    stale = dict(intent, expected_revision=intent["expected_revision"] - 1)
+    save_count = len(save_port.saved_states)
+
+    rejected = runtime.submit_battle_intent(
+        dict(stale, kind="battle_intent")
+    )
+
+    assert rejected["accepted"] is False
+    assert rejected["rejection_reason"] == "stale_revision"
+    assert runtime.combat_eligibility() == eligibility
+    assert len(save_port.saved_states) == save_count
+
+    accepted = runtime.submit_battle_intent(
+        dict(intent, kind="battle_intent")
+    )
+
+    assert accepted["accepted"] is True
+    assert accepted["view"]["interaction_phase"]
+    assert accepted["result_batch"]["events"]
+    updated_eligibility = runtime.combat_eligibility()
+    assert updated_eligibility["initiative"]["current_actor_instance_id"]
+    assert updated_eligibility["combatant_states"]
+    assert updated_eligibility["revision"] > eligibility["revision"]
+    assert len(save_port.saved_states) == save_count
 
 
 def test_bridge_rejects_unknown_commands_and_restart_rebuilds_the_runtime():

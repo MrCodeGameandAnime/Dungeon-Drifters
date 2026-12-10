@@ -157,9 +157,11 @@ def test_terminal_completes_floor_three_with_pair_then_four_member_boss(tmp_path
     assert session.run() is OverworldSessionResult.QUIT
 
     assert len(encounters) == 10
-    assert encounters[0][0] == "Goblin Pair"
+    assert encounters[0][0] == "Hollow Skeleton and Varkh Scout"
     assert len(encounters[0][1]) == 2
-    assert encounters[-1][0] == "Goblin Lord"
+    assert encounters[-1][0] == (
+        "Ossuary Sovereign, Graveguard, and Grave Revenant"
+    )
     assert encounters[-1][1] == (
         "drifter_branoc",
         "drifter_azhvielle",

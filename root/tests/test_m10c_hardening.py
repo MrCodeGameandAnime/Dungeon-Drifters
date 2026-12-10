@@ -198,7 +198,7 @@ def test_real_terminal_pair_route_completes_with_ordered_enemy_phase_and_auto_ta
         enemy_count += 1
         return enemy
 
-    def battle_factory(acting_player, enemies, *, ui, encounter_label=None):
+    def battle_factory(acting_player, enemies, *, ui, encounter_label=None, **battle_options):
         rng = AlwaysOneRng()
         resolver = RecordingCombatResolver(rng=rng)
         resolver.player = acting_player
@@ -211,6 +211,7 @@ def test_real_terminal_pair_route_completes_with_ordered_enemy_phase_and_auto_ta
             resolver=resolver,
             rng=rng,
             encounter_label=encounter_label,
+            **battle_options,
         )
         created["battle"] = battle
         created["resolver"] = resolver

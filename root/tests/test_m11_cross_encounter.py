@@ -88,7 +88,7 @@ class SequenceBattleFactory:
         self.mutations = tuple(mutations)
         self.instances = []
 
-    def __call__(self, player_state, enemies, *, ui, encounter_label):
+    def __call__(self, player_state, enemies, *, ui, encounter_label, **_battle_options):
         index = len(self.instances)
         factory = self
 
@@ -109,7 +109,7 @@ class SequenceBattleFactory:
             def winner(self):
                 return factory.winners[index]
 
-            def current_view(self):
+            def initialize(self):
                 if self._complete:
                     return None
                 if index < len(factory.mutations):
@@ -119,6 +119,9 @@ class SequenceBattleFactory:
                     for enemy in self.enemies:
                         enemy.health.take_damage(enemy.health.current)
                 self._complete = True
+                return None
+
+            def current_view(self):
                 return None
 
             def submit(self, _battle_input):
@@ -311,7 +314,7 @@ def test_real_session_discards_completed_battle_and_next_battle_is_fresh(tmp_pat
         def __init__(self):
             self.battles = []
 
-        def __call__(self, player_state, enemies, *, ui, encounter_label):
+        def __call__(self, player_state, enemies, *, ui, encounter_label, **battle_options):
             for enemy in enemies:
                 enemy.health.take_damage(enemy.health.current - 1)
             battle = Battle(
@@ -320,6 +323,7 @@ def test_real_session_discards_completed_battle_and_next_battle_is_fresh(tmp_pat
                 ui=ui,
                 rng=AlwaysOneRng(),
                 encounter_label=encounter_label,
+                **battle_options,
             )
             self.battles.append(battle)
             return battle
@@ -381,7 +385,7 @@ def test_real_solo_defeat_boundary_restores_before_retry_and_rewards_once(tmp_pa
         def __init__(self):
             self.battles = []
 
-        def __call__(self, player_state, enemies, *, ui, encounter_label):
+        def __call__(self, player_state, enemies, *, ui, encounter_label, **battle_options):
             index = len(self.battles)
             if index == 1:
                 enemies[0].health.take_damage(enemies[0].health.current - 1)
@@ -391,6 +395,7 @@ def test_real_solo_defeat_boundary_restores_before_retry_and_rewards_once(tmp_pa
                 ui=ui,
                 rng=AlwaysOneRng(initiative=2 if index == 0 else 1),
                 encounter_label=encounter_label,
+                **battle_options,
             )
             self.battles.append(battle)
             return battle
