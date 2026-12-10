@@ -1,5 +1,57 @@
 # Dungeon Drifters Change Log
 
+## v0.9.5 - Release preparation
+
+**Status:** Preparation only. The latest published release remains v0.9; this
+version has not yet been tagged or published.
+
+Since v0.9, the project has completed and qualified the M8 campaign and the
+engine-wide O0-O9 operations architecture:
+
+- closed M8.1-M8.10, including additive schema-26 campaign progression,
+  persistent regional knowledge, the Floor IV Drowned Reliquary, its
+  discoveries and rewards, expanded expeditions and stories, the Floor V
+  approach, and the four-Drifter Ashen Regent reunion that unlocks Region 2
+- preserved a finite campaign boundary: Region 2 is unlocked by the Floor V
+  clear but does not yet contain a playable route
+- completed O0-O9 operations readiness with renderer-independent Python
+  authority for combat intents and eligibility, stable battle and combatant
+  identities, ordered result batches, initiative projections, route lifecycle,
+  party and inventory actions, equipment, crafting, Hub commerce, expeditions,
+  discoveries, story, and persistence
+- separated query/preview behavior from explicit engine operations while
+  retaining route-specific settlement, rollback, retry, and save semantics;
+  terminal and browser clients use the same gameplay authority
+- qualified O6 portable-runtime memory improvements without raising the
+  accepted 1488 KiB stable / 1216 KiB expected-limit MicroPython profile
+- completed B2.1-B2.4 measurement and integrated qualification. The only
+  owner-approved production balance changes are Azhvielle's three spell costs
+  (Gloamweight Sepulcher 4 Mana, Mournglass Bloom 3, Gravemantle Rupture 6)
+  and the localized Surface profile (65% enemy damage for ordinary Approach
+  encounters, 50% for the Goblin Lord, and Surface Momentum disabled). B2
+  remains open pending its final independent review; no broader balance
+  disposition is implied
+- added a completed environmental animation asset library and baseline combat
+  animation/VFX packages for all four Drifters as source assets. The playable
+  game still does not integrate animated environments or animated combat;
+  enemy move animation coverage and the separately governed graphical client
+  remain in development
+
+The playable browser game continues to integrate the two M8 destination
+illustrations and six static enemy/boss portraits with accessible descriptions
+and fallbacks. These static assets are distinct from the animation source
+packages above.
+
+The v0.9.5 preparation baseline `090d3fc852d84ed43e66f349dcdcea70d1bb2c67`
+passed exact-SHA hosted qualification: [Tests run 48559492284](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48559492284)
+and [rolling engine export run 48559491932](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48559491932).
+Tests reported 3,198 root tests and 102 web tests passing, plus authored-content
+validation, compilation, browser build and cumulative Playwright smoke. The
+Profile Service job passed 57 tests, PostgreSQL integration, migration-from-zero,
+and Alembic parity. The pinned MicroPython identity and qualification evidence
+are maintained in `docs/probe.md`; hosted results for the final documentation
+candidate are recorded separately after its push.
+
 ## v0.9
 
 v0.9 completes M7 Momentum and the finite M8 campaign expansion through the
