@@ -1,11 +1,11 @@
 # Dungeon Drifters | Operations Architecture Roadmap
 
-**Status:** O0-O7 are accepted and closed. O1 is CLOSED at qualified commit `776addf3feef12d48cfa412afd0548e1f5949788`; O2 is CLOSED at `16092783263fa33861f190bed56e5db155d8148a`; O3 is accepted and closed; O4 is closed; O5 is accepted and closed at implementation `8df56acde0e62bd04b139dbe102332dccea23ab2`; O6 is closed at `d99af761a949aa640835e5f814102c78bf95dbdc`; O7 is accepted and closed at `fa84c3508a03072c355f0414769a5df79906765f`. O8 implementation and local qualification are complete and prepared for review; exact-SHA hosted qualification is required on the pushed candidate. O8 is not yet sealed. O9 and G2 are not started.
+**Status:** O0-O8 are accepted and closed. O1 is CLOSED at qualified commit `776addf3feef12d48cfa412afd0548e1f5949788`; O2 is CLOSED at `16092783263fa33861f190bed56e5db155d8148a`; O3 is accepted and closed; O4 is closed; O5 is accepted and closed at implementation `8df56acde0e62bd04b139dbe102332dccea23ab2`; O6 is closed at `d99af761a949aa640835e5f814102c78bf95dbdc`; O7 is accepted and closed at `fa84c3508a03072c355f0414769a5df79906765f`; O8 is closed at `dcc58a489a2b5daebf8b529ab26883ed71f2eb8c`. O9 integrated qualification is locally complete; exact-SHA hosted qualification is pending on the documentation candidate. G2 remains unstarted and requires separate authorization.
 
 **Baseline:** `dungeon` at `695609f45e09b1a741606581330a05186f5601c0` (2026-12-05).
 
 **Qualification:** Exact-SHA hosted Tests run [47410808709](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/47410808709) and rolling export run [47410808599](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/47410808599) passed.
-**Governance:** B2.5 disposition and G1 closeout remain separately governed. G2 is blocked until operations architecture qualification is complete. M9 remains separate.
+**Governance:** B2.5 disposition and G1 closeout remain separately governed. O9 does not authorize G2 or standalone engine extraction. M9 remains separate.
 
 ## 1. Objective and boundaries
 
@@ -162,7 +162,7 @@ These results characterize tested behavior, not every cross-product of routes, f
 
 ## 8. Dependency-ordered O1-O9 plan
 
-O1-O9 are dependency-ordered package boundaries. O1-O7 are closed; O4's Rest correction and O5 implementation are recorded in Section 16, O6 in Section 17, and O7 in Section 18. O8 implementation and local qualification are complete; the pushed candidate requires exact-SHA hosted qualification and review. O9 and G2 have not started. Qualification is incremental; terminal/browser compatibility is maintained throughout, with O8 completing adapter separation.
+O1-O9 are dependency-ordered package boundaries. O1-O8 are accepted and closed; O4's Rest correction and O5 implementation are recorded in Section 16, O6 in Section 17, O7 in Section 18, and O8 in Section 19. O9's integrated inventory and local qualification are recorded in Section 20; exact-SHA hosted qualification remains pending for its documentation candidate. G2 is a separate initiative and is not authorized here. Qualification is incremental; terminal/browser compatibility is maintained throughout, with O8 completing adapter separation.
 
 | Package | Scope and ownership | Dependencies | Characterization and exit evidence |
 | --- | --- | --- | --- |
@@ -208,7 +208,7 @@ O1-O9 are dependency-ordered package boundaries. O1-O7 are closed; O4's Rest cor
 2. O2 resolves the combat-operation DTO shape, transient action-opportunity revision, stale/invalid/duplicate rejection and stable per-battle identities. Preserve existing Hub transaction sequences; no durable ledger is introduced.
 3. O3 resolves ordered result batches, per-battle event identity, initiative projection, typed combat outcome/resource/effect state projections, and the separation from bounded display logs. These values remain transient and are not serialized.
 4. No persistence policy or schema change is included. Any later request to alter them requires a concrete failure/reload requirement and separate authorization.
-5. B2.5 and G1 remain under their independent owner dispositions. G2 remains blocked until O1-O9 operation readiness and qualification are complete.
+5. B2.5 and G1 remain under their independent owner dispositions. G2 requires separate owner authorization even after O9 operation readiness is complete.
 
 ## 11. O0 completion record
 
@@ -453,4 +453,60 @@ O8 preserves Python as the authority for overworld eligibility, execution, settl
 
 O8 regression coverage verifies that active-combat extraction is rejected without state or persistence mutation; pending route settlement exposes only its authoritative finalizer; unrelated commands, launches, extraction and mismatched finalizers are rejected without navigation or save changes; and terminal/browser translators produce equivalent authoritative inputs. Existing browser qualification continues to exercise O1 settlement-view refresh purity, retained battle failure/retry, authoritative result-to-overworld transitions and semantic round trips. Existing campaign, save/reload and recovery contracts remain in the cumulative qualification set.
 
-Local O8 qualification passed: 3,198 root tests, 102 web tests, authored-content validation (30 enemies, 4 weapons, 4 Drifters, 75 encounters, 7 routes, 3 recruitment events), Python compilation, a 393-file browser build and cumulative Playwright smoke. Focused O8/route/adapter tests passed (332 tests). The fresh pinned-runtime matrix is recorded in `docs/probe.md`: native and forced-overlay CPython, semantic parity, 1488 KiB stable 3/3 and 1216 KiB expected limit 3/3 passed using the pinned MicroPython v1.29.0 executable. The matrix did not capture per-run heap telemetry. Exact-SHA hosted qualification is required on the pushed O8 candidate; O8 remains open pending review. O9 and G2 have not started.
+O8 was accepted and closed at `dcc58a489a2b5daebf8b529ab26883ed71f2eb8c`. Exact-SHA hosted Tests/Profile Service qualification passed in [run 48460844634](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48460844634), and the rolling engine export passed in [run 48460844670](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48460844670). The local O8 qualification, including 3,198 root tests, 102 web tests and the pinned-runtime matrix, remains recorded above and in `docs/probe.md`.
+
+## 20. O9 Integrated Qualification
+
+### Final operation inventory disposition
+
+The following crosswalk reconciles every capability in Section 4 against the O0-O8 architecture. The domain/state owner remains authoritative; an exposed operation does not introduce a second owner. Session methods retained for compatibility are adapters/orchestration paths, not a competing gameplay rule set.
+
+Application module names below are relative to `root/src/app/`; test names are relative to `root/tests/` unless stated otherwise.
+
+| Section 4 capability | Final owner and operation boundary | O9 evidence |
+| --- | --- | --- |
+| New game, startup and tutorial | `new_game.py`, `OverworldSession`, `PartyState`; explicit lifecycle entry points with tutorial settlement retained by the session. | `test_floor_one_run.py`, `test_m11_surface_routes.py`; full browser startup, save/reload and O1 recovery smoke. |
+| Recruitment and party composition | `PartyState` plus `party_operations.py` and `recruitment.py`; exact roster identity and deployment restrictions remain authoritative. | `test_party_operations.py`, `test_party_state.py`, `test_recruitment_event_content.py`; browser empty-selection recovery. |
+| World, region and route discovery | `WorldState`, `region_progression.py`, `route_launch.py`; destination eligibility and transition checks are Python-owned. | `test_region_progression.py`, `test_region_portal.py`, `test_route_launch.py`; browser portal/backward-travel journey. |
+| Route entry, cursor, Rest and extraction | `route_launch.py`, `route_run_policy.py`, `overworld_route_settlement.py` and session orchestration; route-specific policy is retained. | `test_route_operations.py`, `test_route_lifecycle_characterization.py`, Floor I-IV/V session suites; all six historical snapshot digests. |
+| Encounter creation and battle lifecycle | `Battle`, `battle_session_operations.py` and `OverworldSession`; the engine owns initialization, automatic progression, settlement and recovery. | `test_battle_operations.py`, `test_runtime_battle.py`, `test_session_persistence_boundary.py`; browser result-to-overworld and retained-battle retry. |
+| Combat commands and target/ability eligibility | `battle_operations.py` and `Battle` provide authoritative offers and complete intents; legacy staged submission remains a compatibility adapter. | `test_battle_operations.py`, `test_battle_targeting.py`, `test_battle_interaction.py`; target-first/ability-first and stale/invalid intent coverage. |
+| Combat math, moves, effects, statuses, defense, Momentum and Super | `CombatResolver`, `CombatState`, status/effect modules and `PartyState` remain the only rule owners; the resolver stays internal. | `test_combat_resolver.py`, `test_combat_state.py`, `test_battle_turn_sequence.py`; M7 browser Momentum projection marker. |
+| Battle inventory and consumable use | `battle_item_interactions.py`, `InventoryActionResolver`, and inventory operations; quantity, targeting and costs remain validated centrally. | `test_battle_item_interactions.py`, `test_inventory_action_resolver.py`, `test_inventory.py`; browser consumable-targeting flow. |
+| Combat results, initiative and playback data | `battle_results.py`, `Battle` and `BattlePresentationSession`; ordered authoritative results are distinct from bounded display logs. | `test_move_result.py`, `test_battle_presentation_session.py`, battle operation tests; browser `RESULT_TO_OVERWORLD` marker. |
+| Run rewards and first-clear evidence | `RunEventService`, `run_event_validation.py` and `PartyState`; authored IDs, route scope and idempotency remain enforced. | `test_run_event_validation_ownership.py`, Floor IV/V session and reward suites; campaign/browser boss-clear journeys. |
+| Defeat, escape, return and settlement recovery | Session finalizers, `overworld_route_settlement.py`, route policies and `SaveCoordinator`; durable fallback, candidate publication and retained-battle retry remain distinct. | `test_session_persistence_boundary.py`, `test_floor_one_run.py`, Floor III-V suites; O1 failed-save/retry browser journey. |
+| Rest and supply packing/unpacking | Route-specific Rest operations, `HubEconomyService` and `PartyState`; no universal Rest or save policy. | `test_route_operations.py`, `test_overworld_session.py`, `test_hub_economy.py`; Floor III Rest reload and finite-pack browser checks. |
+| Character stats, skills, loadouts and respec | `PlayerState`, `AdvancementState`, `character_operations.py` and `RespecService`; progression formulas and ownership are unchanged. | `test_character_state.py`, `test_advancement.py`, `test_respec.py`; browser advancement save/reload. |
+| Equipment, armor, modifiers and inventory ownership | `EquipmentService`, armor progression/generation and `PartyState` instances; exact equipment identity and target are required. | `test_equipment_service.py`, `test_equipment_inventory.py`; browser armor/equipment persistence journeys. |
+| Signature weapons, component crafting, dismantling and upgrades | `WeaponProgressionService`, weapon state and existing vendor services; identity, costs and stock rules remain canonical. | `test_weapon_progression.py`, `test_weapon.py`, `test_weapon_content.py`; browser Blacksmith/component journey. |
+| Merchant, Blacksmith, Enchanter, Alchemist commerce | `HubVendorService`, `HubEconomyService` and `OverworldHubWorkflow`; finite stock, sequence and buyback authority remain in services. | `test_hub_vendor.py`, `test_hub_economy.py`; browser vendor and finite inventory flows. |
+| Consumable Alchemy and profession progress | `AlchemyService`, `AlchemistService` and party-owned profession state; preview and execution use the same recipe authority. | `test_alchemy_progression.py`, `test_alchemist.py`; browser recipe and Mana Potion flows. |
+| Expeditions | `ExpeditionService` and `ExpeditionState`; launch, clocks, frozen outcome, settlement and claim retain their established transaction boundaries. | `test_expeditions.py`, `test_m8_expeditions.py`; browser Floor IV report launch, claim, reload and duplicate prevention. |
+| Permanent discoveries, story scenes and knowledge | `PermanentDiscoveryService`, `character_stories.py`, `StoryState` and `WorldState`; search/claim and scene decisions remain separately owned. | `test_permanent_discovery.py`, `test_m86_character_stories.py`, `test_story_state.py`; browser discovery and Echo completion/reload markers. |
+| Authored routes, encounters, moves, enemies and rewards | `content/` specs and generated catalog; O9 makes no content or numerical changes. | Content validation: 30 enemies, 4 weapons, 4 Drifters, 75 encounters, 7 routes and 3 recruitment events. |
+| Save/load, migration and optional synchronization | `SaveCoordinator`, save document/envelope, `SavePort` and profile service; historical validation and local-save contract are unchanged. | Save/migration regression suites; hosted Profile Service, PostgreSQL, migration-from-zero and Alembic parity required on exact SHA. |
+| Terminal adapter | Terminal input translators, UI, renderers and battle UI; translation/rendering remain client-owned, authority remains in Python. | `test_terminal_overworld_architecture.py`, terminal UI suites; full root tests and terminal/browser semantic smoke. |
+| Browser adapter | `BrowserRuntime`, bridge command decode/projection and JavaScript rendering; no client-side gameplay authority. | Browser bridge/build contract tests and full Playwright smoke, including settlement recovery and progression journeys. |
+
+### Integrated journeys and preservation checks
+
+Using the current O8 runtime with the approved `b2_3g_reference` diagnostic policy, fixed seed `20261201` and isolated temporary profile storage, all four starting Drifters reached the Hub and could afford and complete the first recruitment transaction: Branoc/Azhvielle, Azhvielle/Zhaivra, Zhaivra/Joruun and Joruun/Branoc. Branoc's journey continued through Floors I-V and the Region 2 unlock, completing eight battle attempts. The other three journeys continued through the opening Floor I segment; they are not represented as full-campaign completions. The diagnostic policy was restored after each journey. Existing suite coverage exercises legal active/bench configurations, temporary helpers, the paired approach and four-Drifter reunion, and route-specific success, defeat, extraction, retry and save-failure policies.
+
+The six historical route snapshot digests remain unchanged: `test_route_lifecycle_characterization.py` passed all 8 tests. No runtime, authored content, balance, save schema, assets or unrelated files changed in this O9 qualification record.
+
+### Local qualification
+
+| Check | Result |
+| --- | --- |
+| Root regression suite | `python -m pytest`: 3,198 passed. |
+| Web tests | `python -m pytest web_tests`: 102 passed. |
+| Route snapshot characterization | `pytest tests/test_route_lifecycle_characterization.py -q`: 8 passed; six historical digests retained. |
+| Authored content | `python -m tools.validate_content`: valid; 30 enemies, 4 weapons, 4 Drifters, 75 encounters, 7 routes, 3 recruitment events. |
+| Compilation | `python -m compileall -q src tests web_tests tools`: passed. |
+| Browser build | `python tools/build_browser_site.py --output web/dist`: passed, 393 runtime files. |
+| Playwright | `node web_tests/browser_smoke.mjs http://127.0.0.1:8765`: passed; cumulative terminal/browser journeys and O1 recovery marker passed. |
+| Profile Service local suite | 38 passed, 19 skipped because the dedicated `PROFILE_API_TEST_DATABASE_URL` / `PROFILE_API_MIGRATION_TEST_DATABASE_URL` PostgreSQL test URLs are not configured; skipped tests are not counted as qualified. |
+| Pinned runtime | Exact executable and full matrix are recorded in `docs/probe.md`; two full project-venv runs passed. One preliminary invocation through the bundled workspace Python launcher reported a MemoryError during M6 passive-training snapshot construction; it was retained as a diagnostic, not counted as a qualification pass. |
+
+Exact-SHA hosted Tests/Profile Service, PostgreSQL, migration-from-zero, Alembic parity and rolling export qualification must pass for the pushed O9 candidate. G2 and standalone engine extraction remain outside O9 and are not started.

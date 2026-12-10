@@ -934,3 +934,28 @@ Final marker                       MYP20|RESULT|CLOSURE_COMPLETE
 ```
 
 The O8 matrix did not capture per-run heap telemetry. These results qualify the tested O8 runtime tree against the existing profile; they do not claim a measured heap delta or hardware-wide memory behavior. The thresholds and qualification contract were unchanged.
+
+## O9 Integrated Qualification (2026-12-09)
+
+The O9 qualification record changes documentation only; its runtime source is unchanged from O8 implementation `dcc58a489a2b5daebf8b529ab26883ed71f2eb8c`. Before qualification, the pinned executable was independently verified at the required path with the expected version, byte size and digest:
+
+```text
+Path: C:\Users\User\AppData\Local\Packages\OpenAI.Codex_2p2nqsd0c76g0\LocalCache\Local\DungeonDrifters\micropython\v1.29.0\source\ports\windows\build-standard\micropython.exe
+MicroPython: v1.29.0
+Size: 488,960 bytes
+SHA-256: 6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA
+```
+
+Two complete qualification-matrix runs were launched by the repository virtual environment's CPython 3.14.6 against the exact pinned executable. Both runs passed:
+
+```text
+CPython 3.14.6 native              PASS
+CPython 3.14.6 forced overlay      PASS
+MicroPython v1.29.0 at 1488K       PASS
+MicroPython semantic parity        PASS
+1488 KiB stable profile            PASS, 3/3
+1216 KiB expected memory limit     PASS, 3/3
+Final marker                       MYP20|RESULT|CLOSURE_COMPLETE
+```
+
+One preliminary matrix invocation launched with the bundled workspace Python, rather than the repository virtual environment, reported a `MemoryError` in the M6 passive-training snapshot path while converting Hub economy state: allocation request 472 bytes, reported free heap 130,576 bytes and allocated heap 1,358,192 bytes. This invocation is preserved as a diagnostic and is not counted as a pass. No runtime code or heap threshold was changed. The two complete virtual-environment matrix runs above are the recorded O9 qualification; full per-run heap telemetry was not collected.
