@@ -285,30 +285,35 @@ try {
   if(evidence)await mobile.screenshot({path:path.join(evidence,"mobile-abilities.png")});
   await controlsMobile.getByRole("button",{name:"Back",exact:true}).tap();
   await controlsMobile.getByRole("button",{name:"Back",exact:true}).tap();
-  await mobile.setViewportSize({width:667,height:375});
-  const narrow = await checkOverlay(mobile);
-  await controlsMobile.getByRole("button",{name:"Attack",exact:true}).tap();
-  await checkOverlay(mobile,narrow);
-  await controlsMobile.getByRole("button",{name:"Goblin",exact:true}).tap();
-  await checkOverlay(mobile,narrow);
-  const narrowAbilities = controlsMobile.locator('[data-choice^="offer-"]:enabled');
+  await mobile.close();
+
+  const narrowMobile = await browser.newPage({viewport:{width:667,height:375},hasTouch:true,isMobile:true,deviceScaleFactor:2});
+  evidenceLog.watch(narrowMobile, "narrow mobile");
+  await open(narrowMobile,"azhvielle");
+  const narrowControls = narrowMobile.locator(".woodland-controls");
+  const narrow = await checkOverlay(narrowMobile);
+  await narrowControls.getByRole("button",{name:"Attack",exact:true}).tap();
+  await checkOverlay(narrowMobile,narrow);
+  await narrowControls.getByRole("button",{name:"Goblin",exact:true}).tap();
+  await checkOverlay(narrowMobile,narrow);
+  const narrowAbilities = narrowControls.locator('[data-choice^="offer-"]:enabled');
   const count = await narrowAbilities.count();
   assert.ok(count > 2);
   const narrowAbility = narrowAbilities.last();
-  if(evidence)await mobile.screenshot({path:path.join(evidence,"narrow-abilities.png")});
-  for (let index = 1; index < count; index++) await mobile.keyboard.press("ArrowRight");
+  if(evidence)await narrowMobile.screenshot({path:path.join(evidence,"narrow-abilities.png")});
+  for (let index = 1; index < count; index++) await narrowMobile.keyboard.press("ArrowRight");
   assert.ok(await narrowAbility.evaluate(node => {
     const panel = node.closest(".woodland-controls");
     const item = node.getBoundingClientRect();
     const view = panel.getBoundingClientRect();
     return node === document.activeElement && item.top >= view.top && item.bottom <= view.bottom;
   }));
-  await checkOverlay(mobile,narrow);
+  await checkOverlay(narrowMobile,narrow);
   await narrowAbility.tap();
-  await mobile.locator('#woodland-battle[data-stage="execution"]').waitFor(timeout);
-  await checkOverlay(mobile,narrow,false);
+  await narrowMobile.locator('#woodland-battle[data-stage="execution"]').waitFor(timeout);
+  await checkOverlay(narrowMobile,narrow,false);
   console.log("GRAPHICS|VIEWPORT_OVERLAYS|DESKTOP_AND_MOBILE|PASS");
-  await mobile.close();
+  await narrowMobile.close();
 
   const defeat=await browser.newPage({reducedMotion:"reduce"});
   evidenceLog.watch(defeat, "defeat");
