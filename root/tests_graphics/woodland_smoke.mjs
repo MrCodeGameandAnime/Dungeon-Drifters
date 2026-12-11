@@ -33,7 +33,90 @@ async function attack(page,move) {
   await controls.getByRole("button",{name:move,exact:true}).click();
 }
 
+async function qualifyOpeningAndSuper() {
+  const page = await browser.newPage({viewport: {width: 1440, height: 900}});
+  evidenceLog.watch(page, "opening");
+  await page.addInitScript(() => {
+    window.woodlandOpeningEvents = [];
+    document.addEventListener("woodland-result", event => {
+      window.woodlandOpeningEvents.push(event.detail);
+    }, true);
+  });
+  await page.route("**/python/dd_bridge.py", async route => {
+    const response = await route.fetch();
+    // Arrange enemy-first with a full Super gauge on this synthetic profile.
+    const setup = `
+from app import randomness as _g2_opening_rng
+_g2_rolled_initiative = False
+def _g2_opening_roll(low, high):
+    global _g2_rolled_initiative
+    if not _g2_rolled_initiative and (low, high) == (1, 2):
+        _g2_rolled_initiative = True
+        return 2
+    return low
+_g2_opening_rng.randint = _g2_opening_roll
+_original_opening_start = BrowserRuntime.start_game
+def _g2_opening_start(self, drifter_id='branoc'):
+    _original_opening_start(self, drifter_id)
+    self._game.player_state.super_resource.gain(100)
+    return self.current_view()
+BrowserRuntime.start_game = _g2_opening_start
+`;
+    await route.fulfill({response, body: (await response.text()) + setup});
+  });
+  await open(page, "branoc", "execution");
+  const controls = page.locator(".woodland-controls");
+  assert.equal(await controls.getByRole("button", {name: "Attack", exact: true}).count(), 0);
+  assert.ok(await controls.getByRole("button", {name: "Skip playback", exact: true}).isVisible());
+  const initial = await page.evaluate(async () => ({
+    eligibility: await window.DDCombatOperations.getEligibility(),
+    batch: await window.DDCombatOperations.getResultBatch(),
+  }));
+  assert.equal(initial.batch.battle_id, initial.eligibility.battle_id);
+  assert.equal(initial.batch.action_revision, 0);
+  assert.deepEqual(initial.batch.events.map(event => event.event_type), ["encounter_start", "initiative", "damage"]);
+  const damage = initial.batch.events[2];
+  assert.ok(damage.damage > 0);
+  assert.match(damage.actor_instance_id, /:enemy:1$/);
+  assert.match(damage.target_instance_id, /:drifter:1$/);
+
+  if (evidence) {
+    await page.locator(`.woodland-impact[data-event-id="${damage.event_id}"]`).waitFor(timeout);
+    await page.screenshot({path: path.join(evidence, "opening-impact.png")});
+  }
+  await page.locator('#woodland-battle[data-stage="commands"]').waitFor(timeout);
+  const ids = () => page.evaluate(() => window.woodlandOpeningEvents.map(event => event.eventId));
+  const openingIds = initial.batch.events.map(event => event.event_id);
+  assert.deepEqual(await ids(), openingIds);
+  assert.deepEqual(await page.evaluate(() => window.DDCombatOperations.getResultBatch()), initial.batch);
+  assert.deepEqual(await page.evaluate(() => window.DDCombatOperations.getEligibility()), initial.eligibility);
+
+  assert.ok(initial.eligibility.super_activation_offered);
+  const superOffer = initial.eligibility.offers.find(offer => offer.resource_type === "super" && offer.enabled);
+  assert.equal(superOffer.intent.move_key, "Third Gate Obsequy");
+  await controls.getByRole("button", {name: "Attack", exact: true}).click();
+  await controls.getByRole("button", {name: "Goblin", exact: true}).click();
+  assert.equal(await controls.getByRole("button", {name: superOffer.intent.move_key, exact: true}).count(), 0);
+  await controls.getByRole("button", {name: "Activate Super", exact: true}).click();
+  assert.equal(await controls.getByRole("button", {name: "Crestgrave Reaping", exact: true}).count(), 0);
+  assert.deepEqual(await ids(), openingIds);
+  await page.emulateMedia({reducedMotion: "reduce"});
+  await controls.getByRole("button", {name: superOffer.intent.move_key, exact: true}).click();
+  await page.waitForFunction(contentId =>
+    window.woodlandOpeningEvents.some(event => event.contentId === contentId), superOffer.move_content_id, timeout);
+  await page.waitForFunction(() => {
+    const host = document.querySelector("#woodland-battle");
+    return host.hidden || host.dataset.stage === "commands";
+  }, null, timeout);
+  const resolvedIds = await ids();
+  assert.deepEqual(resolvedIds.slice(0, openingIds.length), openingIds);
+  assert.equal(new Set(resolvedIds).size, resolvedIds.length);
+  await page.close();
+  console.log("G2|WOODLAND|AUTHORITATIVE_OPENING_AND_SUPER|PASS");
+}
+
 try {
+  await qualifyOpeningAndSuper();
   const page=await browser.newPage({viewport:{width:1440,height:900}});
   evidenceLog.watch(page, "page");
   const jsErrors=[];

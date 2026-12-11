@@ -17,13 +17,6 @@ export function sceneAvailable(eligibility) {
     Object.keys(anchors).every(side => combatants.filter(actor => actor.side === side).length <= 4);
 }
 
-// Complete offers do not yet expose a per-move Super channel (#33).
-export function supportsSuperOffers(eligibility) {
-  return !eligibility.super_activation_offered ||
-    eligibility.offers.every(offer => offer.intent.action !== "move" ||
-      Object.hasOwn(catalog.actions,offer.move_content_id));
-}
-
 export function actorLayout({combatants}) {
   return Object.keys(anchors).flatMap(side => {
     const members = combatants.filter(actor => actor.side === side);
@@ -35,7 +28,7 @@ export function actorLayout({combatants}) {
 export function moveOffers(eligibility, superMode = false) {
   if (superMode && !eligibility.super_activation_offered) return [];
   return eligibility.offers.filter(offer => offer.intent.action === "move" &&
-    Boolean(catalog.actions[offer.move_content_id]?.super) === superMode);
+    (offer.resource_type === "super") === superMode);
 }
 
 export function targetChoices(offers) {

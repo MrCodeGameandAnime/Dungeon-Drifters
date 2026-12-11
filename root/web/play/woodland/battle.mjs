@@ -1,8 +1,8 @@
 import {catalog} from "./catalog.mjs";
-import {actorLayout, labelStatus, moveOffers, orderedBatch, resultText, sceneAvailable as matchesScene, supportsSuperOffers, targetChoices} from "./projection.mjs";
+import {actorLayout, labelStatus, moveOffers, orderedBatch, resultText, targetChoices} from "./projection.mjs";
 import {createScene} from "./scene.mjs";
 
-export const sceneAvailable = value => matchesScene(value) && supportsSuperOffers(value);
+export {sceneAvailable} from "./projection.mjs";
 
 const commands = [["Attack","move"],["Defend","defend"],["Heal","heal"],["Items","items"]];
 const itemNames = {healing_potion:"Healing Potion",mana_potion:"Mana Potion"};
@@ -15,7 +15,7 @@ function el(tag, className, text = "") {
   return node;
 }
 
-export function mountWoodland({host, runtime, eligibility, view, onView, onExit, onClassic}) {
+export function mountWoodland({host, runtime, eligibility, openingBatch, view, onView, onExit, onClassic}) {
   const actors = actorLayout(eligibility);
   const battleId = eligibility.battle_id;
   const actorIndex = new Map(actors.map(actor=>[actor.instance_id,actor]));
@@ -49,7 +49,7 @@ export function mountWoodland({host, runtime, eligibility, view, onView, onExit,
   let context = null;
   let selected = null;
   let superMode = false;
-  let lastBatch = null;
+  const seenBatches = new Set();
   let busy = false;
   let playback = null;
   let notice = "";
@@ -320,7 +320,7 @@ export function mountWoodland({host, runtime, eligibility, view, onView, onExit,
     current=next;
     selected=null;context=null;superMode=false;
     stage=nextView.settlement_pending?"recovery":"commands";
-    if (stage !== "recovery" && (!next.action_opportunity || !supportsSuperOffers(next))) {
+    if (stage !== "recovery" && !next.action_opportunity) {
       onClassic(nextView);
       return;
     }
@@ -347,27 +347,31 @@ export function mountWoodland({host, runtime, eligibility, view, onView, onExit,
     }
   }
 
+  async function playBatch(batch) {
+    const events = orderedBatch(batch, battleId);
+    if (!events.length || seenBatches.has(batch.batch_id) || !isCurrent()) return;
+    seenBatches.add(batch.batch_id);
+    playback = new AbortController();
+    const {signal} = playback;
+    stage = "execution";
+    render("skip");
+    try {
+      for (const event of events) {
+        if (signal.aborted || !isCurrent()) break;
+        await scene.play(event, () => showEvent(event), signal, reduced.matches);
+      }
+    } finally {
+      playback = null;
+    }
+  }
+
   async function execute(offer) {
     if (!offer.enabled||busy||!isCurrent()) return;
     busy=true;stage="execution";notice="";render();
     try {
       const result=await runtime.submitBattleIntent({kind:"battle_intent",...offer.intent});
       if(!isCurrent())return;
-      const batch=result.result_batch;
-      if (result.accepted && batch?.batch_id!==lastBatch) {
-        const events=orderedBatch(batch,battleId);
-        if(events.length) {
-          lastBatch=batch.batch_id;
-          playback=new AbortController();
-          const {signal}=playback;
-          render("skip");
-          for (const event of events) {
-            if(signal.aborted||!isCurrent())break;
-            await scene.play(event,()=>showEvent(event),signal,reduced.matches);
-          }
-          playback=null;
-        }
-      }
+      if (result.accepted) await playBatch(result.result_batch);
       await reconcile(result.view,result.accepted?"":pretty(result.rejection_reason));
     } catch {
       await recoverView("The result could not be confirmed. The current state was refreshed without retrying your action.");
@@ -405,9 +409,13 @@ export function mountWoodland({host, runtime, eligibility, view, onView, onExit,
 
   render();
   gamepadFrame=requestAnimationFrame(gamepad);
-  void scene.start().then(()=>{
-    if(!isCurrent())return;
-    stage=currentView.settlement_pending?"recovery":"commands";
+  void scene.start().then(async () => {
+    if (!isCurrent()) return;
+    // Attachment only plays the opening batch. Later batches arrive with submitted intents.
+    if (openingBatch?.action_revision === 0) await playBatch(openingBatch);
+    if (!isCurrent()) return;
+    feedback.textContent = "";
+    stage = currentView.settlement_pending ? "recovery" : "commands";
     render();
   }).catch(()=>{
     if(!isCurrent())return;

@@ -18,18 +18,21 @@ test("canonical scene and positions use instance and content IDs", () => {
   assert.equal(sceneAvailable({...opening, combatants:[{content_id:"bogus",side:"enemy"}]}), false);
 });
 
-test("target-first renders Python offers and submits the original opaque intent", () => {
-  const make = (target, key, enabled = true, content = "branoc_starting_crestgrave_reaping") => ({
+test("the engine resource channel groups offers independently of clip availability", () => {
+  const make = (target, key, enabled, content, resource_type) => ({
     intent:{action:"move",target_instance_id:target,move_key:key,expected_revision:8},
-    enabled, move_content_id:content,
+    enabled,move_content_id:content,resource_type,
   });
-  const first = make("first", "Opaque execution key");
-  const denied = make("second", "Another key", false);
-  const superOffer = make("first","Activation execution key",true,"branoc_starting_third_gate_obsequy");
-  const state = {offers:[first,denied,superOffer],super_activation_offered:true};
-  assert.deepEqual(targetChoices(moveOffers(state, false)), [{id:"first",enabled:true},{id:"second",enabled:false}]);
+  // An existing Super clip cannot decide the channel of a move.
+  const first = make("first","Opaque execution key",true,"branoc_starting_third_gate_obsequy","none");
+  const denied = make("second","Unavailable spell",false,"unregistered_spell","mana");
+  const superOffer = make("first","Renamed execution key",true,"unregistered_super","super");
+  const unaffordableSuper = make("second","Unaffordable Super",false,"different_unregistered_super","super");
+  const state = {offers:[first,denied,superOffer,unaffordableSuper],super_activation_offered:true};
+  assert.deepEqual(moveOffers(state,false), [first,denied]);
+  assert.deepEqual(targetChoices(moveOffers(state,false)), [{id:"first",enabled:true},{id:"second",enabled:false}]);
   assert.equal(moveOffers(state,false)[0].intent, first.intent);
-  assert.deepEqual(moveOffers(state,true), [superOffer]);
+  assert.deepEqual(moveOffers(state,true), [superOffer,unaffordableSuper]);
   assert.deepEqual(moveOffers({...state,super_activation_offered:false},true), []);
 });
 

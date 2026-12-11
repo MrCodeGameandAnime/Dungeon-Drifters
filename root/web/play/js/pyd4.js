@@ -38,6 +38,8 @@
       if (!current()) return;
       if (module.sceneAvailable(eligibility) &&
           (eligibility.action_opportunity || view.settlement_pending)) {
+        const openingBatch = await window.DDCombatOperations.getResultBatch();
+        if (!current()) return;
         host.removeAttribute("aria-busy");
         const exit = (next, classic) => {
           clearWoodland();
@@ -46,7 +48,7 @@
           render();
         };
         woodland = module.mountWoodland({
-          host, runtime, eligibility, view,
+          host, runtime, eligibility, openingBatch, view,
           onView: next => { state = next; },
           onExit: next => exit(next, false),
           onClassic: next => exit(next, true),
