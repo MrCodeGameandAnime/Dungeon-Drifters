@@ -1,0 +1,45 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import test from "node:test";
+import {actorLayout, sceneAvailable, moveOffers, targetChoices, resultText, orderedBatch}
+  from "../web/play/woodland/projection.mjs";
+import {catalog} from "../web/play/woodland/catalog.mjs";
+
+const rows = JSON.parse(readFileSync(new URL("fixtures/woodland-projection.json", import.meta.url), "utf8"));
+const opening = {route_id:"surface",route_node_id:"surface_goblin_solo",encounter_id:"surface_goblin_solo"};
+
+test("canonical scene and positions use instance and content IDs", () => {
+  for (const fixture of rows.filter(row => row.actors)) {
+    const input = {...opening, combatants: fixture.actors};
+    assert.equal(sceneAvailable(input), true);
+    assert.deepEqual(actorLayout(input).map(actor => actor.content_id), [fixture.id, "goblin"]);
+  }
+  assert.equal(sceneAvailable({...opening, route_id:"floor_one"}), false);
+  assert.equal(sceneAvailable({...opening, combatants:[{content_id:"bogus",side:"enemy"}]}), false);
+});
+
+test("target-first renders Python offers and submits the original opaque intent", () => {
+  const make = (target, key, enabled = true, content = "branoc_starting_crestgrave_reaping") => ({
+    intent:{action:"move",target_instance_id:target,move_key:key,expected_revision:8},
+    enabled, move_content_id:content,
+  });
+  const first = make("first", "Opaque execution key");
+  const denied = make("second", "Another key", false);
+  const superOffer = make("first","Activation execution key",true,"branoc_starting_third_gate_obsequy");
+  const state = {offers:[first,denied,superOffer],super_activation_offered:true};
+  assert.deepEqual(targetChoices(moveOffers(state, false)), [{id:"first",enabled:true},{id:"second",enabled:false}]);
+  assert.equal(moveOffers(state,false)[0].intent, first.intent);
+  assert.deepEqual(moveOffers(state,true), [superOffer]);
+  assert.deepEqual(moveOffers({...state,super_activation_offered:false},true), []);
+});
+
+test("resolved playback keys and amounts come from O3 and issue #30", () => {
+  const events = rows[1].events;
+  assert.ok(catalog.actions[events[0].action_content_id]);
+  assert.ok(catalog.actions[events[1].action_content_id]);
+  assert.match(resultText(events[0]), /11 damage/);
+  const batch = {batch_id:"id",battle_id:"battle-1",events:[...events].reverse()};
+  assert.deepEqual(orderedBatch(batch,"battle-1"), events);
+  assert.deepEqual(orderedBatch(batch,"different"), []);
+  assert.deepEqual(orderedBatch({...batch,events: [events[0],events[0]]},"battle-1"), []);
+});

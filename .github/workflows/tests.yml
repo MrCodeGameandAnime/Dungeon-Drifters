@@ -72,11 +72,68 @@ jobs:
           echo $! > browser-server.pid
           sleep 2
 
-      - name: Run authoritative Woodland Road smoke
-        run: node web_tests/woodland_smoke.mjs http://127.0.0.1:8765
-
       - name: Run headless browser smoke
         run: node web_tests/browser_smoke.mjs http://127.0.0.1:8765
+
+  graphics:
+    name: Graphics
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: root/tests_graphics
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: root/tests_graphics/package-lock.json
+
+      - name: Build browser distribution
+        run: |
+          set -o pipefail
+          mkdir -p artifacts
+          python ../tools/build_browser_site.py --output ../web/dist 2>&1 | tee artifacts/build.log
+
+      - name: Install graphical test dependencies
+        run: |
+          set -o pipefail
+          npm ci 2>&1 | tee artifacts/npm-install.log
+          npx playwright install --with-deps chromium 2>&1 | tee artifacts/chromium-install.log
+
+      - name: Start graphics test server
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 --directory ../web/dist > artifacts/browser-server.log 2>&1 &
+          for attempt in {1..20}; do
+            if curl --fail --silent http://127.0.0.1:8765/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat artifacts/browser-server.log
+          exit 1
+
+      - name: Run graphical test suite
+        run: |
+          set -o pipefail
+          npm test -- http://127.0.0.1:8765/ artifacts 2>&1 | tee artifacts/graphics-tests.log
+
+      - name: Upload graphics qualification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: graphics-qualification
+          path: root/tests_graphics/artifacts/
+          if-no-files-found: warn
+          retention-days: 14
 
   profile-service:
     name: Profile Service (PostgreSQL)

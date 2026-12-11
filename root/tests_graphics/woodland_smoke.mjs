@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import {chromium} from "playwright";
 import {mkdir} from "node:fs/promises";
 import path from "node:path";
+import {diagnostics} from "./diagnostics.mjs";
 
 const base = process.argv[2];
-if(!base) throw new Error("Usage: node web_tests/woodland_smoke.mjs <built-site-url> [evidence]");
+if(!base) throw new Error("Usage: node woodland_smoke.mjs <built-site-url> [evidence]");
 const evidence=process.argv[3];
 if(evidence)await mkdir(evidence,{recursive:true});
+const evidenceLog = diagnostics(evidence);
 const browser=await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
   ? {executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,args:["--ignore-certificate-errors"]} : {});
 const url=new URL(base);
@@ -33,6 +35,7 @@ async function attack(page,move) {
 
 try {
   const page=await browser.newPage({viewport:{width:1440,height:900}});
+  evidenceLog.watch(page, "page");
   const jsErrors=[];
   page.on("pageerror",error=>jsErrors.push(error.message));
   const requests=[];
@@ -115,6 +118,7 @@ try {
   await page.close();
 
   const mobile=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true,deviceScaleFactor:2});
+  evidenceLog.watch(mobile, "mobile");
   await open(mobile,"azhvielle");
   const controlsMobile=mobile.locator(".woodland-controls");
   await controlsMobile.getByRole("button",{name:"Attack",exact:true}).tap();
@@ -129,6 +133,7 @@ try {
   await mobile.close();
 
   const defeat=await browser.newPage({reducedMotion:"reduce"});
+  evidenceLog.watch(defeat, "defeat");
   await defeat.route("**/python/dd_bridge.py",async route=>{
     const response=await route.fetch();
     // Lower HP only on this fresh synthetic test profile. Combat still runs in Python.
@@ -164,10 +169,17 @@ try {
   await defeat.close();
 
   const missing=await browser.newPage();
+  evidenceLog.watch(missing, "missing");
   await missing.route(url=>url.pathname.endsWith("/Woodland%20Road/Foreground.png"), route=>route.abort());
   await open(missing,"joruun","error");
   await missing.locator(".woodland-controls").getByRole("button",{name:"Classic view",exact:true}).click();
   await missing.locator("#battle-screen").waitFor(timeout);
   assert.equal(await missing.locator(".woodland-world").count(),0);
   console.log("G2|WOODLAND|MISSING_ART_CLASSIC|PASS");
-} finally { await browser.close(); }
+  await evidenceLog.save();
+} catch (error) {
+  await evidenceLog.save(error).catch(diagnosticError => console.error("Could not save browser diagnostics", diagnosticError));
+  throw error;
+} finally {
+  await browser.close();
+}

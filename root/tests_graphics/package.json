@@ -1,0 +1,14 @@
+{
+  "name": "dungeon-drifters-graphics-tests",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "test": "node run.mjs",
+    "test:projection": "node --test projection.test.mjs",
+    "benchmark": "node qualification/benchmark.cjs",
+    "diagnose-dom": "node qualification/dom-diagnostics.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}
