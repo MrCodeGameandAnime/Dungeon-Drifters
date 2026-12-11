@@ -15,6 +15,62 @@ const url=new URL(base);
 url.searchParams.set("graphics","woodland");
 const timeout={timeout:30000};
 
+async function checkOverlay(page, baseline, includeActors = true) {
+  if (!baseline) {
+    await page.locator('.woodland-world [data-clip$="-idle"]').first().waitFor(timeout);
+    await page.waitForFunction(() => {
+      const world = document.querySelector(".woodland-world");
+      return Math.abs(world.getBoundingClientRect().width - world.parentElement.clientWidth) < 1;
+    },null,timeout);
+  }
+  const layout = await page.evaluate(({sameScene, includeActors}) => {
+    const viewport = document.querySelector(".woodland-viewport");
+    const world = viewport.querySelector(".woodland-world");
+    const controls = document.querySelector(".woodland-controls");
+    const hud = viewport.querySelector(".woodland-upper");
+    const rect = node => {
+      const {x, y, width, height} = node.getBoundingClientRect();
+      return {x,y,width,height};
+    };
+    if (!sameScene) window.woodlandSceneNodes = {viewport, world};
+    return {
+      mountedInScene: viewport.contains(controls),
+      sameScene: window.woodlandSceneNodes.viewport === viewport && window.woodlandSceneNodes.world === world,
+      viewport: rect(viewport),
+      world: rect(world),
+      controls: rect(controls),
+      hud: rect(hud),
+      actors: includeActors ? Array.from(world.querySelectorAll('[data-clip$="-idle"]'), node =>
+        [node.dataset.layer, rect(node)]).sort(([a],[b]) => a.localeCompare(b)) : [],
+    };
+  }, {sameScene:Boolean(baseline), includeActors});
+  const {viewport, controls, hud} = layout;
+  assert.ok(layout.mountedInScene, "Controls must be mounted inside the battlefield viewport");
+  assert.ok(layout.sameScene, "Menu transitions must retain the mounted battlefield");
+  assert.ok(controls.width > 0 && controls.height > 0);
+  assert.ok(controls.x >= viewport.x && controls.x + controls.width <= viewport.x + viewport.width + 1);
+  assert.ok(controls.y >= hud.y + hud.height && controls.y + controls.height <= viewport.y + viewport.height + 1);
+  if (baseline) {
+    assert.deepEqual(viewport, baseline.viewport);
+    assert.deepEqual(layout.world, baseline.world);
+    if (includeActors) assert.deepEqual(layout.actors, baseline.actors);
+  } else {
+    assert.equal(layout.actors.length, 2);
+  }
+  return layout;
+}
+
+async function pressGamepad(page, index) {
+  await page.evaluate(async index => {
+    const buttons = window.woodlandTestPad;
+    const frames = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    buttons[index].pressed = true;
+    await frames();
+    buttons[index].pressed = false;
+    await frames();
+  }, index);
+}
+
 async function open(page,id,stage="commands") {
   await page.goto(url.href,{waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>window.__DD_BROWSER_READY__,null,{timeout:120000});
@@ -137,20 +193,30 @@ try {
   assert.equal(expected.intent.move_key,"Crestgrave Reaping");
   assert.equal(before.momentum_enabled,false);
   const controls=page.locator(".woodland-controls");
+  const battlefield = await checkOverlay(page);
   await controls.getByRole("button",{name:"Attack",exact:true}).click();
+  await checkOverlay(page,battlefield);
   if(evidence)await page.screenshot({path:path.join(evidence,"desktop-targeting.png")});
+  await page.evaluate(() => {
+    const buttons = Array.from({length:16}, () => ({pressed:false}));
+    window.woodlandTestPad = buttons;
+    Object.defineProperty(navigator, "getGamepads", {value: () => [{mapping:"standard", buttons}]});
+  });
+  const focusedTarget = await page.evaluate(() => document.activeElement.dataset.choice);
+  await pressGamepad(page,15);
+  assert.notEqual(await page.evaluate(() => document.activeElement.dataset.choice),focusedTarget);
+  await pressGamepad(page,14);
+  await pressGamepad(page,0);
+  await checkOverlay(page,battlefield);
+  await pressGamepad(page,1);
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.choice),focusedTarget);
   await page.keyboard.press("Escape");
   assert.equal(await page.evaluate(()=>document.activeElement.dataset.choice),"move");
   assert.deepEqual(await page.evaluate(()=>window.DDCombatOperations.getEligibility()),before);
   await controls.getByRole("button",{name:"Attack",exact:true}).click();
   await controls.getByRole("button",{name:"Goblin",exact:true}).click();
   assert.ok(!(await controls.locator(".woodland-detail").last().innerText()).includes("MP"));
-  const visible = await page.evaluate(()=>{
-    const hud = document.querySelector(".woodland-upper").getBoundingClientRect();
-    const panel = document.querySelector(".woodland-controls").getBoundingClientRect();
-    return hud.top >= 0 && panel.bottom <= innerHeight + 1 && hud.bottom < panel.top;
-  });
-  assert.equal(visible,true);
+  const abilities = await checkOverlay(page, battlefield);
   if(evidence)await page.screenshot({path:path.join(evidence,"desktop-abilities.png")});
   await page.evaluate(()=>{
     window.g2Observed=[];
@@ -160,8 +226,12 @@ try {
   await action.evaluate(node=>{node.click();node.click();});
   await page.locator('#woodland-battle[data-stage="execution"]').waitFor(timeout);
   await page.waitForFunction(()=>window.g2Observed.length>0,null,timeout);
+  const execution = await checkOverlay(page,battlefield,false);
+  assert.ok(execution.controls.height < abilities.controls.height);
+  assert.equal(await controls.locator('button:not([data-choice="skip"])').count(),0);
   if(evidence)await page.screenshot({path:path.join(evidence,"desktop-impact.png")});
   await page.locator('#woodland-battle[data-stage="commands"]').waitFor(timeout);
+  await checkOverlay(page,battlefield);
   const after=await page.evaluate(()=>window.DDCombatOperations.getEligibility());
   const events=await page.evaluate(()=>window.g2Observed);
   assert.ok(after.revision>before.revision);
@@ -206,15 +276,38 @@ try {
   evidenceLog.watch(mobile, "mobile");
   await open(mobile,"azhvielle");
   const controlsMobile=mobile.locator(".woodland-controls");
+  const wide = await checkOverlay(mobile);
   await controlsMobile.getByRole("button",{name:"Attack",exact:true}).tap();
+  await checkOverlay(mobile,wide);
+  // The battlefield marker must remain reachable above the contextual overlay.
+  await mobile.locator(".woodland-markers").getByRole("button",{name:"Goblin",exact:true}).tap();
+  await checkOverlay(mobile,wide);
+  if(evidence)await mobile.screenshot({path:path.join(evidence,"mobile-abilities.png")});
+  await controlsMobile.getByRole("button",{name:"Back",exact:true}).tap();
+  await controlsMobile.getByRole("button",{name:"Back",exact:true}).tap();
+  await mobile.setViewportSize({width:667,height:375});
+  const narrow = await checkOverlay(mobile);
+  await controlsMobile.getByRole("button",{name:"Attack",exact:true}).tap();
+  await checkOverlay(mobile,narrow);
   await controlsMobile.getByRole("button",{name:"Goblin",exact:true}).tap();
-  const layout=await mobile.evaluate(()=>{
-    const scene=document.querySelector(".woodland-viewport").getBoundingClientRect();
-    const panel=document.querySelector(".woodland-controls").getBoundingClientRect();
-    return scene.bottom<=panel.top && panel.right<=innerWidth+1;
-  });
-  assert.equal(layout,true);
-  if(evidence)await mobile.screenshot({path:path.join(evidence,"mobile-abilities.png"),fullPage:true});
+  await checkOverlay(mobile,narrow);
+  const narrowAbilities = controlsMobile.locator('[data-choice^="offer-"]:enabled');
+  const count = await narrowAbilities.count();
+  assert.ok(count > 2);
+  const narrowAbility = narrowAbilities.last();
+  if(evidence)await mobile.screenshot({path:path.join(evidence,"narrow-abilities.png")});
+  for (let index = 1; index < count; index++) await mobile.keyboard.press("ArrowRight");
+  assert.ok(await narrowAbility.evaluate(node => {
+    const panel = node.closest(".woodland-controls");
+    const item = node.getBoundingClientRect();
+    const view = panel.getBoundingClientRect();
+    return node === document.activeElement && item.top >= view.top && item.bottom <= view.bottom;
+  }));
+  await checkOverlay(mobile,narrow);
+  await narrowAbility.tap();
+  await mobile.locator('#woodland-battle[data-stage="execution"]').waitFor(timeout);
+  await checkOverlay(mobile,narrow,false);
+  console.log("GRAPHICS|VIEWPORT_OVERLAYS|DESKTOP_AND_MOBILE|PASS");
   await mobile.close();
 
   const defeat=await browser.newPage({reducedMotion:"reduce"});

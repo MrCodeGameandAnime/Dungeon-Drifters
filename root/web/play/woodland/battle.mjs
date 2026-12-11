@@ -52,14 +52,14 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
   const markers = el("div","woodland-markers");
   const feedback = el("p","woodland-impact");
   feedback.setAttribute("aria-hidden","true");
-  viewport.append(upper,markers,feedback);
-  const controls = el("div","woodland-controls");
+  const controls = el("div","woodland-overlay woodland-controls");
+  viewport.append(upper,markers,controls);
   const announcements = el("p","woodland-announcement");
   announcements.setAttribute("role","status");
   announcements.setAttribute("aria-live","polite");
   const field = el("div","woodland-field");
   field.append(viewport);
-  host.replaceChildren(field,controls,announcements);
+  host.replaceChildren(field,announcements);
   host.hidden = false;
 
   const sceneId = catalog.battleScenes[eligibility.route_node_id];
@@ -209,7 +209,7 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
       marker.classList.add("woodland-marker");
       marker.dataset.actor=id;
       marker.style.left=`${x/19.2}%`;
-      marker.style.top=`${y/10.8}%`;
+      marker.style.setProperty("--woodland-marker-y", `${y/10.8}%`);
       markers.append(marker);
     }
   }
@@ -231,13 +231,41 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
     return pretty(intent.inventory_action_id ?? intent.action);
   }
 
+  function focusControl(control) {
+    if (!control) return;
+    control.focus({preventScroll: true});
+    // Reveal the focused item by moving only the overlay's scroll position.
+    const panel = controls.getBoundingClientRect();
+    const item = control.getBoundingClientRect();
+    const inset = 4;
+    if (item.top < panel.top + inset) {
+      controls.scrollTop += item.top - panel.top - inset;
+    } else if (item.bottom > panel.bottom - inset) {
+      controls.scrollTop += item.bottom - panel.bottom + inset;
+    }
+  }
+
   function render(focusKey) {
     if (!isCurrent()) return;
     renderStatus();
     renderMarkers();
     host.dataset.stage=stage;
     controls.replaceChildren();
-    const title = {loading:catalog.scenes[sceneId].label,commands:activeName()||"Commands",targeting:"Choose a target",abilities:"Choose an ability",execution:"Resolving action",recovery:"Result awaiting save",error:"Woodland Road unavailable"}[stage];
+    controls.scrollTop = 0;
+    if (stage === "execution") {
+      if (!feedback.textContent) {
+        feedback.textContent = "Resolving action…";
+        announcements.textContent = feedback.textContent;
+      }
+      controls.append(feedback);
+      if (playback) {
+        const skip = button("Skip playback","skip",()=>playback?.abort());
+        controls.append(skip);
+        focusControl(skip);
+      }
+      return;
+    }
+    const title = {loading:catalog.scenes[sceneId].label,commands:activeName()||"Commands",targeting:"Choose a target",abilities:"Choose an ability",recovery:"Result awaiting save",error:"Woodland Road unavailable"}[stage];
     const heading=el("div","woodland-control-heading");
     heading.append(el("h2","",title));
     controls.append(heading);
@@ -294,18 +322,14 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
       }
       choices.append(grid,details("Active",current.actor_instance_id),details("Target",selected));
     }
-    if (stage==="execution") {
-      choices.append(el("p","woodland-caption",feedback.textContent||"Waiting for the engine result…"));
-      if (playback) heading.append(button("Skip playback","skip",()=>playback?.abort()));
-    }
     if (stage==="recovery") choices.append(button("Retry saving result","recover",()=>void recover()));
     if (stage==="error") choices.append(el("p","",notice));
     renderNotice(notice);
     if (stage!=="loading") {
       const focus=Array.from(controls.querySelectorAll("button:not(:disabled)"));
-      (focus.find(node=>node.dataset.choice===focusKey) ??
+      focusControl(focus.find(node=>node.dataset.choice===focusKey) ??
         focus.find(node=>!["classic","super","back"].includes(node.dataset.choice)) ??
-        focus[0])?.focus({preventScroll:true});
+        focus[0]);
     }
   }
 
@@ -325,8 +349,6 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
     feedback.textContent=[affected,message,...details].filter(Boolean).join(" · ");
     feedback.dataset.eventId=event.event_id;
     announcements.textContent=feedback.textContent;
-    const caption=controls.querySelector(".woodland-caption");
-    if(caption)caption.textContent=feedback.textContent;
     host.dispatchEvent(new CustomEvent("woodland-result",{detail:{
       eventId:event.event_id,contentId:event.action_content_id,sequence:event.sequence,
     }}));
@@ -377,7 +399,7 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
     playback = new AbortController();
     const {signal} = playback;
     stage = "execution";
-    render("skip");
+    render();
     try {
       for (const event of events) {
         if (signal.aborted || !isCurrent()) break;
@@ -405,7 +427,7 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
     const buttons=Array.from(controls.querySelectorAll("button:not(:disabled)"));
     if(!buttons.length)return;
     const at=buttons.indexOf(document.activeElement);
-    buttons[(Math.max(0,at)+delta+buttons.length)%buttons.length]?.focus();
+    focusControl(buttons[(Math.max(0,at)+delta+buttons.length)%buttons.length]);
   }
   host.addEventListener("keydown",event=>{
     if(event.key==="Escape"&&["targeting","abilities"].includes(stage)){event.preventDefault();goBack();}
