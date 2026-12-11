@@ -86,6 +86,7 @@ class Battle:
         environmental_hazards=(),
         enemy_damage_retained_percent=100,
         momentum_enabled=True,
+        capture_opening_results=False,
     ):
         Battle._identity_sequence += 1
         self._battle_number = Battle._identity_sequence
@@ -140,6 +141,8 @@ class Battle:
         self._party_state = party_state
         self._smoke_escape_allowed = smoke_escape_allowed
         self._environmental_hazards = hazards
+        if not isinstance(capture_opening_results, bool):
+            raise TypeError("capture_opening_results must be a boolean")
         self.player = player_state.character
         self._enemies = self._normalize_enemies(enemies)
         self._enemy_target_ids = tuple(
@@ -180,6 +183,8 @@ class Battle:
         self._winner_result = None
         self._final_view = None
         self._result_capture_state = None
+        if capture_opening_results:
+            self._capture_opening_results = True
         if self._step_driven and not defer_start:
             self._ensure_started()
 
@@ -439,6 +444,9 @@ class Battle:
         if self._started:
             return
         self._started = True
+        capture_opening_results = getattr(self, "_capture_opening_results", False)
+        if capture_opening_results:
+            self._result_capture_state = [0, 0, [], None]
         self._record_result_event(
             BattleEventType.ENCOUNTER_START,
             action_key=self._enemy_group_label(),
@@ -479,6 +487,9 @@ class Battle:
                 )
             )
         self._advance_automatic_state()
+        if capture_opening_results:
+            del self._capture_opening_results
+
     def _advance_automatic_state(self):
         if self._party_mode:
             self._advance_party_state()

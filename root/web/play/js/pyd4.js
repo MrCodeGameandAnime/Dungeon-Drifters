@@ -237,6 +237,7 @@
 
   window.DDCombatOperations = Object.freeze({
     getEligibility: () => runtime.combatEligibility(),
+    getResultBatch: () => runtime.combatResultBatch(),
     submit: async (intent) => {
       const result = await runtime.submitBattleIntent({
         kind: "battle_intent",

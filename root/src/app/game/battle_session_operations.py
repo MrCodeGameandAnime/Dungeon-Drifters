@@ -26,6 +26,20 @@ def get_session_battle_eligibility(session):
     )
 
 
+def get_session_battle_result_batch(session):
+    battle = session.active_battle
+    if battle is None:
+        return None
+    state = battle._result_capture_state
+    if state is None or not state[0]:
+        return None
+    if state[3] is not None:
+        return state[3]
+    from app.combat.battle_results import build_result_batch
+
+    return build_result_batch(battle)
+
+
 def submit_session_battle_intent(session, intent):
     from app.combat.battle_operations import BattleIntentResult, submit_battle_intent
 

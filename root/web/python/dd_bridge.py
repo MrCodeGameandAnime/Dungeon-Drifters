@@ -32,6 +32,7 @@ def _activate_session(runtime, game, drifter_id, adventure_text=None):
         enemy_factory=create_enemy_state,
         battle_ui_factory=None,
         save_port=runtime._save_port,
+        capture_opening_results=True,
     )
     runtime._session._adventure_text = adventure_text
     runtime._drifter_id = drifter_id
@@ -162,6 +163,15 @@ class BrowserRuntime:
 
         return _project(get_session_battle_eligibility(self._session))
 
+    def combat_result_batch(self):
+        if self._session is None:
+            raise RuntimeError("browser runtime has not started")
+        from app.game.battle_session_operations import (
+            get_session_battle_result_batch,
+        )
+
+        return _project(get_session_battle_result_batch(self._session))
+
     def current_view_json(self):
         return json.dumps(self.current_view(), separators=(",", ":"))
 
@@ -224,6 +234,10 @@ def current_view():
 
 def combat_eligibility():
     return _runtime.combat_eligibility()
+
+
+def combat_result_batch():
+    return _runtime.combat_result_batch()
 
 
 def current_expedition_clock_text():
