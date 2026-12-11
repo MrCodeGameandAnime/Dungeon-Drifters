@@ -13,6 +13,7 @@ await mkdir(evidence, {recursive: true});
 
 const checks = [
   ["Woodland Road preview", ["woodland_smoke.mjs", url, path.join(evidence, "woodland")]],
+  ["Dungeon Approach journey", ["approach_smoke.mjs", url, path.join(evidence, "approach")]],
   ["Presentation projections", ["--test", "projection.test.mjs"]],
   ["G1 mock resources", ["qualification/mock-model-check.cjs", root]],
   ["G1 battlefield composition", ["qualification/composition.cjs", root, path.join(evidence, "composition")]],

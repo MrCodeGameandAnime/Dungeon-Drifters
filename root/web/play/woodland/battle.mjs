@@ -2,7 +2,7 @@ import {catalog} from "./catalog.mjs";
 import {actorLayout, labelStatus, moveOffers, orderedBatch, resultText, targetChoices} from "./projection.mjs";
 import {createScene} from "./scene.mjs";
 
-export {sceneAvailable} from "./projection.mjs";
+export {sceneAvailable, routeSceneAfter} from "./projection.mjs";
 
 const commands = [["Attack","move"],["Defend","defend"],["Heal","heal"],["Items","items"]];
 const itemNames = {healing_potion:"Healing Potion",mana_potion:"Mana Potion"};
@@ -13,6 +13,28 @@ function el(tag, className, text = "") {
   if (className) node.className = className;
   node.textContent = text;
   return node;
+}
+
+export function mountRouteScene(panel, sceneId) {
+  const frame = el("div", "woodland-route-scene");
+  const viewport = el("div", "woodland-viewport");
+  const heading = panel.querySelector(".panel-heading");
+  frame.setAttribute("aria-hidden", "true");
+  frame.hidden = true;
+  frame.append(viewport);
+  heading.after(frame);
+  const scene = createScene(viewport, [], sceneId);
+  let active = true;
+  const dispose = () => {
+    if (!active) return;
+    active = false;
+    scene.dispose();
+    frame.remove();
+  };
+  void scene.start().then(() => {
+    if (active) frame.hidden = false;
+  }).catch(dispose);
+  return {dispose};
 }
 
 export function mountWoodland({host, runtime, eligibility, openingBatch, view, onView, onExit, onClassic}) {
@@ -40,7 +62,8 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
   host.replaceChildren(field,controls,announcements);
   host.hidden = false;
 
-  const scene = createScene(viewport,actors);
+  const sceneId = catalog.battleScenes[eligibility.route_node_id];
+  const scene = createScene(viewport, actors, sceneId);
   const life = new AbortController();
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   let stage = "loading";
@@ -214,7 +237,7 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
     renderMarkers();
     host.dataset.stage=stage;
     controls.replaceChildren();
-    const title = {loading:"Woodland Road",commands:activeName()||"Commands",targeting:"Choose a target",abilities:"Choose an ability",execution:"Resolving action",recovery:"Result awaiting save",error:"Woodland Road unavailable"}[stage];
+    const title = {loading:catalog.scenes[sceneId].label,commands:activeName()||"Commands",targeting:"Choose a target",abilities:"Choose an ability",execution:"Resolving action",recovery:"Result awaiting save",error:"Woodland Road unavailable"}[stage];
     const heading=el("div","woodland-control-heading");
     heading.append(el("h2","",title));
     controls.append(heading);

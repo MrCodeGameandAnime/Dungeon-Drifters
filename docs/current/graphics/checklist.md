@@ -1,6 +1,6 @@
 # Dungeon Drifters graphical production checklist
 
-**G0 and G1.1–G1.4 accepted · O0–O9 reconciled · December 10, 2026**
+**G0 and G1 accepted · G2 and G3 implemented · December 11, 2026**
 
 Use this alongside the [roadmap](development-roadmap.md), [G0 procedure](g0-readiness-audit.md), [G0 acceptance](g0-acceptance.md), the [renderer decision](g1-1-renderer-decision.md), the [G1.2 disposition](g1-2-composition-disposition.md), and the [G1 qualification report](g1-qualification.md). Each row tracks an outcome and the evidence needed to close it. `Completed` means a stated documentation or intake task has been delivered. `Verified` means direct evidence supports the stated observation at its recorded revision. `Outstanding` means work or evidence remains. `Blocked` names a dependency currently preventing the condition. `Owner decision` awaits explicit direction or acceptance. `Deferred` records an accepted dependency outside the current package. A stage's authorization applies to every row under that stage. Record SHA, source or run, result and reviewer when closing a row. Artwork delivered, offline playback, implementation and in-game qualification are distinct.
 
@@ -35,7 +35,7 @@ Use this alongside the [roadmap](development-roadmap.md), [G0 procedure](g0-read
 | --- | --- | --- |
 | ENV-01 | Verified | Locate six Approach directories, placement records, environment inventory and handoff. Read-only source check confirms Woodland Road stack/Falling Leaves values and the current route. |
 | ENV-02 | Verified | G0 registered the committed environments, placements, shared ambient sheets and route variants. Review evidence gaps remain deferred. Verified source availability and registration metadata precede rendered qualification in ENV-03. |
-| ENV-03 | Outstanding | Woodland Road registration, layer order and single Falling Leaves loop are verified in the G1.2 lab. Other scenes and full in-game environmental playback remain outstanding. |
+| ENV-03 | Verified | The [G3 Approach smoke](g3-approach-integration.md) covers canonical scene registration for all eight battles, three Rest backdrops and the live Dungeon Entrance/Hub transition. Owner artwork and physical-device review remain separate. |
 | DR-01 | Verified | Locate committed timing documents for Ser Branoc, Azhvielle, Zhaivra Kelyth and Joruun Veyr. |
 | DR-02 | Deferred | G0 registered starter source sheets and documented Branoc filename aliases. Advancement clip mappings and final timing remain deferred. Reviewed artwork and qualified playback remain distinct. |
 | EN-01 | Verified | Locate timing documents for Goblin, Warrior, Shaman, Elite and Lord, and the independent Battle Standard. Source confirms Lord/Goblin/Warrior final roster. |
@@ -62,8 +62,8 @@ Use this alongside the [roadmap](development-roadmap.md), [G0 procedure](g0-read
 | ID | Status | Condition and evidence |
 | --- | --- | --- |
 | INT-01 | Outstanding | Prove real commands resolve in Python once, resolved outcomes drive playback once, ambiguous actor identities are handled by contract, and refresh or animation interruption does not resend gameplay commands. |
-| INT-02 | Outstanding | Exercise actual opening path with all four Drifters, varied encounters, Rest, boss, victory/defeat, checkpoint, Entrance and first Hub arrival. Use scenario shortcuts only as supplemental evidence. |
-| SAVE-01 | Outstanding | Qualify New Game, existing profile, checkpoint and durable progression across save/reload. Exercise failure/retry paths as applicable and preserve existing schema, migration and profile semantics. |
+| INT-02 | Verified | The Approach browser fixture traverses eight authored battles with Branoc, all three Rest locations and the first Hub arrival. The other three starters select and resolve an authored opening move. The Woodland Road test retains defeat and save coverage. Natural-difficulty end-to-end runs with every starter remain G4 evidence. |
+| SAVE-01 | Outstanding | Existing save and reload regressions remain applicable. An Approach checkpoint saved and reloaded in BrowserRuntime. Standalone scene binding lacks canonical route identity ([#38](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/38)). Complete integrated persistence review in G4. |
 | REG-01 | Outstanding | Qualify content, generated manifests, Python and web tests, compilation, built-site Playwright smoke, existing browser campaign and terminal parity. Track graphical regressions and missing/degraded asset behavior. |
 | REG-02 | Outstanding | Determine applicable profile-service/PostgreSQL, migration and pinned runtime/semantic parity gates. Record exact candidate SHA and compare to accepted evidence. |
 | REL-01 | Outstanding | Merge the exact verified qualified engine SHA into `graphics`, review conflicts and qualify the exact integrated startup-to-first-Hub candidate. Record results and remaining issue dispositions. |

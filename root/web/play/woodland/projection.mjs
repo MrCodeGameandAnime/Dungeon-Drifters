@@ -17,10 +17,18 @@ export function sceneAvailable(eligibility) {
     Object.keys(anchors).every(side => combatants.filter(actor => actor.side === side).length <= 4);
 }
 
+export function routeSceneAfter(eligibility, view) {
+  if (!sceneAvailable(eligibility)) return null;
+  const destination = catalog.afterBattle[eligibility.route_node_id];
+  return destination?.screen === view?.screen ? destination.scene : null;
+}
+
 export function actorLayout({combatants}) {
   return Object.keys(anchors).flatMap(side => {
     const members = combatants.filter(actor => actor.side === side);
-    const slots = anchors[side][Math.min(3, members.length) - 1] ?? [];
+    const boss = side === "enemy" && combatants.some(actor => actor.content_id === "goblin_lord");
+    const slots = boss ? [[1430,820],[1135,878],[1610,716],[1630,900]]
+      : (anchors[side][Math.min(3, members.length) - 1] ?? []);
     return members.map((actor, index) => ({...actor, anchor:slots[index]}));
   });
 }

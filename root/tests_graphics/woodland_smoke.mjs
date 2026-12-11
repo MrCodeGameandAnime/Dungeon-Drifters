@@ -117,7 +117,8 @@ BrowserRuntime.start_game = _g2_opening_start
 
 try {
   await qualifyOpeningAndSuper();
-  const page=await browser.newPage({viewport:{width:1440,height:900}});
+  // Isolate the initial asset-load check from any automatic opening animation.
+  const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:"reduce"});
   evidenceLog.watch(page, "page");
   const jsErrors=[];
   page.on("pageerror",error=>jsErrors.push(error.message));
@@ -127,6 +128,7 @@ try {
   assert.ok(await page.locator("#battle-screen").isHidden());
   assert.ok(await page.locator('[data-layer="leaves"]').count());
   assert.equal(requests.filter(url=>url.endsWith(".png")).length,7);
+  await page.emulateMedia({reducedMotion:"no-preference"});
   if(evidence)await page.screenshot({path:path.join(evidence,"desktop-commands.png")});
 
   const before=await page.evaluate(()=>window.DDCombatOperations.getEligibility());

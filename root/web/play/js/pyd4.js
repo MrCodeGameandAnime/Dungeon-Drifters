@@ -5,7 +5,10 @@
   let drifters = [];
   let expeditionStatusRefreshInFlight = false;
   let startup = null;
-  const woodlandEnabled = new URLSearchParams(window.location.search).get("graphics") === "woodland";
+  const preview = new URLSearchParams(window.location.search).get("graphics");
+  const woodlandEnabled = preview === "woodland" || preview === "approach";
+  let routeScene = null;
+  let routeDestination = null;
   let woodland = null;
   let woodlandVersion = 0;
   let classicUntilExit = false;
@@ -21,6 +24,21 @@
     $("battle-screen").inert = false;
   }
 
+  function clearRouteScene() {
+    routeScene?.dispose();
+    routeScene = null;
+    routeDestination = null;
+  }
+
+  function renderRouteScene(view) {
+    if (routeDestination?.screen !== view.screen) {
+      clearRouteScene();
+    } else if (routeDestination && !routeScene) {
+      const {module, sceneId} = routeDestination;
+      routeScene = module.mountRouteScene($("route-panel"), sceneId);
+    }
+  }
+
   async function showWoodland(view) {
     const version = ++woodlandVersion;
     const host = $("woodland-battle");
@@ -29,7 +47,7 @@
     legacy.hidden = true;
     host.hidden = false;
     host.setAttribute("aria-busy", "true");
-    host.textContent = "Preparing Woodland Road…";
+    host.textContent = "Preparing the battlefield…";
     const current = () => version === woodlandVersion && state === view;
     try {
       const module = await (woodlandModule ??= import("../woodland/battle.mjs"));
@@ -44,6 +62,8 @@
         const exit = (next, classic) => {
           clearWoodland();
           classicUntilExit = classic;
+          const sceneId = classic ? null : module.routeSceneAfter(eligibility, next);
+          if (sceneId) routeDestination = {module, sceneId, screen: next.screen};
           state = next;
           render();
         };
@@ -102,6 +122,7 @@
 
   function showDrifterSelection() {
     clearWoodland();
+    clearRouteScene();
     classicUntilExit = false;
     state = null;
     if (startup) startup.closeSaveDialogs();
@@ -163,6 +184,7 @@
     $("overworld-screen").hidden = battle;
     $("battle-screen").hidden = !battle;
     if (battle) {
+      clearRouteScene();
       battleRenderer.renderBattle(state);
       if (woodlandEnabled && !classicUntilExit && !woodland &&
           (state.interaction_phase === "actions" || state.settlement_pending)) {
@@ -176,6 +198,7 @@
       $("app").removeAttribute("data-interaction-phase");
       $("battle-screen").removeAttribute("data-interaction-phase");
       overworldRenderer.renderOverworld(state);
+      renderRouteScene(state);
     }
   }
 

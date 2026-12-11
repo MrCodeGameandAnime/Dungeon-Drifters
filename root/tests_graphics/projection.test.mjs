@@ -46,3 +46,27 @@ test("resolved playback keys and amounts come from O3 and issue #30", () => {
   assert.deepEqual(orderedBatch(batch,"different"), []);
   assert.deepEqual(orderedBatch({...batch,events: [events[0],events[0]]},"battle-1"), []);
 });
+
+test("all eight authored Approach battles have canonical scene and actor bindings", () => {
+  const cases = {
+    surface_goblin_solo: ["woodland-road", "goblin"],
+    surface_goblin_pair: ["woodland-road", "goblin", "goblin"],
+    surface_warrior_solo: ["woodland-road", "goblin_warrior"],
+    surface_warrior_pair: ["woodland-road", "goblin_warrior", "goblin_warrior"],
+    surface_shaman_solo: ["ritual-clearing", "goblin_shaman"],
+    surface_shaman_pair: ["ritual-clearing", "goblin_shaman", "goblin_shaman"],
+    surface_elite_patrol: ["final-approach", "goblin_elite", "goblin"],
+    surface_goblin_lord: ["lord-battlefield", "goblin_lord", "goblin", "goblin_warrior"],
+  };
+  assert.equal(Object.keys(catalog.encounters).length, 8);
+  for (const [id, [scene, ...enemies]] of Object.entries(cases)) {
+    assert.equal(catalog.encounters[id], id);
+    assert.equal(catalog.battleScenes[id], scene);
+    assert.ok(catalog.scenes[scene].before.length);
+    assert.ok(sceneAvailable({
+      route_id: "surface", route_node_id: id, encounter_id: id,
+      combatants: [{side: "drifter", content_id: "joruun"},
+        ...enemies.map(content_id => ({side: "enemy", content_id}))],
+    }));
+  }
+});

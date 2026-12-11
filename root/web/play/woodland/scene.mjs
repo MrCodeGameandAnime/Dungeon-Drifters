@@ -2,7 +2,6 @@ import {artUrl, catalog} from "./catalog.mjs";
 import {size} from "./projection.mjs";
 
 const scale = .72;
-const scenery = ["background", "midground", "ground", "leaves", "foreground"];
 const duration = clip => catalog.clips[clip]?.times.reduce((sum, time) => sum + time, 0) ?? 0;
 
 function frameAt(clip, time, loop) {
@@ -24,14 +23,22 @@ function wait(ms, signal) {
   });
 }
 
-export function createScene(viewport, actors) {
+export function createScene(viewport, actors, sceneId) {
+  const scenery = catalog.scenes[sceneId];
+  viewport.dataset.scene = sceneId;
+  const lord = scenery.standard && actors.find(actor => actor.content_id === "goblin_lord");
+  const standard = lord ? [lord.anchor[0] + 305 * scale, lord.anchor[1]] : null;
   const world = document.createElement("div");
   world.className = "woodland-world";
   world.setAttribute("aria-hidden","true");
   viewport.prepend(world);
   const layers = new Map();
   const artwork = new Map();
-  const base = new Set([...scenery,...actors.map(actor => catalog.actors[actor.content_id].idle)]);
+  const base = new Set([
+    ...[...scenery.before, ...scenery.after].map(layer => layer.clip),
+    ...actors.map(actor => catalog.actors[actor.content_id].idle),
+  ]);
+  if (standard) base.add(scenery.standard);
   const held = new Map();
   let live = new Set();
   let sequence = null;
@@ -81,7 +88,7 @@ export function createScene(viewport, actors) {
 
   function paint(pictures) {
     const visible = new Set();
-    for (const [order,{id,key,anchor,t=0,loop=false,magnify=scale,opacity=1}] of pictures.entries()) {
+    for (const [order,{id,key,anchor,t=0,loop=false,magnify=scale,opacity=1,size:drawSize}] of pictures.entries()) {
       const url = artwork.get(key)?.url;
       if (!url) continue;
       visible.add(id);
@@ -99,8 +106,10 @@ export function createScene(viewport, actors) {
       const f = frameAt(clip, t, loop);
       const [x,y] = anchor;
       const [px,py] = clip.pivot;
+      const sx = drawSize ? drawSize[0] / w : magnify;
+      const sy = drawSize ? drawSize[1] / h : magnify;
       const css = `width:${w}px;height:${h}px;z-index:${order};opacity:${opacity};` +
-        `transform:translate(${x-px*magnify}px,${y-py*magnify}px) scale(${magnify});` +
+        `transform:translate(${x-px*sx}px,${y-py*sy}px) scale(${sx},${sy});` +
         `background-image:url("${url}");background-position:${-(f%clip.columns)*w}px ${-Math.floor(f/clip.columns)*h}px`;
       if (layer.dataset.paint !== css) {layer.style.cssText = css; layer.dataset.paint = css;}
     }
@@ -110,8 +119,11 @@ export function createScene(viewport, actors) {
   function draw(now) {
     if (disposed) return;
     const time = now - epoch;
-    const pictures = scenery.slice(0,-1).map(key => ({id:key,key,
-      anchor:key === "leaves"?[330,350]:[0,0], t:time, loop:true, magnify:1, opacity:key === "leaves"?.82:1}));
+    const layerPicture = ({clip, offset = 0, ...paint}) => ({
+      id:clip, key:clip, t:time+offset, loop:true, magnify:1, ...paint,
+    });
+    const pictures = scenery.before.map(layerPicture);
+    if (standard) pictures.push({id:"battle-standard",key:scenery.standard,anchor:standard});
     const age = sequence ? now - sequence.start : 0;
     const actorPictures = actors.map(actor => {
       const defaults = catalog.actors[actor.content_id];
@@ -136,11 +148,26 @@ export function createScene(viewport, actors) {
         p.anchor = [p.anchor[0],p.anchor[1] - (age>=lead && !returning ? jump*scale : 0)];
         p.layers = (action.layers ?? []).flatMap((layer,i) => {
           const at = elapsed-layer.offset;
-          if (age<lead || at<0 || at>=duration(layer.clip) || (layer.place==="target" && event.hit !== true)) return [];
+          if (age < lead || at < 0 || at >= (layer.flight ?? duration(layer.clip))) return [];
           const target = actors.find(member => member.instance_id === event.target_instance_id);
-          if (layer.place==="target" && !target) return [];
-          const [x,y] = layer.place==="target" ? target.anchor : p.anchor;
-          return [{id:"effect"+i,key:layer.clip,anchor:[x,layer.place==="target"?y-145:y],t:at,behind:layer.behind}];
+          let anchor = p.anchor;
+          if (layer.place === "target") {
+            if (!target || event.hit !== true) return [];
+            anchor = [target.anchor[0], target.anchor[1]-145];
+          } else if (layer.place === "projectile") {
+            if (!target) return [];
+            const fraction = at / layer.flight;
+            const releaseX = p.anchor[0] + Math.sign(target.anchor[0]-p.anchor[0])*108;
+            anchor = [
+              releaseX + (target.anchor[0]-releaseX)*fraction,
+              p.anchor[1]-150 + (target.anchor[1]-p.anchor[1]+5)*fraction,
+            ];
+          } else if (layer.place === "standard") {
+            if (!standard) return [];
+            anchor = [standard[0]+11*scale, standard[1]-529*scale];
+          }
+          if (layer.shift) anchor = anchor.map((point, axis) => point + layer.shift[axis] * scale);
+          return [{id:"effect"+i,key:layer.clip,anchor,t:at,behind:layer.behind,loop:Boolean(layer.flight)}];
         });
       }
       if (actor.instance_id === event.target_instance_id && artwork.get(hit)?.url && age>=lead+(action?.impact ?? 0) &&
@@ -152,7 +179,7 @@ export function createScene(viewport, actors) {
     for (const {layers,...pose} of actorPictures) {
       pictures.push(...layers.filter(l=>l.behind), pose, ...layers.filter(l=>!l.behind));
     }
-    pictures.push({id:"foreground",key:"foreground",anchor:[0,0],magnify:1});
+    pictures.push(...scenery.after.map(layerPicture));
     paint(pictures);
     frame = requestAnimationFrame(draw);
   }
@@ -187,7 +214,9 @@ export function createScene(viewport, actors) {
       return;
     }
 
-    const candidate = catalog.actions[event.action_content_id];
+    const guard = event.event_type === "defend" && from?.defend;
+    const candidate = catalog.actions[event.action_content_id] ??
+      (guard ? {clip:guard,impact:220} : null);
     const action = !reduced && actor && candidate ? candidate : null;
     const translate = action?.melee && target && actor.instance_id !== target.instance_id;
     const approach = translate ? from.approach : null;
@@ -203,7 +232,7 @@ export function createScene(viewport, actors) {
     const actionTime = duration(action?.clip);
     const visualImpact = lead + (action?.impact ?? 0);
     const end = Math.max(lead+actionTime+duration(retreat),visualImpact+duration(hit),
-      ...((action?.layers??[]).map(layer=>lead+layer.offset+duration(layer.clip))), reduced?55:240);
+      ...((action?.layers??[]).map(layer=>lead+layer.offset+(layer.flight ?? duration(layer.clip)))), reduced?55:240);
     sequence = {start:performance.now(),event,action,approach,retreat,hit,lead,actionTime,end,reach};
     await wait(visualImpact,signal);
     if (!disposed && !signal.aborted) feedback();
