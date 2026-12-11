@@ -1,6 +1,6 @@
 # Dungeon Drifters graphical production checklist
 
-**G0 and G1 accepted · G2 and G3 implemented · December 11, 2026**
+**G3 accepted · G4 qualification ready for owner review · December 11, 2026**
 
 Use this alongside the [roadmap](development-roadmap.md), [G0 procedure](g0-readiness-audit.md), [G0 acceptance](g0-acceptance.md), the [renderer decision](g1-1-renderer-decision.md), the [G1.2 disposition](g1-2-composition-disposition.md), and the [G1 qualification report](g1-qualification.md). Each row tracks an outcome and the evidence needed to close it. `Completed` means a stated documentation or intake task has been delivered. `Verified` means direct evidence supports the stated observation at its recorded revision. `Outstanding` means work or evidence remains. `Blocked` names a dependency currently preventing the condition. `Owner decision` awaits explicit direction or acceptance. `Deferred` records an accepted dependency outside the current package. A stage's authorization applies to every row under that stage. Record SHA, source or run, result and reviewer when closing a row. Artwork delivered, offline playback, implementation and in-game qualification are distinct.
 
@@ -53,8 +53,8 @@ Use this alongside the [roadmap](development-roadmap.md), [G0 procedure](g0-read
 | UI-03 | Outstanding | Provide distinguishable statuses, resource changes, damage/healing, miss/critical and character-specific outcomes. Verify authored semantics and safe focus after state changes. |
 | UI-04 | Owner decision | Positioned DOM scene layers and a programmatic semantic HTML/CSS HUD were selected at G1.1. Typography, sizing, visual treatment, responsive rules and any essential static artwork exception remain owner decisions. |
 | PKG-01 | Outstanding | Define asset manifest/dependencies, stable IDs and URLs, derivative policy, scene-scoped loading, early missing-file detection and runtime fallback. Verify built artifacts preserve canonical sources and omit production-unneeded review media. |
-| PKG-02 | Outstanding | G1.2 recorded observed lab transfer, working-set estimates, formation loads and scene cleanup. Physical-device budgets and production cadence remain outstanding. |
-| PLAT-01 | Outstanding | G1.2 verified desktop and emulated landscape composition and simulated safe areas. Full platform, input and controller focus qualification remains outstanding. |
+| PKG-02 | Outstanding | G4 measured cold startup, scene transfer, animation cadence and browser/GPU process allocations with Python active. Target-device budgets and sustained memory behavior remain open in [#40](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/40). |
+| PLAT-01 | Verified | G4 exercised desktop mouse and keyboard, emulated landscape touch at 844×390 and 667×375, and simulated standard gamepad D-pad, A and B. Physical mobile and controller remain open under G1Q-04. Narrow formation readability stays in review. |
 | PLAT-02 | Owner decision | Approve device/browser matrix and measured acceptance budgets. Native PC, mobile packaging and eventual PS5 qualification require explicit scope and platform criteria. |
 
 ## Integrated gameplay, persistence and release · R2, R5, R6 / G2–G4
@@ -62,11 +62,11 @@ Use this alongside the [roadmap](development-roadmap.md), [G0 procedure](g0-read
 | ID | Status | Condition and evidence |
 | --- | --- | --- |
 | INT-01 | Outstanding | Prove real commands resolve in Python once, resolved outcomes drive playback once, ambiguous actor identities are handled by contract, and refresh or animation interruption does not resend gameplay commands. |
-| INT-02 | Verified | The Approach browser fixture traverses eight authored battles with Branoc, all three Rest locations and the first Hub arrival. The other three starters select and resolve an authored opening move. The Woodland Road test retains defeat and save coverage. Natural-difficulty end-to-end runs with every starter remain G4 evidence. |
-| SAVE-01 | Outstanding | Existing save and reload regressions remain applicable. An Approach checkpoint saved and reloaded in BrowserRuntime. Standalone scene binding lacks canonical route identity ([#38](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/38)). Complete integrated persistence review in G4. |
-| REG-01 | Outstanding | Qualify content, generated manifests, Python and web tests, compilation, built-site Playwright smoke, existing browser campaign and terminal parity. Track graphical regressions and missing/degraded asset behavior. |
+| INT-02 | Verified | [G4](g4-approach-qualification.md) completed 32 battles under authored gameplay across the four starting Drifters, all three Rest stops and first Hub arrival per starter. The test replayed the recorded B2.3G seed and observed 405 player decisions. The Woodland Road smoke retains defeat and retry coverage. |
+| SAVE-01 | Verified | G4 saved at Woodland Rest, opened the checkpoint in a fresh browser context and recovered to the next encounter. Final Rest saves passed. The standalone scene identity gap remains tracked in [#38](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/38). |
+| REG-01 | Verified | Candidate `f98ae5e48e8035095c670a1abe2eb1a835abc934` passed Graphics, Tests, Classic browser smoke and a fresh 249-test terminal/route/persistence/web check. [Candidate Actions run](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48735477464). |
 | REG-02 | Outstanding | Determine applicable profile-service/PostgreSQL, migration and pinned runtime/semantic parity gates. Record exact candidate SHA and compare to accepted evidence. |
-| REL-01 | Outstanding | Merge the exact verified qualified engine SHA into `graphics`, review conflicts and qualify the exact integrated startup-to-first-Hub candidate. Record results and remaining issue dispositions. |
+| REL-01 | Verified | The [G4 qualification record](g4-approach-qualification.md) records the candidate, startup-to-first-Hub results and deferred requirements for owner review. |
 | REL-02 | Owner decision | G0 and G1 are accepted. O0–O9 reconciliation and the Woodland Road G2 preview were authorized. Broader integration into dungeon requires separate authorization. Authorize subsequent milestones, G4 slice acceptance and any integration to `dungeon` as applicable. Full campaign graphical expansion and commercial release require separate authorization. |
 
 ## G1 closeout and retained qualification
