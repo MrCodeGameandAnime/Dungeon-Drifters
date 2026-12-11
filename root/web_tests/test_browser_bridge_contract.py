@@ -454,6 +454,13 @@ def test_browser_battle_projection_exposes_canonical_route_actor_and_action_ids(
         and item["intent"]["target_instance_id"] == enemy["instance_id"]
     )
     assert offer["move_content_id"] == "branoc_starting_crestgrave_reaping"
+    move_offers = [
+        item for item in eligibility["offers"]
+        if item["intent"]["action"] == "move"
+    ]
+    assert move_offers
+    assert all("resource_type" in item for item in move_offers)
+    assert {item["resource_type"] for item in move_offers} >= {"none", "super"}
 
     submitted = runtime.submit_battle_intent(
         dict(offer["intent"], kind="battle_intent")
@@ -466,6 +473,76 @@ def test_browser_battle_projection_exposes_canonical_route_actor_and_action_ids(
     )
     assert action["actor_instance_id"] == drifter["instance_id"]
     assert action["action_content_id"] == "branoc_starting_crestgrave_reaping"
+
+
+def test_browser_bridge_exposes_automatic_opening_batch_without_read_side_effects(
+    monkeypatch,
+):
+    randint_calls = []
+
+    def enemy_first_randint(start, end):
+        randint_calls.append((start, end))
+        return 2 if len(randint_calls) == 1 and (start, end) == (1, 2) else start
+
+    monkeypatch.setattr(randomness, "randint", enemy_first_randint)
+    runtime = bridge.BrowserRuntime(storage=MemoryBrowserStorage())
+    runtime.start_game("branoc")
+    runtime.submit({"kind": "overworld_action", "action": "enter_encounter"})
+    battle = runtime._session.active_battle
+    session = runtime._session
+    rng_calls_before_reads = tuple(randint_calls)
+
+    def capture_state_fingerprint():
+        return tuple(
+            None
+            if state is None
+            else (state[0], state[1], tuple(state[2]), state[3])
+            for state in (
+                battle._result_capture_state,
+                getattr(battle, "_opening_result_capture_state", None),
+            )
+        )
+
+    battle_state_before_reads = (
+        battle.player_state.health.current,
+        tuple(enemy.health.current for enemy in battle.enemies),
+        capture_state_fingerprint(),
+        tuple(battle.presentation_session.entries),
+        session._battle_settlement_pending,
+    )
+    settlement_calls = []
+    settle = session.settle_completed_battle
+
+    def count_settlement(*args, **kwargs):
+        settlement_calls.append((args, kwargs))
+        return settle(*args, **kwargs)
+
+    monkeypatch.setattr(session, "settle_completed_battle", count_settlement)
+
+    first = runtime.combat_result_batch()
+    second = runtime.combat_result_batch()
+
+    assert first == second
+    batch = first
+    assert batch["batch_id"].startswith(batch["battle_id"] + ":result:")
+    assert batch["action_revision"] == 0
+    assert [event["event_type"] for event in batch["events"]] == [
+        "encounter_start",
+        "initiative",
+        "damage",
+    ]
+    assert batch["events"][2]["actor_instance_id"].endswith(":enemy:1")
+    assert batch["events"][2]["target_instance_id"].endswith(":drifter:1")
+    assert batch["events"][2]["damage"] > 0
+    assert tuple(randint_calls) == rng_calls_before_reads
+    assert (
+        battle.player_state.health.current,
+        tuple(enemy.health.current for enemy in battle.enemies),
+        capture_state_fingerprint(),
+        tuple(battle.presentation_session.entries),
+        session._battle_settlement_pending,
+    ) == battle_state_before_reads
+    assert settlement_calls == []
 
 
 def test_bridge_projection_recursively_serializes_combat_outcomes():

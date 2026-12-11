@@ -3,6 +3,7 @@ from dataclasses import is_dataclass
 import pytest
 
 from app.combat.battle import Battle
+from app.combat.move import ResourceType, TargetType
 from app.combat.battle_operations import (
     combatant_instance_id,
     get_battle_eligibility,
@@ -14,9 +15,13 @@ from app.content.catalog import (
     create_enemy_definition,
     get_drifter_spec,
 )
+from app.content.advancement_combat_spec import get_advancement_move
 from app.enemies.state import EnemyState
 from app.game.party_state import PartyState
-from app.game.battle_session_operations import submit_session_battle_intent
+from app.game.battle_session_operations import (
+    get_session_battle_result_batch,
+    submit_session_battle_intent,
+)
 from app.player.player_state import PlayerState
 from app.commands.battle import (
     ChooseAction,
@@ -51,6 +56,7 @@ def make_battle(
     party=(),
     defer_start=False,
     momentum_enabled=True,
+    capture_opening_results=False,
 ):
     player = PlayerState(create_drifter(drifter_id))
     enemies = tuple(
@@ -67,6 +73,7 @@ def make_battle(
         party=party,
         defer_start=defer_start,
         momentum_enabled=momentum_enabled,
+        capture_opening_results=capture_opening_results,
     )
     return battle, player, enemies, rng
 
@@ -103,6 +110,17 @@ def fingerprint(battle, rng):
         battle._selected_healing_item_id,
         battle._selected_inventory_item_id,
         battle._selected_inventory_companion_id,
+        (
+            tuple(
+                None
+                if state is None
+                else (state[0], state[1], tuple(state[2]), state[3])
+                for state in (
+                    battle._result_capture_state,
+                    getattr(battle, "_opening_result_capture_state", None),
+                )
+            )
+        ),
     )
 
 
@@ -325,6 +343,7 @@ def test_legacy_and_complete_intents_share_passive_adjusted_move_eligibility():
     assert complete_battle.result_batch.events[0].resource_spent == 5
 
     battle, player = configured_battle()
+    opening_batch = battle.result_batch
     battle.submit(ChooseAction(ActionIntent.ATTACK))
     legacy_move = next(
         option
@@ -336,6 +355,7 @@ def test_legacy_and_complete_intents_share_passive_adjusted_move_eligibility():
     battle.submit(ChooseMove("Gravemantle Rupture"))
 
     assert player.mana_resource.current == 0
+    assert opening_batch is None
     assert battle.result_batch is None
 
 
@@ -353,6 +373,7 @@ def test_o3_ordered_result_batch_is_identity_bound_and_separate_from_display_log
         resolver=CombatResolver(rng=CountingRng()),
         rng=CountingRng(),
         presentation_session=session,
+        capture_opening_results=True,
     )
 
     eligibility = get_battle_eligibility(battle)
@@ -363,7 +384,12 @@ def test_o3_ordered_result_batch_is_identity_bound_and_separate_from_display_log
     assert eligibility.momentum_enabled is True
     assert len(eligibility.combatant_states) == 3
     assert eligibility.combatant_states[0].instance_id == active_id
-    assert battle.result_batch is None
+    opening_batch = battle.result_batch
+    assert opening_batch is not None
+    assert tuple(event.event_type for event in opening_batch.events) == (
+        "encounter_start",
+        "initiative",
+    )
 
     target_id = combatant_instance_id(battle, enemies[1])
     offer = next(
@@ -379,6 +405,10 @@ def test_o3_ordered_result_batch_is_identity_bound_and_separate_from_display_log
     view = battle.current_view()
     batch = operation_result.result_batch
     assert batch.battle_id == eligibility.battle_id
+    assert batch.batch_id != opening_batch.batch_id
+    assert {event.event_id for event in batch.events}.isdisjoint(
+        event.event_id for event in opening_batch.events
+    )
     assert batch.action_revision == eligibility.revision
     assert len(batch.events) >= 3
     assert tuple(event.sequence for event in batch.events) == tuple(
@@ -409,6 +439,8 @@ def test_o3_ordered_result_batch_is_identity_bound_and_separate_from_display_log
     projected_eligibility = project(get_battle_eligibility(battle))
     assert projected_eligibility["initiative"]["current_actor_instance_id"]
     assert projected_eligibility["combatant_states"][0]["instance_id"]
+    session = type("BattleSession", (), {"active_battle": battle})()
+    assert get_session_battle_result_batch(session) == batch
 
     next_eligibility = get_battle_eligibility(battle)
     next_offer = next(
@@ -632,6 +664,164 @@ def test_combat_eligibility_exposes_canonical_content_and_move_identities():
     assert enemy.content_id == "goblin"
     assert offer.intent.move_key == "Crestgrave Reaping"
     assert offer.move_content_id == "branoc_starting_crestgrave_reaping"
+
+
+@pytest.mark.parametrize("drifter_id", ("branoc", "azhvielle", "zhaivra", "joruun"))
+def test_offers_expose_resource_class_for_starting_and_advancement_supers(drifter_id):
+    battle, player, enemies, _rng = make_battle(
+        enemy_count=1,
+        drifter_id=drifter_id,
+    )
+    target_id = combatant_instance_id(battle, enemies[0])
+    actor_id = combatant_instance_id(battle, player)
+    starting_super = next(
+        move for move in player.combat_moves
+        if move.resource_type is ResourceType.SUPER
+    )
+    eligibility = get_battle_eligibility(battle)
+    starting_moves = tuple(player.combat_moves)
+    starting_offer = next(
+        offer for offer in eligibility.offers
+        if offer.intent.action is BattleIntentAction.MOVE
+        and offer.intent.move_key == starting_super.name
+        and offer.intent.target_instance_id == (
+            actor_id if starting_super.target is TargetType.SELF else target_id
+        )
+    )
+    ordinary_move = next(
+        move for move in player.combat_moves
+        if move.resource_type is not ResourceType.SUPER
+    )
+    ordinary_offer = next(
+        offer for offer in eligibility.offers
+        if offer.intent.action is BattleIntentAction.MOVE
+        and offer.intent.move_key == ordinary_move.name
+        and offer.intent.target_instance_id == (
+            actor_id if ordinary_move.target is TargetType.SELF else target_id
+        )
+    )
+    for move in starting_moves:
+        matching_offers = tuple(
+            offer for offer in eligibility.offers
+            if offer.intent.action is BattleIntentAction.MOVE
+            and offer.intent.move_key == move.name
+        )
+        assert matching_offers
+        assert all(offer.resource_type is move.resource_type for offer in matching_offers)
+
+    player.gain_experience(1_000_000)
+    super_skill_id = f"{drifter_id}_a04"
+    mana_skill_id = f"{drifter_id}_a02"
+    player.purchase_advancement(mana_skill_id)
+    player.equip_normal_move(mana_skill_id, slot=0)
+    player.purchase_advancement(super_skill_id)
+    mana_move = get_advancement_move(mana_skill_id)
+    advancement_super = get_advancement_move(super_skill_id)
+    learned_eligibility = get_battle_eligibility(battle)
+    mana_offer = next(
+        offer for offer in learned_eligibility.offers
+        if offer.intent.action is BattleIntentAction.MOVE
+        and offer.intent.move_key == mana_move.name
+        and offer.intent.target_instance_id == (
+            actor_id if mana_move.target is TargetType.SELF else target_id
+        )
+    )
+    advancement_offer = next(
+        offer for offer in learned_eligibility.offers
+        if offer.intent.action is BattleIntentAction.MOVE
+        and offer.intent.move_key == advancement_super.name
+        and offer.intent.target_instance_id == (
+            actor_id if advancement_super.target is TargetType.SELF else target_id
+        )
+    )
+
+    assert starting_offer.resource_type is ResourceType.SUPER
+    assert ordinary_offer.resource_type is ordinary_move.resource_type
+    assert mana_offer.resource_type is ResourceType.MANA
+    assert advancement_offer.resource_type is ResourceType.SUPER
+
+
+def test_opening_result_batch_is_exposed_for_player_first_battle_and_reads_are_pure():
+    battle, _player, _enemies, rng = make_battle(
+        enemy_count=1,
+        capture_opening_results=True,
+    )
+    before_queries = fingerprint(battle, rng)
+
+    first = get_battle_eligibility(battle)
+    second = get_battle_eligibility(battle)
+    session = type("BattleSession", (), {"active_battle": battle})()
+    batch = get_session_battle_result_batch(session)
+    repeated_batch = get_session_battle_result_batch(session)
+
+    assert batch is not None
+    assert batch == repeated_batch
+    assert batch.battle_id == first.battle_id
+    assert batch.action_revision == 0
+    assert tuple(event.sequence for event in batch.events) == (1, 2)
+    assert tuple(event.event_type for event in batch.events) == (
+        "encounter_start",
+        "initiative",
+    )
+    assert all(event.event_id.startswith(batch.batch_id + ":") for event in batch.events)
+    assert second.battle_id == first.battle_id
+    assert fingerprint(battle, rng) == before_queries
+
+
+def test_opening_result_capture_is_opt_in_for_legacy_battles():
+    battle, _player, _enemies, _rng = make_battle(enemy_count=1)
+
+    assert battle._result_capture_state is None
+    assert not hasattr(battle, "_capture_opening_results")
+    assert not hasattr(battle, "_opening_result_capture_state")
+    assert get_session_battle_result_batch(
+        type("BattleSession", (), {"active_battle": battle})()
+    ) is None
+
+
+def test_opening_result_batch_contains_enemy_first_action_with_stable_identities():
+    class EnemyFirstRng(CountingRng):
+        def randint(self, start, end):
+            self.randint_calls.append((start, end))
+            if len(self.randint_calls) == 1:
+                return 2
+            return start
+
+    player = PlayerState(create_drifter("branoc"))
+    enemy = EnemyState(create_enemy_definition("goblin"))
+    rng = EnemyFirstRng()
+    battle = Battle(
+        player,
+        (enemy,),
+        ui=None,
+        resolver=CombatResolver(rng=rng),
+        rng=rng,
+        capture_opening_results=True,
+    )
+    before_queries = fingerprint(battle, rng)
+
+    first = get_battle_eligibility(battle)
+    second = get_battle_eligibility(battle)
+    session = type("BattleSession", (), {"active_battle": battle})()
+    batch = get_session_battle_result_batch(session)
+    repeated_batch = get_session_battle_result_batch(session)
+    assert batch is not None
+    enemy_id = combatant_instance_id(battle, enemy)
+    player_id = combatant_instance_id(battle, player)
+    enemy_action = next(
+        event for event in batch.events
+        if event.actor_instance_id == enemy_id and event.action_key is not None
+    )
+
+    assert len(batch.events) == 3
+    assert batch.events[0].event_type == "encounter_start"
+    assert batch.events[1].event_type == "initiative"
+    assert enemy_action.target_instance_id == player_id
+    assert enemy_action.event_id.startswith(batch.batch_id + ":")
+    assert enemy_action.damage > 0
+    assert batch == repeated_batch
+    assert second.battle_id == first.battle_id
+    assert fingerprint(battle, rng) == before_queries
 
 
 def test_party_eligibility_tracks_the_current_actor_and_instance_targets():

@@ -1594,6 +1594,45 @@ try {
     "entering an encounter did not replace the Overworld with the Battle surface",
   );
 
+  const openingProjectionBefore = await page.evaluate(async () => ({
+    eligibility: await window.DDCombatOperations.getEligibility(),
+    player: document.getElementById("player-panel").innerText,
+    enemies: document.getElementById("enemy-panel").innerText,
+    log: document.getElementById("battle-log").innerText,
+  }));
+  const openingBatch = await page.evaluate(() =>
+    window.DDCombatOperations.getResultBatch(),
+  );
+  const repeatedOpeningBatch = await page.evaluate(() =>
+    window.DDCombatOperations.getResultBatch(),
+  );
+  const openingProjectionAfter = await page.evaluate(async () => ({
+    eligibility: await window.DDCombatOperations.getEligibility(),
+    player: document.getElementById("player-panel").innerText,
+    enemies: document.getElementById("enemy-panel").innerText,
+    log: document.getElementById("battle-log").innerText,
+  }));
+  requireCondition(
+    Boolean(openingBatch),
+    "browser combat operations did not expose an opening result batch",
+  );
+  requireCondition(
+    openingBatch.batch_id === repeatedOpeningBatch.batch_id &&
+      openingBatch.battle_id === openingProjectionBefore.eligibility.battle_id &&
+      openingBatch.action_revision === 0 &&
+      openingBatch.events.length >= 2 &&
+      openingBatch.events[0].event_type === "encounter_start" &&
+      openingBatch.events[1].event_type === "initiative" &&
+      openingBatch.events.every((event) => event.event_id.startsWith(`${openingBatch.batch_id}:`)) &&
+      JSON.stringify(openingBatch) === JSON.stringify(repeatedOpeningBatch),
+    `opening result batch lost stable authoritative identities: ${JSON.stringify(openingBatch)}`,
+  );
+  requireCondition(
+    JSON.stringify(openingProjectionBefore) === JSON.stringify(openingProjectionAfter),
+    "reading the opening result batch changed battle projection or display state",
+  );
+  console.log("I33_I34_BROWSER|OPENING_RESULT_READ_PURE|PASS");
+
   const battleOrder = await page.evaluate(() => {
     const ids = ["battle-status", "momentum-meter", "battle-matchup", "battle-log", "controls-panel", "super-meter"];
     const elements = ids.map((id) => document.getElementById(id));

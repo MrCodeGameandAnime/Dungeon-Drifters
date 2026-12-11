@@ -33,10 +33,25 @@ class CombatantInstance(_ImmutableValue):
 
 
 class BattleIntentOffer(_ImmutableValue):
-    _field_names = ("intent", "enabled", "disabled_reason", "move_content_id")
+    _field_names = (
+        "intent",
+        "enabled",
+        "disabled_reason",
+        "move_content_id",
+        "resource_type",
+    )
 
-    def __init__(self, intent, enabled, disabled_reason=None, move_content_id=None):
-        self._initialize((intent, enabled, disabled_reason, move_content_id))
+    def __init__(
+        self,
+        intent,
+        enabled,
+        disabled_reason=None,
+        move_content_id=None,
+        resource_type=None,
+    ):
+        self._initialize(
+            (intent, enabled, disabled_reason, move_content_id, resource_type)
+        )
 
     def __post_init__(self):
         if not isinstance(self.intent, BattleIntent):
@@ -50,6 +65,13 @@ class BattleIntentOffer(_ImmutableValue):
             raise ValueError("disabled offers require a reason")
         if self.move_content_id is not None:
             _nonempty("move_content_id", self.move_content_id)
+        if self.resource_type is not None:
+            from app.combat.move import ResourceType
+
+            if not isinstance(self.resource_type, ResourceType):
+                raise TypeError("resource_type must be a ResourceType")
+            if self.intent.action is not BattleIntentAction.MOVE:
+                raise ValueError("only move offers can have a resource type")
 
 
 class BattleEligibility(_ImmutableValue):
@@ -369,6 +391,7 @@ def action_offers(battle, actor):
                     move_key=move.name,
                     target_instance_id=combatant_instance_id(battle, target),
                     move_content_id=authored_move_content_id_for(actor, move.name),
+                    resource_type=move.resource_type,
                 )
             )
 
@@ -624,6 +647,7 @@ def _offer(
     item_id=None,
     inventory_action_id=None,
     move_content_id=None,
+    resource_type=None,
 ):
     actor = _current_player_action_actor(battle)
     intent = BattleIntent(
@@ -641,6 +665,7 @@ def _offer(
         enabled=enabled_reason is None,
         disabled_reason=enabled_reason,
         move_content_id=move_content_id,
+        resource_type=resource_type,
     )
 
 
