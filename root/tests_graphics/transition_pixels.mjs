@@ -90,11 +90,20 @@ try {
       await new Promise(requestAnimationFrame);
       const idle = document.querySelectorAll('[data-clip$="-idle"]').length;
       scene.dispose();
-      return {feedback,idle};
+      const active = sheets.filter(ref => ref.deref()?.hasAttribute("src")).length;
+      return {feedback,idle,active};
     },mode);
-    assert.deepEqual(outcome,{feedback:0,idle:mode==="dispose"?0:2});
-    await client.send("HeapProfiler.collectGarbage");
-    const retained = await page.evaluate(()=>sheets.filter(ref=>ref.deref()).length);
+    assert.deepEqual(outcome,{feedback:0,idle:mode==="dispose"?0:2,active:0});
+    // Chromium may finish cancelled image tasks after the decode promise rejects.
+    // Check immediate source release above, then allow bounded time for collection.
+    let retained;
+    for (let attempt=0;attempt<8;attempt++) {
+      await page.evaluate(()=>new Promise(requestAnimationFrame));
+      await client.send("HeapProfiler.collectGarbage");
+      retained = await page.evaluate(()=>sheets.filter(ref=>ref.deref()).length);
+      if (retained===0) break;
+      console.log(mode,"images awaiting collection",retained);
+    }
     assert.equal(retained,0,"Retained artwork after "+mode);
   }
   assert.ok(frames.length>25,"Insufficient browser frames");
