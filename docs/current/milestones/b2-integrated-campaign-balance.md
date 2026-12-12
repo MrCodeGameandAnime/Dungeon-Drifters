@@ -1,13 +1,13 @@
 # B2 Integrated Campaign Balance
 
-**Status:** B2.1-B2.4 measurement and integrated qualification complete; B2 remains OPEN pending B2.5 independent review. The owner-approved B2.3A Mana correction and B2.3G localized Surface configuration remain the only production balance changes. No additional balance changes or M9 work are authorized.
+**Status:** B2.1-B2.4A measurement and integrated qualification complete. B2.5 independent review is accepted and B2 is CLOSED; the existing production balance configuration is accepted for V1.0. The B2.3A Mana correction and B2.3G localized Surface configuration remain the only production balance changes.
 **Baseline:** B1 implementation `0ec9ac9dd971a8c8d9905073c544ecb7cdfb5ebf`
 **Baseline hosted CI:** [46560722663](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46560722663)
 **Report date:** 2026-12-04
 
 ## Decision Boundary
 
-B1 is closed and sealed. This report preserves the historical measurement record and subsequent owner dispositions. The approved production changes are limited to the three Azhvielle Mana costs recorded under B2.3A and the localized Surface damage/Momentum configuration recorded under B2.3G. B2.4 adds diagnostic qualification only. B2 remains open for independent review; no other balance change or M9 work is authorized.
+B1 is closed and sealed. This report preserves the historical measurement record and subsequent owner dispositions. The approved production changes are limited to the three Azhvielle Mana costs recorded under B2.3A and the localized Surface damage/Momentum configuration recorded under B2.3G. B2.4 adds diagnostic qualification only. B2.5 acceptance closes B2 without authorizing further numerical changes or beginning M9. Earlier subsection status and STOP statements are retained as historical records of their respective decision points; the final B2.5 disposition below is authoritative for current status.
 
 The owner clarified that Levels 75-100 should be demanding to attain, not necessarily difficult against early-campaign enemies once attained; overpowering earlier content through investment is intentional. The owner rejected blanket Tier III HP multipliers and reducing Growth Points. Those decisions are reflected below; the existing XP curve, three Growth Points per level, enemy profiles, Tier V rarity, Drifter differentiation, and Momentum remain unchanged.
 
@@ -1212,3 +1212,25 @@ In a clean CPython 3.14.6 environment installed through the service requirements
 No production game runtime, authored content, save schema, or B2.4 campaign evidence changed. The B2.4 archive remains unchanged at SHA-256 `a800d814d563b646c97946b55648eaa4cc4c80062c25fbc83b6d51889d12e262`. MicroPython remains covered by the existing 408-file production-runtime equivalence and approved 1488/1216 KiB results.
 
 Implementation commit `19497f0131104d1e7c8338c6768a6c896cb662fe` passed exact-SHA hosted qualification in [Actions run 47405657632](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/47405657632): 3,104 root tests, 99 web tests, and all 57 profile-service tests passed. Authored-content validation, compilation, browser build, cumulative Playwright smoke, PostgreSQL integration, migration-from-zero, and Alembic parity passed. The resolved environment installed FastAPI 0.165.1 and OpenTelemetry API 1.45.3. The [rolling export run 47405657365](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/47405657365) passed on the same exact SHA. This successful qualification supplements, and does not rewrite, the preserved B2.4 failure above. No fresh MicroPython run was needed because production runtime files are unchanged and the existing runtime-equivalence evidence applies.
+
+## B2.5 | Final Acceptance and Closure
+
+**Disposition:** The owner accepted the independent B2.5 review on 2026-12-12. B2 Integrated Campaign Balance is CLOSED, and the existing production balance configuration is accepted for V1.0.
+
+The accepted review confirms:
+
+- All production balance changes remained within the approved scope.
+- All 48 starting-character qualification journeys reached the Hub and could afford first recruitment. All 392 recorded Surface battle attempts used the approved combat configuration.
+- All four integrated campaign journeys completed Floor I and successfully reloaded. The Branoc journey demonstrated legitimate progression through Floor V and the persistent Region 2 unlock.
+- All 137 integrated battle configurations matched their expected settings, and independent reconciliation of shared gold matched the recorded final state across all four journeys.
+- B2.4A resolved the profile-service dependency failure and passed exact-SHA hosted qualification, including PostgreSQL integration, migration-from-zero, and Alembic parity.
+
+The documented limitations on sampled strategies, party compositions, long-term economy, and profession progression are accepted. Universal success across every possible build or strategy was not an acceptance requirement. Preserve all measurement archives, historical failures, investigation findings, and limitations unchanged.
+
+The accepted production configuration is:
+
+- Azhvielle's approved global Mana costs: Gloamweight Sepulcher 4, Mournglass Bloom 3, and Gravemantle Rupture 6.
+- Surface-local enemy-attributed damage retention of 65% for ordinary encounters and 50% for the Goblin Lord, with Momentum disabled on the Surface. The tutorial and all post-Surface combat retain the existing 100% damage configuration and enabled Momentum.
+- Existing XP progression, three Growth Points per level, authored enemy profiles and encounter compositions, intended overleveling benefits, and Tier V rarity remain unchanged.
+
+The separate [Crafting Progression Balance Review](../../future/crafting-progression-balance.md) remains outstanding as an independent balance campaign; it does not reopen or block B2 closure. M9 remains subject to separate authorization.
