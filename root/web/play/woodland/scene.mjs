@@ -71,30 +71,40 @@ export function createScene(viewport, actors, sceneId) {
   let disposed = false;
   const epoch = performance.now();
 
-  // Each layer needs its own movable element, even when two actors share a sheet URL.
   function sheet(id, key) {
-    return artwork.get(key)?.get(id)?.image;
+    return artwork.get(key)?.images.get(id);
+  }
+
+  function prepareSheet(key) {
+    const request = new AbortController();
+    const entry = {request, images:new Map()};
+    artwork.set(key,entry);
+    entry.ready = (async () => {
+      const response = await fetch(artUrl(catalog.clips[key].path),{signal:request.signal});
+      if (!response.ok) throw new Error("Artwork unavailable: "+key);
+      const blob = await response.blob();
+      request.signal.throwIfAborted();
+      entry.url = URL.createObjectURL(blob);
+    })().catch(error => {
+      if (artwork.get(key) === entry) artwork.delete(key);
+      throw error;
+    });
+    return entry;
   }
 
   async function load(poses, signal) {
-    const requested = poses.map(([id,key]) => {
-      if (!artwork.has(key)) artwork.set(key,new Map());
-      const entries = artwork.get(key);
-      if (entries.has(id)) return entries.get(id).ready;
+    const requested = poses.map(async ([id,key]) => {
+      const entry = artwork.get(key) ?? prepareSheet(key);
+      await entry.ready;
+      const {signal:released} = entry.request;
+      if (released.aborted || entry.images.has(id)) return;
+      // Share the fetched sheet, but decode the actual element for each actor.
       const image = new Image();
       image.alt = "";
       image.draggable = false;
-      image.src = artUrl(catalog.clips[key].path);
-      const entry = {};
-      entries.set(id,entry);
-      entry.ready = image.decode().then(() => {
-        if (entries.get(id) === entry) entry.image = image;
-      }).catch(error => {
-        if (entries.get(id) === entry) entries.delete(id);
-        throw error;
-      });
-      entry.cancel = () => image.removeAttribute("src");
-      return entry.ready;
+      image.src = entry.url;
+      await image.decode();
+      if (!released.aborted) entry.images.set(id,image);
     });
     signal?.addEventListener("abort",clear,{once:true});
     try {
@@ -107,13 +117,13 @@ export function createScene(viewport, actors, sceneId) {
   }
 
   function release(keys) {
-    for (const [key,entries] of artwork) {
+    for (const [key,entry] of artwork) {
       if (keys.has(key)) continue;
-      for (const entry of entries.values()) {
-        // A mounted pose stays visible until the next paint replaces it.
-        if (!entry.image?.isConnected || disposed) entry.cancel();
-      }
-      entries.clear();
+      entry.request.abort();
+      // Revoke the URL and drop ownership. Clearing src on a detached image
+      // can register a document-level viewport listener in Chromium.
+      entry.images.clear();
+      if (entry.url) URL.revokeObjectURL(entry.url);
       artwork.delete(key);
     }
   }

@@ -43,6 +43,29 @@ try {
     frames.push(data);
     void client.send("Page.screencastFrameAck",{sessionId}).catch(()=>{});
   });
+  // Weak probes must not keep disposed sheets alive.
+  await page.evaluate(() => {
+    window.sheets = [];
+    window.liveUrls = new Set();
+    const create = URL.createObjectURL.bind(URL);
+    const revoke = URL.revokeObjectURL.bind(URL);
+    URL.createObjectURL = blob => {
+      const url = create(blob);
+      liveUrls.add(url);
+      return url;
+    };
+    URL.revokeObjectURL = url => {
+      liveUrls.delete(url);
+      revoke(url);
+    };
+    window.Image = new Proxy(Image, {
+      construct(target,args) {
+        const image = new target(...args);
+        sheets.push(new WeakRef(image));
+        return image;
+      },
+    });
+  });
   for (const ending of ["victory","defeat"]) {
     await page.evaluate(()=>mount());
     await page.locator("[data-clip=goblin-idle]").waitFor();
@@ -66,16 +89,8 @@ try {
     },ending);
     await client.send("Page.stopScreencast");
     await page.evaluate(()=>scene.dispose());
+    assert.equal(await page.evaluate(()=>liveUrls.size),0,"Terminal sheets were not released");
   }
-  // Weak probes must not keep disposed sheets alive.
-  await page.evaluate(() => {
-    window.sheets = [];
-    const decode = HTMLImageElement.prototype.decode;
-    HTMLImageElement.prototype.decode = function () {
-      sheets.push(new WeakRef(this));
-      return decode.call(this);
-    };
-  });
   for (const mode of ["abort","dispose","terminal"]) {
     await page.evaluate(()=>mount());
     await page.locator("[data-clip=goblin-idle]").waitFor();
@@ -90,12 +105,12 @@ try {
       await new Promise(requestAnimationFrame);
       const idle = document.querySelectorAll('[data-clip$="-idle"]').length;
       scene.dispose();
-      const active = sheets.filter(ref => ref.deref()?.hasAttribute("src")).length;
-      return {feedback,idle,active};
+      const active = sheets.filter(ref => ref.deref()?.isConnected).length;
+      return {feedback,idle,active,urls:liveUrls.size};
     },mode);
-    assert.deepEqual(outcome,{feedback:0,idle:mode==="dispose"?0:2,active:0});
+    assert.deepEqual(outcome,{feedback:0,idle:mode==="dispose"?0:2,active:0,urls:0});
     // Chromium may finish cancelled image tasks after the decode promise rejects.
-    // Check immediate source release above, then allow bounded time for collection.
+    // Check immediate URL release above, then allow bounded time for collection.
     let retained;
     for (let attempt=0;attempt<8;attempt++) {
       await page.evaluate(()=>new Promise(requestAnimationFrame));
