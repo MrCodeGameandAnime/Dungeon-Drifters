@@ -1,32 +1,32 @@
 # Dungeon Drifters graphical production checklist
 
-**G0.0 accepted · December 4, 2026**
+**G4 passed and accepted · Dungeon Approach · December 12, 2026**
 
-Use this alongside the [roadmap](development-roadmap.md) and [G0 procedure](g0-readiness-audit.md). Each row tracks an outcome and the evidence needed to close it. `Completed` means a stated documentation or intake task has been delivered. `Verified` means direct evidence supports the stated observation at its recorded revision. `Outstanding` means work or evidence remains. `Blocked` names a dependency currently preventing the condition. `Owner decision` awaits explicit direction or acceptance. A stage's authorization applies to every row under that stage. Record SHA, source or run, result and reviewer when closing a row. Artwork delivered, offline playback, implementation and in-game qualification are distinct.
+Use this alongside the [roadmap](development-roadmap.md), [G0 procedure](g0-readiness-audit.md), [G0 acceptance](g0-acceptance.md), the [renderer decision](g1-1-renderer-decision.md), the [G1.2 disposition](g1-2-composition-disposition.md), and the [G1 qualification report](g1-qualification.md). Each row tracks an outcome and the evidence needed to close it. `Completed` means a stated documentation or intake task has been delivered. `Verified` means direct evidence supports the stated observation at its recorded revision. `Outstanding` means work or evidence remains. `Blocked` names a dependency currently preventing the condition. `Owner decision` awaits explicit direction or acceptance. `Deferred` records an accepted dependency outside the current package. A stage's authorization applies to every row under that stage. Record SHA, source or run, result and reviewer when closing a row. Artwork delivered, offline playback, implementation and in-game qualification are distinct.
 
 ## Intake and workspace · R1, R6 / G0.1
 
 | ID | Status | Condition and evidence |
 | --- | --- | --- |
-| ON-01 | Completed | Consolidate original onboarding, technical handoff, clarifications, supplied Woodland Road image, programmatic HUD decision and G0.0 directive. Record the independent review and required refinements in the three files placed under `docs/current/graphics/`. The coordinated commit remains pending. |
+| ON-01 | Completed | Consolidate original onboarding, technical handoff, clarifications, supplied Woodland Road image, programmatic HUD decision and G0.0 directive. Record the independent review and required refinements in the three files placed under `docs/current/graphics/`. The approved planning documents were committed at `695609f45e09b1a741606581330a05186f5601c0`. |
 | ON-02 | Verified | Supplied PNG shows staggered four-on-four spacing, three upper HUD areas and optional lower command clearance. Final component styling remains open. |
-| ON-03 | Blocked | Recover original HTML prototypes and remaining Sprite Pop/review artifacts or get owner disposition. Check reported local sources during G0.3. |
+| ON-03 | Deferred | Recover original HTML prototypes, preview GIFs and remaining Sprite Pop/review artifacts when available. G0 acceptance permits the scoped G1.1 comparison. |
 | ON-04 | Outstanding | Record accepted versus proposed timings with source provenance and identify absent owner revisions. |
 | WS-01 | Verified | The independent G0.0 review's qualified SHA and evidence are recorded in R1. Pre-commit verification confirmed the subsequent B2.4A `dungeon` baseline at `13a183fd8c465ad3af3fc24de18ff6db7e30a3eb`, Tests `47407638079` PASS and rolling export `47407637736` PASS. |
 | WS-02 | Completed | Owner accepted G0.0, confirmed `C:/Users/User/Documents/Dev/Python/DD-Graphics/`, and authorized the coordinated documentation commit, workspace setup and G0 execution after isolation. |
-| WS-03 | Outstanding | Coordinate one documentation-only commit with the engine workspace and confirm inclusion in the exact qualified starting SHA. Recheck live refs, exact-SHA evidence, worktree assignments, branch and path availability, permissions and checkout status before setup. |
-| WS-04 | Outstanding | Establish the authorized `graphics` worktree from the pinned qualified `dungeon` SHA and preserve local engine files. For future ordinary merges, record and merge the exact verified qualified SHA, then run applicable checks before push. |
+| WS-03 | Verified | Engine X published the documentation-only commit. G0 verified live refs, exact-SHA Tests and export, path and branch availability, and worktree state before setup. |
+| WS-04 | Verified | The isolated `graphics` worktree was verified at qualified `695609f45e09b1a741606581330a05186f5601c0`. Local engine files were preserved. For future ordinary merges, record and merge the exact verified qualified SHA, then run applicable checks before push. |
 
 ## Source and contracts · R1, R5 / G0.2–G0.4
 
 | ID | Status | Condition and evidence |
 | --- | --- | --- |
 | SRC-01 | Verified | Locate browser shell, decomposed renderer, boot/bridge, Python decoder, projection, profile adapter, presentation models and build/test entry points at the inspected revision. |
-| SRC-02 | Outstanding | Trace startup, rendering, focus/input, submission, refresh, completion, transitions, persistence and packaging with a path/symbol map. Inspect portable runtime and existing consumer boundaries. |
-| CT-01 | Verified | Source shows separate `super_meter.activation_offered`, `MomentumView.enabled`, browser Momentum handling, stable target options and no full initiative field on `BattleView`. Runtime samples remain outstanding. |
-| CT-02 | Outstanding | Capture authoritative commands/views covering all battle phases, denial, targeting and status sequences. Confirm accepted/denied behavior and disabled versus enabled-neutral Momentum. |
-| CT-03 | Outstanding | Test repeated names/reordering, event identity, bounded log retention, grouped outcomes, ordering, refresh and victory/defeat lifecycle. Trace durable writes independently of playback. |
-| CT-04 | Outstanding | Examine current asset-ID registry and state data for actor, move, scene and persistent effects. Document smallest neutral additions where evidence requires them. |
+| SRC-02 | Verified | G0 findings trace startup, rendering, input, submission, refresh, completion, transitions, persistence and packaging. Runtime and consumer boundaries remain in place. |
+| CT-01 | Verified | G0 verified legacy Super and Momentum. O2/O3 now expose complete intents, battle and actor IDs, initiative, typed resource/status state, separate Super activation and independent Momentum availability. Real graphical payload and display checks remain G2 work. |
+| CT-02 | Verified | G0 captured 11 of 12 phases, denial, targeting, status sequences and disabled versus enabled-neutral Momentum. `healing_moves` coverage is deferred to integration. |
+| CT-03 | Deferred | O3 publishes ordered result batches independent of the bounded display log. Qualify repeated archetypes, automatic results, refreshed state and terminal playback when bound to the graphical client. |
+| CT-04 | Verified | The Woodland Road preview consumes the canonical identities from [#30](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/30), the authoritative Super channel from [#33](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/33), and the opening result batch from [#34](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/34). Coverage lives in `root/tests_graphics/`. |
 | CT-05 | Owner decision | Coordinate evidenced shared contract changes with owner and engine chat. Record engine disposition, compatibility and authority before shared changes. |
 
 ## Environments, actors, animation and VFX · R2, R4 / G0.3, G1–G3
@@ -34,14 +34,14 @@ Use this alongside the [roadmap](development-roadmap.md) and [G0 procedure](g0-r
 | ID | Status | Condition and evidence |
 | --- | --- | --- |
 | ENV-01 | Verified | Locate six Approach directories, placement records, environment inventory and handoff. Read-only source check confirms Woodland Road stack/Falling Leaves values and the current route. |
-| ENV-02 | Outstanding | Register each required master, clean plate, layer, sheet, mask and placement. Reconcile route variants including the two suppression states and Woodland Rest campfire. Locate local review/gallery/checklist materials or record missing metadata. |
-| ENV-03 | Outstanding | Qualify unchanged registration, layer order, one-based frames, opacity, tint, mask, single instances and independent ambient playback. |
+| ENV-02 | Verified | G0 registered the committed environments, placements, shared ambient sheets and route variants. Review evidence gaps remain deferred. Verified source availability and registration metadata precede rendered qualification in ENV-03. |
+| ENV-03 | Verified | The [G3 Approach smoke](g3-approach-integration.md) covers canonical scene registration for all eight battles, three Rest backdrops and the live Dungeon Entrance/Hub transition. Owner artwork and physical-device review remain separate. |
 | DR-01 | Verified | Locate committed timing documents for Ser Branoc, Azhvielle, Zhaivra Kelyth and Joruun Veyr. |
-| DR-02 | Outstanding | Reconcile all four starter move/idle/reaction/defeat/victory needs with actual sheets, pivots, orientation, timing and separate VFX. Record missing artwork and missing integration metadata independently. |
+| DR-02 | Deferred | G0 registered starter source sheets and documented Branoc filename aliases. Advancement clip mappings and final timing remain deferred. Reviewed artwork and qualified playback remain distinct. |
 | EN-01 | Verified | Locate timing documents for Goblin, Warrior, Shaman, Elite and Lord, and the independent Battle Standard. Source confirms Lord/Goblin/Warrior final roster. |
-| EN-02 | Outstanding | Reconcile each authored enemy move and shareable prop with assets, formation anchors, relative sizes and playback. Exercise repeated archetypes and Lord prop-origin attacks. |
+| EN-02 | Outstanding | The five Cavern Beasts source packages and recorded 13 attacks are available. Reconcile authored moves and props with asset mappings, anchors and playback at the appropriate scope. Exercise repeated archetypes and Lord prop-origin attacks. |
 | FX-01 | Outstanding | Qualify idle, approach/return, attacks, VFX/audio impact, reactions, persistent effects, status removal, defeat holds, victory and interruption. Measure correct return anchors and refresh behavior. |
-| FX-02 | Outstanding | Demonstrate one-on-one, multi-enemy and staggered four-on-four capacity with readable silhouettes, ground contact, overlap handling and combat corridor clearance. |
+| FX-02 | Verified | G1.2 mock evidence covers one-on-one, one-on-two, two-on-two and staggered four-on-four with all actual Drifter identities, shared scale, grounded pivots, dynamic overlap and combat corridor clearance. The owner accepted G1.2. Dense enemy silhouette separation remains a refinement. |
 | FX-03 | Owner decision | Approve playback revisions and any essential new static HUD asset before generation. Refer genuine art gaps to appropriate workspace. |
 
 ## HUD, packaging and platform delivery · R3, R5 / G0.5, G1–G4
@@ -49,12 +49,12 @@ Use this alongside the [roadmap](development-roadmap.md) and [G0 procedure](g0-r
 | ID | Status | Condition and evidence |
 | --- | --- | --- |
 | UI-01 | Outstanding | Programmatic HUD and contextual controls support readable compact turn/party displays, current actor, authoritative upcoming order when available, HP/Mana/Super, shared Momentum and four-member capacity. |
-| UI-02 | Outstanding | Commands expose actual availability, affordability, stable selectable targets and clear rejection. Cover back/cancel, all inventory stages, item/healing targets, Super and contextual navigation. |
+| UI-02 | Outstanding | The owner tested and accepted the target-first interaction in G1.3. G1.4 verified the isolated states, scoped mock offers, input and focus. The [Woodland Road preview](g2-woodland-integration.md) now consumes authoritative eligibility and submits complete target-first intents. Full slice and hardware qualification remain open. |
 | UI-03 | Outstanding | Provide distinguishable statuses, resource changes, damage/healing, miss/critical and character-specific outcomes. Verify authored semantics and safe focus after state changes. |
-| UI-04 | Owner decision | Approve typography, sizing, visual treatment, responsive rules, renderer choice and any essential static artwork exception. |
+| UI-04 | Owner decision | Positioned DOM scene layers and a programmatic semantic HTML/CSS HUD were selected at G1.1. Typography, sizing, visual treatment, responsive rules and any essential static artwork exception remain owner decisions. |
 | PKG-01 | Outstanding | Define asset manifest/dependencies, stable IDs and URLs, derivative policy, scene-scoped loading, early missing-file detection and runtime fallback. Verify built artifacts preserve canonical sources and omit production-unneeded review media. |
-| PKG-02 | Outstanding | Measure startup, transfer, texture/decoded memory, responsiveness, cadence, scene transition and repeated-scene cleanup under representative conditions. |
-| PLAT-01 | Outstanding | Qualify desktop and mobile layouts, aspect ratio and safe areas, keyboard/mouse/touch, navigation without hover, readable focus and controller-compatible directional foundations. |
+| PKG-02 | Outstanding | G4 measured cold startup, scene transfer, animation cadence and browser/GPU process allocations with Python active. Target-device budgets and sustained memory behavior remain open in [#40](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/40). |
+| PLAT-01 | Verified | G4 exercised desktop mouse and keyboard, emulated landscape touch at 844×390 and 667×375, and simulated standard gamepad D-pad, A and B. Physical mobile and controller remain open under G1Q-04. Narrow formation readability stays in review. |
 | PLAT-02 | Owner decision | Approve device/browser matrix and measured acceptance budgets. Native PC, mobile packaging and eventual PS5 qualification require explicit scope and platform criteria. |
 
 ## Integrated gameplay, persistence and release · R2, R5, R6 / G2–G4
@@ -62,9 +62,24 @@ Use this alongside the [roadmap](development-roadmap.md) and [G0 procedure](g0-r
 | ID | Status | Condition and evidence |
 | --- | --- | --- |
 | INT-01 | Outstanding | Prove real commands resolve in Python once, resolved outcomes drive playback once, ambiguous actor identities are handled by contract, and refresh or animation interruption does not resend gameplay commands. |
-| INT-02 | Outstanding | Exercise actual opening path with all four Drifters, varied encounters, Rest, boss, victory/defeat, checkpoint, Entrance and first Hub arrival. Use scenario shortcuts only as supplemental evidence. |
-| SAVE-01 | Outstanding | Qualify New Game, existing profile, checkpoint and durable progression across save/reload. Exercise failure/retry paths as applicable and preserve existing schema, migration and profile semantics. |
-| REG-01 | Outstanding | Qualify content, generated manifests, Python and web tests, compilation, built-site Playwright smoke, existing browser campaign and terminal parity. Track graphical regressions and missing/degraded asset behavior. |
+| INT-02 | Verified | [G4](g4-approach-qualification.md) completed 32 battles under authored gameplay across the four starting Drifters, all three Rest stops and first Hub arrival per starter. The test replayed the recorded B2.3G seed and observed 405 player decisions. The Woodland Road smoke retains defeat and retry coverage. |
+| SAVE-01 | Verified | G4 saved at Woodland Rest, opened the checkpoint in a fresh browser context and recovered to the next encounter. Final Rest saves passed. The standalone scene identity gap remains tracked in [#38](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/38). |
+| REG-01 | Verified | Candidate `f98ae5e48e8035095c670a1abe2eb1a835abc934` passed Graphics, Tests, Classic browser smoke and a fresh 249-test terminal/route/persistence/web check. [Candidate Actions run](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48735477464). |
 | REG-02 | Outstanding | Determine applicable profile-service/PostgreSQL, migration and pinned runtime/semantic parity gates. Record exact candidate SHA and compare to accepted evidence. |
-| REL-01 | Outstanding | Merge the exact verified qualified engine SHA into `graphics`, review conflicts and qualify the exact integrated startup-to-first-Hub candidate. Record results and remaining issue dispositions. |
-| REL-02 | Owner decision | Accept G0 results and explicitly authorize G1. Authorize subsequent milestones, G4 slice acceptance and any integration to `dungeon` as applicable. Full campaign graphical expansion and commercial release require separate authorization. |
+| REL-01 | Completed | The owner accepted G4 at a6d02bd5d8afa2a74ce5f123bd70e65e065145ed. Combat movement clipping ([#37](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/37)) and animation-sheet blinking ([#41](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/41)) are closed. The [G4 qualification record](g4-approach-qualification.md) retains the startup-to-first-Hub results and deferred requirements. [Qualification CI](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48973800058) |
+| REL-02 | Owner decision | G0, G1 and G4 are accepted. O0–O9 reconciliation and the Woodland Road G2 preview were authorized. Authorize subsequent milestones and any integration to `dungeon` as applicable. Full campaign graphical expansion and commercial release require separate authorization. |
+
+## G1 closeout and retained qualification
+
+| ID | Status | Condition and evidence |
+| --- | --- | --- |
+| G1Q-01 | Completed | Owner tested and accepted G1.3. Retain the accepted layout and target-first flow. |
+| G1Q-02 | Verified | Woodland Road mock consistency, contextual states, input recovery, ordered animation and repeated cleanup passed the qualification runners. |
+| G1Q-03 | Verified | Desktop and emulated landscape baseline recorded. Preserve the 33.4 ms mobile action p95 and desktop idle 6/181 (3.31%) long-frame sample. The accepted guardrails apply to this fixture. Decoded artwork is an estimate. |
+| G1Q-04 | Blocked | Physical mobile and controller qualification requires representative hardware. Preserve emulation evidence for comparison. |
+| G1Q-05 | Verified | Applicable browser, terminal, persistence and build regressions are recorded in the qualification report. |
+| G1Q-06 | Completed | G2 dependency register and proposed acceptance plan prepared and handed to Engine X for review. |
+| G1Q-07 | Deferred | Authoritative integration, shared-contract implementation and integrated causal/save qualification await G2 authorization. |
+| G1Q-08 | Completed | Owner accepted the G1 foundation and fixture guardrails. All six source fingerprints match the actual worktree. A byte-for-byte copy of the omitted index.html is retained with the closeout evidence. |
+| G1Q-09 | Deferred | Measure full-application performance and memory with Python loaded, plus actual browser-process and GPU memory. Retain narrow-landscape enemy silhouette overlap for subsequent visual qualification. |
+| G1Q-10 | Owner decision | Review the [O0–O9 reconciliation](operations-reconciliation.md) and approve the first authoritative Woodland Road integration before implementation. |

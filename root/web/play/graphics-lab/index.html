@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#10241f">
+    <title>Woodland Road | Dungeon Drifters mock combat lab</title>
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="lab.css">
+    <script type="module" src="lab.js"></script>
+  </head>
+  <body>
+    <main class="lab">
+      <header class="lab-toolbar">
+        <div>
+          <h1>Woodland Road</h1>
+          <p>Mock views and events</p>
+        </div>
+        <label class="formation-field">
+          <span>Formation</span>
+          <select id="formation">
+            <option value="1v1">1 vs 1</option>
+            <option value="1v2">1 vs 2</option>
+            <option value="2v2">2 vs 2</option>
+            <option value="4v4">4 vs 4</option>
+          </select>
+        </label>
+        <div class="lab-tools">
+          <button id="play-fixture" type="button" disabled>Play movement</button>
+          <button id="reset-fixture" type="button">Reset mock</button>
+        </div>
+      </header>
+      <div class="lab-display">
+        <figure id="scene-viewport" aria-label="Woodland Road mock battle">
+          <div id="scene-art" aria-hidden="true"></div>
+          <div id="battle-markers" aria-hidden="true"></div>
+          <aside class="lab-hud lab-turn" aria-label="Mock turn order">
+            <span class="lab-heading">Turn order <small id="mock-order-extra"></small></span>
+            <ol id="mock-order"></ol>
+          </aside>
+          <aside class="lab-hud lab-momentum" aria-label="Mock Momentum">
+            <span class="lab-heading">Momentum</span><strong>Unavailable</strong>
+          </aside>
+          <aside class="lab-hud lab-party" aria-label="Mock party status">
+            <span class="lab-heading">Party HP</span>
+            <ul id="mock-party"></ul>
+          </aside>
+        </figure>
+      </div>
+      <section id="combat-context" aria-label="Mock combat controls"></section>
+      <p id="lab-status" role="status" aria-live="polite">Loading Woodland Road…</p>
+    </main>
+  </body>
+</html>
+

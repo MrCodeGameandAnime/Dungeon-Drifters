@@ -1,0 +1,147 @@
+[
+  {
+    "id": "branoc",
+    "actors": [
+      {
+        "instance_id": "battle-1:drifter:1",
+        "side": "drifter",
+        "ordinal": 1,
+        "alive": true,
+        "active": true,
+        "content_id": "branoc"
+      },
+      {
+        "instance_id": "battle-1:enemy:1",
+        "side": "enemy",
+        "ordinal": 1,
+        "alive": true,
+        "active": false,
+        "content_id": "goblin"
+      }
+    ]
+  },
+  {
+    "events": [
+      {
+        "event_id": "battle-1:result:1:1",
+        "sequence": 1,
+        "event_type": "damage",
+        "actor_instance_id": "battle-1:drifter:1",
+        "target_instance_id": "battle-1:enemy:1",
+        "action_key": "Crestgrave Reaping",
+        "accepted": true,
+        "hit": true,
+        "critical": false,
+        "damage": 11,
+        "healing": 0,
+        "resource_spent": 0,
+        "resource_changes": [
+          {
+            "combatant_instance_id": "battle-1:enemy:1",
+            "resource_type": "health",
+            "amount": -11
+          },
+          {
+            "combatant_instance_id": "battle-1:drifter:1",
+            "resource_type": "super",
+            "amount": 10
+          }
+        ],
+        "statuses_applied": [],
+        "outcomes": [],
+        "initiative_order": [],
+        "action_name": "Crestgrave Reaping",
+        "action_content_id": "branoc_starting_crestgrave_reaping"
+      },
+      {
+        "event_id": "battle-1:result:1:2",
+        "sequence": 2,
+        "event_type": "damage",
+        "actor_instance_id": "battle-1:enemy:1",
+        "target_instance_id": "battle-1:drifter:1",
+        "action_key": "jumping slash",
+        "accepted": true,
+        "hit": true,
+        "critical": false,
+        "damage": 3,
+        "healing": 0,
+        "resource_spent": 0,
+        "resource_changes": [
+          {
+            "combatant_instance_id": "battle-1:drifter:1",
+            "resource_type": "health",
+            "amount": -3
+          }
+        ],
+        "statuses_applied": [],
+        "outcomes": [],
+        "initiative_order": [],
+        "action_name": "jumping slash",
+        "action_content_id": "enemy_goblin_move_jumping_slash"
+      }
+    ]
+  },
+  {
+    "id": "azhvielle",
+    "actors": [
+      {
+        "instance_id": "battle-2:drifter:1",
+        "side": "drifter",
+        "ordinal": 1,
+        "alive": true,
+        "active": true,
+        "content_id": "azhvielle"
+      },
+      {
+        "instance_id": "battle-2:enemy:1",
+        "side": "enemy",
+        "ordinal": 1,
+        "alive": true,
+        "active": false,
+        "content_id": "goblin"
+      }
+    ]
+  },
+  {
+    "id": "zhaivra",
+    "actors": [
+      {
+        "instance_id": "battle-3:drifter:1",
+        "side": "drifter",
+        "ordinal": 1,
+        "alive": true,
+        "active": true,
+        "content_id": "zhaivra"
+      },
+      {
+        "instance_id": "battle-3:enemy:1",
+        "side": "enemy",
+        "ordinal": 1,
+        "alive": true,
+        "active": false,
+        "content_id": "goblin"
+      }
+    ]
+  },
+  {
+    "id": "joruun",
+    "actors": [
+      {
+        "instance_id": "battle-4:drifter:1",
+        "side": "drifter",
+        "ordinal": 1,
+        "alive": true,
+        "active": true,
+        "content_id": "joruun"
+      },
+      {
+        "instance_id": "battle-4:enemy:1",
+        "side": "enemy",
+        "ordinal": 1,
+        "alive": true,
+        "active": false,
+        "content_id": "goblin"
+      }
+    ]
+  }
+]
