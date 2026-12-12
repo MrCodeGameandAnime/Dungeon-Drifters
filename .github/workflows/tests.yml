@@ -5,6 +5,8 @@ on:
   pull_request:
     branches:
       - master
+      - dungeon
+      - graphics
   workflow_dispatch:
 
 permissions:
