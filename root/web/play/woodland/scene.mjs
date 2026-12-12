@@ -50,11 +50,13 @@ export function createScene(viewport, actors, sceneId) {
   viewport.prepend(world);
   const layers = new Map();
   const artwork = new Map();
-  const base = new Set([
-    ...[...scenery.before, ...scenery.after].map(layer => layer.clip),
-    ...actors.map(actor => catalog.actors[actor.content_id].idle),
-  ]);
-  if (standard) base.add(scenery.standard);
+  const initial = [
+    ...[...scenery.before, ...scenery.after].map(({clip}) => [clip,clip]),
+    ...actors.map(actor => [actor.instance_id,catalog.actors[actor.content_id].idle]),
+  ];
+  if (standard) initial.push(["battle-standard",scenery.standard]);
+  const base = new Set(initial.map(([,key]) => key));
+  const lifetime = new AbortController();
   const held = new Map();
   let live = new Set();
   let sequence = null;
@@ -69,44 +71,58 @@ export function createScene(viewport, actors, sceneId) {
   let disposed = false;
   const epoch = performance.now();
 
-  async function load(ids) {
-    const requested = ids.map(id => {
-      if (artwork.has(id)) return artwork.get(id).ready;
-      const request = new AbortController();
-      const entry = {request};
-      entry.ready = (async () => {
-        const response = await fetch(artUrl(catalog.clips[id].path),{signal:request.signal});
-        if (!response.ok) throw new Error("Artwork unavailable: "+id);
-        const blob = await response.blob();
-        const decoded = await createImageBitmap(blob);
-        try {
-          request.signal.throwIfAborted();
-          entry.url = URL.createObjectURL(blob);
-        } finally { decoded.close(); }
-      })().catch(error => {
-        if (artwork.get(id) === entry) artwork.delete(id);
-        throw error;
-      });
-      artwork.set(id,entry);
-      return entry.ready;
-    });
-    await Promise.all(requested);
+  // Each layer needs its own movable element, even when two actors share a sheet URL.
+  function sheet(id, key) {
+    return artwork.get(key)?.get(id)?.image;
   }
 
-  function release(ids) {
-    for (const [id, entry] of artwork) {
-      if (ids.has(id)) continue;
-      entry.request.abort();
-      if (entry.url) URL.revokeObjectURL(entry.url);
-      artwork.delete(id);
+  async function load(poses, signal) {
+    const requested = poses.map(([id,key]) => {
+      if (!artwork.has(key)) artwork.set(key,new Map());
+      const entries = artwork.get(key);
+      if (entries.has(id)) return entries.get(id).ready;
+      const image = new Image();
+      image.alt = "";
+      image.draggable = false;
+      image.src = artUrl(catalog.clips[key].path);
+      const entry = {};
+      entries.set(id,entry);
+      entry.ready = image.decode().then(() => {
+        if (entries.get(id) === entry) entry.image = image;
+      }).catch(error => {
+        if (entries.get(id) === entry) entries.delete(id);
+        throw error;
+      });
+      entry.cancel = () => image.removeAttribute("src");
+      return entry.ready;
+    });
+    signal?.addEventListener("abort",clear,{once:true});
+    try {
+      const results = await Promise.allSettled(requested);
+      const failure = results.find(result => result.status === "rejected");
+      if (failure && !signal) throw failure.reason;
+    } finally {
+      signal?.removeEventListener("abort",clear);
+    }
+  }
+
+  function release(keys) {
+    for (const [key,entries] of artwork) {
+      if (keys.has(key)) continue;
+      for (const entry of entries.values()) {
+        // A mounted pose stays visible until the next paint replaces it.
+        if (!entry.image?.isConnected || disposed) entry.cancel();
+      }
+      entries.clear();
+      artwork.delete(key);
     }
   }
 
   function paint(pictures) {
     const visible = new Set();
     for (const [order,{id,key,anchor,t=0,loop=false,magnify=scale,opacity=1,size:drawSize}] of pictures.entries()) {
-      const url = artwork.get(key)?.url;
-      if (!url) continue;
+      const image = sheet(id,key);
+      if (!image) continue;
       visible.add(id);
       let layer = layers.get(id);
       if (!layer) {
@@ -116,7 +132,10 @@ export function createScene(viewport, actors, sceneId) {
         layers.set(id, layer);
         world.append(layer);
       }
-      if (layer.dataset.clip !== key) layer.dataset.clip = key;
+      if (layer.firstChild !== image) {
+        layer.replaceChildren(image);
+        layer.dataset.clip = key;
+      }
       const clip = catalog.clips[key];
       const [w,h] = clip.cell;
       const f = frameAt(clip, t, loop);
@@ -125,9 +144,10 @@ export function createScene(viewport, actors, sceneId) {
       const sx = drawSize ? drawSize[0] / w : magnify;
       const sy = drawSize ? drawSize[1] / h : magnify;
       const css = `width:${w}px;height:${h}px;z-index:${order};opacity:${opacity};` +
-        `transform:translate(${x-px*sx}px,${y-py*sy}px) scale(${sx},${sy});` +
-        `background-image:url("${url}");background-position:${-(f%clip.columns)*w}px ${-Math.floor(f/clip.columns)*h}px`;
+        `transform:translate(${x-px*sx}px,${y-py*sy}px) scale(${sx},${sy});`;
       if (layer.dataset.paint !== css) {layer.style.cssText = css; layer.dataset.paint = css;}
+      const offset = `translate(${-(f%clip.columns)*w}px,${-Math.floor(f/clip.columns)*h}px)`;
+      if (image.style.transform !== offset) image.style.transform = offset;
     }
     for (const [id, layer] of layers) if (!visible.has(id)) {layer.remove();layers.delete(id);}
   }
@@ -159,7 +179,7 @@ export function createScene(viewport, actors, sceneId) {
         const clip = movement?.clip ?? action.clip;
         const t = movement ? movementFrameTime(movement,movementTime) : elapsed;
         const jump = action.lift?.[frameAt(catalog.clips[action.clip],elapsed,false)] ?? 0;
-        if (artwork.get(clip)?.url) {p.key=clip;p.t=t;p.loop=false;}
+        if (sheet(p.id,clip)) {p.key=clip;p.t=t;p.loop=false;}
         p.depth = ground[1];
         p.anchor = [ground[0],ground[1] - (age>=lead && !returning ? jump*scale : 0)];
         p.layers = (action.layers ?? []).flatMap((layer,i) => {
@@ -186,7 +206,7 @@ export function createScene(viewport, actors, sceneId) {
           return [{id:"effect"+i,key:layer.clip,anchor,t:at,behind:layer.behind,loop:Boolean(layer.flight)}];
         });
       }
-      if (actor.instance_id === event.target_instance_id && artwork.get(hit)?.url && age>=lead+(action?.impact ?? 0) &&
+      if (actor.instance_id === event.target_instance_id && sheet(p.id,hit) && age>=lead+(action?.impact ?? 0) &&
           age<end && age-lead-(action?.impact ?? 0)<duration(hit)) {
         p.key=hit;p.t=age-lead-(action?.impact ?? 0);p.loop=false;
       }
@@ -202,6 +222,7 @@ export function createScene(viewport, actors, sceneId) {
 
   async function play(event, feedback, signal, reduced) {
     if (disposed || signal.aborted) return;
+    signal = AbortSignal.any([signal,lifetime.signal]);
     const actor = actors.find(member => member.instance_id === event.actor_instance_id);
     const target = actors.find(member => member.instance_id === event.target_instance_id);
     const from = catalog.actors[actor?.content_id];
@@ -219,14 +240,17 @@ export function createScene(viewport, actors, sceneId) {
         await wait(50,signal);
         return;
       }
-      await load(poses.map(([,key])=>key)).catch(()=>{});
+      live = new Set(poses.map(([,key])=>key));
+      await load(poses,signal);
       if (disposed || signal.aborted) {clear();return;}
-      const ready = new Map(poses.filter(([,key])=>artwork.get(key)?.url));
+      const ready = new Map(poses.filter(([id,key])=>sheet(id,key)));
       terminalPose = {poses:ready,start:performance.now()};
       feedback();
       await wait(Math.max(420,...Array.from(ready.values(),duration)),signal);
-      for (const [id,key] of ready) held.set(id,key);
-      terminalPose = null;
+      if (!signal.aborted) {
+        for (const [id,key] of ready) held.set(id,key);
+      }
+      clear();
       return;
     }
 
@@ -239,9 +263,13 @@ export function createScene(viewport, actors, sceneId) {
     const approach = route?.length ? movementTiming(from.approach,route.length) : null;
     const retreat = route?.length ? movementTiming(from.retreat,route.length) : null;
     const hit = event.damage && !reduced ? to?.hit : null;
-    const ids = [action?.clip,approach?.clip,retreat?.clip,hit,...(action?.layers??[]).map(layer=>layer.clip)].filter(Boolean);
-    live = new Set(ids);
-    await load(ids).catch(()=>{});
+    const poses = [
+      ...[action?.clip,approach?.clip,retreat?.clip].filter(Boolean).map(key=>[actor.instance_id,key]),
+      ...(hit ? [[target.instance_id,hit]] : []),
+      ...(action?.layers ?? []).map((layer,i)=>["effect"+i,layer.clip]),
+    ];
+    live = new Set(poses.map(([,key])=>key));
+    await load(poses,signal);
     if (disposed || signal.aborted) {clear();return;}
     const lead = approach?.total ?? 0;
     const actionTime = duration(action?.clip);
@@ -264,7 +292,7 @@ export function createScene(viewport, actors, sceneId) {
 
   return {
     async start() {
-      await load([...base]);
+      await load(initial);
       if (!disposed) frame = requestAnimationFrame(draw);
     },
     play,
@@ -275,18 +303,20 @@ export function createScene(viewport, actors, sceneId) {
         return key?[[member.instance_id,key]]:[];
       });
       const keys = new Set(down.map(([,key])=>key));
-      await load([...keys]).catch(()=>{});
+      await load(down,lifetime.signal);
       if (disposed) return;
       held.clear();
-      for(const [id,key] of down) if(artwork.get(key)?.url)held.set(id,key);
+      for(const [id,key] of down) if(sheet(id,key))held.set(id,key);
       release(new Set([...base,...keys,...live]));
     },
     dispose() {
       disposed = true;
+      lifetime.abort();
       cancelAnimationFrame(frame);
       observer.disconnect();
       release(new Set());
       layers.clear();
+      world.replaceChildren();
       world.remove();
     },
   };

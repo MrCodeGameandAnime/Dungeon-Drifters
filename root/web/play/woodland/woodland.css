@@ -37,7 +37,8 @@
   pointer-events: none;
 }
 .woodland-world { width: 1920px; height: 1080px; }
-.woodland-layer { background-repeat: no-repeat; }
+.woodland-layer { overflow: hidden; }
+.woodland-layer > img { display: block; max-width: none; }
 .woodland-upper {
   position: absolute;
   z-index: 1;
