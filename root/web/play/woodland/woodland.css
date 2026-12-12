@@ -59,7 +59,7 @@
   font-size: clamp(.58rem, 2.7cqw, 1rem);
   line-height: 1.2;
 }
-.woodland-status:last-child { justify-self: end; min-width: min(100%, 6rem); }
+.woodland-status:last-child { grid-column: 3; justify-self: end; min-width: min(100%, 6rem); }
 .woodland-status h3, .woodland-controls h2, .woodland-detail h4 { margin: 0 0 .22rem; color: var(--woodland-accent); }
 .woodland-status h3 { font-size: inherit; }
 .woodland-initiative { display: inline-block; margin-right: .4em; }

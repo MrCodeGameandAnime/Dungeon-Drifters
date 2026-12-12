@@ -192,6 +192,10 @@ try {
   const expected=before.offers.find(x=>x.move_content_id==="branoc_starting_crestgrave_reaping");
   assert.equal(expected.intent.move_key,"Crestgrave Reaping");
   assert.equal(before.momentum_enabled,false);
+  const status = page.locator(".woodland-upper");
+  assert.deepEqual(await status.getByRole("heading").allTextContents(),["Turn Order","Party"]);
+  assert.equal(await status.getByRole("heading",{name:"Party",exact:true}).evaluate(
+    heading => getComputedStyle(heading.parentElement).gridColumnStart), "3");
   const controls=page.locator(".woodland-controls");
   const battlefield = await checkOverlay(page);
   await controls.getByRole("button",{name:"Attack",exact:true}).click();

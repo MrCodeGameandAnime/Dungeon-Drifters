@@ -136,11 +136,12 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
       initiative.append(label);
     }
     if (!current.initiative?.order_instance_ids?.length) initiative.append(el("span","","—"));
-    const momentum = statusCell("Momentum");
-    const value = currentView.momentum;
-    momentum.append(el("span","", current.momentum_enabled
-      ? (value?.control_label ?? "Neutral")+ (current.momentum_position ? ` · ${current.momentum_position}`:"")
-      : "Unavailable"));
+    if (current.momentum_enabled) {
+      const momentum = statusCell("Momentum");
+      const control = currentView.momentum?.control_label ?? "Neutral";
+      const position = current.momentum_position;
+      momentum.append(el("span","",position ? control + " · " + position : control));
+    }
     const party = statusCell("Party");
     for (const actor of actors.filter(member=>member.side==="drifter")) {
       const label = el("strong","",name(actor.instance_id));
