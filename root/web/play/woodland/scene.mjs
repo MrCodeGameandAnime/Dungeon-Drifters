@@ -1,5 +1,5 @@
 import {artUrl, catalog} from "./catalog.mjs";
-import {size} from "./projection.mjs";
+import {planMeleeRoute,positionOnRoute,size} from "./projection.mjs";
 
 const scale = .72;
 const duration = clip => catalog.clips[clip]?.times.reduce((sum, time) => sum + time, 0) ?? 0;
@@ -12,6 +12,22 @@ function frameAt(clip, time, loop) {
     elapsed -= duration;
   }
   return Math.max(0, clip.times.length - 1);
+}
+
+function movementTiming(clip, length) {
+  const times = catalog.clips[clip].times;
+  const entry = times[0]+times[1];
+  const stride = times.slice(2,-2).reduce((total,time)=>total+time,0);
+  // Long detours repeat only the authored walk cycle. Turns and settling stay planted.
+  const travel = stride*Math.max(1,Math.ceil(length/640));
+  return {clip,entry,stride,travel,total:duration(clip)+travel-stride};
+}
+
+function movementFrameTime(timing, time) {
+  const strides = time-timing.entry;
+  if (strides<0) return time;
+  if (strides<timing.travel) return timing.entry+strides%timing.stride;
+  return time-(timing.travel-timing.stride);
 }
 
 function wait(ms, signal) {
@@ -132,20 +148,20 @@ export function createScene(viewport, actors, sceneId) {
       const p = {id:actor.instance_id,key:resting ?? defaults.idle,anchor:actor.anchor,t:resting?duration(resting):time,loop:!resting,layers:[]};
       if (finishing) return {...p, key:finishing, t:now-terminalPose.start, loop:false};
       if (!sequence || resting) return p;
-      const {event, action, approach, retreat, hit, lead, actionTime, end, reach} = sequence;
+      const {event, action, approach, retreat, hit, lead, actionTime, end, route} = sequence;
       if (actor.instance_id === event.actor_instance_id && action) {
         const elapsed = Math.max(0,age-lead);
-        const returning = age >= lead + actionTime;
-        let distance = lead ? Math.min(1,age/lead) : 1;
-        if (returning && retreat) distance = Math.max(0,1-(age-lead-actionTime)/duration(retreat));
-        const offset = reach * distance;
-        const clip = age < lead ? approach : returning ? (retreat ?? action.clip) : action.clip;
-        const t = age < lead ? age : returning && retreat ? elapsed-actionTime : elapsed;
+        const returning = age >= lead+actionTime;
+        const movement = age<lead ? approach : returning ? retreat : null;
+        const movementTime = Math.max(0,returning ? elapsed-actionTime : age);
+        const progress = movement ? (movementTime-movement.entry)/movement.travel : 1;
+        const ground = route?.length ? positionOnRoute(route,returning ? 1-progress : progress) : actor.anchor;
+        const clip = movement?.clip ?? action.clip;
+        const t = movement ? movementFrameTime(movement,movementTime) : elapsed;
         const jump = action.lift?.[frameAt(catalog.clips[action.clip],elapsed,false)] ?? 0;
-        p.anchor = [actor.anchor[0]+offset,actor.anchor[1]];
         if (artwork.get(clip)?.url) {p.key=clip;p.t=t;p.loop=false;}
-        p.depth = p.anchor[1];
-        p.anchor = [p.anchor[0],p.anchor[1] - (age>=lead && !returning ? jump*scale : 0)];
+        p.depth = ground[1];
+        p.anchor = [ground[0],ground[1] - (age>=lead && !returning ? jump*scale : 0)];
         p.layers = (action.layers ?? []).flatMap((layer,i) => {
           const at = elapsed-layer.offset;
           if (age < lead || at < 0 || at >= (layer.flight ?? duration(layer.clip))) return [];
@@ -218,22 +234,21 @@ export function createScene(viewport, actors, sceneId) {
     const candidate = catalog.actions[event.action_content_id] ??
       (guard ? {clip:guard,impact:220} : null);
     const action = !reduced && actor && candidate ? candidate : null;
-    const translate = action?.melee && target && actor.instance_id !== target.instance_id;
-    const approach = translate ? from.approach : null;
-    const retreat = translate ? from.retreat : null;
-    const gap = translate ? target.anchor[0]-actor.anchor[0] : 0;
-    const reach = approach && retreat ? Math.sign(gap)*Math.max(0,Math.abs(gap)-205) : 0;
+    const translate = action?.melee && target && actor.instance_id !== target.instance_id && from.approach && from.retreat;
+    const route = translate ? planMeleeRoute(actor,target,actors,action.reach,action.strikeHeight) : null;
+    const approach = route?.length ? movementTiming(from.approach,route.length) : null;
+    const retreat = route?.length ? movementTiming(from.retreat,route.length) : null;
     const hit = event.damage && !reduced ? to?.hit : null;
-    const ids = [action?.clip,approach,retreat,hit,...(action?.layers??[]).map(layer=>layer.clip)].filter(Boolean);
+    const ids = [action?.clip,approach?.clip,retreat?.clip,hit,...(action?.layers??[]).map(layer=>layer.clip)].filter(Boolean);
     live = new Set(ids);
     await load(ids).catch(()=>{});
     if (disposed || signal.aborted) {clear();return;}
-    const lead = duration(approach);
+    const lead = approach?.total ?? 0;
     const actionTime = duration(action?.clip);
     const visualImpact = lead + (action?.impact ?? 0);
-    const end = Math.max(lead+actionTime+duration(retreat),visualImpact+duration(hit),
+    const end = Math.max(lead+actionTime+(retreat?.total ?? 0),visualImpact+duration(hit),
       ...((action?.layers??[]).map(layer=>lead+layer.offset+(layer.flight ?? duration(layer.clip)))), reduced?55:240);
-    sequence = {start:performance.now(),event,action,approach,retreat,hit,lead,actionTime,end,reach};
+    sequence = {start:performance.now(),event,action,approach,retreat,hit,lead,actionTime,end,route};
     await wait(visualImpact,signal);
     if (!disposed && !signal.aborted) feedback();
     await wait(end-visualImpact,signal);

@@ -220,6 +220,16 @@ try {
   if(evidence)await page.screenshot({path:path.join(evidence,"desktop-abilities.png")});
   await page.evaluate(()=>{
     window.g2Observed=[];
+    const moving = new Set();
+    const world = document.querySelector(".woodland-world");
+    const clips = new MutationObserver(records => {
+      for (const record of records) {
+        const key = record.target.dataset.clip;
+        if (key?.endsWith("-approach") || key?.endsWith("-retreat")) moving.add(key);
+      }
+    });
+    clips.observe(world,{subtree:true,attributes:true,attributeFilter:["data-clip"]});
+    window.finishMovementProbe = () => {clips.disconnect();return [...moving].sort();};
     document.querySelector("#woodland-battle").addEventListener("woodland-result",e=>window.g2Observed.push(e.detail));
   });
   const action=controls.getByRole("button",{name:"Crestgrave Reaping",exact:true});
@@ -234,6 +244,9 @@ try {
   await checkOverlay(page,battlefield);
   const after=await page.evaluate(()=>window.DDCombatOperations.getEligibility());
   const events=await page.evaluate(()=>window.g2Observed);
+  assert.deepEqual(await page.evaluate(()=>window.finishMovementProbe()),[
+    "branoc-approach","branoc-retreat","goblin-approach","goblin-retreat",
+  ]);
   assert.ok(after.revision>before.revision);
   assert.equal(events.filter(x=>x.contentId===expected.move_content_id).length,1);
   assert.ok(events[0].sequence<events.at(-1).sequence);
