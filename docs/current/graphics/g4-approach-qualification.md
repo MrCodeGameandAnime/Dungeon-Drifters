@@ -1,10 +1,12 @@
 # G4 Dungeon Approach qualification
 
-**Runtime candidate** `f98ae5e48e8035095c670a1abe2eb1a835abc934` on `graphics`
+**Disposition** Passed and accepted on December 12, 2026 at `a6d02bd5d8afa2a74ce5f123bd70e65e065145ed` on `graphics`. [Qualification CI](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48973800058)
+
+**Original runtime candidate** `f98ae5e48e8035095c670a1abe2eb1a835abc934` on `graphics`
 
 **Engine baseline** `4bb3a4c924990ff54bd55935b00392981d82081a`
 
-**Scope** Browser startup through first Hub arrival. Results are ready for owner review.
+**Scope** Browser startup through first Hub arrival.
 
 ## Integrated journeys
 
@@ -37,7 +39,9 @@ The asset manifest gives an RGBA decode estimate of 49.60 MiB for the seven Wood
 
 ## Regressions and follow-up
 
-- The exact runtime candidate passed Graphics, Tests and Profile Service (PostgreSQL), including the Classic browser smoke. A fresh targeted terminal, route, persistence and bridge run passed 249 tests. [Candidate Actions run](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48735477464)
-- [#35](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/35) tracks opening results when the battle settles automatically. [#37](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/37) remains in the clipping backlog and its cause is unconfirmed.
+- The owner accepted the combat movement correction at 3668f95 and the animation-sheet transition correction at a6d02bd5d8afa2a74ce5f123bd70e65e065145ed. Combat movement clipping ([#37](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/37)) and animation-sheet blinking ([#41](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/41)) are closed. Graphics, Tests and Profile Service (PostgreSQL) passed on the accepted revision. Hosted Graphics captured 190 frames with zero missing actor samples. [Qualification CI](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48973800058)
+
+- The original runtime candidate passed Graphics, Tests and Profile Service (PostgreSQL), including the Classic browser smoke. A fresh targeted terminal, route, persistence and bridge run passed 249 tests. [Candidate Actions run](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48735477464)
+- [#35](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/35) tracks opening results when the battle settles automatically.
 - [#39](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/39) records the browser shell staying on Loading after a required renderer download fails. [#40](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/40) records cold boss entry transfer and browser allocations for target-device follow-up.
 - Full campaign expansion, physical platform release qualification and commercial release require separate scope.

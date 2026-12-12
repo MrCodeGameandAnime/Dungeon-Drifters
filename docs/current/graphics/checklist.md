@@ -1,6 +1,6 @@
 # Dungeon Drifters graphical production checklist
 
-**G3 accepted · G4 qualification ready for owner review · December 11, 2026**
+**G4 passed and accepted · Dungeon Approach · December 12, 2026**
 
 Use this alongside the [roadmap](development-roadmap.md), [G0 procedure](g0-readiness-audit.md), [G0 acceptance](g0-acceptance.md), the [renderer decision](g1-1-renderer-decision.md), the [G1.2 disposition](g1-2-composition-disposition.md), and the [G1 qualification report](g1-qualification.md). Each row tracks an outcome and the evidence needed to close it. `Completed` means a stated documentation or intake task has been delivered. `Verified` means direct evidence supports the stated observation at its recorded revision. `Outstanding` means work or evidence remains. `Blocked` names a dependency currently preventing the condition. `Owner decision` awaits explicit direction or acceptance. `Deferred` records an accepted dependency outside the current package. A stage's authorization applies to every row under that stage. Record SHA, source or run, result and reviewer when closing a row. Artwork delivered, offline playback, implementation and in-game qualification are distinct.
 
@@ -66,8 +66,8 @@ Use this alongside the [roadmap](development-roadmap.md), [G0 procedure](g0-read
 | SAVE-01 | Verified | G4 saved at Woodland Rest, opened the checkpoint in a fresh browser context and recovered to the next encounter. Final Rest saves passed. The standalone scene identity gap remains tracked in [#38](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/38). |
 | REG-01 | Verified | Candidate `f98ae5e48e8035095c670a1abe2eb1a835abc934` passed Graphics, Tests, Classic browser smoke and a fresh 249-test terminal/route/persistence/web check. [Candidate Actions run](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48735477464). |
 | REG-02 | Outstanding | Determine applicable profile-service/PostgreSQL, migration and pinned runtime/semantic parity gates. Record exact candidate SHA and compare to accepted evidence. |
-| REL-01 | Verified | The [G4 qualification record](g4-approach-qualification.md) records the candidate, startup-to-first-Hub results and deferred requirements for owner review. |
-| REL-02 | Owner decision | G0 and G1 are accepted. O0–O9 reconciliation and the Woodland Road G2 preview were authorized. Broader integration into dungeon requires separate authorization. Authorize subsequent milestones, G4 slice acceptance and any integration to `dungeon` as applicable. Full campaign graphical expansion and commercial release require separate authorization. |
+| REL-01 | Completed | The owner accepted G4 at a6d02bd5d8afa2a74ce5f123bd70e65e065145ed. Combat movement clipping ([#37](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/37)) and animation-sheet blinking ([#41](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/41)) are closed. The [G4 qualification record](g4-approach-qualification.md) retains the startup-to-first-Hub results and deferred requirements. [Qualification CI](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48973800058) |
+| REL-02 | Owner decision | G0, G1 and G4 are accepted. O0–O9 reconciliation and the Woodland Road G2 preview were authorized. Authorize subsequent milestones and any integration to `dungeon` as applicable. Full campaign graphical expansion and commercial release require separate authorization. |
 
 ## G1 closeout and retained qualification
 
