@@ -144,6 +144,47 @@ def test_terminal_can_start_floor_one_from_the_hub_warning():
     assert set_out == ChooseOverworldAction(OverworldAction.SET_OUT)
 
 
+def test_hub_items_remains_selectable_when_inventory_is_empty():
+    game = completed_hub_game()
+    game.party_state.shared_items.clear()
+    hub = OverworldPresenter().build(game, screen=OverworldScreen.HUB)
+    items = OverworldPresenter().build(game, screen=OverworldScreen.ITEMS)
+    hub_text = "\n".join(rendered(hub))
+    items_text = "\n".join(rendered(items))
+
+    assert items.inventory.items == ()
+    assert "No items are currently available." in items_text
+    assert "[H] Hub Inventory" in hub_text
+    assert "[I] Items" in hub_text
+    assert read(hub, ["i"])[0] == ChooseOverworldAction(OverworldAction.ITEMS)
+    assert read(hub, ["h"])[0] == ChooseOverworldAction(OverworldAction.HUB_INVENTORY)
+
+
+def test_items_remains_available_when_inventory_has_no_usable_item():
+    game = GameState(PlayerState(create_drifter("branoc")))
+    game.party_state.add_shared_items({"grade_i_metal": 1})
+    main = OverworldPresenter().build(game)
+    items = OverworldPresenter().build(
+        game,
+        screen=OverworldScreen.ITEMS,
+        selected_item_key="shared-item:grade_i_metal",
+    )
+
+    assert next(
+        option for option in main.options
+        if option.action is OverworldAction.ITEMS
+    ).enabled
+    assert len(items.inventory.items) == 1
+    assert next(
+        option for option in items.options
+        if option.action is OverworldAction.INSPECT
+    ).enabled
+    assert not next(
+        option for option in items.options
+        if option.action is OverworldAction.USE
+    ).enabled
+
+
 def test_terminal_vendor_screens_keep_service_and_storage_controls_separate():
     game = completed_hub_game()
     game.party_state.add_shared_items({

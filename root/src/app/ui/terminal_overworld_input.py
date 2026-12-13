@@ -52,7 +52,7 @@ class TerminalOverworldInputTranslator:
         OverworldAction.WEAPON: "W",
         OverworldAction.EQUIPMENT: "E",
         OverworldAction.VENDORS: "V",
-        OverworldAction.HUB_INVENTORY: "I",
+        OverworldAction.HUB_INVENTORY: "H",
         OverworldAction.MERCHANT: "M",
         OverworldAction.BLACKSMITH: "B",
         OverworldAction.ENCHANTER: "E",
