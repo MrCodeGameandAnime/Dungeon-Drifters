@@ -82,6 +82,9 @@ jobs:
           source_path = os.environ["SOURCE_ARCHIVE"]
           output_path = os.environ["OUTPUT_ARCHIVE"]
           markdown_suffixes = {".md", ".markdown"}
+          measurement_archive_prefix = "docs/current/milestones/"
+          measurement_archive_suffix = ".json.gz"
+          excluded_measurement_archives = 0
 
           with zipfile.ZipFile(source_path, "r") as source:
               with zipfile.ZipFile(
@@ -92,6 +95,12 @@ jobs:
               ) as output:
                   for entry in source.infolist():
                       if entry.is_dir():
+                          continue
+                      if (
+                          entry.filename.startswith(measurement_archive_prefix)
+                          and entry.filename.lower().endswith(measurement_archive_suffix)
+                      ):
+                          excluded_measurement_archives += 1
                           continue
                       if entry.filename.startswith("root/res/"):
                           if PurePosixPath(entry.filename).suffix.lower() not in markdown_suffixes:
@@ -134,11 +143,26 @@ jobs:
                       f"Onboarding ZIP contains excluded assets: {unexpected_assets[:5]}"
                   )
 
+              unexpected_measurements = [
+                  name
+                  for name in names
+                  if name.startswith(measurement_archive_prefix)
+                  and name.lower().endswith(measurement_archive_suffix)
+              ]
+              if unexpected_measurements:
+                  raise SystemExit(
+                      "Onboarding ZIP contains excluded measurement archives: "
+                      f"{unexpected_measurements[:5]}"
+                  )
+
               corrupt_entry = archive.testzip()
               if corrupt_entry is not None:
                   raise SystemExit(f"Onboarding ZIP has a corrupt entry: {corrupt_entry}")
 
-              print(f"Validated {len(names)} entries in {output_path}.")
+              print(
+                  f"Validated {len(names)} entries in {output_path}; "
+                  f"excluded {excluded_measurement_archives} measurement archives."
+              )
           PY
 
           rm "$SOURCE_ARCHIVE"
