@@ -811,3 +811,301 @@ button:disabled {
   .drifter-option-role { font-size: .8rem; line-height: 1.15; }
   .drifter-option-summary { font-size: .75rem; line-height: 1.2; }
 }
+
+
+/* The preview uses the existing menu panels and engine-backed controls. */
+.overworld-screen[data-overworld-prototype] {
+  --menu-gold: #ebca8b;
+  --menu-muted: #c3b59a;
+  --menu-line: #6c593c;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: clamp(.3rem, 1.5vw, 1.25rem);
+  color: #fff0d3;
+  background: radial-gradient(ellipse at 40% 0, #3d3322, #121511 65%);
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.overworld-screen[data-overworld-prototype] #route-panel {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: block;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+}
+
+[data-overworld-prototype] #route-panel > :not(.woodland-route-scene) { display: none; }
+[data-overworld-prototype] .woodland-route-scene {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  margin: 0;
+}
+[data-overworld-prototype] .woodland-route-scene .woodland-viewport { width: 100%; }
+[data-overworld-prototype] #route-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #13141070, #14130eed 72%);
+}
+
+.overworld-screen[data-overworld-prototype] .overworld-detail-panel:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  width: min(100%, 72rem);
+  max-width: none;
+  min-height: 0;
+  margin: 0 auto;
+  padding: 0;
+  border: 1px solid var(--menu-line);
+  border-radius: 0;
+  color: #fff0d3;
+  font-family: system-ui, sans-serif;
+  background: #171610ed;
+  box-shadow: 0 .6rem 2rem #0008;
+  overflow: hidden;
+}
+
+.overworld-screen[data-overworld-prototype] .detail-page-content {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: .45rem clamp(.65rem, 2vw, 1.65rem) max(.65rem, env(safe-area-inset-bottom));
+  overscroll-behavior: contain;
+}
+
+[data-overworld-prototype] :is(.character-name, .detail-title, #skills-title, .detail-heading) {
+  color: var(--menu-gold);
+}
+[data-overworld-prototype] :is(.character-name, .detail-title, #skills-title) {
+  margin-block: 0 .55rem;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.35rem, 3vw, 2.35rem);
+  line-height: 1.14;
+}
+[data-overworld-prototype] .character-name::before,
+[data-overworld-prototype] .character-name::after { content: none; }
+[data-overworld-prototype] #skills-title {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  clip: auto;
+  overflow: visible;
+  white-space: normal;
+}
+[data-overworld-prototype] .detail-heading { letter-spacing: .09em; }
+[data-overworld-prototype] :is(.detail-line, .detail-copy, .character-archetype, .growth-message) {
+  color: var(--menu-muted);
+}
+
+.prototype-menu-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: .25rem .6rem;
+  padding: .35rem clamp(.65rem, 2vw, 1.65rem) 0;
+}
+[data-overworld-prototype] .prototype-menu-header :is(.character-name, .detail-title, #skills-title) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+[data-overworld-prototype] .prototype-menu-header :is(.character-options, .detail-options, #skills-options) {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: .2rem;
+  max-width: none;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+[data-overworld-prototype] .prototype-menu-header button {
+  padding: .3rem .55rem;
+}
+[data-overworld-prototype] .prototype-menu-header .prototype-return {
+  border-color: transparent;
+  background: transparent;
+  color: var(--menu-gold);
+}
+[data-overworld-prototype] .prototype-menu-header .prototype-return:not(:disabled):hover {
+  border-color: var(--menu-line);
+  background: #2c271c;
+}
+
+[data-overworld-prototype] button,
+[data-overworld-prototype] .skill-loadout-select {
+  min-height: 2.75rem;
+  border: 1px solid var(--menu-line);
+  border-radius: .15rem;
+  background: #2c271cbf;
+  color: #fff0d3;
+  font-family: inherit;
+}
+
+[data-overworld-prototype] button:not(:disabled):hover,
+[data-overworld-prototype] button[aria-pressed="true"] {
+  border-color: var(--menu-gold);
+  background: #494027;
+}
+
+[data-overworld-prototype] :is(button, select):focus-visible {
+  outline: 2px solid #ffe4aa;
+  outline-offset: -3px;
+}
+[data-overworld-prototype] :is(.character-options, .detail-options) button { padding: .4rem .85rem; }
+[data-overworld-prototype] .option-reason { color: #edbb9d; }
+
+.prototype-portrait {
+  float: right;
+  width: min(36%, 23rem);
+  height: clamp(11rem, 32vw, 28rem);
+  margin: 0 0 .45rem .7rem;
+  object-fit: contain;
+  object-position: center top;
+  filter: drop-shadow(0 .6rem .5rem #0009);
+}
+[data-overworld-prototype="character"] .character-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: .25rem .65rem;
+}
+[data-overworld-prototype="character"] .character-progression {
+  max-width: 38rem;
+  margin-top: .8rem;
+  border-color: var(--menu-line);
+}
+
+.prototype-skill-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin-block: .65rem;
+}
+.prototype-skill-sections button { padding-inline: .65rem; }
+[data-overworld-prototype] .skill-loadout-select { max-width: 100%; }
+[data-overworld-prototype] .skill-advancement-row { border-color: var(--menu-line); }
+[data-overworld-prototype] .skill-advancement-purchase .option-reason { display: none; }
+[data-overworld-prototype] #enchanting-progress + .detail-heading,
+[data-overworld-prototype] .detail-heading:has(+ #equipment-modifiers > .merchant-empty),
+[data-overworld-prototype] #equipment-modifiers:has(> .merchant-empty) { display: none; }
+[data-overworld-prototype] #equipment-inventory {
+  max-height: min(13rem, 34svh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+[data-overworld-prototype] #equipment-inspection-name,
+[data-overworld-prototype] #equipment-inspection-state,
+[data-overworld-prototype] #equipment-inspection-stats,
+[data-overworld-prototype] #equipment-inspection-modifiers { display: none; }
+
+.prototype-equipment-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .55rem;
+  margin-block: .45rem .85rem;
+}
+.prototype-gear-card {
+  min-width: 0;
+  padding: .55rem;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--menu-line);
+  background: #2c271c;
+}
+.prototype-gear-card :is(h4, p, ul) { margin: 0 0 .32rem; }
+.prototype-gear-card h4 { color: var(--menu-gold); font-size: .86rem; }
+.prototype-gear-card ul { padding-inline-start: 1.1rem; }
+.prototype-use-supply { color: var(--menu-muted); }
+.prototype-menu-notice {
+  padding: .3rem clamp(.6rem, 2vw, 1.65rem);
+  margin: 0;
+  color: var(--menu-gold);
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .overworld-screen[data-overworld-prototype] { padding: 0; }
+  .prototype-portrait { width: min(22%, 9rem); height: 8.25rem; }
+  [data-overworld-prototype="skills"] .detail-heading:has(+ :is(#skills-targets, #growth-summary)) { display: none; }
+  [data-overworld-prototype="skills"] #growth-summary { margin-top: .3rem; }
+  .prototype-skill-sections { margin-block: .35rem; }
+  [data-overworld-prototype] #equipment-inventory { max-height: 30svh; }
+}
+@media (max-width: 400px) {
+  .prototype-equipment-comparison { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 540px) {
+  .prototype-menu-header:has(button + button) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-overworld-prototype] .prototype-menu-header :is(.character-options, .detail-options, #skills-options) {
+    justify-content: flex-start;
+  }
+}
+
+@media (min-width: 600px) and (max-height: 520px) and (orientation: landscape) {
+  [data-overworld-prototype="skills"] #growth-summary {
+    float: right;
+    margin: .85rem 0 .25rem .55rem;
+  }
+  [data-overworld-prototype="skills"] #skill-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: .65rem;
+    max-width: none;
+  }
+  [data-overworld-prototype="skills"] .skill-stat {
+    grid-template-columns: 1.1rem minmax(0, 1fr) 2ch auto;
+  }
+}
+
+.prototype-advancement-tier {
+  border: 1px solid var(--menu-line);
+  border-radius: .15rem;
+  background: #2c271c;
+}
+.prototype-advancement-tier summary {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 2.75rem;
+  padding: .45rem .65rem;
+  color: var(--menu-gold);
+  list-style: none;
+  cursor: pointer;
+}
+.prototype-advancement-tier summary::-webkit-details-marker { display: none; }
+.prototype-advancement-tier summary::before {
+  content: "";
+  flex: 0 0 .38rem;
+  height: .38rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+}
+.prototype-advancement-tier[open] summary::before { transform: rotate(45deg); }
+.prototype-advancement-tier summary:focus-visible {
+  outline: 2px solid #ffe4aa;
+  outline-offset: -3px;
+}
+.prototype-tier-requirement {
+  margin-inline-start: auto;
+  color: var(--menu-muted);
+  text-align: end;
+}
+.prototype-advancement-tier .skill-advancement-row {
+  margin-inline: .65rem;
+  border-top: 1px solid var(--menu-line);
+  border-bottom: 0;
+}

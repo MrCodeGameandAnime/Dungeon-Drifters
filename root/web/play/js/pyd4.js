@@ -7,6 +7,7 @@
   let startup = null;
   const preview = new URLSearchParams(window.location.search).get("graphics");
   const woodlandEnabled = preview === "woodland" || preview === "approach";
+  const overworldPrototype = woodlandEnabled && new URLSearchParams(location.search).get("overworld") === "prototype";
   let routeScene = null;
   let routeDestination = null;
   let woodland = null;
@@ -31,7 +32,8 @@
   }
 
   function renderRouteScene(view) {
-    if (routeDestination?.screen !== view.screen) {
+    const menuOverRest = routeDestination?.screen === "rest" && $("overworld-screen").hasAttribute("data-overworld-prototype");
+    if (routeDestination?.screen !== view.screen && !menuOverRest) {
       clearRouteScene();
     } else if (routeDestination && !routeScene) {
       const {module, sceneId} = routeDestination;
@@ -165,7 +167,7 @@
     }
   }
 
-  const rendererContext = { $, clear, setText, send };
+  const rendererContext = { $, clear, setText, send, overworldPrototype };
   const rendererShared = window.DDRendererSharedFactory(rendererContext);
   const overworldRenderer = window.DDOverworldRendererFactory(
     rendererContext,

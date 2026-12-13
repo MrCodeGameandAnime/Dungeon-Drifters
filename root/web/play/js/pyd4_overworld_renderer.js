@@ -20,7 +20,259 @@
   const characterScreens = window.DDCharacterRendererFactory(context, shared);
   const hubScreens = window.DDHubRendererFactory(context, shared);
   const routeScreens = window.DDRouteRendererFactory(context, shared);
+  const {overworldPrototype} = context;
+  const previewScreens = new Set([
+    "character", "skills", "respec_confirmation", "weapon", "equipment",
+    "equipment_confirmation", "items", "item_inspect", "healing_targets",
+  ]);
+  const overworld = $("overworld-screen");
+  let inExploration = false;
+  let previewScreen = null;
+  let skillSection = "attributes";
+  let selectedSupply = null;
+  let restoreMenuHeader;
+
+  function element(tag, className, content) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (content) node.textContent = content;
+    return node;
+  }
+
+  function updatePreviewScope(screen) {
+    if (!overworldPrototype) return;
+    if (!previewScreens.has(screen)) inExploration = screen === "main" || screen === "rest";
+    previewScreen = inExploration && previewScreens.has(screen) ? screen : null;
+    if (previewScreen) overworld.dataset.overworldPrototype = previewScreen;
+    else delete overworld.dataset.overworldPrototype;
+    $("route-panel").inert = Boolean(previewScreen);
+  }
+
+  function renderPortrait(character) {
+    let portrait = $("prototype-portrait");
+    if (!portrait) {
+      portrait = element("img", "prototype-portrait");
+      portrait.id = "prototype-portrait";
+      portrait.alt = "";
+      $("character-name").before(portrait);
+    }
+    const id = character?.selected_target_id;
+    const sprite = ["branoc", "azhvielle", "zhaivra", "joruun"].includes(id)
+      ? "assets/drifters/"+id+".png" : null;
+    if (sprite && portrait.getAttribute("src") !== sprite) portrait.src = sprite;
+    portrait.hidden = !previewScreen || !sprite;
+  }
+
+  const skillGroups = {
+    attributes: ["growth-message", "skill-stats"],
+    advancement: ["skill-advancement"],
+    loadout: ["skill-loadout", "skill-available-moves", "skill-attacks"],
+  };
+
+  function renderSkillSections() {
+    let choices = $("prototype-skill-sections");
+    const active = previewScreen === "skills";
+    if (!choices && !active) return;
+    if (!choices) {
+      choices = element("div", "prototype-skill-sections");
+      choices.id = "prototype-skill-sections";
+      choices.setAttribute("role", "group");
+      choices.setAttribute("aria-label", "Skill sections");
+      for (const [value, label] of [["attributes","Attributes"],["advancement","Advancement"],["loadout","Loadout"]]) {
+        const button = element("button", "", label);
+        button.type = "button";
+        button.dataset.skillSection = value;
+        button.addEventListener("click", () => {
+          skillSection = value;
+          renderSkillSections();
+          choices.closest(".detail-page-content").scrollTop = 0;
+        });
+        choices.append(button);
+      }
+      $("growth-summary").after(choices);
+    }
+    choices.hidden = !active;
+    for (const button of choices.children) {
+      button.setAttribute("aria-pressed", String(button.dataset.skillSection === skillSection));
+    }
+    for (const [group, ids] of Object.entries(skillGroups)) {
+      for (const id of ids) {
+        const section = $(id);
+        section.hidden = active && group !== skillSection;
+        if (section.previousElementSibling?.matches(".detail-heading")) {
+          section.previousElementSibling.hidden = section.hidden;
+        }
+      }
+    }
+  }
+
+  function equipmentCard(label, item) {
+    const card = element("section", "prototype-gear-card");
+    card.setAttribute("aria-label", label);
+    card.append(element("h4", "", label),
+      element("strong", "", item?.display_name ?? "Empty slot"));
+    if (item) {
+      card.append(element("p", "", [
+        item.slot_id, item.rarity && item.rarity+" +"+item.upgrade_rank,
+        item.secured ? "Secured" : "Unsecured",
+      ].filter(Boolean).join(" · ")));
+      if (item.equipped_by_name) card.append(element("p", "", "Equipped by "+item.equipped_by_name));
+      const details = element("ul");
+      for (const summary of [...item.stat_summary, ...item.modifier_summary]) {
+        details.append(element("li", "", summary));
+      }
+      if (details.childElementCount) card.append(details);
+    }
+    return card;
+  }
+
+  function renderComparison(equipment) {
+    let comparison = $("equipment-comparison");
+    const selected = previewScreen === "equipment" && equipment?.instances.find(
+      item => item.instance_id === equipment.selected_instance_id,
+    );
+    if (!selected) {
+      if (comparison) comparison.hidden = true;
+      return;
+    }
+    if (!comparison) {
+      comparison = element("div", "prototype-equipment-comparison");
+      comparison.id = "equipment-comparison";
+      comparison.setAttribute("aria-live", "polite");
+      $("equipment-inspection").prepend(comparison);
+    }
+    const current = equipment.instances.find(item =>
+      item.slot_id === selected.slot_id &&
+      item.equipped_by_drifter_id === equipment.selected_target_id);
+    comparison.replaceChildren(equipmentCard("Equipped in this slot", current),
+      equipmentCard("Selected item", selected));
+    comparison.hidden = false;
+  }
+
+  function mountMenuHeader(panel) {
+    const title = $(panel.getAttribute("aria-labelledby"));
+    const actions = panel.querySelector(":scope > :is(.character-options, .detail-options):not([hidden])");
+    if (!title || !actions) return;
+    const header = element("header", "prototype-menu-header");
+    const titlePosition = document.createComment("Menu title position");
+    const actionPosition = document.createComment("Menu actions position");
+    title.before(titlePosition);
+    actions.before(actionPosition);
+    header.append(title, actions);
+    panel.prepend(header);
+    restoreMenuHeader = () => {
+      titlePosition.replaceWith(title);
+      actionPosition.replaceWith(actions);
+      header.remove();
+    };
+  }
+
+  function finishPreview(view, previousScreen, previousFocus, previousItem) {
+    if (view.screen !== "skills" && view.screen !== "respec_confirmation") skillSection = "attributes";
+    renderSkillSections();
+    if (previewScreen === "character" || $("prototype-portrait")) renderPortrait(view.character);
+    renderComparison(view.equipment);
+    if (view.screen === "items" || view.screen === "healing_targets") {
+      selectedSupply = view.inventory?.selected_item_key;
+    }
+    const active = overworld.querySelector(".overworld-detail-panel:not([hidden])");
+    if (!previewScreen || !active) {
+      const supply = $("prototype-use-supply");
+      if (supply) supply.hidden = true;
+      const notice = $("prototype-menu-notice");
+      if (notice) notice.hidden = true;
+      if (previousScreen && inExploration) {
+        const action = ["items","item_inspect","healing_targets"].includes(previousScreen) ? "items" : "character";
+        focusCommand($("overworld-options"), {kind:"overworld_action", action});
+      }
+      return;
+    }
+    const notice = $("prototype-menu-notice") ?? element("p", "prototype-menu-notice");
+    notice.id = "prototype-menu-notice";
+    notice.setAttribute("role", "status");
+    notice.textContent = view.notice || "";
+    notice.hidden = !view.notice;
+    active.querySelector(".detail-page-content").after(notice);
+
+    let supply = $("prototype-use-supply");
+    if (previewScreen === "healing_targets") {
+      if (!supply) {
+        supply = element("p", "prototype-use-supply");
+        supply.id = "prototype-use-supply";
+        $("items-title").after(supply);
+      }
+      const item = view.inventory?.items.find(entry => entry.selection_key === selectedSupply);
+      supply.textContent = item ? item.display_name+" · "+item.quantity+" in "+item.location_label : "";
+    }
+    if (supply) supply.hidden = previewScreen !== "healing_targets" || !supply.textContent;
+
+    if (previewScreen === "healing_targets") {
+      const back = commandButton(active, {kind:"overworld_action", action:"back"});
+      const label = back?.querySelector(".choice-label");
+      if (label) label.textContent = "Cancel";
+    }
+    if (!restoreMenuHeader) mountMenuHeader(active);
+    const back = commandButton(active, {kind:"overworld_action", action:"back"});
+    const cancel = commandButton(active, {kind:"overworld_action", action:"cancel"}) ??
+      commandButton(active, {kind:"equipment_confirmation", confirmed:false});
+    back?.classList.add("prototype-return");
+    cancel?.classList.add("prototype-return");
+    const body = active.querySelector(".detail-page-content");
+    if (previousScreen !== previewScreen) {
+      body.scrollTop = 0;
+      if (previewScreen === "items" && previousItem &&
+          focusCommand(active, {kind:"overworld_item", selection_key:previousItem})) return;
+      if (previewScreen === "character" && ["skills", "equipment", "weapon"].includes(previousScreen) &&
+          focusCommand(active, {kind:"overworld_action", action:previousScreen})) return;
+      const heading = $(active.getAttribute("aria-labelledby"));
+      heading.tabIndex = -1;
+      heading.focus({preventScroll:true});
+    } else if (previousFocus) {
+      restoreFocus(active, previousFocus);
+    }
+  }
+
+  function commandButton(scope, command) {
+    return buttonForKey(scope, JSON.stringify(command));
+  }
+
+  function buttonForKey(scope, key) {
+    return Array.from(scope.querySelectorAll("button[data-command]:enabled"))
+      .find(button => button.dataset.command === key);
+  }
+
+  function restoreFocus(scope, key) {
+    const button = buttonForKey(scope, key);
+    button?.focus({preventScroll:true});
+    return Boolean(button);
+  }
+
+  function focusCommand(scope, command) {
+    return restoreFocus(scope, JSON.stringify(command));
+  }
+
+  if (overworldPrototype) {
+    overworld.addEventListener("keydown", event => {
+      if (event.key !== "Escape" || !previewScreen) return;
+      const active = overworld.querySelector(".overworld-detail-panel:not([hidden])");
+      const exit = active && (commandButton(active, {kind:"overworld_action", action:"cancel"}) ??
+        commandButton(active, {kind:"equipment_confirmation", confirmed:false}) ??
+        commandButton(active, {kind:"overworld_action", action:"back"}));
+      if (exit) {
+        event.preventDefault();
+        exit.click();
+      }
+    });
+  }
   function renderOverworld(view) {
+    const previousScreen = previewScreen;
+    const previousFocus = document.activeElement?.dataset.command;
+    const previousItem = previousScreen === "healing_targets" ? selectedSupply : null;
+    updatePreviewScope(view.screen);
+    if (previousScreen !== previewScreen && restoreMenuHeader) {
+      restoreMenuHeader();
+      restoreMenuHeader = undefined;
+    }
     const characterMenuScreens = [
       "character", "skills", "respec_confirmation", "weapon", "equipment", "equipment_confirmation", "alchemy_confirmation", "vendors", "merchant", "hub_inventory", "blacksmith", "enchanter", "alchemist", "items", "item_inspect", "healing_targets",
     ];
@@ -111,6 +363,7 @@
     const notice = $("notice");
     notice.hidden = !view.notice;
     notice.textContent = view.notice || "";
+    if (overworldPrototype) finishPreview(view, previousScreen, previousFocus, previousItem);
   }
     return { renderOverworld };
   };

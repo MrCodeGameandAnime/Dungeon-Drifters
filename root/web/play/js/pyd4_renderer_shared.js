@@ -69,6 +69,7 @@
       button.title = detail.textContent;
       button.append(detail);
     }
+    if (context.overworldPrototype && command) button.dataset.command = JSON.stringify(command);
     if (available && command) {
       button.addEventListener("click", () => send(command));
     }

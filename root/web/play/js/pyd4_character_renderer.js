@@ -117,15 +117,40 @@
     }
 
     const advancement = $("skill-advancement");
+    const grouped = $("overworld-screen").dataset.overworldPrototype === "skills";
+    const openTiers = new Set(Array.from(advancement.querySelectorAll("details[open]"),
+      section => Number(section.dataset.tier)));
+    const tiers = new Map();
     clear(advancement);
     for (const skill of skills.advancement_options || []) {
+      let group = advancement;
+      if (grouped) {
+        group = tiers.get(skill.tier);
+        if (!group) {
+          group = document.createElement("details");
+          group.className = "prototype-advancement-tier";
+          group.dataset.tier = skill.tier;
+          group.open = openTiers.has(skill.tier);
+          const header = document.createElement("summary");
+          const tier = document.createElement("strong");
+          tier.textContent = "Tier "+skill.tier;
+          const requirement = document.createElement("span");
+          requirement.className = "prototype-tier-requirement";
+          requirement.textContent = "Requires Level "+skill.minimum_level;
+          header.append(tier,requirement);
+          group.append(header);
+          advancement.append(group);
+          tiers.set(skill.tier,group);
+        }
+      }
       const row = document.createElement("article");
       row.className = "skill-advancement-row";
       row.dataset.skillId = skill.skill_id;
       const details = document.createElement("div");
       details.className = "skill-advancement-description";
       const title = document.createElement("strong");
-      title.textContent = `${skill.name} | Tier ${skill.tier} ${skill.kind}`;
+      title.textContent = grouped ? skill.name + " · " + skill.kind.replaceAll("_"," ")
+        : `${skill.name} | Tier ${skill.tier} ${skill.kind}`;
       const purpose = document.createElement("span");
       purpose.textContent = skill.purpose;
       const stateLine = document.createElement("span");
@@ -150,7 +175,7 @@
           "skill-advancement-purchase",
         ));
       }
-      advancement.append(row);
+      group.append(row);
     }
 
     const loadout = $("skill-loadout");
