@@ -58,6 +58,35 @@ async function start(page) {
   await click(page, "Start");
 }
 
+async function openMobileCharacter(viewport, diagnosticName, fixture) {
+  const context = await browser.newContext({viewport, hasTouch:true, isMobile:true});
+  const page = await context.newPage();
+  log.watch(page, diagnosticName);
+  await page.addInitScript(({key,value}) => localStorage.setItem(key,value), fixture);
+  await start(page);
+  await page.locator("#continue-saved-game").click(timeout);
+  await click(page.locator("#overworld-options"), "Character");
+  return page;
+}
+
+async function checkEquipment(page, screenshot) {
+  await click(page.locator("#character-options"), "Equipment");
+  const equipment = page.locator("#equipment-panel");
+  const helm = equipment.locator("#equipment-inventory button").nth(1);
+  await helm.tap(timeout);
+  const comparison = equipment.locator("#equipment-comparison");
+  const current = comparison.getByRole("region", {name:"Equipped in this slot"});
+  const selected = comparison.getByRole("region", {name:"Selected item"});
+  await selected.getByText("Constitution +2", {exact:true}).waitFor(timeout);
+  assert.match(await current.innerText(), /Constitution \+1/);
+  assert.equal(await equipment.locator("#equipment-inventory button").nth(1).getAttribute("aria-pressed"), "true");
+  assert.equal(await equipment.locator(".detail-page-content").evaluate(node => node.scrollWidth <= node.clientWidth+1), true);
+  await comparison.scrollIntoViewIfNeeded(timeout);
+  await checkMenuSpace(equipment);
+  await shot(page, screenshot);
+  return equipment;
+}
+
 try {
   const desktop = await browser.newPage({viewport:{width:1440,height:900}});
   log.watch(desktop, "desktop");
@@ -96,12 +125,8 @@ try {
   await character.locator("#character-name").waitFor(timeout);
   await desktop.close();
 
-  const mobile = await browser.newPage({viewport:{width:667,height:375}, hasTouch:true, isMobile:true});
-  log.watch(mobile, "mobile");
-  await mobile.addInitScript(({key,value}) => localStorage.setItem(key,value), loadFixture());
-  await start(mobile);
-  await mobile.locator("#continue-saved-game").click(timeout);
-  await click(mobile.locator("#overworld-options"), "Character");
+  const fixture = loadFixture();
+  const mobile = await openMobileCharacter({width:667,height:375}, "mobile", fixture);
   await click(mobile.locator("#character-options"), "Skills");
   const growth = mobile.locator("#growth-summary");
   await growth.waitFor(timeout);
@@ -119,25 +144,7 @@ try {
   assert.equal(await mobileTier.evaluate(tier => tier.open), true);
   await shot(mobile, "advancement-mobile");
   await click(mobile.locator("#skills-options"), "Back");
-  await click(mobile.locator("#character-options"), "Equipment");
-  const equipment = mobile.locator("#equipment-panel");
-  const helm = equipment.locator("#equipment-inventory button").nth(1);
-  await helm.tap(timeout);
-  const comparison = equipment.locator("#equipment-comparison");
-  const current = comparison.getByRole("region", {name:"Equipped in this slot"});
-  const selected = comparison.getByRole("region", {name:"Selected item"});
-  await selected.getByText("Constitution +2", {exact:true}).waitFor(timeout);
-  assert.match(await current.innerText(), /Constitution \+1/);
-  assert.equal(await equipment.locator("#equipment-inventory button").nth(1).getAttribute("aria-pressed"), "true");
-  assert.equal(await equipment.locator(".detail-page-content").evaluate(node => node.scrollWidth <= node.clientWidth+1), true);
-  await comparison.scrollIntoViewIfNeeded(timeout);
-  await checkMenuSpace(equipment);
-  await shot(mobile, "equipment-mobile");
-  await mobile.setViewportSize({width:844,height:390});
-  await checkMenuSpace(equipment);
-  assert.equal(await equipment.locator(".detail-page-content").evaluate(node => node.scrollWidth <= node.clientWidth+1), true);
-  await shot(mobile, "equipment-wide-mobile");
-  await mobile.setViewportSize({width:667,height:375});
+  const equipment = await checkEquipment(mobile, "equipment-mobile");
   await click(equipment.locator("#equipment-options"), "Back");
   await click(mobile.locator("#character-options"), "Back");
   await mobile.locator("#screen-badge").getByText("REST", {exact:true}).waitFor(timeout);
@@ -161,8 +168,12 @@ try {
   await potion.waitFor(timeout);
   await click(items.locator("#items-options"), "Back");
   await mobile.locator("#screen-badge").getByText("REST", {exact:true}).waitFor(timeout);
+  await mobile.context().close();
+
+  const wideMobile = await openMobileCharacter({width:844,height:390}, "wide-mobile", fixture);
+  await checkEquipment(wideMobile, "equipment-wide-mobile");
   await log.save();
-  console.log("Overworld prototype passed desktop and narrow landscape checks");
+  console.log("Overworld prototype passed desktop, 667x375 and 844x390 checks");
 } catch (error) {
   await log.save(error);
   throw error;
