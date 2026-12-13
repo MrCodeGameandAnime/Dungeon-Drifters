@@ -263,3 +263,4 @@ jobs:
           printf -- '- Generated (UTC): `%s`\n' "$GENERATED_AT" >> "$GITHUB_STEP_SUMMARY"
           printf -- '- Download: [DD-Onboarding.zip](https://github.com/%s/releases/download/%s/DD-Onboarding.zip)\n' \
             "$REPOSITORY" "$RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"
+
