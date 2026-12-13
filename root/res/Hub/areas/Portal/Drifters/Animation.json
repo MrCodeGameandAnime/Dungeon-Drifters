@@ -1,0 +1,659 @@
+{
+  "area": "hub_portal",
+  "canvas": [
+    1920,
+    1080
+  ],
+  "portal_manifest": "../Animations/Animation.json",
+  "frame_order": "row-major, zero-based",
+  "draw_order": [
+    "portal effects",
+    "chamber",
+    "all character contact shadows",
+    "rear pair",
+    "front pair",
+    "controls"
+  ],
+  "slots": {
+    "Rear Left": {
+      "screen_anchor": [
+        510,
+        850
+      ],
+      "depth_scale": 0.93,
+      "draw_order": 0
+    },
+    "Rear Right": {
+      "screen_anchor": [
+        1410,
+        850
+      ],
+      "depth_scale": 0.93,
+      "draw_order": 1
+    },
+    "Front Left": {
+      "screen_anchor": [
+        775,
+        972
+      ],
+      "depth_scale": 1.0,
+      "draw_order": 2
+    },
+    "Front Right": {
+      "screen_anchor": [
+        1145,
+        972
+      ],
+      "depth_scale": 1.0,
+      "draw_order": 3
+    }
+  },
+  "characters": {
+    "Ser Branoc": {
+      "master": "Sprites/Ser Branoc/Standing Master.png",
+      "static_fallback": "Sprites/Ser Branoc/Standing Still.png",
+      "file": "Sprites/Ser Branoc/Standing Idle.png",
+      "source": "sprites/Ser Branoc/Ser Branoc Sprite.png",
+      "facing": "Front three-quarter, slightly screen right",
+      "cell": [
+        757,
+        768
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "local_anchor": [
+        349,
+        759
+      ],
+      "foot_contacts": [
+        [
+          227,
+          719
+        ],
+        [
+          490,
+          759
+        ]
+      ],
+      "frames": 8,
+      "frame_ms": 320,
+      "start_frame": 0,
+      "cycle_ms": 2560,
+      "repeat": true
+    },
+    "Azhvielle": {
+      "master": "Sprites/Azhvielle/Standing Master.png",
+      "static_fallback": "Sprites/Azhvielle/Standing Still.png",
+      "file": "Sprites/Azhvielle/Standing Idle.png",
+      "source": "sprites/Azhvielle/Azhvielle Sprite.png",
+      "facing": "Front three-quarter, screen right",
+      "cell": [
+        525,
+        768
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "local_anchor": [
+        274,
+        760
+      ],
+      "foot_contacts": [
+        [
+          277,
+          760
+        ]
+      ],
+      "frames": 8,
+      "frame_ms": 320,
+      "start_frame": 2,
+      "cycle_ms": 2560,
+      "repeat": true
+    },
+    "Zhaivra Kelyth": {
+      "master": "Sprites/Zhaivra Kelyth/Standing Master.png",
+      "static_fallback": "Sprites/Zhaivra Kelyth/Standing Still.png",
+      "file": "Sprites/Zhaivra Kelyth/Standing Idle.png",
+      "source": "sprites/Zhaivra Kelyth/Zhaivra Kelyth Sprite.png",
+      "facing": "Profile three-quarter, screen right",
+      "cell": [
+        589,
+        768
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "local_anchor": [
+        355,
+        760
+      ],
+      "foot_contacts": [
+        [
+          266,
+          750
+        ],
+        [
+          480,
+          760
+        ]
+      ],
+      "frames": 8,
+      "frame_ms": 320,
+      "start_frame": 5,
+      "cycle_ms": 2560,
+      "repeat": true
+    },
+    "Joruun Veyr": {
+      "master": "Sprites/Joruun Veyr/Standing Master.png",
+      "static_fallback": "Sprites/Joruun Veyr/Standing Still.png",
+      "file": "Sprites/Joruun Veyr/Standing Idle.png",
+      "source": "sprites/Joruun Veyr/Joruun Veyr Sprite.png",
+      "facing": "Front three-quarter, screen left",
+      "cell": [
+        656,
+        768
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "local_anchor": [
+        299,
+        760
+      ],
+      "foot_contacts": [
+        [
+          218,
+          725
+        ],
+        [
+          405,
+          760
+        ]
+      ],
+      "frames": 8,
+      "frame_ms": 320,
+      "start_frame": 7,
+      "cycle_ms": 2560,
+      "repeat": true
+    }
+  },
+  "placements": {
+    "Ser Branoc": {
+      "Rear Left": {
+        "screen_anchor": [
+          510,
+          850
+        ],
+        "origin": [
+          369,
+          544
+        ],
+        "drawn_size": [
+          305,
+          310
+        ],
+        "scale": [
+          0.40290620871862615,
+          0.4036458333333333
+        ],
+        "contact_shadows": [
+          [
+            460,
+            834
+          ],
+          [
+            566,
+            850
+          ]
+        ]
+      },
+      "Rear Right": {
+        "screen_anchor": [
+          1410,
+          850
+        ],
+        "origin": [
+          1269,
+          544
+        ],
+        "drawn_size": [
+          305,
+          310
+        ],
+        "scale": [
+          0.40290620871862615,
+          0.4036458333333333
+        ],
+        "contact_shadows": [
+          [
+            1360,
+            834
+          ],
+          [
+            1466,
+            850
+          ]
+        ]
+      },
+      "Front Left": {
+        "screen_anchor": [
+          775,
+          972
+        ],
+        "origin": [
+          624,
+          643
+        ],
+        "drawn_size": [
+          328,
+          333
+        ],
+        "scale": [
+          0.4332892998678996,
+          0.43359375
+        ],
+        "contact_shadows": [
+          [
+            722,
+            955
+          ],
+          [
+            836,
+            972
+          ]
+        ]
+      },
+      "Front Right": {
+        "screen_anchor": [
+          1145,
+          972
+        ],
+        "origin": [
+          994,
+          643
+        ],
+        "drawn_size": [
+          328,
+          333
+        ],
+        "scale": [
+          0.4332892998678996,
+          0.43359375
+        ],
+        "contact_shadows": [
+          [
+            1092,
+            955
+          ],
+          [
+            1206,
+            972
+          ]
+        ]
+      }
+    },
+    "Azhvielle": {
+      "Rear Left": {
+        "screen_anchor": [
+          510,
+          850
+        ],
+        "origin": [
+          418,
+          595
+        ],
+        "drawn_size": [
+          176,
+          258
+        ],
+        "scale": [
+          0.3352380952380952,
+          0.3359375
+        ],
+        "contact_shadows": [
+          [
+            511,
+            850
+          ]
+        ]
+      },
+      "Rear Right": {
+        "screen_anchor": [
+          1410,
+          850
+        ],
+        "origin": [
+          1318,
+          595
+        ],
+        "drawn_size": [
+          176,
+          258
+        ],
+        "scale": [
+          0.3352380952380952,
+          0.3359375
+        ],
+        "contact_shadows": [
+          [
+            1411,
+            850
+          ]
+        ]
+      },
+      "Front Left": {
+        "screen_anchor": [
+          775,
+          972
+        ],
+        "origin": [
+          676,
+          698
+        ],
+        "drawn_size": [
+          190,
+          277
+        ],
+        "scale": [
+          0.3619047619047619,
+          0.3606770833333333
+        ],
+        "contact_shadows": [
+          [
+            776,
+            972
+          ]
+        ]
+      },
+      "Front Right": {
+        "screen_anchor": [
+          1145,
+          972
+        ],
+        "origin": [
+          1046,
+          698
+        ],
+        "drawn_size": [
+          190,
+          277
+        ],
+        "scale": [
+          0.3619047619047619,
+          0.3606770833333333
+        ],
+        "contact_shadows": [
+          [
+            1146,
+            972
+          ]
+        ]
+      }
+    },
+    "Zhaivra Kelyth": {
+      "Rear Left": {
+        "screen_anchor": [
+          510,
+          850
+        ],
+        "origin": [
+          388,
+          590
+        ],
+        "drawn_size": [
+          202,
+          263
+        ],
+        "scale": [
+          0.34295415959252973,
+          0.3424479166666667
+        ],
+        "contact_shadows": [
+          [
+            479,
+            847
+          ],
+          [
+            553,
+            850
+          ]
+        ]
+      },
+      "Rear Right": {
+        "screen_anchor": [
+          1410,
+          850
+        ],
+        "origin": [
+          1288,
+          590
+        ],
+        "drawn_size": [
+          202,
+          263
+        ],
+        "scale": [
+          0.34295415959252973,
+          0.3424479166666667
+        ],
+        "contact_shadows": [
+          [
+            1379,
+            847
+          ],
+          [
+            1453,
+            850
+          ]
+        ]
+      },
+      "Front Left": {
+        "screen_anchor": [
+          775,
+          972
+        ],
+        "origin": [
+          644,
+          692
+        ],
+        "drawn_size": [
+          217,
+          283
+        ],
+        "scale": [
+          0.3684210526315789,
+          0.3684895833333333
+        ],
+        "contact_shadows": [
+          [
+            742,
+            968
+          ],
+          [
+            821,
+            972
+          ]
+        ]
+      },
+      "Front Right": {
+        "screen_anchor": [
+          1145,
+          972
+        ],
+        "origin": [
+          1014,
+          692
+        ],
+        "drawn_size": [
+          217,
+          283
+        ],
+        "scale": [
+          0.3684210526315789,
+          0.3684895833333333
+        ],
+        "contact_shadows": [
+          [
+            1112,
+            968
+          ],
+          [
+            1191,
+            972
+          ]
+        ]
+      }
+    },
+    "Joruun Veyr": {
+      "Rear Left": {
+        "screen_anchor": [
+          510,
+          850
+        ],
+        "origin": [
+          407,
+          587
+        ],
+        "drawn_size": [
+          227,
+          266
+        ],
+        "scale": [
+          0.34603658536585363,
+          0.3463541666666667
+        ],
+        "contact_shadows": [
+          [
+            482,
+            838
+          ],
+          [
+            547,
+            850
+          ]
+        ]
+      },
+      "Rear Right": {
+        "screen_anchor": [
+          1410,
+          850
+        ],
+        "origin": [
+          1307,
+          587
+        ],
+        "drawn_size": [
+          227,
+          266
+        ],
+        "scale": [
+          0.34603658536585363,
+          0.3463541666666667
+        ],
+        "contact_shadows": [
+          [
+            1382,
+            838
+          ],
+          [
+            1447,
+            850
+          ]
+        ]
+      },
+      "Front Left": {
+        "screen_anchor": [
+          775,
+          972
+        ],
+        "origin": [
+          664,
+          689
+        ],
+        "drawn_size": [
+          244,
+          286
+        ],
+        "scale": [
+          0.3719512195121951,
+          0.3723958333333333
+        ],
+        "contact_shadows": [
+          [
+            745,
+            959
+          ],
+          [
+            815,
+            972
+          ]
+        ]
+      },
+      "Front Right": {
+        "screen_anchor": [
+          1145,
+          972
+        ],
+        "origin": [
+          1034,
+          689
+        ],
+        "drawn_size": [
+          244,
+          286
+        ],
+        "scale": [
+          0.3719512195121951,
+          0.3723958333333333
+        ],
+        "contact_shadows": [
+          [
+            1115,
+            959
+          ],
+          [
+            1185,
+            972
+          ]
+        ]
+      }
+    }
+  },
+  "lighting": {
+    "mode": "optional sprite-local RGB mix, alpha unchanged",
+    "color": [
+      29,
+      148,
+      188
+    ],
+    "screen_x_formula": "0.027 + 0.020 * clamp(1 - abs(x - 960) / 600, 0, 1)"
+  },
+  "departure": {
+    "overlay_duration_ms": 960,
+    "party_behavior": "Continue standing idles at unchanged ground anchors during the portal overlay.",
+    "presentation": "continue party idles during portal overlay; transition handled by Graphics X"
+  },
+  "example_party": {
+    "Rear Left": "Ser Branoc",
+    "Rear Right": "Zhaivra Kelyth",
+    "Front Left": "Azhvielle",
+    "Front Right": "Joruun Veyr"
+  },
+  "previews": {
+    "idle": "Full Party Idle.webp",
+    "departure": "Party Departure Preview.webp",
+    "fit": "Formation Validation.png",
+    "partial": "Partial Parties.png"
+  },
+  "verification": {
+    "character_slot_fits": 16,
+    "largest_pair_overlap_ratio": 0,
+    "largest_pair_overlap": null,
+    "portal_aperture_overlap": 0
+  }
+}

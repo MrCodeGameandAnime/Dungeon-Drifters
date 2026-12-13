@@ -1,0 +1,146 @@
+{
+  "area": "hub_portal",
+  "canvas": [
+    1920,
+    1080
+  ],
+  "base": "../../hub_portal_energy.png",
+  "foreground": "../../hub_portal_chamber.png",
+  "static_master": "../../hub_portal.png",
+  "mask": "../../hub_portal_mask.png",
+  "draw_order": [
+    "base OR Interior Current",
+    "Motes",
+    "Departure if active",
+    "foreground",
+    "party",
+    "controls"
+  ],
+  "loop": {
+    "frames": 64,
+    "frame_ms": 80,
+    "order": "row-major, zero-based",
+    "repeat": true
+  },
+  "preview": "Chamber Preview.gif",
+  "detail_preview": "Portal Detail.gif",
+  "departure_preview": "Departure Preview.gif",
+  "departure": {
+    "trigger": "confirmed departure (presentation only)",
+    "overlay_track": "Departure",
+    "duration_ms": 960,
+    "finish": "remove overlay; retain current idle time",
+    "interrupt": "remove overlay immediately; retain current idle time",
+    "during": "advance idle and motes independently; draw the departure overlay under the chamber"
+  },
+  "tracks": [
+    {
+      "name": "Interior Current",
+      "file": "Interior Current.png",
+      "origin": [
+        736,
+        202
+      ],
+      "cell": [
+        448,
+        424
+      ],
+      "grid": [
+        8,
+        8
+      ],
+      "drawn_size": [
+        448,
+        424
+      ],
+      "opacity": 1.0,
+      "local_anchor": [
+        224,
+        212
+      ],
+      "screen_anchor": [
+        960,
+        414
+      ],
+      "frames": 64,
+      "frame_ms": 80,
+      "start_frame": 0,
+      "cycle_ms": 5120,
+      "repeat": true,
+      "mask": "../../hub_portal_mask.png",
+      "mask_coordinates": "1920x1080; coverage already applied"
+    },
+    {
+      "name": "Motes",
+      "file": "Motes.png",
+      "origin": [
+        736,
+        202
+      ],
+      "cell": [
+        448,
+        424
+      ],
+      "grid": [
+        8,
+        4
+      ],
+      "drawn_size": [
+        448,
+        424
+      ],
+      "opacity": 1.0,
+      "local_anchor": [
+        224,
+        212
+      ],
+      "screen_anchor": [
+        960,
+        414
+      ],
+      "frames": 32,
+      "frame_ms": 80,
+      "start_frame": 5,
+      "cycle_ms": 2560,
+      "repeat": true,
+      "mask": "../../hub_portal_mask.png",
+      "mask_coordinates": "1920x1080; coverage already applied"
+    },
+    {
+      "name": "Departure",
+      "file": "Departure.png",
+      "origin": [
+        736,
+        202
+      ],
+      "cell": [
+        448,
+        424
+      ],
+      "grid": [
+        4,
+        3
+      ],
+      "drawn_size": [
+        448,
+        424
+      ],
+      "opacity": 1.0,
+      "local_anchor": [
+        224,
+        212
+      ],
+      "screen_anchor": [
+        960,
+        414
+      ],
+      "frames": 12,
+      "frame_ms": 80,
+      "start_frame": 0,
+      "cycle_ms": 960,
+      "repeat": false,
+      "mask": "../../hub_portal_mask.png",
+      "mask_coordinates": "1920x1080; coverage already applied"
+    }
+  ]
+}
