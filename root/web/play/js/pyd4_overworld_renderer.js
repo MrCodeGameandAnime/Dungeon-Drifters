@@ -385,6 +385,11 @@
       "overworld-option",
     );
 
+    if (overworldPrototype) {
+      const map = commandButton($("overworld-options"), {kind:"overworld_action", action:"map"});
+      map?.setAttribute("aria-controls", "parchment-map");
+      map?.setAttribute("aria-expanded", "false");
+    }
     if (overworldPrototype && mainScreen) {
       const options = commandButton($("overworld-options"), {kind:"overworld_action", action:"options"});
       if (options) {
@@ -453,7 +458,7 @@
     if (overworldPrototype) finishPreview(view, previousScreen, previousFocus, previousItem);
     placeSubmenuOptions();
   }
-    return { renderOverworld, setWoodlandHud, markBattleResults };
+    return { renderOverworld, setWoodlandHud, markBattleResults, renderParchmentMap: routeScreens.renderParchmentMap };
   };
 
   window.DDOverworldRendererFactory = createOverworldRenderer;

@@ -143,7 +143,7 @@
   align-items: flex-start;
 }
 .woodland-viewport button.woodland-button,
-[data-woodland-main] :is(#route-actions, #overworld-options) button {
+[data-woodland-main] :is(#route-actions, #overworld-options) > button {
   min-width: 0;
   min-height: 44px;
   padding: .25rem .45rem;
@@ -287,7 +287,7 @@
   overflow-wrap: anywhere;
 }
 .woodland-controls button.woodland-button,
-[data-woodland-main] :is(#route-actions, #overworld-options) button {
+[data-woodland-main] :is(#route-actions, #overworld-options) > button {
   align-items: center;
   border-radius: .24rem;
   background: #353027;
@@ -365,6 +365,136 @@ button.graphical-options-button::before {
     transition: opacity .15s ease, content-visibility .15s allow-discrete;
   }
   .woodland-context[open]::details-content { opacity: 1; }
+}
+
+[data-parchment-map-open]:not([data-woodland-main]) #overworld-options { position: relative; }
+[data-parchment-map-open] .woodland-context { visibility: hidden; }
+
+.parchment-map {
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 calc(100% + .55rem) auto;
+  width: min(100%, 28rem, calc(58dvh * 1672 / 941));
+  aspect-ratio: 1672 / 941;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding: clamp(.65rem, 1.2vw, 1.1rem) clamp(.8rem, 2vw, 1.65rem);
+  color: #33200e;
+  background: #d5a35e url("../assets/woodland/map_parchment.png") center / 100% 100% no-repeat;
+  box-shadow: 0 .4rem 1.25rem #120c0759;
+  font: 700 clamp(.85rem, 1.35vw, 1.05rem)/1.15 var(--woodland-control-font);
+}
+[data-woodland-main] .parchment-map {
+  width: min(59%, 32rem, calc(58cqh * 1672 / 941));
+  right: -1px;
+}
+.parchment-map[hidden] { display: none; }
+.parchment-map header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+  border-bottom: 1px solid #81552388;
+}
+.parchment-map h3 {
+  margin: 0;
+  font: inherit;
+  font-size: clamp(1.05rem, 2vw, 1.45rem);
+}
+.parchment-map #close-parchment-map {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: .2rem;
+  background: transparent;
+  color: inherit;
+  font: 700 1.55rem/1 var(--woodland-control-font);
+}
+.parchment-map #close-parchment-map:hover { background: #603a1526; }
+.parchment-map :is(button, ol):focus-visible {
+  outline: 2px solid #55330f;
+  outline-offset: -2px;
+}
+.parchment-map ol {
+  position: relative;
+  margin: 0;
+  padding: .18rem .25rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #815523 #e6bb7c;
+  scrollbar-width: thin;
+  list-style: none;
+}
+.parchment-map ol:has(li:only-child) {
+  display: grid;
+  align-content: center;
+  padding-inline: 8%;
+}
+.parchment-map li {
+  --marker-size: clamp(1.35rem, 3.5vw, 1.8rem);
+  position: relative;
+  display: grid;
+  min-height: calc(var(--marker-size) + .35rem);
+  grid-template-columns: var(--marker-size) minmax(0, 1fr);
+  align-items: center;
+  gap: .6rem;
+  overflow-wrap: anywhere;
+}
+.parchment-map li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: calc(50% + var(--marker-size) / 2);
+  left: calc((var(--marker-size) - 2px) / 2);
+  height: calc(100% - var(--marker-size));
+  border-left: 2px dotted #704c29;
+}
+.parchment-map li[aria-current] { color: #412507; }
+.parchment-marker {
+  display: grid;
+  place-items: center;
+  width: var(--marker-size);
+  height: var(--marker-size);
+  border: 1px solid #704c29;
+  border-radius: 50%;
+  background: #e2b474;
+  font: 700 calc(var(--marker-size) * .69)/1 "Segoe UI Symbol", serif;
+}
+[aria-current] > .parchment-marker {
+  outline: 2px solid #80520e;
+  outline-offset: 1px;
+  background: #ffda85;
+}
+.parchment-marker[data-kind="Rest"]::before {
+  content: "";
+  width: .55em;
+  height: .65em;
+  border-radius: 60% 8% 55% 55%;
+  background: currentColor;
+  transform: translateY(-.12em) rotate(-35deg);
+}
+.parchment-marker[data-kind="Rest"]::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--marker-size) / 2 - .34em);
+  top: calc(50% + .25em);
+  width: .68em;
+  border-top: .15em solid;
+}
+.parchment-marker[data-kind="Dungeon"]::before {
+  content: "";
+  width: .69em;
+  height: .73em;
+  border: .14em solid;
+  border-radius: 60% 60% .08em .08em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .parchment-map:not([hidden]) { animation: reveal-parchment 130ms ease-out; }
+  @keyframes reveal-parchment { from { opacity: .45; } }
 }
 
 [data-graphical-options] .options-dialog {

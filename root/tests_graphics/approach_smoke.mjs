@@ -33,8 +33,8 @@ const starters = {
   joruun:"Bring the Horse to Water",
 };
 
-async function start(id) {
-  const page = await browser.newPage({viewport:{width:1440,height:900},reducedMotion:"reduce"});
+async function start(id, device = {}) {
+  const page = await browser.newPage({viewport:{width:1440,height:900},reducedMotion:"reduce", ...device});
   log.watch(page, id);
   // Bound the test duration while exercising the real route and battle settlement.
   // Low enemies and a fresh deterministic test profile do not alter authored balance.
@@ -64,6 +64,71 @@ BrowserRuntime.submit = _g3_submit
   return page;
 }
 
+const revealed = [
+  "Goblin Ambush", "Goblin Pair", "Goblin Warrior", "Woodland Rest", "Warrior Patrol",
+  "Goblin Shaman", "Shaman Pair", "Ritual Clearing Rest", "Elite Patrol", "Final Approach Rest", "Goblin Lord",
+];
+
+async function inspectMap(page, scene, count, capture, input = "mouse") {
+  const world = page.locator("#overworld-screen[data-woodland-main]");
+  const field = world.locator(`.woodland-exploration-scene [data-scene="${scene}"]`);
+  const sprite = field.locator('[data-layer="explorer"]');
+  const bar = world.locator("#woodland-overworld-bar");
+  const context = world.locator("#woodland-context");
+  const map = world.locator("#parchment-map");
+  const trigger = bar.getByRole("button",{name:"Map",exact:true});
+  await sprite.waitFor(timeout);
+  const actor = await sprite.elementHandle();
+  const original = await Promise.all([field.boundingBox(), sprite.boundingBox(), bar.boundingBox()]);
+  const contextOpen = await context.evaluate(panel => panel.open);
+  if (input === "keyboard") await trigger.press("Enter");
+  else if (input === "touch") await trigger.tap();
+  else await trigger.click();
+  await map.waitFor(timeout);
+  const labels = await map.locator("li > span:last-child").allTextContents();
+  assert.deepEqual(labels, revealed.slice(0, count));
+  assert.equal(await map.locator('li[aria-current="location"]').count(), 1);
+  assert.equal(await map.locator('li[aria-current="location"] > span:last-child').textContent(), revealed[count - 1]);
+  assert.equal(await map.getByRole("button",{name:"Inspect"}).count(), 0);
+  assert.ok(!await world.locator("#route-map-panel").isVisible());
+  assert.ok(!(await map.textContent()).includes("Completed"));
+  assert.ok((await map.evaluate(p => getComputedStyle(p).backgroundImage)).includes("map_parchment.png"));
+  const box = await map.boundingBox();
+  const [sceneBox, spriteBox, barBox] = original;
+  assert.ok(Math.abs(box.width / box.height - 1672 / 941) < .01);
+  assert.ok(Math.abs(box.x + box.width - barBox.x - barBox.width) < 1.5);
+  assert.ok(box.y >= sceneBox.y && box.y + box.height < barBox.y);
+  assert.ok(box.x >= spriteBox.x + spriteBox.width - 1, "Map overlaps the Drifter's registered idle frame");
+  assert.equal(await map.getByRole("button",{name:"Close Map"}).evaluate(button => button === document.activeElement), true);
+  assert.deepEqual(await Promise.all([field.boundingBox(), sprite.boundingBox(), bar.boundingBox()]), original);
+  if (count > 5) {
+    const trail = map.locator("ol");
+    const currentInView = await trail.evaluate(list => {
+      const current = list.querySelector('[aria-current]');
+      return list.scrollHeight > list.clientHeight && current.offsetTop >= list.scrollTop &&
+        current.offsetTop + current.offsetHeight <= list.scrollTop + list.clientHeight;
+    });
+    assert.ok(currentInView, "A long map should scroll to the current location when opened");
+  }
+  if (evidence) {
+    await page.waitForFunction(() => {
+      const map = document.querySelector("#parchment-map");
+      return map.getAnimations().every(animation => animation.playState === "finished") &&
+        performance.getEntriesByType("resource").some(entry => entry.name.endsWith("/map_parchment.png"));
+    }, null, timeout);
+    await page.screenshot({path:path.join(evidence, capture + ".png")});
+  }
+  if (input === "keyboard") await page.keyboard.press("Escape");
+  else if (input === "touch") await map.getByRole("button",{name:"Close Map"}).tap();
+  else await map.getByRole("button",{name:"Close Map"}).click();
+  await map.waitFor({state:"hidden",...timeout});
+  assert.equal(await trigger.evaluate(button => button === document.activeElement), true);
+  assert.equal(await context.evaluate(panel => panel.open), contextOpen);
+  assert.equal(await actor.evaluate(element => element === document.querySelector('.woodland-exploration-scene [data-layer="explorer"]')), true);
+  assert.deepEqual(await Promise.all([field.boundingBox(), sprite.boundingBox(), bar.boundingBox()]), original);
+  console.log("MAP|" + capture + "|PASS");
+}
+
 async function enter(page) {
   await page.getByRole("button",{name:"Enter Battle",exact:true}).click();
   await page.locator('#woodland-battle[data-stage="commands"]').waitFor(timeout);
@@ -91,8 +156,14 @@ async function win(page, action, preferredTarget=null) {
 try {
   const page=await start("branoc");
   const routeReport=[];
+  const milestones = new Map([
+    ["surface_goblin_solo", [1, "map-desktop-opening", "keyboard"]],
+    ["surface_warrior_pair", [5, "map-desktop-midway", "mouse"]],
+    ["surface_goblin_lord", [11, "map-desktop-near-end", "mouse"]],
+  ]);
   for(const [node,scene,enemies,destination] of stages) {
     if(node==="surface_goblin_lord")await page.emulateMedia({reducedMotion:"no-preference"});
+    if (milestones.has(node)) await inspectMap(page, scene, ...milestones.get(node));
     const eligibility=await enter(page);
     assert.equal(eligibility.route_id,"surface");
     assert.equal(eligibility.route_node_id,node);
@@ -121,6 +192,21 @@ try {
       } else {
         await page.waitForFunction(()=>document.querySelector("#screen-badge").textContent.trim()==="HUB",null,timeout);
         assert.ok(await page.getByRole("button",{name:"Vendors",exact:true}).isVisible());
+        const hubCommands = page.locator("#overworld-options");
+        const hubMap = hubCommands.getByRole("button",{name:"Map",exact:true});
+        await hubMap.scrollIntoViewIfNeeded();
+        const before = await hubCommands.boundingBox();
+        await hubMap.click();
+        const parchment = page.locator("#parchment-map");
+        await parchment.waitFor(timeout);
+        assert.equal(await parchment.locator('[aria-current="location"]').count(), 1);
+        assert.equal(await parchment.locator('[aria-current] > span:last-child').textContent(), "Dungeon Entrance");
+        assert.deepEqual(await hubCommands.boundingBox(), before);
+        await parchment.getByRole("button",{name:"Close Map"}).click();
+        await parchment.waitFor({state:"hidden",...timeout});
+        assert.equal(await hubMap.evaluate(button => button === document.activeElement), true);
+        assert.ok(await hubCommands.getByRole("button",{name:"Vendors",exact:true}).isVisible());
+        console.log("MAP|HUB_CONTEXT|PASS");
       }
     }
     routeReport.push({node,scene,destination,enemies});
@@ -140,6 +226,22 @@ try {
     await starterPage.close();
     console.log("G3|STARTER|"+id+"|PASS");
   }
+  const mobile = await start("branoc", {
+    viewport:{width:667,height:375}, isMobile:true, hasTouch:true, deviceScaleFactor:2,
+  });
+  await mobile.evaluate(async () => {
+    if (document.fullscreenElement) await document.exitFullscreen();
+  });
+  await mobile.waitForFunction(() => !document.fullscreenElement, null, timeout);
+  await inspectMap(mobile, "woodland-road", 1, "map-mobile-opening", "touch");
+  const mobileOptions = mobile.locator("#woodland-overworld-bar").getByRole("button",{name:"Options"});
+  await mobileOptions.tap();
+  const settings = mobile.locator("#options-dialog");
+  await settings.getByRole("button",{name:"Fullscreen",exact:true}).tap();
+  await mobile.waitForFunction(() => Boolean(document.fullscreenElement), null, timeout);
+  await settings.getByRole("button",{name:"Close",exact:true}).tap();
+  await inspectMap(mobile, "woodland-road", 1, "map-mobile-fullscreen", "touch");
+  await mobile.close();
   assert.equal(routeReport.length,8);
   await log.save();
   console.log("G3|APPROACH|ALL_BATTLES_RESTS_AND_FIRST_HUB|PASS");

@@ -89,7 +89,7 @@
         clearExploration();
         return;
       }
-      const key = projection.actors[0].content_id;
+      const key = [projection.sceneId, projection.actors[0].content_id].join(":");
       if (exploration?.key !== key) {
         clearExploration();
         const scene = module.mountRouteScene($("route-panel"), projection.sceneId, projection.actors);
@@ -378,6 +378,15 @@
   }
 
   async function send(command) {
+    if (mapRequestInFlight) return;
+    if (mapView) {
+      if (command?.kind === "overworld_action" && command.action === "map") await toggleParchmentMap();
+      return;
+    }
+    if (overworldPrototype && command?.kind === "overworld_action" && command.action === "map") {
+      await toggleParchmentMap();
+      return;
+    }
     if (woodlandEnabled && command?.kind === "overworld_action" && command.action === "options") {
       await openBrowserOptions();
       return;
@@ -476,7 +485,69 @@
   let optionsView = null;
   let optionsBusy = false;
   const offered = (view, action) => view?.options?.find(option => option.action === action);
-  const submitOptions = action => runtime.submit({kind:"overworld_action", action});
+  const submitOverworldAction = action => runtime.submit({kind:"overworld_action", action});
+
+  const parchmentMap = $("parchment-map");
+  const closeMapButton = $("close-parchment-map");
+  let mapView = null;
+  let mapRequestInFlight = false;
+  let mapTrigger;
+  let pausedMapControls = [];
+
+  async function toggleParchmentMap() {
+    if (mapRequestInFlight || options.open) return;
+    const action = mapView ? "back" : "map";
+    if (!offered(mapView ?? state, action)?.enabled) return;
+    mapRequestInFlight = true;
+    closeMapButton.setAttribute("aria-disabled", "true");
+    try {
+      const view = await submitOverworldAction(action);
+      if (view.screen === "map") {
+        if (action === "back") return;
+        mapView = view;
+        const commands = $("overworld-options");
+        mapTrigger = Array.from(commands.querySelectorAll("button[data-command]"))
+          .find(button => button.dataset.command === JSON.stringify({kind:"overworld_action", action:"map"}));
+        pausedMapControls = [...$("route-actions").querySelectorAll("button"), ...commands.querySelectorAll("button"),
+          $("open-options"), $("woodland-context-toggle")].filter(control => control !== mapTrigger && !control.inert);
+        for (const control of pausedMapControls) control.inert = true;
+        mapTrigger?.setAttribute("aria-expanded", "true");
+        overworldRenderer.renderParchmentMap(view);
+        commands.append(parchmentMap);
+        $("overworld-screen").setAttribute("data-parchment-map-open", "");
+        parchmentMap.hidden = false;
+        const trail = $("parchment-map-nodes");
+        const current = trail.querySelector('[aria-current="location"]');
+        trail.scrollTop = current ? current.offsetTop - trail.clientHeight / 2 : 0;
+        closeMapButton.focus({preventScroll: true});
+      } else {
+        parchmentMap.hidden = true;
+        $("route-panel").append(parchmentMap);
+        $("overworld-screen").removeAttribute("data-parchment-map-open");
+        for (const control of pausedMapControls) control.inert = false;
+        pausedMapControls = [];
+        mapView = null;
+        mapTrigger?.setAttribute("aria-expanded", "false");
+        if (view.screen === state?.screen) {
+          mapTrigger?.focus({preventScroll: true});
+        } else await presentSessionView(view);
+        mapTrigger = null;
+      }
+    } catch (error) {
+      showError(error);
+      console.error(error);
+    } finally {
+      mapRequestInFlight = false;
+      closeMapButton.removeAttribute("aria-disabled");
+    }
+  }
+
+  closeMapButton.addEventListener("click", toggleParchmentMap);
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || !mapView) return;
+    event.preventDefault();
+    void toggleParchmentMap();
+  });
 
   function renderOptionsPopup() {
     const view = optionsView ?? state;
@@ -536,13 +607,13 @@
   }
 
   async function openBrowserOptions() {
-    if (options.open) return;
+    if (options.open || mapView || mapRequestInFlight) return;
     optionsView = null;
     if (woodlandEnabled) renderOptionsPopup();
     options.showModal();
     if (!woodlandEnabled || !offered(state, "options")?.enabled) return;
     await runOptionsTask(async () => {
-      const view = await submitOptions("options");
+      const view = await submitOverworldAction("options");
       if (view.screen === "options") {
         optionsView = view;
         renderOptionsPopup();
@@ -556,7 +627,7 @@
   async function chooseOptionsAction(action) {
     if (!offered(optionsView ?? state, action)?.enabled) return;
     await runOptionsTask(async () => {
-      const view = await submitOptions(action);
+      const view = await submitOverworldAction(action);
       if (view.screen === "options" || optionsConfirmations.has(view.screen) ||
           (view.screen === state?.screen && ["save", "cancel"].includes(action))) {
         optionsView = view;
@@ -579,10 +650,10 @@
     await runOptionsTask(async () => {
       let view = optionsView;
       if (optionsConfirmations.has(view?.screen) && offered(view, "cancel")?.enabled) {
-        view = await submitOptions("cancel");
+        view = await submitOverworldAction("cancel");
       }
       if (view?.screen === "options" && offered(view, "back")?.enabled) {
-        view = await submitOptions("back");
+        view = await submitOverworldAction("back");
       }
       options.close();
       if (!view) return;

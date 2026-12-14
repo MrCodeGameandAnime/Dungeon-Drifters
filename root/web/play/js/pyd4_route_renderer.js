@@ -298,6 +298,28 @@
     }
   }
 
+  const parchmentGlyphs = {Encounter: "\u2694\uFE0E", Rest: "", Boss: "\u2620\uFE0E", Dungeon: ""};
+
+  function renderParchmentMap(view) {
+    const trail = $("parchment-map-nodes");
+    clear(trail);
+    for (const location of view.route_map.nodes) {
+      if (location.state !== "completed" && location.state !== "current") continue;
+      const node = document.createElement("li");
+      if (location.state === "current") node.setAttribute("aria-current", "location");
+      const marker = document.createElement("span");
+      marker.className = "parchment-marker";
+      marker.dataset.kind = location.kind_label;
+      marker.setAttribute("role", "img");
+      marker.setAttribute("aria-label", location.kind_label);
+      marker.textContent = parchmentGlyphs[location.kind_label] ?? "\u25C6";
+      const name = document.createElement("span");
+      name.textContent = location.display_label;
+      node.append(marker, name);
+      trail.append(node);
+    }
+  }
+
   function renderMapScreens(view) {
     const mapPanel = $("route-map-panel");
     const mapVisible = view.screen === "map";
@@ -424,7 +446,7 @@
     renderDetailOptions("items-options", view.options);
   }
 
-    return { renderCompanionChoices, renderActivePartyChoices, renderTemporaryBossHelperChoices, renderDiscoveryChoices, renderExpeditions, renderRegions, renderOutingRewards, renderMapScreens, renderOverworldItems };
+    return { renderCompanionChoices, renderActivePartyChoices, renderTemporaryBossHelperChoices, renderDiscoveryChoices, renderExpeditions, renderRegions, renderOutingRewards, renderMapScreens, renderParchmentMap, renderOverworldItems };
   };
 
   window.DDRouteRendererFactory = createRouteRenderer;
