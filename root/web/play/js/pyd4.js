@@ -65,12 +65,14 @@
     exploration?.scene.dispose();
     exploration = null;
     $("overworld-screen").removeAttribute("data-woodland-main");
+    $("overworld-screen").removeAttribute("data-woodland-character");
     overworldRenderer.setWoodlandHud(null);
   }
 
   async function renderExploration(view) {
     const main = view.screen === "main";
     const screen = $("overworld-screen");
+    if (screen.hasAttribute("data-woodland-character")) return;
     if (!main) {
       screen.removeAttribute("data-woodland-main");
       overworldRenderer.setWoodlandHud(null);
@@ -166,6 +168,7 @@
   const viewport = window.DDViewport;
 
   const $ = (id) => document.getElementById(id);
+  $("app").toggleAttribute("data-graphical-options", woodlandEnabled);
 
   function setText(id, value) {
     $(id).textContent = value == null ? "" : String(value);
@@ -198,7 +201,7 @@
 
   function placeBrowserSettings(view) {
     const worldSettings = $("overworld-settings");
-    const inOptions = !view?.interaction_phase && view?.screen === "options";
+    const inOptions = !woodlandEnabled && !view?.interaction_phase && view?.screen === "options";
     const offersOptions = !view?.interaction_phase &&
       view?.options?.some(option => option.action === "options" && option.enabled);
     const settings = $("browser-settings");
@@ -257,7 +260,7 @@
     }
   }
 
-  const rendererContext = { $, clear, setText, send, overworldPrototype };
+  const rendererContext = { $, clear, setText, send, overworldPrototype, graphicalOptions: woodlandEnabled, openBrowserOptions };
   const rendererShared = window.DDRendererSharedFactory(rendererContext);
   const overworldRenderer = window.DDOverworldRendererFactory(
     rendererContext,
@@ -354,19 +357,35 @@
     }
   }
 
+  async function presentSessionView(view) {
+    state = view;
+    if (state === "select_drifter") {
+      await startup.openNewGameFlow();
+      return;
+    }
+    if (state === "quit") {
+      state = null;
+      finishWoodlandHandoff();
+      clearWoodland();
+      clearRouteScene();
+      clearExploration();
+      overworldRenderer.markBattleResults(null);
+      startup.returnToTitle();
+      return;
+    }
+    if (state && state.interaction_phase === "complete") state = await runtime.currentView();
+    render();
+  }
+
   async function send(command) {
+    if (woodlandEnabled && command?.kind === "overworld_action" && command.action === "options") {
+      await openBrowserOptions();
+      return;
+    }
     try {
-      state = command && command.kind === "recover_battle_settlement"
+      await presentSessionView(command?.kind === "recover_battle_settlement"
         ? await runtime.recoverBattleSettlement()
-        : await runtime.submit(command);
-      if (state === "select_drifter") {
-        await startup.openNewGameFlow();
-        return;
-      }
-      if (state && state.interaction_phase === "complete") {
-        state = await runtime.currentView();
-      }
-      render();
+        : await runtime.submit(command));
     } catch (error) {
       showError(error);
       console.error(error);
@@ -452,15 +471,149 @@
   $("close-save-unavailable").addEventListener("click", startup.returnToTitle);
 
   const options = $("options-dialog");
-  function openBrowserOptions() {
-    options.showModal();
+  const optionsActions = $("options-game-actions");
+  const optionsConfirmations = new Set(["load_confirmation", "quit_confirmation"]);
+  let optionsView = null;
+  let optionsBusy = false;
+  const offered = (view, action) => view?.options?.find(option => option.action === action);
+  const submitOptions = action => runtime.submit({kind:"overworld_action", action});
+
+  function renderOptionsPopup() {
+    const view = optionsView ?? state;
+    const confirming = optionsConfirmations.has(view?.screen) && optionsView !== null;
+    const choices = confirming ? view.options : [
+      {action:"save",label:"Save"}, {action:"load",label:"Load"}, {action:"quit",label:"Quit"},
+    ].map(option => offered(view, option.action) ?? option);
+    optionsActions.replaceChildren();
+    for (const choice of choices) {
+      const row = document.createElement("div");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.optionsAction = choice.action;
+      button.textContent = choice.label;
+      button.disabled = !choice.enabled;
+      button.addEventListener("click", () => void chooseOptionsAction(choice.action));
+      row.append(button);
+      if (!choice.enabled) {
+        const reason = document.createElement("small");
+        reason.id = "options-reason-" + choice.action;
+        const reasons = {
+          save_unavailable: "Saving is unavailable here.",
+          load_unavailable: "No usable saved game is available.",
+        };
+        reason.textContent = reasons[choice.disabled_reason] ?? "Unavailable on this screen.";
+        button.setAttribute("aria-describedby", reason.id);
+        row.append(reason);
+      }
+      optionsActions.append(row);
+    }
+    optionsActions.hidden = false;
+    $("browser-settings").hidden = confirming;
+    const message = $("options-notice");
+    message.textContent = confirming ? view.adventure_text : optionsView?.notice ?? "";
+    message.hidden = !message.textContent;
   }
 
+  async function runOptionsTask(task) {
+    if (optionsBusy || !options.open) return;
+    optionsBusy = true;
+    optionsActions.disabled = true;
+    $("close-options").disabled = true;
+    $("restart").disabled = true;
+    try {
+      await task();
+    } catch (error) {
+      options.close();
+      showError(error);
+      console.error(error);
+    } finally {
+      optionsBusy = false;
+      optionsActions.disabled = false;
+      $("close-options").disabled = false;
+      $("restart").disabled = false;
+      if (options.open && !options.contains(document.activeElement)) $("close-options").focus({preventScroll:true});
+    }
+  }
+
+  async function openBrowserOptions() {
+    if (options.open) return;
+    optionsView = null;
+    if (woodlandEnabled) renderOptionsPopup();
+    options.showModal();
+    if (!woodlandEnabled || !offered(state, "options")?.enabled) return;
+    await runOptionsTask(async () => {
+      const view = await submitOptions("options");
+      if (view.screen === "options") {
+        optionsView = view;
+        renderOptionsPopup();
+      } else {
+        options.close();
+        await presentSessionView(view);
+      }
+    });
+  }
+
+  async function chooseOptionsAction(action) {
+    if (!offered(optionsView ?? state, action)?.enabled) return;
+    await runOptionsTask(async () => {
+      const view = await submitOptions(action);
+      if (view.screen === "options" || optionsConfirmations.has(view.screen) ||
+          (view.screen === state?.screen && ["save", "cancel"].includes(action))) {
+        optionsView = view;
+        renderOptionsPopup();
+        // The fieldset is enabled after the action, so queue focus on the new controls.
+        requestAnimationFrame(() => {
+          if (!options.open) return;
+          const target = optionsConfirmations.has(view.screen) ? "cancel" : action;
+          (optionsActions.querySelector(`[data-options-action="${target}"]:enabled`) ?? $("close-options"))
+            .focus({preventScroll:true});
+        });
+      } else {
+        options.close();
+        await presentSessionView(view);
+      }
+    });
+  }
+
+  async function closeGraphicalOptions() {
+    await runOptionsTask(async () => {
+      let view = optionsView;
+      if (optionsConfirmations.has(view?.screen) && offered(view, "cancel")?.enabled) {
+        view = await submitOptions("cancel");
+      }
+      if (view?.screen === "options" && offered(view, "back")?.enabled) {
+        view = await submitOptions("back");
+      }
+      options.close();
+      if (!view) return;
+      if (view.screen === state?.screen) state = view;
+      else await presentSessionView(view);
+    });
+  }
+
+  options.addEventListener("submit", event => {
+    if (!woodlandEnabled) return;
+    event.preventDefault();
+    void closeGraphicalOptions();
+  });
+  options.addEventListener("cancel", event => {
+    if (!woodlandEnabled) return;
+    event.preventDefault();
+    void closeGraphicalOptions();
+  });
+
+  if (woodlandEnabled) {
+    const trigger = $("open-options");
+    trigger.classList.add("graphical-options-button");
+    trigger.setAttribute("aria-label", "Options");
+    trigger.textContent = "";
+  }
   $("open-options").addEventListener("click", openBrowserOptions);
   $("sound-toggle").addEventListener("click", audio.toggle);
   audio.bindVolume();
 
   $("restart").addEventListener("click", async function () {
+    if (optionsBusy) return;
     if (options.open) options.close();
     await restart();
   });

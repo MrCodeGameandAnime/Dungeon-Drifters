@@ -20,10 +20,20 @@
   const characterScreens = window.DDCharacterRendererFactory(context, shared);
   const hubScreens = window.DDHubRendererFactory(context, shared);
   const routeScreens = window.DDRouteRendererFactory(context, shared);
-  const {overworldPrototype} = context;
+  const {overworldPrototype, graphicalOptions, openBrowserOptions} = context;
+  const submenuOptions = graphicalOptions ? element("button", "graphical-options-button") : null;
+  if (submenuOptions) {
+    submenuOptions.type = "button";
+    submenuOptions.setAttribute("aria-label", "Options");
+    submenuOptions.setAttribute("aria-haspopup", "dialog");
+    submenuOptions.setAttribute("aria-controls", "options-dialog");
+    submenuOptions.addEventListener("click", openBrowserOptions);
+  }
+  const characterScreensInWoodland = new Set([
+    "character", "skills", "respec_confirmation", "weapon", "equipment", "equipment_confirmation",
+  ]);
   const previewScreens = new Set([
-    "character", "skills", "respec_confirmation", "weapon", "equipment",
-    "equipment_confirmation", "items", "item_inspect", "healing_targets",
+    ...characterScreensInWoodland, "items", "item_inspect", "healing_targets",
   ]);
   const overworld = $("overworld-screen");
   let inExploration = false;
@@ -91,6 +101,9 @@
     previewScreen = inExploration && previewScreens.has(screen) ? screen : null;
     if (previewScreen) overworld.dataset.overworldPrototype = previewScreen;
     else delete overworld.dataset.overworldPrototype;
+    const woodlandCharacter = overworld.hasAttribute("data-woodland-main") &&
+      characterScreensInWoodland.has(previewScreen);
+    overworld.toggleAttribute("data-woodland-character", woodlandCharacter);
     $("route-panel").inert = Boolean(previewScreen);
   }
 
@@ -278,6 +291,17 @@
     }
   }
 
+  function placeSubmenuOptions() {
+    if (!submenuOptions) return;
+    const panel = overworld.querySelector(".overworld-detail-panel:not([hidden])");
+    const actions = panel?.querySelector(
+      ":is(.prototype-menu-header, .overworld-detail-panel) > :is(.character-options, .detail-options):not([hidden])",
+    );
+    overworld.toggleAttribute("data-graphical-submenu", Boolean(actions));
+    if (actions) actions.append(submenuOptions);
+    else submenuOptions.remove();
+  }
+
   function commandButton(scope, command) {
     return buttonForKey(scope, JSON.stringify(command));
   }
@@ -310,25 +334,7 @@
       }
     });
   }
-  function renderOverworld(view) {
-    const previousScreen = previewScreen;
-    const previousFocus = document.activeElement?.dataset.command;
-    const previousItem = previousScreen === "healing_targets" ? selectedSupply : null;
-    updatePreviewScope(view.screen);
-    if (previousScreen !== previewScreen && restoreMenuHeader) {
-      restoreMenuHeader();
-      restoreMenuHeader = undefined;
-    }
-    const characterMenuScreens = [
-      "character", "skills", "respec_confirmation", "weapon", "equipment", "equipment_confirmation", "alchemy_confirmation", "vendors", "merchant", "hub_inventory", "blacksmith", "enchanter", "alchemist", "items", "item_inspect", "healing_targets",
-    ];
-    const characterMenuActive = characterMenuScreens.includes(view.screen);
-    const mainScreen = view.screen === "main";
-    if (characterMenuActive) {
-      $("overworld-screen").dataset.detailScreen = view.screen;
-    } else {
-      delete $("overworld-screen").dataset.detailScreen;
-    }
+  function renderOverworldRoute(view, characterMenuActive, mainScreen) {
     const screenLabels = {
       companion_selection: "RECRUITMENT",
       party_selection: "PARTY SELECTION",
@@ -348,9 +354,6 @@
       : (screenLabels[view.screen] || view.screen.toUpperCase()));
     setText("location-label", view.location_label);
     setText("adventure-text", view.adventure_text);
-    renderPlayer(view.character);
-    renderEnemies([]);
-    renderLog([]);
     const hubBalance = $("hub-shared-gold");
     const showHubBalance = ["hub", "party_ready"].includes(view.screen) &&
       view.shared_gold != null;
@@ -389,6 +392,36 @@
         options.setAttribute("aria-label", options.textContent.trim());
       }
     }
+    const notice = $("notice");
+    notice.hidden = !view.notice;
+    notice.textContent = view.notice || "";
+  }
+
+  function renderOverworld(view) {
+    const previousScreen = previewScreen;
+    const previousFocus = document.activeElement?.dataset.command;
+    const previousItem = previousScreen === "healing_targets" ? selectedSupply : null;
+    updatePreviewScope(view.screen);
+    if (previousScreen !== previewScreen && restoreMenuHeader) {
+      restoreMenuHeader();
+      restoreMenuHeader = undefined;
+    }
+    const characterMenuScreens = [
+      "character", "skills", "respec_confirmation", "weapon", "equipment", "equipment_confirmation", "alchemy_confirmation", "vendors", "merchant", "hub_inventory", "blacksmith", "enchanter", "alchemist", "items", "item_inspect", "healing_targets",
+    ];
+    const characterMenuActive = characterMenuScreens.includes(view.screen);
+    const mainScreen = view.screen === "main";
+    if (characterMenuActive) {
+      $("overworld-screen").dataset.detailScreen = view.screen;
+    } else {
+      delete $("overworld-screen").dataset.detailScreen;
+    }
+    if (!overworld.hasAttribute("data-woodland-character")) {
+      renderOverworldRoute(view, characterMenuActive, mainScreen);
+    }
+    renderPlayer(view.character);
+    renderEnemies([]);
+    renderLog([]);
 
     $("character-panel").hidden = view.screen !== "character";
     $("skills-panel").hidden = view.screen !== "skills";
@@ -417,10 +450,8 @@
     clear($("actions"));
     clear($("moves"));
     clear($("targets"));
-    const notice = $("notice");
-    notice.hidden = !view.notice;
-    notice.textContent = view.notice || "";
     if (overworldPrototype) finishPreview(view, previousScreen, previousFocus, previousItem);
+    placeSubmenuOptions();
   }
     return { renderOverworld, setWoodlandHud, markBattleResults };
   };

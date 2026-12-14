@@ -19,7 +19,7 @@
   font-family: system-ui, sans-serif;
 }
 #woodland-battle[hidden] { display: none; }
-#app:has(> #woodland-battle:not([hidden])) > .app-header #open-options { display: none; }
+#app:has(> :is(#woodland-battle:not([hidden]), [data-graphical-submenu]:not([hidden]))) > .app-header #open-options { display: none; }
 #app[data-woodland-handoff] > :is(#overworld-screen, #woodland-battle) { grid-area: 2 / 1; }
 #app[data-woodland-handoff="combat"] > #woodland-battle,
 #app[data-woodland-handoff="overworld"] > #overworld-screen { visibility: hidden; }
@@ -240,6 +240,22 @@
   color: var(--woodland-ink);
 }
 [data-woodland-main] :is(.panel-heading, .adventure-heading) { display: none; }
+[data-woodland-character][data-graphical-submenu] #woodland-overworld-bar .woodland-options-trigger { visibility: hidden; }
+
+.overworld-screen[data-woodland-character] {
+  background: transparent;
+}
+[data-woodland-character] #route-panel,
+.overworld-screen[data-woodland-character] .overworld-detail-panel:not([hidden]) {
+  grid-area: 1 / 1;
+}
+.overworld-screen[data-woodland-character] .overworld-detail-panel:not([hidden]) {
+  --character-bar-clearance: calc(44px + .6rem + 4px + .3rem);
+  z-index: 4;
+  width: calc(min(100cqw, 100cqh * 16 / 9) - 2 * var(--woodland-overlay-inset));
+  height: calc(min(100cqh, 100cqw * 9 / 16) - 2 * var(--woodland-overlay-inset) - var(--character-bar-clearance));
+  margin: 0 0 var(--character-bar-clearance);
+}
 
 .woodland-command-panel {
   display: flex;
@@ -290,7 +306,8 @@
 .woodland-command-panel .woodland-options-trigger :is(.choice-label, .woodland-button-label) {
   display: none;
 }
-.woodland-command-panel .woodland-options-trigger::before {
+.woodland-command-panel .woodland-options-trigger::before,
+button.graphical-options-button::before {
   content: "";
   flex: none;
   width: 1rem;
@@ -349,3 +366,86 @@
   }
   .woodland-context[open]::details-content { opacity: 1; }
 }
+
+[data-graphical-options] .options-dialog {
+  width: min(30rem, calc(100% - 2rem));
+  max-height: calc(100% - 1rem);
+  padding: clamp(.55rem, 2vw, 1rem);
+  color: var(--woodland-ink);
+  background: linear-gradient(110deg, #29251b, #171813);
+  border: 1px solid var(--woodland-line);
+  border-top: 3px solid #b89660;
+  border-radius: .24rem;
+  overscroll-behavior: contain;
+}
+[data-graphical-options] .options-dialog::backdrop { background: rgb(12 10 7 / 62%); }
+[data-graphical-options] :is(.graphical-options-button, .woodland-options-trigger, .options-dialog button) {
+  -webkit-tap-highlight-color: transparent;
+}
+[data-graphical-options] .options-heading h2 {
+  color: var(--woodland-accent);
+  font: 700 1.35rem var(--woodland-control-font);
+}
+[data-graphical-options] .options-dialog button,
+#app[data-graphical-options] button.graphical-options-button {
+  min-height: 44px;
+  padding: .25rem .5rem;
+  color: var(--woodland-ink);
+  background: #353027;
+  border: 1px solid var(--woodland-line);
+  border-radius: .24rem;
+  font: 700 var(--woodland-ui-size)/1.15 var(--woodland-control-font);
+}
+#app[data-graphical-options] button.graphical-options-button {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+}
+#app[data-graphical-options] button.graphical-options-button[hidden] { display: none; }
+[data-graphical-options] .options-dialog button:disabled {
+  color: #c4b9a2;
+  background: #26241e;
+  opacity: .75;
+}
+[data-graphical-options] .options-dialog button:is(:hover:not(:disabled), [aria-pressed="true"]),
+#app[data-graphical-options] button.graphical-options-button:hover:not(:disabled) {
+  border-color: var(--woodland-accent);
+  background: #3a321f;
+}
+[data-graphical-options] .options-dialog :is(button,input):focus-visible,
+#app[data-graphical-options] button.graphical-options-button:focus-visible {
+  outline: 2px solid var(--woodland-accent);
+  outline-offset: -3px;
+}
+[data-graphical-options] #options-game-actions,
+[data-graphical-options] .options-dialog #browser-settings {
+  display: grid;
+  gap: .45rem;
+  margin: .6rem 0 0;
+  padding: 0;
+  border: 0;
+}
+[data-graphical-options] #options-game-actions[hidden],
+[data-graphical-options] .options-dialog #browser-settings[hidden] { display: none; }
+[data-graphical-options] #options-game-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+[data-graphical-options] #options-game-actions:has([data-options-action="confirm"]) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+[data-graphical-options] #options-game-actions button { width: 100%; }
+[data-graphical-options] #options-game-actions small {
+  display: block;
+  margin-top: .2rem;
+  color: #d3b990;
+  font: .75rem/1.25 system-ui, sans-serif;
+}
+[data-graphical-options] .options-notice {
+  margin: .5rem 0 0;
+  color: var(--woodland-ink);
+  font: .85rem/1.4 system-ui, sans-serif;
+  white-space: pre-line;
+}
+[data-graphical-options] .options-dialog #browser-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+[data-graphical-options] .options-dialog .options-action { margin: 0; }
+[data-graphical-options] .options-dialog .options-volume { grid-column: 1 / -1; margin: 0; }
+[data-graphical-options] .options-dialog .options-volume input { accent-color: #b89660; }

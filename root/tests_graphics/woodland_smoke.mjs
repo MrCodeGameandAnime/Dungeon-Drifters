@@ -309,6 +309,10 @@ try {
   const settings = page.getByRole("dialog",{name:"Options"});
   const volume = settings.getByRole("slider",{name:"Music volume"});
   assert.equal(await volume.inputValue(),"30");
+  for (const label of ["Save","Load","Quit"]) {
+    assert.ok(await settings.getByRole("button",{name:label,exact:true}).isDisabled());
+  }
+  if(evidence)await page.screenshot({path:path.join(evidence,"options-combat-desktop.png")});
   await volume.fill("45");
   await settings.getByRole("button",{name:"Close",exact:true}).click();
   assert.deepEqual(await page.evaluate(()=>window.DDCombatOperations.getEligibility()),before);
@@ -411,8 +415,12 @@ try {
   assert.equal(new Set(journal.map(x=>x.eventId)).size,journal.length);
 
   await page.locator("#overworld-options").getByRole("button",{name:"Options",exact:true}).click();
-  assert.equal(await page.locator("#overworld-settings #music-volume").inputValue(),"45");
-  await page.getByRole("button",{name:"Save",exact:true}).click();
+  const overworldOptions = page.getByRole("dialog",{name:"Options"});
+  assert.equal(await overworldOptions.locator("#music-volume").inputValue(),"45");
+  await overworldOptions.getByRole("button",{name:"Save",exact:true}).click();
+  await overworldOptions.getByText("Game saved.",{exact:true}).waitFor(timeout);
+  await overworldOptions.getByRole("button",{name:"Close",exact:true}).click();
+  await overworldOptions.waitFor({state:"hidden",...timeout});
   await page.waitForFunction(()=>Object.keys(localStorage).some(key=>key.startsWith("dungeon-drifters.profile.v1.")),null,timeout);
   await page.reload();
   await page.waitForFunction(()=>window.__DD_BROWSER_READY__,null,{timeout:120000});
@@ -464,8 +472,12 @@ try {
     await description.evaluate((node,text) => { node.textContent = text; }, original);
     const options = narrowMobile.locator(".woodland-options-trigger");
     await options.tap();
-    await narrowMobile.locator("#overworld-settings").getByRole("slider",{name:"Music volume"}).waitFor(timeout);
-    await narrowMobile.locator("#overworld-options").getByRole("button",{name:"Back",exact:true}).tap();
+    const settings = narrowMobile.getByRole("dialog",{name:"Options"});
+    await settings.locator('[data-options-action="save"]:enabled').waitFor(timeout);
+    await settings.getByRole("slider",{name:"Music volume"}).waitFor(timeout);
+    if(evidence)await narrowMobile.screenshot({path:path.join(evidence,"options-overworld-mobile.png")});
+    await settings.getByRole("button",{name:"Close",exact:true}).tap();
+    await settings.waitFor({state:"hidden",...timeout});
     await checkExploration(narrowMobile,"azhvielle");
   });
   const narrowControls = narrowMobile.locator(".woodland-controls");

@@ -52,6 +52,48 @@ async function checkMenuSpace(panel, returnLabel = "Back") {
   assert.equal(layout.background, "rgba(0, 0, 0, 0)");
 }
 
+async function woodlandLayout(page, initial = false) {
+  await page.locator('[data-woodland-main] .woodland-world [data-clip$="-idle"]').waitFor(timeout);
+  if (initial) {
+    await page.waitForFunction(() => {
+      const world = document.querySelector("[data-woodland-main] .woodland-world");
+      return world && Math.abs(world.getBoundingClientRect().width - world.parentElement.clientWidth) < 1;
+    }, null, timeout);
+  }
+  return page.evaluate(initial => {
+    const scene = document.querySelector(".woodland-exploration-scene .woodland-viewport");
+    const world = scene.querySelector(".woodland-world");
+    const bar = document.querySelector("#woodland-overworld-bar");
+    const route = document.querySelector("#route-panel");
+    const menu = document.querySelector("[data-woodland-character] > .overworld-detail-panel:not([hidden])");
+    if (initial) window.woodlandMenuScene = world;
+    const rect = node => {
+      const {left,top,right,bottom} = node.getBoundingClientRect();
+      return {left,top,right,bottom};
+    };
+    return {
+      fixed: {scene:rect(scene),world:rect(world),bar:rect(bar),sameWorld:window.woodlandMenuScene === world},
+      menu: menu && rect(menu),
+      backgroundInert: route.inert,
+    };
+  }, initial);
+}
+
+async function checkWoodlandMenu(page, baseline, open) {
+  await page.locator("[data-woodland-character]").waitFor({state:open ? "visible" : "detached", ...timeout});
+  const layout = await woodlandLayout(page);
+  assert.deepEqual(layout.fixed, baseline.fixed);
+  assert.equal(layout.backgroundInert, open);
+  if (open) {
+    assert.ok(layout.menu);
+    const {scene, bar} = layout.fixed;
+    assert.ok(layout.menu.left >= scene.left && layout.menu.right <= scene.right);
+    assert.ok(layout.menu.top >= scene.top && layout.menu.bottom <= bar.top);
+  } else {
+    assert.equal(layout.menu, null);
+  }
+}
+
 async function start(page, destination = url) {
   await page.goto(destination.href, {waitUntil:"domcontentloaded"});
   await page.waitForFunction(() => window.__DD_BROWSER_READY__, null, {timeout:120000});
@@ -71,10 +113,21 @@ async function openMobileCharacter(viewport, diagnosticName, fixture) {
 
 async function checkOptions(page) {
   const actions = page.locator("#overworld-options");
-  const options = page.locator("#overworld-settings");
+  const options = page.getByRole("dialog", {name:"Options"});
   assert.equal(await options.isVisible(), false);
   assert.equal(await page.locator("#open-options").isVisible(), false);
-  await click(actions, "Options");
+  const baseline = await woodlandLayout(page, true);
+  const opener = actions.getByRole("button", {name:"Options",exact:true});
+  await opener.click(timeout);
+  await options.locator('[data-options-action="save"]:enabled').waitFor(timeout);
+  assert.deepEqual(await woodlandLayout(page), baseline);
+  const load = options.getByRole("button", {name:"Load",exact:true});
+  assert.ok(await load.isDisabled());
+  assert.ok(await options.getByText("No usable saved game is available.", {exact:true}).isVisible());
+  await click(options, "Quit");
+  await options.getByRole("button", {name:"Confirm",exact:true}).waitFor(timeout);
+  await click(options, "Cancel");
+  await options.locator('[data-options-action="save"]:enabled').waitFor(timeout);
   const slider = options.getByRole("slider", {name:"Music volume"});
   await slider.waitFor(timeout);
   const readVolume = () => page.locator("#theme-music").evaluate(audio => audio.volume);
@@ -87,15 +140,43 @@ async function checkOptions(page) {
   await slider.press("Home");
   assert.equal(await readVolume(), 0);
   await slider.fill("45");
-  await click(actions, "Back");
+  await shot(page, "options-overworld-desktop");
+  await click(options, "Save");
+  await options.getByText("Game saved.", {exact:true}).waitFor(timeout);
+  await options.locator('[data-options-action="load"]:enabled').waitFor(timeout);
+  await click(options, "Load");
+  await options.getByText("Load the saved session and replace the current session?", {exact:true}).waitFor(timeout);
+  await click(options, "Cancel");
+  await options.locator('[data-options-action="load"]:enabled').waitFor(timeout);
+  await click(options, "Close");
   await options.waitFor({state:"hidden", ...timeout});
-  await click(actions, "Options");
+  assert.deepEqual(await woodlandLayout(page), baseline);
+  assert.ok(await opener.evaluate(button => button === document.activeElement));
+  await opener.click(timeout);
+  await options.locator('[data-options-action="save"]:enabled').waitFor(timeout);
   assert.equal(await slider.inputValue(), "45");
-  assert.equal(await readVolume(), 0.45);
-  assert.equal(await options.locator("#music-volume-value").innerText(), "45%");
-  await shot(page, "options-desktop");
-  await click(actions, "Back");
+  await click(options, "Close");
   await options.waitFor({state:"hidden", ...timeout});
+}
+
+async function checkSubmenuOptions(page, panel, screenshot, touch = false) {
+  const opener = panel.getByRole("button", {name:"Options",exact:true});
+  assert.equal(await opener.count(), 1);
+  assert.equal(await page.locator("#open-options").isVisible(), false);
+  assert.equal(await page.locator("#woodland-overworld-bar .woodland-options-trigger").isVisible(), false);
+  const options = page.getByRole("dialog", {name:"Options"});
+  if (touch) await opener.tap(timeout);
+  else await opener.press("Enter");
+  await options.waitFor(timeout);
+  assert.ok(await panel.isVisible());
+  for (const name of ["Save","Load","Quit"]) {
+    assert.ok(await options.getByRole("button", {name,exact:true}).isDisabled());
+  }
+  if (screenshot) await shot(page, screenshot);
+  if (touch) await options.getByRole("button", {name:"Close",exact:true}).tap(timeout);
+  else await page.keyboard.press("Escape");
+  await options.waitFor({state:"hidden", ...timeout});
+  assert.ok(await opener.evaluate(button => button === document.activeElement));
 }
 
 async function checkEquipment(page, screenshot) {
@@ -112,6 +193,7 @@ async function checkEquipment(page, screenshot) {
   assert.equal(await equipment.locator(".detail-page-content").evaluate(node => node.scrollWidth <= node.clientWidth+1), true);
   await comparison.scrollIntoViewIfNeeded(timeout);
   await checkMenuSpace(equipment);
+  await checkSubmenuOptions(page, equipment, undefined, true);
   await shot(page, screenshot);
   return equipment;
 }
@@ -125,11 +207,15 @@ try {
   await desktop.locator('#drifter-options [data-drifter-id="branoc"]').click(timeout);
   await desktop.locator("#overworld-options").getByRole("button", {name:"Character", exact:true}).waitFor(timeout);
   await checkOptions(desktop);
+  const baseline = await woodlandLayout(desktop, true);
   await click(desktop.locator("#overworld-options"), "Character");
   const character = desktop.locator('#overworld-screen[data-overworld-prototype="character"]');
   await character.locator("#character-name").waitFor(timeout);
   assert.match(await character.locator("#character-name").innerText(), /Ser Branoc/);
   await checkMenuSpace(character.locator("#character-panel"));
+  await checkWoodlandMenu(desktop, baseline, true);
+  await checkSubmenuOptions(desktop, character.locator("#character-panel"), "options-character-desktop");
+  await checkWoodlandMenu(desktop, baseline, true);
   await shot(desktop, "character-desktop");
   await click(character.locator("#character-options"), "Skills");
   const skills = desktop.locator("#skills-panel");
@@ -139,6 +225,9 @@ try {
   await click(skills, "Advancement");
   assert.equal(await skills.locator("#skill-advancement").isVisible(), true);
   await checkMenuSpace(skills);
+  await checkWoodlandMenu(desktop, baseline, true);
+  await checkSubmenuOptions(desktop, skills);
+  assert.ok(await skills.locator("#skill-advancement").isVisible());
   const tiers = skills.locator("#skill-advancement details");
   assert.deepEqual(await tiers.locator("summary").allTextContents(),
     ["Tier 1Requires Level 1","Tier 2Requires Level 25","Tier 3Requires Level 50",
@@ -156,7 +245,41 @@ try {
   await shot(desktop, "advancement-expanded-desktop");
   await click(skills.locator("#skills-options"), "Back");
   await character.locator("#character-name").waitFor(timeout);
+  await click(character.locator("#character-options"), "Back");
+  await checkWoodlandMenu(desktop, baseline, false);
+  assert.ok(await desktop.locator("#overworld-options").getByRole("button", {name:"Character",exact:true})
+    .evaluate(button => button === document.activeElement));
+  const desktopOptions = desktop.getByRole("dialog", {name:"Options"});
+  await click(desktop.locator("#overworld-options"), "Options");
+  await desktopOptions.locator('[data-options-action="load"]:enabled').waitFor(timeout);
+  await click(desktopOptions, "Load");
+  await click(desktopOptions, "Confirm");
+  await desktopOptions.waitFor({state:"hidden", ...timeout});
+  await desktop.locator("#woodland-context").getByText("Saved session loaded.", {exact:true}).waitFor(timeout);
+
+  await click(desktop.locator("#overworld-options"), "Options");
+  await desktopOptions.locator('[data-options-action="quit"]:enabled').waitFor(timeout);
+  await click(desktopOptions, "Quit");
+  await click(desktopOptions, "Confirm");
+  await desktop.getByRole("button", {name:"Start",exact:true}).waitFor(timeout);
+  await desktopOptions.waitFor({state:"hidden", ...timeout});
   await desktop.close();
+
+  const touch = await browser.newPage({viewport:{width:667,height:375},hasTouch:true,isMobile:true});
+  log.watch(touch, "woodland-touch");
+  await start(touch);
+  await touch.locator('#drifter-options [data-drifter-id="branoc"]').tap(timeout);
+  const touchBaseline = await woodlandLayout(touch, true);
+  await touch.locator("#overworld-options").getByRole("button", {name:"Character",exact:true}).tap(timeout);
+  const touchCharacter = touch.locator("#character-panel");
+  await checkMenuSpace(touchCharacter);
+  await checkWoodlandMenu(touch, touchBaseline, true);
+  await checkSubmenuOptions(touch, touchCharacter, "options-character-mobile", true);
+  await checkWoodlandMenu(touch, touchBaseline, true);
+  await shot(touch, "woodland-character-mobile");
+  await touchCharacter.getByRole("button", {name:"Back",exact:true}).tap(timeout);
+  await checkWoodlandMenu(touch, touchBaseline, false);
+  await touch.close();
 
   const fixture = loadFixture();
   const mobile = await openMobileCharacter({width:667,height:375}, "mobile", fixture);
@@ -185,6 +308,8 @@ try {
   const items = mobile.locator("#items-panel");
   const potion = items.getByRole("button", {name:/Healing Potion x2/i});
   await potion.tap(timeout);
+  await checkSubmenuOptions(mobile, items, undefined, true);
+  assert.equal(await potion.getAttribute("aria-pressed"), "true");
   await click(items.locator("#items-options"), "Use");
   const target = mobile.locator('#overworld-screen[data-overworld-prototype="healing_targets"] #items-list button').first();
   await target.waitFor(timeout);
