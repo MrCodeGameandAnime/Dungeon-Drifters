@@ -34,7 +34,7 @@ def test_headless_smoke_uses_real_browser_and_authoritative_signals():
         'locator("#immersive").isVisible()',
         'locator("#sound-toggle").isVisible()',
         'locator("#restart").isVisible()',
-        "header did not retain only browser utility controls",
+        "browser utilities did not move from the header into overworld Options",
         'locator("#selection-screen").waitFor({ state: "visible" })',
         'locator("#shortcut-dialog")',
         'locator("#shortcut-code")',

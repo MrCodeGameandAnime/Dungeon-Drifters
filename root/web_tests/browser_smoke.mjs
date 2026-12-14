@@ -488,8 +488,33 @@ async function clickVisibleOption(page, containerSelector, label) {
   );
 }
 
-async function restartForNewGame(page) {
+async function openBrowserSettings(page) {
+  if (await page.locator("#browser-settings").isVisible()) return;
+  if (await page.locator("#open-options").isVisible()) {
+    await page.locator("#open-options").click();
+  } else {
+    await clickVisibleOption(page, "#overworld-options", "Options");
+  }
+  await page.locator("#browser-settings").waitFor({ state: "visible" });
+}
+
+async function closeBrowserSettings(page) {
+  const dialog = page.locator("#options-dialog");
+  if (await dialog.isVisible()) {
+    await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  } else {
+    await clickVisibleOption(page, "#overworld-options", "Back");
+  }
+  await page.locator("#browser-settings").waitFor({ state: "hidden" });
+}
+
+async function requestRestart(page) {
+  await openBrowserSettings(page);
   await page.locator("#restart").click();
+}
+
+async function restartForNewGame(page) {
+  await requestRestart(page);
   await page.waitForFunction(() => {
     const selection = document.getElementById("selection-screen");
     return !selection.hidden ||
@@ -1299,7 +1324,8 @@ try {
   await clickVisibleOption(page, "#items-options", "Back");
   await page.locator("#items-panel").waitFor({ state: "hidden" });
   console.log("ITEMS_BROWSER|EMPTY_MENU_AND_RETURN|PASS");
-  const utilityIcons = await page.locator(".header-actions img").evaluateAll((images) => images.map((image) => {
+  await openBrowserSettings(page);
+  const utilityIcons = await page.locator("#browser-settings img").evaluateAll((images) => images.map((image) => {
     const rect = image.getBoundingClientRect();
     return {
       source: image.getAttribute("src"),
@@ -1360,14 +1386,14 @@ try {
     "music control did not unmute the background theme",
   );
   requireCondition(
-    !(await page.locator(".app-header").innerText()).includes("DUNGEON DRIFTERS") &&
-      !(await page.locator(".app-header").innerText()).includes("Browser Playtest") &&
-      !(await page.locator(".app-header").innerText()).includes("Python runtime ready") &&
+    (await page.locator(".app-header").innerText()).trim() === "" &&
+      await page.locator("#overworld-settings").isVisible() &&
       await page.locator("#immersive").isVisible() &&
       await page.locator("#sound-toggle").isVisible() &&
       await page.locator("#restart").isVisible(),
-    "header did not retain only browser utility controls",
+    "browser utilities did not move from the header into overworld Options",
   );
+  await closeBrowserSettings(page);
   requireCondition(
     await page.locator("#overworld-screen").isVisible(),
     "initial Overworld phase is not the active surface",
@@ -1817,12 +1843,14 @@ try {
     await page.locator("#immersive img").getAttribute("src") === "assets/icons/fullscreen.png",
     "Fullscreen icon did not follow an external fullscreen exit",
   );
+  await openBrowserSettings(page);
   await page.locator("#immersive").click();
   requireCondition(
     await page.evaluate(() => window.__fullscreenRequests === 3 && window.__fullscreenExits === 2 && Boolean(document.fullscreenElement)) &&
       await page.locator("#immersive img").getAttribute("src") === "assets/icons/exit-fullscreen.png",
     "Fullscreen control did not show its active icon after external exit",
   );
+  await closeBrowserSettings(page);
   await page.getByRole("button", { name: "Enter Encounter" }).click();
   await page.locator("#actions").waitFor({ state: "visible" });
 
@@ -2006,6 +2034,14 @@ try {
             const command = JSON.parse(window.__fixtureGlobals._browser_command_json);
             window.__fixtureCommands.push(command);
             if (window.__fixtureHubMode) {
+              if (command.action === "options") {
+                const current = views[window.__fixtureHubPhase];
+                return JSON.stringify({
+                  ...current,
+                  screen: "options",
+                  options: [{ action: "back", label: "Back", enabled: true, disabled_reason: null }],
+                });
+              }
               if (["securedHub", "floorOneClearedHub"].includes(window.__fixtureHubPhase) && command.action === "region_portal") {
                 window.__fixtureRegionPortalReturnPhase = window.__fixtureHubPhase;
                 window.__fixtureHubPhase = "regionPortal";
@@ -2808,7 +2844,7 @@ try {
       await page.locator("#location-label").innerText() === "Goblin Ambush",
     "startup Continue did not restore the saved Drifter and route",
   );
-  await page.locator("#restart").click();
+  await requestRestart(page);
   await page.locator("#save-replacement-dialog").waitFor({ state: "visible" });
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.locator("#saved-game-dialog").waitFor({ state: "visible" });

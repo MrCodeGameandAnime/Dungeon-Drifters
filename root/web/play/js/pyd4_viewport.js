@@ -46,6 +46,7 @@
 
   function updateFullscreenButton() {
     const isFullscreen = Boolean(document.fullscreenElement);
+    $("fullscreen-label").textContent = isFullscreen ? "Exit fullscreen" : "Fullscreen";
     $("immersive").querySelector(".utility-icon").setAttribute(
       "src",
       isFullscreen ? "assets/icons/exit-fullscreen.png" : "assets/icons/fullscreen.png",

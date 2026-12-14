@@ -69,6 +69,35 @@ async function openMobileCharacter(viewport, diagnosticName, fixture) {
   return page;
 }
 
+async function checkOptions(page) {
+  const actions = page.locator("#overworld-options");
+  const options = page.locator("#overworld-settings");
+  assert.equal(await options.isVisible(), false);
+  assert.equal(await page.locator("#open-options").isVisible(), false);
+  await click(actions, "Options");
+  const slider = options.getByRole("slider", {name:"Music volume"});
+  await slider.waitFor(timeout);
+  const readVolume = () => page.locator("#theme-music").evaluate(audio => audio.volume);
+  assert.equal(await slider.inputValue(), "30");
+  assert.equal(await readVolume(), 0.3);
+  assert.equal(await options.locator("#music-volume-value").innerText(), "30%");
+  assert.ok(await options.getByRole("button", {name:"Restart", exact:true}).isVisible());
+  await slider.press("End");
+  assert.equal(await readVolume(), 1);
+  await slider.press("Home");
+  assert.equal(await readVolume(), 0);
+  await slider.fill("45");
+  await click(actions, "Back");
+  await options.waitFor({state:"hidden", ...timeout});
+  await click(actions, "Options");
+  assert.equal(await slider.inputValue(), "45");
+  assert.equal(await readVolume(), 0.45);
+  assert.equal(await options.locator("#music-volume-value").innerText(), "45%");
+  await shot(page, "options-desktop");
+  await click(actions, "Back");
+  await options.waitFor({state:"hidden", ...timeout});
+}
+
 async function checkEquipment(page, screenshot) {
   await click(page.locator("#character-options"), "Equipment");
   const equipment = page.locator("#equipment-panel");
@@ -94,6 +123,8 @@ try {
   woodland.searchParams.set("graphics", "woodland");
   await start(desktop, woodland);
   await desktop.locator('#drifter-options [data-drifter-id="branoc"]').click(timeout);
+  await desktop.locator("#overworld-options").getByRole("button", {name:"Character", exact:true}).waitFor(timeout);
+  await checkOptions(desktop);
   await click(desktop.locator("#overworld-options"), "Character");
   const character = desktop.locator('#overworld-screen[data-overworld-prototype="character"]');
   await character.locator("#character-name").waitFor(timeout);

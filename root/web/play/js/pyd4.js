@@ -123,7 +123,20 @@
     $("app").hidden = false;
   }
 
+  function placeBrowserSettings(view) {
+    const worldSettings = $("overworld-settings");
+    const inOptions = !view?.interaction_phase && view?.screen === "options";
+    const offersOptions = !view?.interaction_phase &&
+      view?.options?.some(option => option.action === "options" && option.enabled);
+    const settings = $("browser-settings");
+    const container = inOptions ? worldSettings : $("options-dialog");
+    if (settings.parentElement !== container) container.append(settings);
+    worldSettings.hidden = !inOptions;
+    $("open-options").hidden = inOptions || Boolean(offersOptions);
+  }
+
   function showDrifterSelection() {
+    placeBrowserSettings(null);
     clearWoodland();
     clearRouteScene();
     classicUntilExit = false;
@@ -184,6 +197,7 @@
     showApp();
     $("selection-screen").hidden = true;
     const battle = Boolean(state.interaction_phase);
+    placeBrowserSettings(state);
     $("overworld-screen").hidden = battle;
     $("battle-screen").hidden = !battle;
     if (battle) {
@@ -341,10 +355,13 @@
   $("retry-save-detection").addEventListener("click", startup.retrySaveDetection);
   $("close-save-unavailable").addEventListener("click", startup.returnToTitle);
 
+  const options = $("options-dialog");
+  $("open-options").addEventListener("click", () => options.showModal());
   $("sound-toggle").addEventListener("click", audio.toggle);
+  audio.bindVolume();
 
   $("restart").addEventListener("click", async function () {
-    await viewport.requestImmersion();
+    if (options.open) options.close();
     await restart();
   });
   document.addEventListener("keydown", function (event) {
@@ -355,6 +372,7 @@
       event.ctrlKey ||
       event.metaKey ||
       $("selection-screen").hidden ||
+      options.open ||
       $("shortcut-dialog").open
     ) return;
     event.preventDefault();

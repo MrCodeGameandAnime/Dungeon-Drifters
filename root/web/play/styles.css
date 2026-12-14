@@ -169,7 +169,7 @@ button:disabled {
 .panel h2 { margin: 0; }
 .header-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .55rem; }
 .secondary-button { min-height: 2.4rem; padding: .4rem .7rem; white-space: nowrap; font-size: .85rem; }
-.secondary-button.icon-button { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; min-height: 2.5rem; padding: .35rem; }
+#open-options { min-height: 2.5rem; }
 .utility-icon { display: block; width: 18px; height: 18px; object-fit: contain; filter: brightness(0) invert(1); pointer-events: none; }
 
 .phase-screen {
@@ -240,8 +240,8 @@ button:disabled {
   font-weight: 400;
 }
 
-.shortcut-dialog {
-  width: min(24rem, calc(100vw - 2rem));
+.shortcut-dialog, .options-dialog {
+  width: min(24rem, calc(100% - 2rem));
   padding: 1.25rem;
   border: 1px solid var(--line);
   border-radius: .65rem;
@@ -250,7 +250,18 @@ button:disabled {
   box-shadow: var(--shadow);
 }
 
-.shortcut-dialog::backdrop { background: rgb(0 0 0 / 72%); }
+.shortcut-dialog::backdrop, .options-dialog::backdrop { background: rgb(0 0 0 / 72%); }
+.options-dialog { max-height: calc(100% - 2rem); overflow: auto; }
+#overworld-settings { width: min(100%, 42rem); margin-top: 1rem; }
+#overworld-settings #browser-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+#overworld-settings :is(.options-action, .options-volume) { margin-top: 0; }
+#overworld-settings .options-volume { grid-column: 1 / -1; }
+.options-heading, .options-volume { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .25rem .75rem; }
+.options-heading h2 { margin: 0; font-size: 1.15rem; }
+.options-dialog button { min-height: 44px; }
+.options-action { display: flex; align-items: center; gap: .6rem; width: 100%; margin-top: .55rem; }
+.options-volume { margin-top: .75rem; }
+.options-volume input { grid-column: 1 / -1; width: 100%; min-height: 44px; margin: 0; accent-color: var(--accent); }
 .shortcut-dialog form { display: grid; gap: .7rem; }
 .shortcut-dialog h2 { margin: 0; font-size: 1.15rem; }
 .shortcut-dialog label { color: var(--muted); font-size: .9rem; }

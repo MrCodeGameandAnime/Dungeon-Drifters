@@ -73,11 +73,34 @@
     <main id="app" class="app-shell" hidden>
       <header class="app-header">
         <div class="header-actions">
-          <button id="immersive" class="secondary-button icon-button" type="button"><img class="utility-icon" src="assets/icons/fullscreen.png" alt=""></button>
-          <button id="sound-toggle" class="secondary-button icon-button" type="button"><img class="utility-icon" src="assets/icons/music-on.png" alt=""></button>
-          <button id="restart" class="secondary-button icon-button" type="button"><img class="utility-icon" src="assets/icons/restart.png" alt=""></button>
+          <button id="open-options" class="secondary-button" type="button" aria-haspopup="dialog" aria-controls="options-dialog">Options</button>
         </div>
       </header>
+      <dialog id="options-dialog" class="options-dialog" aria-labelledby="options-title">
+        <form method="dialog" class="options-heading">
+          <h2 id="options-title">Options</h2>
+          <button class="secondary-button" autofocus>Close</button>
+        </form>
+        <section id="browser-settings" aria-label="Browser settings">
+          <button id="immersive" class="secondary-button options-action" type="button">
+            <img class="utility-icon" src="assets/icons/fullscreen.png" alt="">
+            <span id="fullscreen-label">Fullscreen</span>
+          </button>
+          <button id="sound-toggle" class="secondary-button options-action" type="button" aria-pressed="false">
+            <img class="utility-icon" src="assets/icons/music-off.png" alt="">
+            <span>Music</span>
+          </button>
+          <div class="options-volume">
+            <label for="music-volume">Music volume</label>
+            <output id="music-volume-value" for="music-volume" aria-live="off">30%</output>
+            <input id="music-volume" type="range" min="0" max="100" value="30" aria-valuetext="30%">
+          </div>
+          <button id="restart" class="secondary-button options-action" type="button">
+            <img class="utility-icon" src="assets/icons/restart.png" alt="">
+            <span>Restart</span>
+          </button>
+        </section>
+      </dialog>
 
       <section id="selection-screen" class="phase-screen selection-screen" hidden aria-labelledby="selection-title">
         <div class="selection-content">
@@ -139,6 +162,7 @@
           </section>
           <section id="extraction-rewards" class="extraction-rewards" hidden aria-label="Pending extraction rewards"></section>
           <div id="overworld-options" class="button-grid"></div>
+          <div id="overworld-settings" hidden></div>
           <p id="notice" class="notice" hidden></p>
         </section>
 
