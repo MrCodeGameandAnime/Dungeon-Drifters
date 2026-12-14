@@ -143,7 +143,8 @@ async function checkExploration(page, id, evidenceName) {
   assert.ok(layout.options.top >= layout.dock.top && layout.options.bottom <= layout.dock.bottom);
   assert.ok(layout.dock.right - layout.options.right < 8);
   assert.ok(layout.context.left > layout.scene.left + layout.scene.width * .5);
-  assert.ok(layout.context.bottom < layout.dock.top);
+  assert.ok(Math.abs(layout.context.right - layout.dock.right) <= 1);
+  assert.ok(Math.abs(layout.dock.top - layout.context.bottom - 8.8) <= 1);
   assert.equal(await main.locator(".woodland-command-panel #adventure-text").count(),0);
   if (evidence && evidenceName) {
     await page.screenshot({path:path.join(evidence,evidenceName+".png")});
@@ -156,7 +157,7 @@ async function open(page,id,stage="commands",beforeEncounter) {
   await page.getByRole("button",{name:"Start",exact:true}).click();
   await page.locator(`#drifter-options [data-drifter-id="${id}"]`).click();
   if (beforeEncounter) await beforeEncounter();
-  await page.getByRole("button",{name:"Enter Encounter",exact:true}).click();
+  await page.getByRole("button",{name:"Enter Battle",exact:true}).click();
   await page.locator(`#woodland-battle[data-stage="${stage}"]`).waitFor(timeout);
 }
 
@@ -270,9 +271,12 @@ try {
   await open(page,"branoc","commands",async () => {
     await checkExploration(page,"branoc","woodland-overworld-desktop");
     explorationLayout = await readAlignment(page,"overworld");
+    const disclosure = page.locator("#woodland-context-toggle");
+    assert.equal(await disclosure.innerText(),"");
+    assert.equal(await disclosure.getAttribute("aria-label"),"Route information");
     assert.deepEqual(await page.locator("#woodland-overworld-bar button").evaluateAll(buttons =>
       buttons.map(button => button.getAttribute("aria-label") || button.textContent.trim())),
-      ["Enter Encounter","Character","Items","Map","Options"]);
+      ["Enter Battle","Character","Items","Map","Options"]);
     const idle = page.locator('.woodland-exploration-scene [data-clip="branoc-idle"] img');
     const pose = await idle.evaluate(image => image.style.transform);
     await page.waitForFunction(transform => document.querySelector(
@@ -394,10 +398,13 @@ try {
   const contextCopy = context.getByRole("region",{name:"Route information"});
   assert.match(await contextCopy.innerText(),/Rewards: \d+ EXP and \d+ gold/);
   assert.match(await contextCopy.innerText(),/Items:/);
-  await context.getByText("Context",{exact:true}).click();
+  const resultsToggle = context.locator("summary");
+  assert.equal(await resultsToggle.innerText(),"Battle Results");
+  await resultsToggle.click();
   assert.equal(await context.evaluate(node => node.open),false);
+  await checkExploration(page,"branoc");
   checkAlignment(explorationLayout,await readAlignment(page,"overworld"));
-  await context.getByText("Context",{exact:true}).press("Enter");
+  await resultsToggle.press("Enter");
   assert.ok(await contextCopy.isVisible());
   assert.match(await page.locator("#location-label").innerText(),/Goblin Pair/);
   const journal=await page.evaluate(()=>window.g2Observed);
@@ -413,7 +420,7 @@ try {
   await page.locator("#continue-saved-game").click();
   await page.waitForFunction(()=>document.querySelector("#location-label").textContent.trim()==="Goblin Pair",null,timeout);
   await checkExploration(page,"branoc");
-  await page.getByRole("button",{name:"Enter Encounter",exact:true}).click();
+  await page.getByRole("button",{name:"Enter Battle",exact:true}).click();
   await page.locator('#woodland-battle[data-stage="commands"]').waitFor(timeout);
   await controls.getByRole("button",{name:"Attack",exact:true}).click();
   assert.equal(await controls.getByRole("button",{name:/^Goblin [12]$/}).count(),2);

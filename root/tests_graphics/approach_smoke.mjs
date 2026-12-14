@@ -65,7 +65,7 @@ BrowserRuntime.submit = _g3_submit
 }
 
 async function enter(page) {
-  await page.getByRole("button",{name:"Enter Encounter",exact:true}).click();
+  await page.getByRole("button",{name:"Enter Battle",exact:true}).click();
   await page.locator('#woodland-battle[data-stage="commands"]').waitFor(timeout);
   return page.evaluate(()=>window.DDCombatOperations.getEligibility());
 }

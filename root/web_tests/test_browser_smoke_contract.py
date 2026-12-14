@@ -61,7 +61,7 @@ def test_headless_smoke_uses_real_browser_and_authoritative_signals():
         'locator("#sound-toggle img")',
         "mobile Start did not request fullscreen from its user gesture",
         'captureScreenshot(targetPage, "mobile-start-screen")',
-        'getByRole("button", { name: "Enter Encounter" })',
+        'getByRole("button", { name: "Enter Battle" })',
         'getByRole("button", { name: "Attack" })',
         'locator("#battle-status")',
         'locator("#battle-matchup")',

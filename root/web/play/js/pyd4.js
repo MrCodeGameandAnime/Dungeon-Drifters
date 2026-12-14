@@ -128,6 +128,7 @@
         if (!current()) return;
         host.removeAttribute("aria-busy");
         const exit = (next, classic) => {
+          if (!classic && next.screen === "main") overworldRenderer.markBattleResults(next);
           // Keep the settled frame visible while its same-location replacement is decoded.
           const sameScene = !classic && overworldPrototype && next.screen === "main" &&
             module.woodlandExploration(next)?.sceneId === host.querySelector(".woodland-viewport")?.dataset.scene;
@@ -210,6 +211,7 @@
   function showDrifterSelection() {
     finishWoodlandHandoff();
     placeBrowserSettings(null);
+    overworldRenderer.markBattleResults(null);
     clearWoodland();
     clearRouteScene();
     clearExploration();
@@ -311,6 +313,7 @@
     setText,
     setState: (nextState) => {
       if (!nextState) {
+        overworldRenderer.markBattleResults(null);
         finishWoodlandHandoff();
         clearExploration();
       }

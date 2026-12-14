@@ -6,6 +6,7 @@
   --woodland-control-font: Georgia, "Times New Roman", serif;
   --woodland-overlay-inset: clamp(4px, 1vw, 14px);
   --woodland-panel-width: 61rem;
+  --woodland-panel-inset: max(var(--woodland-overlay-inset), calc((100% - var(--woodland-panel-width)) / 2));
   --woodland-ui-size: clamp(.75rem, 1.55vw, .95rem);
 }
 #woodland-battle {
@@ -111,7 +112,7 @@
 .woodland-overlay {
   position: absolute;
   z-index: 3;
-  inset: auto var(--woodland-overlay-inset) var(--woodland-overlay-inset);
+  inset: auto var(--woodland-panel-inset) var(--woodland-overlay-inset);
   margin-inline: auto;
   min-width: 0;
   max-inline-size: var(--woodland-panel-width);
@@ -301,7 +302,7 @@
 .woodland-context {
   position: absolute;
   z-index: 2;
-  right: var(--woodland-overlay-inset);
+  right: var(--woodland-panel-inset);
   bottom: calc(var(--woodland-overlay-inset) + 44px + .6rem + 4px + .55rem);
   width: min(41%, 26rem);
   color: var(--woodland-ink);
@@ -316,6 +317,10 @@
   color: var(--woodland-accent);
   font: 700 var(--woodland-ui-size)/1.2 var(--woodland-control-font);
   cursor: pointer;
+}
+.woodland-context summary:has(span:empty) {
+  width: 44px;
+  margin-inline-start: auto;
 }
 .woodland-context-copy {
   max-height: min(35cqh, 15rem);

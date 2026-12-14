@@ -33,12 +33,19 @@
   let restoreMenuHeader;
   let woodlandHudMounted = false;
   let woodlandContextKey;
+  let battleResultsCopy;
 
   function element(tag, className, content) {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (content) node.textContent = content;
     return node;
+  }
+
+  function markBattleResults(view) {
+    battleResultsCopy = view?.adventure_text
+      ? [view.route_location?.route_node_id, view.adventure_text]
+      : null;
   }
 
   function setWoodlandHud(view) {
@@ -64,7 +71,12 @@
       woodlandHudMounted = true;
     }
     bar.hidden = false;
-    const key = JSON.stringify([view.route_location?.route_node_id, view.adventure_text, view.notice]);
+    const routeNode = view.route_location?.route_node_id;
+    const heading = battleResultsCopy && battleResultsCopy[0] === routeNode && battleResultsCopy[1] === view.adventure_text
+      ? "Battle Results" : "";
+    setText("woodland-context-title", heading);
+    $("woodland-context-toggle").setAttribute("aria-label", heading || "Route information");
+    const key = JSON.stringify([routeNode, view.adventure_text, view.notice, heading]);
     if (key !== woodlandContextKey) {
       woodlandContextKey = key;
       panel.open = true;
@@ -349,7 +361,7 @@
       $("route-actions"),
       characterMenuActive || !view.contextual_route_option ? [] : [view.contextual_route_option],
       (option) => ({ kind: "overworld_action", action: option.action }),
-      (option) => option.label,
+      (option) => option.action === "enter_encounter" ? "Enter Battle" : option.label,
       "overworld-option",
     );
     routeScreens.renderCompanionChoices(view);
@@ -407,7 +419,7 @@
     notice.textContent = view.notice || "";
     if (overworldPrototype) finishPreview(view, previousScreen, previousFocus, previousItem);
   }
-    return { renderOverworld, setWoodlandHud };
+    return { renderOverworld, setWoodlandHud, markBattleResults };
   };
 
   window.DDOverworldRendererFactory = createOverworldRenderer;
