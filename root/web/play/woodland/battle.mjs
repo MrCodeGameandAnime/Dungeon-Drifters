@@ -151,22 +151,21 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
     }
   }
 
-  function contextOffers() {
-    if (context==="move") return moveOffers(current,superMode);
-    if (context==="items") return current.offers.filter(({intent}) =>
+  function contextOffers(action = context) {
+    if (action==="move") return moveOffers(current,superMode);
+    if (action==="items") return current.offers.filter(({intent}) =>
       ["potion","inventory","escape"].includes(intent.action));
-    return current.offers.filter(({intent})=>intent.action===context);
+    return current.offers.filter(({intent})=>intent.action===action);
   }
 
-  function superButton() {
-    const hasOffer = moveOffers(current,true).some(offer=>offer.enabled);
-    return button(superMode?"Super active":"Activate Super","super",()=>{
-      superMode=!superMode;
-      enter("move","super");
-    },hasOffer||superMode,hasOffer||superMode?"":"super_unavailable");
+  function contextTargets() {
+    const offers = contextOffers();
+    if (context==="items" && !offers.some(offer=>offer.enabled)) return [];
+    if (context==="move" && !superMode) return targetChoices([...offers,...moveOffers(current,true)]);
+    return targetChoices(offers);
   }
 
-  function enter(action,focusKey) {
+  function enter(action) {
     context=action;selected=null;
     const offers = contextOffers();
     if (action==="defend"||action==="heal") {
@@ -174,8 +173,8 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
       if(offer)void execute(offer);
       return;
     }
-    stage = targetChoices(offers).length ? "targeting" : "abilities";
-    render(focusKey==="super"?null:focusKey);
+    stage = contextTargets().length ? "targeting" : "abilities";
+    render();
   }
 
   function chooseTarget(id) {
@@ -187,7 +186,7 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
 
   function goBack() {
     if(busy)return;
-    if (stage==="abilities" && targetChoices(contextOffers()).length) {
+    if (stage==="abilities" && contextTargets().length) {
       const previous=selected;
       selected=null;stage="targeting";
       render(previous);
@@ -200,7 +199,7 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
 
   function renderMarkers() {
     markers.replaceChildren();
-    const choices = stage==="targeting" ? targetChoices(contextOffers()) : [];
+    const choices = stage==="targeting" ? contextTargets() : [];
     for (const {instance_id:id,anchor:[x,y]} of actors) {
       const candidate = choices.find(value=>value.id===id);
       if (!candidate && selected!==id) continue;
@@ -266,7 +265,7 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
       }
       return;
     }
-    const title = {loading:catalog.scenes[sceneId].label,commands:activeName()||"Commands",targeting:"Choose a target",abilities:"Choose an ability",recovery:"Result awaiting save",error:"Woodland Road unavailable"}[stage];
+    const title = {loading:catalog.scenes[sceneId].label,commands:activeName()||"Commands",targeting:"Choose a target",abilities:context==="items"?"Items":"Choose an ability",recovery:"Result awaiting save",error:"Woodland Road unavailable"}[stage];
     const heading=el("div","woodland-control-heading");
     heading.append(el("h2","",title));
     controls.append(heading);
@@ -278,15 +277,14 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
     if (stage==="loading") choices.append(el("p","","Preparing the battlefield…"));
     if (stage==="commands") {
       for (const [label,kind] of commands) {
-        const offers=kind==="items" ? current.offers.filter(({intent})=>["potion","inventory","escape"].includes(intent.action))
-          : kind==="move"?moveOffers(current):current.offers.filter(({intent})=>intent.action===kind);
-        const available=offers.some(offer=>offer.enabled);
+        const offers=contextOffers(kind);
+        const available=kind==="items" || offers.some(offer=>offer.enabled) ||
+          (kind==="move" && moveOffers(current,true).some(offer=>offer.enabled));
         choices.append(button(label,kind,()=>enter(kind),available,available?"":offers[0]?.disabled_reason??"unavailable"));
       }
-      heading.append(superButton());
     }
     if (stage==="targeting") {
-      for (const option of targetChoices(contextOffers())) {
+      for (const option of contextTargets()) {
         const related=contextOffers().find(offer=>offer.intent.target_instance_id===option.id);
         const target = button(name(option.id),option.id,()=>chooseTarget(option.id),option.enabled,
           option.enabled?"":related?.disabled_reason);
@@ -302,11 +300,14 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
     }
     if (stage==="abilities") {
       const grid=el("div","woodland-ability-grid");
-      const offers=contextOffers().filter(({intent})=>intent.target_instance_id===selected);
+      const offered=contextOffers();
+      const emptyPack=context==="items" && !offered.some(offer=>offer.enabled);
+      const offers=emptyPack ? [] : offered.filter(({intent})=>intent.target_instance_id===selected);
       for (const [index,offer] of offers.entries()) {
         grid.append(button(labelOffer(offer),"offer-"+index,()=>void execute(offer),offer.enabled,offer.disabled_reason));
       }
-      if(!offers.length)grid.append(el("p","","No offered abilities."));
+      if (!offers.length) grid.append(el("p","",context==="items"
+        ? "No items are currently available." : "No offered abilities."));
       const available=moveOffers(current,true).some(offer=>
         offer.enabled && (selected===null||offer.intent.target_instance_id===selected));
       if (context === "move") {
@@ -321,7 +322,8 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
         },available||superMode,available||superMode?"":"super_unavailable"));
         grid.append(activation);
       }
-      choices.append(grid,details("Active",current.actor_instance_id),details("Target",selected));
+      choices.append(grid);
+      if (!emptyPack) choices.append(details("Active",current.actor_instance_id),details("Target",selected));
     }
     if (stage==="recovery") choices.append(button("Retry saving result","recover",()=>void recover()));
     if (stage==="error") choices.append(el("p","",notice));

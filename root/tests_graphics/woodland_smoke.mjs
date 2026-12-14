@@ -147,13 +147,16 @@ BrowserRuntime.start_game = _g2_opening_start
   assert.deepEqual(await page.evaluate(() => window.DDCombatOperations.getResultBatch()), initial.batch);
   assert.deepEqual(await page.evaluate(() => window.DDCombatOperations.getEligibility()), initial.eligibility);
 
+  const activateSuper = controls.getByRole("button", {name: /^Activate Super/});
+  assert.equal(await activateSuper.count(), 0, "Super activation belongs inside Attack");
   assert.ok(initial.eligibility.super_activation_offered);
   const superOffer = initial.eligibility.offers.find(offer => offer.resource_type === "super" && offer.enabled);
   assert.equal(superOffer.intent.move_key, "Third Gate Obsequy");
   await controls.getByRole("button", {name: "Attack", exact: true}).click();
+  assert.equal(await activateSuper.count(), 0);
   await controls.getByRole("button", {name: "Goblin", exact: true}).click();
   assert.equal(await controls.getByRole("button", {name: superOffer.intent.move_key, exact: true}).count(), 0);
-  await controls.getByRole("button", {name: "Activate Super", exact: true}).click();
+  await activateSuper.click();
   assert.equal(await controls.getByRole("button", {name: "Crestgrave Reaping", exact: true}).count(), 0);
   assert.deepEqual(await ids(), openingIds);
   await page.emulateMedia({reducedMotion: "reduce"});
@@ -198,6 +201,17 @@ try {
     heading => getComputedStyle(heading.parentElement).gridColumnStart), "3");
   const controls=page.locator(".woodland-controls");
   const battlefield = await checkOverlay(page);
+  assert.ok(!before.offers.some(({intent, enabled}) =>
+    enabled && ["potion","inventory","escape"].includes(intent.action)));
+  const items = controls.getByRole("button",{name:"Items",exact:true});
+  await items.click();
+  await controls.getByRole("heading",{name:"Items",exact:true}).waitFor(timeout);
+  await controls.getByText("No items are currently available.",{exact:true}).waitFor(timeout);
+  assert.deepEqual(await controls.getByRole("button").allTextContents(), ["Back"]);
+  await checkOverlay(page,battlefield);
+  await page.keyboard.press("Escape");
+  assert.equal(await items.evaluate(button => button === document.activeElement),true);
+  assert.deepEqual(await page.evaluate(()=>window.DDCombatOperations.getEligibility()),before);
   await controls.getByRole("button",{name:"Attack",exact:true}).click();
   await checkOverlay(page,battlefield);
   if(evidence)await page.screenshot({path:path.join(evidence,"desktop-targeting.png")});

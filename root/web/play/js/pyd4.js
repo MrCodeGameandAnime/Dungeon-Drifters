@@ -5,9 +5,10 @@
   let drifters = [];
   let expeditionStatusRefreshInFlight = false;
   let startup = null;
-  const preview = new URLSearchParams(window.location.search).get("graphics");
+  const params = new URLSearchParams(window.location.search);
+  const preview = params.get("graphics");
   const woodlandEnabled = preview === "woodland" || preview === "approach";
-  const overworldPrototype = woodlandEnabled && new URLSearchParams(location.search).get("overworld") === "prototype";
+  const overworldPrototype = woodlandEnabled && params.get("overworld") !== "classic";
   let routeScene = null;
   let routeDestination = null;
   let woodland = null;

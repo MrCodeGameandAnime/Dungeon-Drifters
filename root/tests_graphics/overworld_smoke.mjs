@@ -9,7 +9,7 @@ import {diagnostics} from "./diagnostics.mjs";
 const [base, evidence] = process.argv.slice(2);
 const url = new URL(base);
 url.searchParams.set("graphics", "approach");
-url.searchParams.set("overworld", "prototype");
+url.searchParams.delete("overworld");
 if (evidence) await mkdir(evidence, {recursive:true});
 const log = diagnostics(evidence);
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
@@ -52,8 +52,8 @@ async function checkMenuSpace(panel, returnLabel = "Back") {
   assert.equal(layout.background, "rgba(0, 0, 0, 0)");
 }
 
-async function start(page) {
-  await page.goto(url.href, {waitUntil:"domcontentloaded"});
+async function start(page, destination = url) {
+  await page.goto(destination.href, {waitUntil:"domcontentloaded"});
   await page.waitForFunction(() => window.__DD_BROWSER_READY__, null, {timeout:120000});
   await click(page, "Start");
 }
@@ -90,7 +90,9 @@ async function checkEquipment(page, screenshot) {
 try {
   const desktop = await browser.newPage({viewport:{width:1440,height:900}});
   log.watch(desktop, "desktop");
-  await start(desktop);
+  const woodland = new URL(url);
+  woodland.searchParams.set("graphics", "woodland");
+  await start(desktop, woodland);
   await desktop.locator('#drifter-options [data-drifter-id="branoc"]').click(timeout);
   await click(desktop.locator("#overworld-options"), "Character");
   const character = desktop.locator('#overworld-screen[data-overworld-prototype="character"]');
