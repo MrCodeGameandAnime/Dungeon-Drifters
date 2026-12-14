@@ -65,12 +65,16 @@
     exploration?.scene.dispose();
     exploration = null;
     $("overworld-screen").removeAttribute("data-woodland-main");
+    overworldRenderer.setWoodlandHud(null);
   }
 
   async function renderExploration(view) {
     const main = view.screen === "main";
     const screen = $("overworld-screen");
-    if (!main) screen.removeAttribute("data-woodland-main");
+    if (!main) {
+      screen.removeAttribute("data-woodland-main");
+      overworldRenderer.setWoodlandHud(null);
+    }
     if (!overworldPrototype || !view.route_location || (!main && !exploration)) {
       clearExploration();
       return;
@@ -92,8 +96,10 @@
       const {scene} = exploration;
       const ready = await scene.ready;
       if (state !== view || exploration?.scene !== scene) return;
-      if (ready) screen.toggleAttribute("data-woodland-main", main);
-      else clearExploration();
+      if (ready) {
+        screen.toggleAttribute("data-woodland-main", main);
+        overworldRenderer.setWoodlandHud(main ? view : null);
+      } else clearExploration();
     } catch (error) {
       if (state !== view) return;
       clearExploration();

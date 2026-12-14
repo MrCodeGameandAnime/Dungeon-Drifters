@@ -31,12 +31,46 @@
   let skillSection = "attributes";
   let selectedSupply = null;
   let restoreMenuHeader;
+  let woodlandHudMounted = false;
+  let woodlandContextKey;
 
   function element(tag, className, content) {
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (content) node.textContent = content;
     return node;
+  }
+
+  function setWoodlandHud(view) {
+    const bar = $("woodland-overworld-bar");
+    const panel = $("woodland-context");
+    const adventure = $("adventure-text");
+    const notice = $("notice");
+    if (!view) {
+      if (woodlandHudMounted) {
+        $("expedition-live-status").before(adventure);
+        $("hub-shared-gold").before($("route-actions"));
+        $("overworld-settings").before($("overworld-options"));
+        bar.before(notice);
+        woodlandHudMounted = false;
+      }
+      bar.hidden = true;
+      panel.hidden = true;
+      return;
+    }
+    if (!woodlandHudMounted) {
+      bar.append($("route-actions"), $("overworld-options"));
+      $("woodland-context-copy").append(adventure, notice);
+      woodlandHudMounted = true;
+    }
+    bar.hidden = false;
+    const key = JSON.stringify([view.route_location?.route_node_id, view.adventure_text, view.notice]);
+    if (key !== woodlandContextKey) {
+      woodlandContextKey = key;
+      panel.open = true;
+      $("woodland-context-copy").scrollTop = 0;
+    }
+    panel.hidden = !view.adventure_text?.trim() && !view.notice?.trim();
   }
 
   function updatePreviewScope(screen) {
@@ -334,8 +368,11 @@
     );
 
     if (overworldPrototype && mainScreen) {
-      commandButton($("overworld-options"), {kind:"overworld_action", action:"options"})
-        ?.classList.add("woodland-options-trigger");
+      const options = commandButton($("overworld-options"), {kind:"overworld_action", action:"options"});
+      if (options) {
+        options.classList.add("woodland-options-trigger");
+        options.setAttribute("aria-label", options.textContent.trim());
+      }
     }
 
     $("character-panel").hidden = view.screen !== "character";
@@ -370,7 +407,7 @@
     notice.textContent = view.notice || "";
     if (overworldPrototype) finishPreview(view, previousScreen, previousFocus, previousItem);
   }
-    return { renderOverworld };
+    return { renderOverworld, setWoodlandHud };
   };
 
   window.DDOverworldRendererFactory = createOverworldRenderer;

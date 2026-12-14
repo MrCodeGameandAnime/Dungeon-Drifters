@@ -58,11 +58,15 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
   const feedback = el("p","woodland-impact");
   feedback.setAttribute("aria-hidden","true");
   const controls = el("div","woodland-overlay woodland-controls");
+  const commandPanel = el("div","woodland-command-panel woodland-battle-panel");
+  const commandContent = el("div","woodland-command-content");
   const options = button("Options","options",()=>onOptions());
   options.classList.add("woodland-options-trigger");
+  options.setAttribute("aria-label","Options");
   options.setAttribute("aria-haspopup","dialog");
   options.setAttribute("aria-controls","options-dialog");
-  viewport.append(upper,markers,controls,options);
+  commandPanel.append(commandContent,options);
+  viewport.append(upper,markers,controls);
   const announcements = el("p","woodland-announcement");
   announcements.setAttribute("role","status");
   announcements.setAttribute("aria-live","polite");
@@ -244,13 +248,14 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
     if (!control) return;
     control.focus({preventScroll: true});
     // Reveal the focused item by moving only the overlay's scroll position.
-    const panel = controls.getBoundingClientRect();
+    if (!commandContent.contains(control)) return;
+    const panel = commandContent.getBoundingClientRect();
     const item = control.getBoundingClientRect();
     const inset = 4;
     if (item.top < panel.top + inset) {
-      controls.scrollTop += item.top - panel.top - inset;
+      commandContent.scrollTop += item.top - panel.top - inset;
     } else if (item.bottom > panel.bottom - inset) {
-      controls.scrollTop += item.bottom - panel.bottom + inset;
+      commandContent.scrollTop += item.bottom - panel.bottom + inset;
     }
   }
 
@@ -261,16 +266,18 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
     host.dataset.stage=stage;
     options.disabled = busy || !["commands","targeting","abilities"].includes(stage);
     controls.replaceChildren();
-    controls.scrollTop = 0;
+    commandContent.replaceChildren();
+    commandContent.scrollTop = 0;
     if (stage === "execution") {
       if (!feedback.textContent) {
         feedback.textContent = "Resolving action…";
         announcements.textContent = feedback.textContent;
       }
-      controls.append(feedback);
+      commandContent.append(feedback);
+      controls.append(commandPanel);
       if (playback) {
         const skip = button("Skip playback","skip",()=>playback?.abort());
-        controls.append(skip);
+        commandContent.append(skip);
         focusControl(skip);
       }
       return;
@@ -282,8 +289,9 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
     if (["commands","recovery","error"].includes(stage)) {
       heading.append(button("Classic view","classic",()=>onClassic(currentView)));
     }
-    const choices=el("div","woodland-choices");
-    controls.append(choices);
+    const choices=el("div",stage==="commands" ? "woodland-command-row" : "woodland-choices");
+    commandContent.append(choices);
+    controls.append(commandPanel);
     if (stage==="loading") choices.append(el("p","","Preparing the battlefield…"));
     if (stage==="commands") {
       for (const [label,kind] of commands) {
@@ -341,15 +349,15 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
     if (stage!=="loading") {
       const focus=Array.from(controls.querySelectorAll("button:not(:disabled)"));
       focusControl(focus.find(node=>node.dataset.choice===focusKey) ??
-        focus.find(node=>!["classic","super","back"].includes(node.dataset.choice)) ??
+        focus.find(node=>!["classic","super","back","options"].includes(node.dataset.choice)) ??
         focus[0]);
     }
   }
 
   function renderNotice(message) {
     announcements.textContent=message;
-    let label=controls.querySelector(".woodland-notice");
-    if(!label){label=el("p","woodland-notice");controls.append(label);}
+    let label=commandContent.querySelector(".woodland-notice");
+    if(!label){label=el("p","woodland-notice");commandContent.append(label);}
     label.textContent=message;
     label.hidden=!message||stage==="error";
   }
@@ -438,12 +446,9 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
 
   function directional(delta) {
     const buttons=Array.from(controls.querySelectorAll("button:not(:disabled)"));
-    if (!options.disabled) buttons.push(options);
     if(!buttons.length)return;
     const at=buttons.indexOf(document.activeElement);
-    const next=buttons[(Math.max(0,at)+delta+buttons.length)%buttons.length];
-    if (next===options) options.focus({preventScroll:true});
-    else focusControl(next);
+    focusControl(buttons[(Math.max(0,at)+delta+buttons.length)%buttons.length]);
   }
   host.addEventListener("keydown",event=>{
     if(event.key==="Escape"&&["targeting","abilities"].includes(stage)){event.preventDefault();goBack();}

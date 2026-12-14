@@ -75,32 +75,43 @@ async function readAlignment(page, phase) {
   return page.evaluate(async phase => {
     const main = phase === "overworld";
     const frame = document.querySelector(main ? "[data-woodland-main] #route-panel" : "#woodland-battle .woodland-viewport");
-    const first = frame.querySelector(main ? "#route-actions" : ".woodland-controls");
-    const last = frame.querySelector(main ? "#overworld-options" : ".woodland-controls");
-    const options = frame.querySelector(".woodland-options-trigger");
+    const dock = frame.querySelector(".woodland-command-panel");
+    const options = dock.querySelector(".woodland-options-trigger");
     await Promise.allSettled(options.getAnimations().map(animation => animation.finished));
     const rect = node => {
       const {x,y,width,height} = node.getBoundingClientRect();
       return [x,y,width,height];
     };
     const style = getComputedStyle(options);
+    const icon = getComputedStyle(options,"::before");
+    const panel = getComputedStyle(dock);
+    const commandBoxes = Array.from(dock.querySelectorAll("button"), rect);
     return {
       frame: rect(frame),
       world: rect(frame.querySelector(".woodland-world")),
       ground: rect(frame.querySelector('.woodland-layer[data-clip$="-idle"]')),
       options: rect(options),
-      dock: [first.getBoundingClientRect().left,last.getBoundingClientRect().right,first.getBoundingClientRect().bottom],
+      dock: rect(dock),
+      commands: commandBoxes.flat(),
+      dockFill: [panel.backgroundColor,panel.backgroundImage,panel.borderTopColor,panel.borderTopWidth],
       skin: [style.fontFamily,style.fontSize,style.fontWeight,style.borderRadius,style.backgroundColor],
+      iconSize: [parseFloat(icon.width),parseFloat(icon.height)],
     };
   }, phase);
 }
 
 function checkAlignment(reference, actual) {
-  for (const key of ["frame","world","ground","options","dock"]) {
+  for (const key of ["frame","world","ground","options","dock","commands"]) {
+    assert.equal(reference[key].length, actual[key].length);
     assert.ok(reference[key].every((value,index) => Math.abs(value-actual[key][index]) <= 1),
       key + " shifted: " + JSON.stringify([reference[key],actual[key]]));
   }
   assert.deepEqual(actual.skin,reference.skin);
+  assert.ok(actual.iconSize.every(value => value > 0));
+  assert.deepEqual(actual.iconSize,reference.iconSize);
+  assert.equal(actual.dockFill[0],"rgba(0, 0, 0, 0)");
+  assert.match(actual.dockFill[1],/linear-gradient.*rgba/);
+  assert.deepEqual(actual.dockFill,reference.dockFill);
 }
 
 async function checkExploration(page, id, evidenceName) {
@@ -110,22 +121,30 @@ async function checkExploration(page, id, evidenceName) {
   await idle.waitFor(timeout);
   assert.equal(await idle.getAttribute("data-clip"), id + "-idle");
   assert.equal(await main.locator(".woodland-upper").count(), 0);
+  assert.equal(await main.locator("#location-label").isVisible(),false);
+  const options = main.getByRole("button",{name:"Options",exact:true});
+  assert.ok(await options.isVisible());
+  assert.equal(await options.locator(".choice-label").isVisible(),false);
   assert.ok(await scene.locator('[data-layer="leaves"]').isVisible());
   const layout = await main.evaluate(screen => {
     const rect = selector => screen.querySelector(selector).getBoundingClientRect().toJSON();
     return {
       screen: screen.getBoundingClientRect().toJSON(),
       scene: rect(".woodland-viewport"),
-      route: rect("#route-actions"),
-      menu: rect("#overworld-options"),
+      dock: rect(".woodland-command-panel"),
+      context: rect("#woodland-context"),
       options: rect(".woodland-options-trigger"),
     };
   });
   assert.ok(layout.scene.width > 0 && layout.scene.height > 0);
-  assert.ok(layout.route.top >= layout.scene.top + layout.scene.height * .75);
-  assert.ok(layout.route.bottom <= layout.scene.bottom + 1);
-  assert.ok(layout.menu.bottom <= layout.screen.bottom + 1);
-  assert.ok(layout.options.top < layout.scene.bottom && layout.options.right <= layout.screen.right);
+  assert.ok(layout.dock.top >= layout.scene.top + layout.scene.height * .75);
+  assert.ok(layout.dock.bottom < layout.scene.bottom - 1);
+  assert.ok(layout.dock.x > layout.scene.x + 1);
+  assert.ok(layout.options.top >= layout.dock.top && layout.options.bottom <= layout.dock.bottom);
+  assert.ok(layout.dock.right - layout.options.right < 8);
+  assert.ok(layout.context.left > layout.scene.left + layout.scene.width * .5);
+  assert.ok(layout.context.bottom < layout.dock.top);
+  assert.equal(await main.locator(".woodland-command-panel #adventure-text").count(),0);
   if (evidence && evidenceName) {
     await page.screenshot({path:path.join(evidence,evidenceName+".png")});
   }
@@ -251,6 +270,9 @@ try {
   await open(page,"branoc","commands",async () => {
     await checkExploration(page,"branoc","woodland-overworld-desktop");
     explorationLayout = await readAlignment(page,"overworld");
+    assert.deepEqual(await page.locator("#woodland-overworld-bar button").evaluateAll(buttons =>
+      buttons.map(button => button.getAttribute("aria-label") || button.textContent.trim())),
+      ["Enter Encounter","Character","Items","Map","Options"]);
     const idle = page.locator('.woodland-exploration-scene [data-clip="branoc-idle"] img');
     const pose = await idle.evaluate(image => image.style.transform);
     await page.waitForFunction(transform => document.querySelector(
@@ -275,7 +297,9 @@ try {
   const controls=page.locator(".woodland-controls");
   const battlefield = await checkOverlay(page);
   checkAlignment(explorationLayout,await readAlignment(page,"combat"));
-  const battleOptions = page.locator("#woodland-battle .woodland-options-trigger");
+  assert.equal(await page.locator("#woodland-context").isVisible(),false);
+  const battleOptions = page.locator("#woodland-battle").getByRole("button",{name:"Options",exact:true});
+  assert.equal(await battleOptions.locator(".woodland-button-label").isVisible(),false);
   assert.equal(await page.locator("#open-options").isVisible(),false);
   await battleOptions.click();
   const settings = page.getByRole("dialog",{name:"Options"});
@@ -290,7 +314,7 @@ try {
   await items.click();
   await controls.getByRole("heading",{name:"Items",exact:true}).waitFor(timeout);
   await controls.getByText("No items are currently available.",{exact:true}).waitFor(timeout);
-  assert.deepEqual(await controls.getByRole("button").allTextContents(), ["Back"]);
+  assert.deepEqual(await controls.getByRole("button").allTextContents(), ["Back","Options"]);
   await checkOverlay(page,battlefield);
   await page.keyboard.press("Escape");
   assert.equal(await items.evaluate(button => button === document.activeElement),true);
@@ -339,7 +363,7 @@ try {
   await page.waitForFunction(()=>window.g2Observed.length>0,null,timeout);
   const execution = await checkOverlay(page,battlefield,false);
   assert.ok(execution.controls.height < abilities.controls.height);
-  assert.equal(await controls.locator('button:not([data-choice="skip"])').count(),0);
+  assert.equal(await controls.locator('button:not([data-choice="skip"],[data-choice="options"])').count(),0);
   assert.ok(await battleOptions.isDisabled());
   if(evidence)await page.screenshot({path:path.join(evidence,"desktop-impact.png")});
   await page.locator('#woodland-battle[data-stage="commands"]').waitFor(timeout);
@@ -366,6 +390,15 @@ try {
   assert.equal(await page.locator("#woodland-battle .woodland-world").count(),0);
   await checkExploration(page,"branoc","woodland-overworld-after-victory");
   checkAlignment(explorationLayout,await readAlignment(page,"overworld"));
+  const context = page.locator("#woodland-context");
+  const contextCopy = context.getByRole("region",{name:"Route information"});
+  assert.match(await contextCopy.innerText(),/Rewards: \d+ EXP and \d+ gold/);
+  assert.match(await contextCopy.innerText(),/Items:/);
+  await context.getByText("Context",{exact:true}).click();
+  assert.equal(await context.evaluate(node => node.open),false);
+  checkAlignment(explorationLayout,await readAlignment(page,"overworld"));
+  await context.getByText("Context",{exact:true}).press("Enter");
+  assert.ok(await contextCopy.isVisible());
   assert.match(await page.locator("#location-label").innerText(),/Goblin Pair/);
   const journal=await page.evaluate(()=>window.g2Observed);
   assert.equal(new Set(journal.map(x=>x.eventId)).size,journal.length);
@@ -413,6 +446,15 @@ try {
   await open(narrowMobile,"azhvielle","commands",async () => {
     await checkExploration(narrowMobile,"azhvielle","woodland-overworld-mobile");
     mobileExplorationLayout = await readAlignment(narrowMobile,"overworld");
+    const copy = narrowMobile.locator("#woodland-context-copy");
+    const description = copy.locator("#adventure-text");
+    const original = await description.innerText();
+    await description.evaluate((node,text) => { node.textContent = text.repeat(14); }, original + " ");
+    assert.ok(await copy.evaluate(node => node.scrollHeight > node.clientHeight));
+    await copy.press("End");
+    await narrowMobile.waitForFunction(() => document.querySelector("#woodland-context-copy").scrollTop > 0);
+    checkAlignment(mobileExplorationLayout,await readAlignment(narrowMobile,"overworld"));
+    await description.evaluate((node,text) => { node.textContent = text; }, original);
     const options = narrowMobile.locator(".woodland-options-trigger");
     await options.tap();
     await narrowMobile.locator("#overworld-settings").getByRole("slider",{name:"Music volume"}).waitFor(timeout);
