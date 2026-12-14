@@ -3,7 +3,14 @@ from unittest.mock import patch
 
 import pytest
 
-from app.content.catalog import create_drifter
+from app.content.catalog import (
+    ROUTE_SPECS,
+    create_drifter,
+    get_encounter_spec,
+    get_enemy_spec,
+    get_inspectable_route_node_spec,
+    get_route_spec,
+)
 from app.game.game_state import GameState
 from tests.content_test_support import SURFACE_ROUTE_NODES
 from app.player.player_state import PlayerState
@@ -223,3 +230,98 @@ def test_inspection_rebuilds_are_independent_immutable_and_non_mutating():
     assert game.snapshot() == before
     with pytest.raises(AttributeError):
         first.encounter_inspection.encounter_label = "Changed"
+
+
+@pytest.mark.parametrize("route", ROUTE_SPECS, ids=lambda route: route.route_id)
+def test_map_and_encounter_inspection_cover_every_authored_campaign_route(route):
+    game = GameState(PlayerState(create_drifter("branoc")))
+    game.overworld_state.begin_route(route.route_id)
+    presenter = OverworldPresenter()
+
+    for current_index, current_node in enumerate(route.nodes):
+        if current_index:
+            previous_node = route.nodes[current_index - 1]
+            if previous_node.encounter_id is not None:
+                game.world_state.mark_encounter_defeated(
+                    previous_node.encounter_id
+                )
+            elif previous_node.kind.value == "rest":
+                game.overworld_state.record_resolved_rest_node(
+                    previous_node.node_id
+                )
+            game.overworld_state.advance_to(current_node.node_id)
+
+        route_map = presenter.build(game, screen=OverworldScreen.MAP)
+        assert tuple(node.display_label for node in route_map.route_map.nodes) == tuple(
+            node.display_label for node in route.nodes
+        )
+        assert tuple(node.state.value for node in route_map.route_map.nodes) == tuple(
+            "completed" if index < current_index else
+            "current" if index == current_index else
+            "remaining"
+            for index in range(len(route.nodes))
+        )
+
+        inspected_node = get_inspectable_route_node_spec(current_node.node_id)
+        inspection = presenter.build(
+            game,
+            screen=OverworldScreen.MAP_INSPECT,
+        ).encounter_inspection
+        if inspected_node is None:
+            assert inspection is None
+            continue
+
+        encounter = get_encounter_spec(inspected_node.encounter_id)
+        composition = tuple(
+            get_enemy_spec(enemy_id).name
+            for enemy_id in encounter.enemy_archetype_ids
+        )
+        expected_composition = tuple(
+            name if count == 1 else f"{count} {name}s"
+            for name, count in _adjacent_run_counts(composition)
+        )
+        assert inspection.encounter_label == inspected_node.display_label
+        assert inspection.composition == expected_composition
+        assert inspection.boss is (inspected_node.kind.value == "boss")
+
+
+def test_floor_five_approach_map_marks_traversed_nodes_before_reward_history():
+    game = GameState(PlayerState(create_drifter("branoc")))
+    game.overworld_state.begin_route("floor_five_approach")
+    route = get_route_spec("floor_five_approach")
+    game.overworld_state.advance_to(route.nodes[1].node_id)
+
+    route_map = OverworldPresenter().build(
+        game,
+        screen=OverworldScreen.MAP,
+    ).route_map
+
+    assert tuple(node.state.value for node in route_map.nodes) == (
+        "completed",
+        "current",
+        "remaining",
+        "remaining",
+        "remaining",
+        "remaining",
+        "remaining",
+    )
+
+
+def test_floor_five_terminal_map_uses_the_shared_route_neutral_presentation():
+    game = GameState(PlayerState(create_drifter("branoc")))
+    game.overworld_state.begin_route("floor_five_approach")
+    view = OverworldPresenter().build(game, screen=OverworldScreen.MAP)
+    output = []
+    ui = TerminalOverworldUI(
+        output_func=output.append,
+        width_provider=lambda: 100,
+        unicode_enabled=False,
+        interactive=False,
+    )
+
+    ui.render(view)
+    text = "\n".join(output)
+
+    assert "ROUTE MAP" in text
+    assert "Ashbound Hound and Drowned Stalker" in text
+    assert "SURFACE ROUTE" not in text

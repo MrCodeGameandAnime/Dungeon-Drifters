@@ -39,6 +39,8 @@
       discovery_confirmation: "CONFIRM DISCOVERY",
       party_ready: "PARTY READY",
       extraction: "EXTRACTION",
+      map: "ROUTE MAP",
+      map_inspect: "ENCOUNTER INSPECTION",
       region_portal: "REGION PORTAL",
       region_destinations: "DESTINATIONS",
       story_scene: "STORY",
@@ -73,6 +75,7 @@
     routeScreens.renderExpeditions(view);
     routeScreens.renderRegions(view);
     routeScreens.renderOutingRewards(view);
+    routeScreens.renderMapScreens(view);
     renderOptions(
       $("overworld-options"),
       view.options,

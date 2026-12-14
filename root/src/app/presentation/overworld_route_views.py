@@ -27,6 +27,8 @@ class RouteViewBuilder:
                 "floor_two",
                 "floor_three",
                 "floor_four",
+                "floor_five_approach",
+                "floor_five_reunion",
             }
             else None
         )

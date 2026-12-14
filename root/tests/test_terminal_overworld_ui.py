@@ -540,7 +540,7 @@ def test_reward_adventure_text_is_width_safe_in_ascii_and_unicode_modes(
         (OverworldScreen.WEAPON, ("WEAPON", "Sunder-Spire", "BONUSES", "DESCRIPTION")),
         (OverworldScreen.EQUIPMENT, ("EQUIPMENT", "Pendant", "Ring", "BENEFITS", "None")),
         (OverworldScreen.ITEMS, ("ITEMS", "No items are currently available.", "Craft")),
-        (OverworldScreen.MAP, ("MAP", "SURFACE ROUTE", "Goblin Ambush", "Dungeon Entrance")),
+        (OverworldScreen.MAP, ("MAP", "ROUTE MAP", "Goblin Ambush", "Dungeon Entrance")),
         (
             OverworldScreen.MAP_INSPECT,
             ("ENCOUNTER INSPECTION", "Goblin Ambush", "COMPOSITION", "Goblin"),
