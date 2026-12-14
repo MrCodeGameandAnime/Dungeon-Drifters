@@ -100,6 +100,24 @@ def test_browser_rendering_is_split_by_screen_family_and_combat_boundary():
     assert "renderBattle" not in overworld
 
 
+def test_browser_map_screens_render_authoritative_route_projections():
+    html = (ROOT / "web" / "play" / "index.html").read_text(encoding="utf-8")
+    route = (ROOT / "web" / "play" / "js" / "pyd4_route_renderer.js").read_text(
+        encoding="utf-8"
+    )
+    overworld = (
+        ROOT / "web" / "play" / "js" / "pyd4_overworld_renderer.js"
+    ).read_text(encoding="utf-8")
+
+    assert 'id="route-map-panel"' in html
+    assert 'id="route-map-nodes"' in html
+    assert 'id="encounter-inspection-panel"' in html
+    assert "view.route_map.nodes" in route
+    assert "view.encounter_inspection" in route
+    assert "renderMap" in overworld
+    assert 'map_inspect: "ENCOUNTER INSPECTION"' in overworld
+
+
 def test_custom_repository_build_output_requires_preview_opt_in(monkeypatch):
     output = REPOSITORY_ROOT / "root" / "web" / ".pytest-tmp-contract-preview"
     monkeypatch.delenv("DD_KEEP_PREVIEWS", raising=False)

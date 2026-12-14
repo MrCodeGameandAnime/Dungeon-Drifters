@@ -1315,6 +1315,25 @@ try {
   await restartForNewGame(page);
   await page.locator('#drifter-options [data-drifter-id="branoc"]').click();
   await page.locator("#overworld-screen").waitFor({ state: "visible" });
+  await clickVisibleOption(page, "#overworld-options", "Map");
+  await page.locator("#route-map-panel").waitFor({ state: "visible" });
+  const surfaceRouteMap = await page.locator("#route-map-nodes").innerText();
+  requireCondition(
+    surfaceRouteMap.includes("Goblin Ambush") && surfaceRouteMap.includes("Current"),
+    `Surface map did not render the authoritative route projection: ${surfaceRouteMap}`,
+  );
+  await clickVisibleOption(page, "#overworld-options", "Inspect");
+  await page.locator("#encounter-inspection-panel").waitFor({ state: "visible" });
+  const surfaceInspection = await page.locator("#encounter-inspection-panel").innerText();
+  requireCondition(
+    surfaceInspection.includes("Goblin Ambush") && surfaceInspection.includes("Goblin"),
+    `Surface encounter inspection did not render the authoritative encounter: ${surfaceInspection}`,
+  );
+  await clickVisibleOption(page, "#overworld-options", "Back");
+  await page.locator("#encounter-inspection-panel").waitFor({ state: "hidden" });
+  await clickVisibleOption(page, "#overworld-options", "Back");
+  await page.locator("#route-map-panel").waitFor({ state: "hidden" });
+  console.log("MAP_BROWSER|SURFACE_INSPECTION|PASS");
   await clickVisibleOption(page, "#overworld-options", "Items");
   await page.locator("#items-panel").waitFor({ state: "visible" });
   requireCondition(

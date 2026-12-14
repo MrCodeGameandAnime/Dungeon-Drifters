@@ -19,6 +19,7 @@ from app.presentation.overworld_models import OverworldAction, OverworldScreen
 from app.presentation.overworld_presenter import OverworldPresenter
 from app.combat.battle import Battle
 from app.content.catalog import (
+    ROUTE_SPECS,
     create_drifter,
     create_enemy_state,
     get_encounter_spec,
@@ -1171,6 +1172,50 @@ def test_bridge_exposes_shared_loot_in_items_and_item_inspection():
     assert inspected["screen"] == OverworldScreen.ITEM_INSPECT.value
     assert inspected["inventory"]["inspected_item"]["display_name"] == "Goblin Scrap"
     assert inspected["inventory"]["inspected_item"]["quantity"] == 3
+
+
+@pytest.mark.parametrize("route", ROUTE_SPECS, ids=lambda route: route.route_id)
+def test_pyodide_bridge_exposes_authoritative_route_map_and_inspection(route):
+    runtime = bridge.BrowserRuntime()
+    runtime.start_game("branoc")
+    runtime._game.overworld_state.begin_route(route.route_id)
+    before = runtime._game.snapshot()
+
+    initial = runtime.current_view()
+    assert any(
+        item["action"] == OverworldAction.MAP.value and item["enabled"]
+        for item in initial["options"]
+    )
+
+    route_map = runtime.submit(
+        {"kind": "overworld_action", "action": OverworldAction.MAP.value}
+    )
+    assert route_map["screen"] == OverworldScreen.MAP.value
+    assert tuple(
+        node["display_label"] for node in route_map["route_map"]["nodes"]
+    ) == tuple(node.display_label for node in route.nodes)
+    assert route_map["route_map"]["nodes"][0]["state"] == "current"
+    assert any(
+        item["action"] == OverworldAction.INSPECT.value and item["enabled"]
+        for item in route_map["options"]
+    )
+
+    inspection = runtime.submit(
+        {"kind": "overworld_action", "action": OverworldAction.INSPECT.value}
+    )
+    assert inspection["screen"] == OverworldScreen.MAP_INSPECT.value
+    assert inspection["encounter_inspection"]["encounter_label"] == route.nodes[0].display_label
+    assert inspection["encounter_inspection"]["composition"]
+    assert inspection["encounter_inspection"]["boss"] is (
+        route.nodes[0].kind.value == "boss"
+    )
+    assert runtime._game.snapshot() == before
+
+    returned = runtime.submit(
+        {"kind": "overworld_action", "action": OverworldAction.BACK.value}
+    )
+    assert returned["screen"] == OverworldScreen.MAP.value
+    assert runtime._game.snapshot() == before
 
 
 def test_browser_healing_potion_uses_an_explicit_active_target_outside_combat():

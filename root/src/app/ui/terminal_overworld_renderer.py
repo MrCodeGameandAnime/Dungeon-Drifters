@@ -786,7 +786,7 @@ class TerminalOverworldRenderer:
         return tuple(lines)
 
     def _map_lines(self, view, width):
-        lines = ["SURFACE ROUTE", ""]
+        lines = ["ROUTE MAP", ""]
         markers = {
             MapNodeState.CURRENT: ">>",
             MapNodeState.COMPLETED: "OK",
