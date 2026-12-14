@@ -1,15 +1,24 @@
-#woodland-battle {
+#app {
   --woodland-ink: #fff0cd;
   --woodland-accent: #dbb97b;
-  width: min(100%, 84rem);
+  --woodland-line: #746247;
+  --woodland-control-bg: #1b1a13e8;
+  --woodland-ui-size: clamp(.75rem, 1.55vw, .95rem);
+}
+#woodland-battle {
+  width: min(100%, 80rem);
   margin-inline: auto;
   display: grid;
   min-height: 0;
   overflow: clip;
   color: var(--woodland-ink);
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: system-ui, sans-serif;
 }
 #woodland-battle[hidden] { display: none; }
+#app:has(> #woodland-battle:not([hidden])) > .app-header #open-options { display: none; }
+#app[data-woodland-handoff] > :is(#overworld-screen, #woodland-battle) { grid-area: 2 / 1; }
+#app[data-woodland-handoff="combat"] > #woodland-battle,
+#app[data-woodland-handoff="overworld"] > #overworld-screen { visibility: hidden; }
 .woodland-field {
   display: grid;
   place-items: center;
@@ -20,14 +29,16 @@
   --woodland-overlay-inset: clamp(4px, 1vw, 14px);
   --woodland-overlay-limit: 36%;
   container-type: inline-size;
+  margin-inline: auto;
+  overflow: clip;
+}
+.woodland-viewport, [data-woodland-main] #route-panel {
   position: relative;
   isolation: isolate;
   aspect-ratio: 16/9;
   width: min(100cqw, calc(100cqh * 16 / 9));
-  margin-inline: auto;
-  overflow: clip;
   background: #171b16;
-  border: 1px solid #746247;
+  border: 1px solid var(--woodland-line);
 }
 .woodland-world, .woodland-layer {
   position: absolute;
@@ -42,7 +53,7 @@
 .woodland-upper {
   position: absolute;
   z-index: 1;
-  inset: clamp(4px, 1vw, 16px) clamp(4px, 1.5vw, 22px) auto;
+  inset: .25rem 7.25rem auto .25rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: start;
@@ -52,7 +63,8 @@
 .woodland-status {
   width: fit-content;
   max-width: 100%;
-  border: 1px solid #bd9c62;
+  border: 1px solid var(--woodland-line);
+  border-radius: .45rem;
   padding: .3rem .48rem;
   background: #191915eb;
   overflow-wrap: anywhere;
@@ -97,7 +109,7 @@
 .woodland-overlay {
   position: absolute;
   z-index: 3;
-  inset: auto var(--woodland-overlay-inset) var(--woodland-overlay-inset);
+  inset: auto 0 0;
   max-block-size: var(--woodland-overlay-limit);
   margin-inline: auto;
   overflow-y: auto;
@@ -105,11 +117,8 @@
 }
 .woodland-controls {
   min-width: 0;
-  max-inline-size: 61rem;
-  border: 1px solid #8b7247;
-  border-top: 3px solid #b89660;
-  background: linear-gradient(110deg, #25231adc, #171b16dc);
-  padding: clamp(.35rem, 1vw, .75rem);
+  padding: .3rem;
+  font-size: var(--woodland-ui-size);
 }
 .woodland-control-heading {
   display: flex;
@@ -119,28 +128,42 @@
   margin-bottom: .25rem;
 }
 .woodland-control-heading h2 { font-size: clamp(1rem, 2vw, 1.5rem); margin-right: auto; }
-.woodland-choices { display: flex; flex-wrap: wrap; gap: .35rem; align-items: stretch; }
-.woodland-choices > .woodland-button { flex: 1 1 7rem; }
-.woodland-button {
+.woodland-choices { display: flex; flex-wrap: wrap; gap: .3rem; align-items: stretch; }
+.woodland-choices > .woodland-button { flex: 1 1 6rem; }
+.woodland-controls .woodland-button {
   display: inline-flex;
   flex-direction: column;
   justify-content: center;
-  align-items: center;
-  min-height: 2.75rem;
-  color: #fff1d1;
-  background: #353027;
-  border: 1px solid #827254;
-  border-radius: .24rem;
-  padding: .32rem .55rem;
-  line-height: 1.15;
-  font-family: inherit;
-  cursor: pointer;
+  align-items: flex-start;
 }
-.woodland-button:disabled { color: #c4b9a2; background: #26241e; cursor: default; opacity: .75; }
-.woodland-button:hover:not(:disabled), .woodland-button:focus-visible {
-  background: #5b492b;
+.woodland-viewport button.woodland-button,
+[data-woodland-main] :is(#route-actions, #overworld-options) button {
+  min-width: 0;
+  min-height: 44px;
+  padding: .25rem .45rem;
+  color: var(--woodland-ink);
+  background: #26251bd9;
+  border: 1px solid var(--woodland-line);
+  border-radius: .55rem;
+  font: 700 var(--woodland-ui-size)/1.15 system-ui, sans-serif;
+  text-align: left;
+}
+.woodland-viewport button.woodland-button:disabled,
+[data-woodland-main] :is(#route-actions, #overworld-options) button:disabled {
+  color: #c4b9a2;
+  background: #26241e;
+  cursor: default;
+  opacity: .75;
+}
+.woodland-viewport button.woodland-button:is(:hover:not(:disabled), :focus-visible),
+[data-woodland-main] :is(#route-actions, #overworld-options) button:is(:hover:not(:disabled), :focus-visible) {
+  border-color: var(--woodland-accent);
+  background: #3a321f;
+}
+.woodland-viewport button.woodland-button:focus-visible,
+[data-woodland-main] :is(#route-actions, #overworld-options) button:focus-visible {
   outline: 2px solid var(--woodland-accent);
-  outline-offset: 1px;
+  outline-offset: -3px;
 }
 .woodland-reason, .woodland-effects { font: .75rem/1.2 system-ui, sans-serif; color: #d3b990; }
 .woodland-ability-grid { flex: 2 1 16rem; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .25rem; }
@@ -158,9 +181,7 @@
   align-items: center;
   justify-content: space-between;
   gap: .5rem;
-  inline-size: fit-content;
-  max-inline-size: min(42rem, calc(100% - 2 * var(--woodland-overlay-inset)));
-  padding-block: .25rem;
+  min-height: calc(44px + .6rem + 1px);
 }
 #woodland-battle[data-stage="execution"] .woodland-button { flex: none; }
 .woodland-impact,.woodland-notice {
@@ -178,14 +199,113 @@
     overflow: hidden;
   }
   .woodland-status .woodland-resource progress { display: none; }
-  .woodland-controls .woodland-button { padding-block: .18rem; }
-  .woodland-control-heading .woodland-button { min-height: 2.75rem; }
   .woodland-control-heading { gap: .2rem; }
-  .woodland-controls { padding: .25rem .4rem; font-size: .9rem; }
+  .woodland-control-heading h2 { font-size: .95rem; }
 }
 
 .woodland-route-scene { margin-block: .6rem; }
 .woodland-route-scene[hidden] { display: none; }
 .woodland-route-scene .woodland-viewport {
   width: min(100%, 58svh * 16 / 9);
+}
+
+.woodland-exploration-scene {
+  display: none;
+}
+[data-woodland-main] .woodland-exploration-scene:not([hidden]) {
+  display: grid;
+  grid-area: 1 / 1 / -1 / -1;
+  min-height: 0;
+  margin: 0;
+}
+[data-woodland-main] .woodland-exploration-scene .woodland-viewport {
+  width: 100%;
+  border: 0;
+}
+.overworld-screen[data-woodland-main] {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  overflow: hidden;
+}
+[data-woodland-main] #route-panel {
+  display: grid;
+  grid-template:
+    "scene scene" minmax(0, 1fr)
+    "adventure adventure" auto
+    "notice notice" auto
+    "route menus" auto / minmax(0, 2fr) minmax(0, 5fr);
+  max-width: none;
+  color: var(--woodland-ink);
+}
+[data-woodland-main] .panel-heading {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  max-width: calc(100% - 7rem);
+  margin: 0;
+  padding: .4rem .7rem;
+  border: 0;
+  background: #191915e8;
+}
+[data-woodland-main] .panel-heading .badge,
+[data-woodland-main] .panel-heading [aria-hidden] {
+  display: none;
+}
+[data-woodland-main] .adventure-heading { display: none; }
+[data-woodland-main] .adventure-text,
+[data-woodland-main] #notice {
+  position: relative;
+  max-height: 2.7em;
+  overflow-y: auto;
+  background: #14160ee8;
+  margin: 0;
+  padding: .22rem .6rem;
+  font-size: clamp(.75rem, 1.6vw, .95rem);
+}
+[data-woodland-main] .adventure-text { grid-area: adventure; }
+[data-woodland-main] #notice { grid-area: notice; }
+
+.woodland-controls,
+[data-woodland-main] :is(#route-actions, #overworld-options) {
+  border-top: 1px solid var(--woodland-line);
+  background: var(--woodland-control-bg);
+}
+[data-woodland-main] :is(#route-actions, #overworld-options) {
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  align-content: start;
+  gap: .3rem;
+  width: auto;
+  max-width: none;
+  max-height: min(24svh, 9rem);
+  overflow: auto;
+  margin: 0;
+  padding: .3rem;
+}
+[data-woodland-main] #route-actions { grid-area: route; }
+[data-woodland-main] #overworld-options { grid-area: menus; }
+[data-woodland-main] :is(#route-actions, #overworld-options) button {
+  flex: 1 1 auto;
+}
+.woodland-viewport .woodland-options-trigger,
+[data-woodland-main] .woodland-options-trigger {
+  position: absolute;
+  z-index: 2;
+  top: .25rem;
+  right: .25rem;
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+}
+.woodland-options-trigger::before {
+  content: "";
+  flex: 0 0 1rem;
+  height: .7rem;
+  border-block: 2px solid currentColor;
+  background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat;
 }

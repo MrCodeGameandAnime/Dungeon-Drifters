@@ -333,6 +333,11 @@
       "overworld-option",
     );
 
+    if (overworldPrototype && mainScreen) {
+      commandButton($("overworld-options"), {kind:"overworld_action", action:"options"})
+        ?.classList.add("woodland-options-trigger");
+    }
+
     $("character-panel").hidden = view.screen !== "character";
     $("skills-panel").hidden = view.screen !== "skills";
     $("respec-panel").hidden = view.screen !== "respec_confirmation";

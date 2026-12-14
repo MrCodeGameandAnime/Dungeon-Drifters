@@ -11,10 +11,29 @@
   const overworldPrototype = woodlandEnabled && params.get("overworld") !== "classic";
   let routeScene = null;
   let routeDestination = null;
+  let exploration = null;
   let woodland = null;
   let woodlandVersion = 0;
   let classicUntilExit = false;
   let woodlandModule;
+
+  function beginWoodlandHandoff(destination) {
+    $("app").dataset.woodlandHandoff = destination;
+    $(destination === "combat" ? "overworld-screen" : "woodland-battle").inert = true;
+  }
+
+  function finishWoodlandHandoff() {
+    delete $("app").dataset.woodlandHandoff;
+    $("overworld-screen").inert = false;
+    $("woodland-battle").inert = false;
+  }
+
+  function revealWoodland() {
+    if ($("app").dataset.woodlandHandoff !== "combat") return;
+    $("overworld-screen").hidden = true;
+    clearExploration();
+    finishWoodlandHandoff();
+  }
 
   function clearWoodland() {
     woodlandVersion++;
@@ -42,6 +61,46 @@
     }
   }
 
+  function clearExploration() {
+    exploration?.scene.dispose();
+    exploration = null;
+    $("overworld-screen").removeAttribute("data-woodland-main");
+  }
+
+  async function renderExploration(view) {
+    const main = view.screen === "main";
+    const screen = $("overworld-screen");
+    if (!main) screen.removeAttribute("data-woodland-main");
+    if (!overworldPrototype || !view.route_location || (!main && !exploration)) {
+      clearExploration();
+      return;
+    }
+    try {
+      const module = await (woodlandModule ??= import("../woodland/battle.mjs"));
+      if (state !== view) return;
+      const projection = module.woodlandExploration(view);
+      if (!projection) {
+        clearExploration();
+        return;
+      }
+      const key = projection.actors[0].content_id;
+      if (exploration?.key !== key) {
+        clearExploration();
+        const scene = module.mountRouteScene($("route-panel"), projection.sceneId, projection.actors);
+        exploration = {key, scene};
+      }
+      const {scene} = exploration;
+      const ready = await scene.ready;
+      if (state !== view || exploration?.scene !== scene) return;
+      if (ready) screen.toggleAttribute("data-woodland-main", main);
+      else clearExploration();
+    } catch (error) {
+      if (state !== view) return;
+      clearExploration();
+      console.warn("Woodland exploration artwork could not load", error);
+    }
+  }
+
   async function showWoodland(view) {
     const version = ++woodlandVersion;
     const host = $("woodland-battle");
@@ -63,7 +122,11 @@
         if (!current()) return;
         host.removeAttribute("aria-busy");
         const exit = (next, classic) => {
-          clearWoodland();
+          // Keep the settled frame visible while its same-location replacement is decoded.
+          const sameScene = !classic && overworldPrototype && next.screen === "main" &&
+            module.woodlandExploration(next)?.sceneId === host.querySelector(".woodland-viewport")?.dataset.scene;
+          if (sameScene) beginWoodlandHandoff("overworld");
+          else clearWoodland();
           classicUntilExit = classic;
           const sceneId = classic ? null : module.routeSceneAfter(eligibility, next);
           if (sceneId) routeDestination = {module, sceneId, screen: next.screen};
@@ -75,6 +138,8 @@
           onView: next => { state = next; },
           onExit: next => exit(next, false),
           onClassic: next => exit(next, true),
+          onReady: revealWoodland,
+          onOptions: openBrowserOptions,
         });
         return;
       }
@@ -82,6 +147,7 @@
       if (!current()) return;
       console.warn("Woodland Road could not start", error);
     }
+    revealWoodland();
     host.hidden = true;
     host.removeAttribute("aria-busy");
     legacy.inert = false;
@@ -136,9 +202,11 @@
   }
 
   function showDrifterSelection() {
+    finishWoodlandHandoff();
     placeBrowserSettings(null);
     clearWoodland();
     clearRouteScene();
+    clearExploration();
     classicUntilExit = false;
     state = null;
     if (startup) startup.closeSaveDialogs();
@@ -198,31 +266,50 @@
     $("selection-screen").hidden = true;
     const battle = Boolean(state.interaction_phase);
     placeBrowserSettings(state);
-    $("overworld-screen").hidden = battle;
+    const beginCombat = battle && woodlandEnabled && !classicUntilExit && !woodland &&
+      (state.interaction_phase === "actions" || state.settlement_pending);
+    if (beginCombat && $("overworld-screen").hasAttribute("data-woodland-main")) {
+      beginWoodlandHandoff("combat");
+    }
+    const handoff = $("app").dataset.woodlandHandoff;
+    $("overworld-screen").hidden = battle && handoff !== "combat";
     $("battle-screen").hidden = !battle;
     if (battle) {
       clearRouteScene();
+      if (handoff !== "combat") clearExploration();
       battleRenderer.renderBattle(state);
-      if (woodlandEnabled && !classicUntilExit && !woodland &&
-          (state.interaction_phase === "actions" || state.settlement_pending)) {
+      if (beginCombat) {
         void showWoodland(state);
       } else if (woodland) {
         $("battle-screen").hidden = true;
       }
     } else {
-      clearWoodland();
+      if (handoff !== "overworld") clearWoodland();
       classicUntilExit = false;
       $("app").removeAttribute("data-interaction-phase");
       $("battle-screen").removeAttribute("data-interaction-phase");
       overworldRenderer.renderOverworld(state);
       renderRouteScene(state);
+      const view = state;
+      void renderExploration(view).then(() => {
+        if (handoff === "overworld" && state === view) {
+          clearWoodland();
+          finishWoodlandHandoff();
+        }
+      });
     }
   }
 
   startup = window.DDStartupFactory({
     $,
     setText,
-    setState: (nextState) => { state = nextState; },
+    setState: (nextState) => {
+      if (!nextState) {
+        finishWoodlandHandoff();
+        clearExploration();
+      }
+      state = nextState;
+    },
     showApp,
     showDrifterSelection,
     showError,
@@ -356,7 +443,11 @@
   $("close-save-unavailable").addEventListener("click", startup.returnToTitle);
 
   const options = $("options-dialog");
-  $("open-options").addEventListener("click", () => options.showModal());
+  function openBrowserOptions() {
+    options.showModal();
+  }
+
+  $("open-options").addEventListener("click", openBrowserOptions);
   $("sound-toggle").addEventListener("click", audio.toggle);
   audio.bindVolume();
 

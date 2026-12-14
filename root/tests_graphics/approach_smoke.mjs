@@ -117,7 +117,7 @@ try {
       if(destination!=="dungeon-entrance") {
         const restAction=destination==="woodland-rest" ? "Rest" : "Continue Without Rest";
         await page.getByRole("button",{name:restAction,exact:true}).click();
-        await page.locator(".woodland-route-scene").waitFor({state:"detached",...timeout});
+        await field.waitFor({state:"detached",...timeout});
       } else {
         await page.waitForFunction(()=>document.querySelector("#screen-badge").textContent.trim()==="HUB",null,timeout);
         assert.ok(await page.getByRole("button",{name:"Vendors",exact:true}).isVisible());

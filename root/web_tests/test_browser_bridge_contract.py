@@ -456,6 +456,11 @@ def test_bridge_exposes_authored_roster_and_starts_each_drifter():
         view = runtime.start_game(profile["drifter_id"])
         assert view["screen"] == OverworldScreen.MAIN.value
         assert view["contextual_route_option"]["action"] == "enter_encounter"
+        assert view["route_location"] == {
+            "route_id": "surface",
+            "route_node_id": "surface_goblin_solo",
+            "lead_drifter_id": profile["drifter_id"],
+        }
         assert runtime._game.player_state.character.profile.drifter_id == profile["drifter_id"]
         battle = runtime.submit({"kind": "overworld_action", "action": "enter_encounter"})
         assert battle["interaction_phase"] in {

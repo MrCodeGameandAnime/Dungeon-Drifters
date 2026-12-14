@@ -2,7 +2,7 @@ import {catalog} from "./catalog.mjs";
 import {actorLayout, labelStatus, moveOffers, orderedBatch, resultText, targetChoices} from "./projection.mjs";
 import {createScene} from "./scene.mjs";
 
-export {sceneAvailable, routeSceneAfter} from "./projection.mjs";
+export {sceneAvailable, routeSceneAfter, woodlandExploration} from "./projection.mjs";
 
 const commands = [["Attack","move"],["Defend","defend"],["Heal","heal"],["Items","items"]];
 const itemNames = {healing_potion:"Healing Potion",mana_potion:"Mana Potion"};
@@ -15,15 +15,16 @@ function el(tag, className, text = "") {
   return node;
 }
 
-export function mountRouteScene(panel, sceneId) {
+export function mountRouteScene(panel, sceneId, actors = []) {
   const frame = el("div", "woodland-route-scene");
+  if (actors.length) frame.classList.add("woodland-exploration-scene");
   const viewport = el("div", "woodland-viewport");
   const heading = panel.querySelector(".panel-heading");
   frame.setAttribute("aria-hidden", "true");
   frame.hidden = true;
   frame.append(viewport);
   heading.after(frame);
-  const scene = createScene(viewport, [], sceneId);
+  const scene = createScene(viewport, actors, sceneId);
   let active = true;
   const dispose = () => {
     if (!active) return;
@@ -31,13 +32,17 @@ export function mountRouteScene(panel, sceneId) {
     scene.dispose();
     frame.remove();
   };
-  void scene.start().then(() => {
+  const ready = scene.start().then(() => {
     if (active) frame.hidden = false;
-  }).catch(dispose);
-  return {dispose};
+    return active;
+  }).catch(() => {
+    dispose();
+    return false;
+  });
+  return {dispose, ready};
 }
 
-export function mountWoodland({host, runtime, eligibility, openingBatch, view, onView, onExit, onClassic}) {
+export function mountWoodland({host, runtime, eligibility, openingBatch, view, onView, onExit, onClassic, onReady, onOptions}) {
   const actors = actorLayout(eligibility);
   const battleId = eligibility.battle_id;
   const actorIndex = new Map(actors.map(actor=>[actor.instance_id,actor]));
@@ -53,7 +58,11 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
   const feedback = el("p","woodland-impact");
   feedback.setAttribute("aria-hidden","true");
   const controls = el("div","woodland-overlay woodland-controls");
-  viewport.append(upper,markers,controls);
+  const options = button("Options","options",()=>onOptions());
+  options.classList.add("woodland-options-trigger");
+  options.setAttribute("aria-haspopup","dialog");
+  options.setAttribute("aria-controls","options-dialog");
+  viewport.append(upper,markers,controls,options);
   const announcements = el("p","woodland-announcement");
   announcements.setAttribute("role","status");
   announcements.setAttribute("aria-live","polite");
@@ -250,6 +259,7 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
     renderStatus();
     renderMarkers();
     host.dataset.stage=stage;
+    options.disabled = busy || !["commands","targeting","abilities"].includes(stage);
     controls.replaceChildren();
     controls.scrollTop = 0;
     if (stage === "execution") {
@@ -428,9 +438,12 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
 
   function directional(delta) {
     const buttons=Array.from(controls.querySelectorAll("button:not(:disabled)"));
+    if (!options.disabled) buttons.push(options);
     if(!buttons.length)return;
     const at=buttons.indexOf(document.activeElement);
-    focusControl(buttons[(Math.max(0,at)+delta+buttons.length)%buttons.length]);
+    const next=buttons[(Math.max(0,at)+delta+buttons.length)%buttons.length];
+    if (next===options) options.focus({preventScroll:true});
+    else focusControl(next);
   }
   host.addEventListener("keydown",event=>{
     if(event.key==="Escape"&&["targeting","abilities"].includes(stage)){event.preventDefault();goBack();}
@@ -459,6 +472,7 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
   gamepadFrame=requestAnimationFrame(gamepad);
   void scene.start().then(async () => {
     if (!isCurrent()) return;
+    onReady();
     // Attachment only plays the opening batch. Later batches arrive with submitted intents.
     if (openingBatch?.action_revision === 0) await playBatch(openingBatch);
     if (!isCurrent()) return;
@@ -468,6 +482,7 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
   }).catch(()=>{
     if(!isCurrent())return;
     scene.dispose();
+    onReady();
     stage="error";notice="Battlefield artwork could not load. You can continue in the classic view.";
     render();
   });
