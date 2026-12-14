@@ -1,0 +1,977 @@
+{
+  "canvas": [
+    1920,
+    1080
+  ],
+  "asset_path_base": "root/res",
+  "poses": [
+    {
+      "character": "Ser Branoc",
+      "slot": "Rear Left",
+      "facing": "right/front three-quarter",
+      "seat": [
+        576,
+        500
+      ],
+      "offset": [
+        0,
+        2
+      ],
+      "cell": [
+        445,
+        554
+      ],
+      "pivot": [
+        206,
+        304
+      ],
+      "drawn_size": [
+        300,
+        373
+      ],
+      "draw_origin": [
+        437,
+        297
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "frame_order": "row-major, 1-based",
+      "durations_ms": [
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320
+      ],
+      "loop_frames": [
+        1,
+        8
+      ],
+      "start_frame": 1,
+      "still": "sprites/Ser Branoc/base/Campfire Seated Idle - Rear Left - Still.png",
+      "sheet": "sprites/Ser Branoc/base/Campfire Seated Idle - Rear Left.png",
+      "foot_contacts": [
+        [
+          522,
+          657
+        ],
+        [
+          677,
+          649
+        ]
+      ]
+    },
+    {
+      "character": "Ser Branoc",
+      "slot": "Rear Right",
+      "facing": "left/front three-quarter",
+      "seat": [
+        1344,
+        500
+      ],
+      "offset": [
+        0,
+        2
+      ],
+      "cell": [
+        468,
+        554
+      ],
+      "pivot": [
+        220,
+        305
+      ],
+      "drawn_size": [
+        315,
+        373
+      ],
+      "draw_origin": [
+        1196,
+        296
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "frame_order": "row-major, 1-based",
+      "durations_ms": [
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320
+      ],
+      "loop_frames": [
+        1,
+        8
+      ],
+      "start_frame": 1,
+      "still": "sprites/Ser Branoc/base/Campfire Seated Idle - Rear Right - Still.png",
+      "sheet": "sprites/Ser Branoc/base/Campfire Seated Idle - Rear Right.png",
+      "foot_contacts": [
+        [
+          1269,
+          646
+        ],
+        [
+          1405,
+          657
+        ]
+      ]
+    },
+    {
+      "character": "Ser Branoc",
+      "slot": "Front Left",
+      "facing": "right/rear three-quarter",
+      "seat": [
+        280,
+        700
+      ],
+      "offset": [
+        0,
+        0
+      ],
+      "cell": [
+        1075,
+        1284
+      ],
+      "pivot": [
+        579,
+        745
+      ],
+      "drawn_size": [
+        502,
+        600
+      ],
+      "draw_origin": [
+        9,
+        352
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "frame_order": "row-major, 1-based",
+      "durations_ms": [
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320
+      ],
+      "loop_frames": [
+        1,
+        8
+      ],
+      "start_frame": 1,
+      "still": "sprites/Ser Branoc/base/Campfire Seated Idle - Front Left - Still.png",
+      "sheet": "sprites/Ser Branoc/base/Campfire Seated Idle - Front Left.png",
+      "foot_contacts": [
+        [
+          392,
+          928
+        ]
+      ]
+    },
+    {
+      "character": "Ser Branoc",
+      "slot": "Front Right",
+      "facing": "left/rear three-quarter",
+      "seat": [
+        1640,
+        700
+      ],
+      "offset": [
+        0,
+        0
+      ],
+      "cell": [
+        479,
+        561
+      ],
+      "pivot": [
+        245,
+        330
+      ],
+      "drawn_size": [
+        535,
+        627
+      ],
+      "draw_origin": [
+        1366,
+        331
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "frame_order": "row-major, 1-based",
+      "durations_ms": [
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320
+      ],
+      "loop_frames": [
+        1,
+        8
+      ],
+      "start_frame": 1,
+      "still": "sprites/Ser Branoc/base/Campfire Seated Idle - Front Right - Still.png",
+      "sheet": "sprites/Ser Branoc/base/Campfire Seated Idle - Front Right.png",
+      "foot_contacts": [
+        [
+          1492,
+          928
+        ]
+      ]
+    },
+    {
+      "character": "Zhaivra Kelyth",
+      "slot": "Rear Left",
+      "facing": "right/front three-quarter",
+      "seat": [
+        576,
+        500
+      ],
+      "offset": [
+        0,
+        2
+      ],
+      "cell": [
+        485,
+        613
+      ],
+      "pivot": [
+        232,
+        340
+      ],
+      "drawn_size": [
+        287,
+        362
+      ],
+      "draw_origin": [
+        439,
+        301
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "frame_order": "row-major, 1-based",
+      "durations_ms": [
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320
+      ],
+      "loop_frames": [
+        1,
+        8
+      ],
+      "start_frame": 3,
+      "still": "sprites/Zhaivra Kelyth/base/Campfire Seated Idle - Rear Left - Still.png",
+      "sheet": "sprites/Zhaivra Kelyth/base/Campfire Seated Idle - Rear Left.png",
+      "foot_contacts": [
+        [
+          648,
+          651
+        ],
+        [
+          694,
+          640
+        ]
+      ]
+    },
+    {
+      "character": "Zhaivra Kelyth",
+      "slot": "Rear Right",
+      "facing": "left/front three-quarter",
+      "seat": [
+        1344,
+        500
+      ],
+      "offset": [
+        0,
+        2
+      ],
+      "cell": [
+        886,
+        1101
+      ],
+      "pivot": [
+        507,
+        654
+      ],
+      "drawn_size": [
+        306,
+        381
+      ],
+      "draw_origin": [
+        1169,
+        276
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "frame_order": "row-major, 1-based",
+      "durations_ms": [
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320
+      ],
+      "loop_frames": [
+        1,
+        8
+      ],
+      "start_frame": 3,
+      "still": "sprites/Zhaivra Kelyth/base/Campfire Seated Idle - Rear Right - Still.png",
+      "sheet": "sprites/Zhaivra Kelyth/base/Campfire Seated Idle - Rear Right.png",
+      "foot_contacts": [
+        [
+          1204,
+          641
+        ],
+        [
+          1248,
+          651
+        ]
+      ]
+    },
+    {
+      "character": "Zhaivra Kelyth",
+      "slot": "Front Left",
+      "facing": "right/rear three-quarter",
+      "seat": [
+        280,
+        700
+      ],
+      "offset": [
+        0,
+        0
+      ],
+      "cell": [
+        487,
+        616
+      ],
+      "pivot": [
+        264,
+        349
+      ],
+      "drawn_size": [
+        476,
+        602
+      ],
+      "draw_origin": [
+        22,
+        359
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "frame_order": "row-major, 1-based",
+      "durations_ms": [
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320
+      ],
+      "loop_frames": [
+        1,
+        8
+      ],
+      "start_frame": 3,
+      "still": "sprites/Zhaivra Kelyth/base/Campfire Seated Idle - Front Left - Still.png",
+      "sheet": "sprites/Zhaivra Kelyth/base/Campfire Seated Idle - Front Left.png",
+      "foot_contacts": [
+        [
+          345,
+          908
+        ],
+        [
+          438,
+          922
+        ]
+      ]
+    },
+    {
+      "character": "Zhaivra Kelyth",
+      "slot": "Front Right",
+      "facing": "left/rear three-quarter",
+      "seat": [
+        1640,
+        700
+      ],
+      "offset": [
+        0,
+        0
+      ],
+      "cell": [
+        1074,
+        1300
+      ],
+      "pivot": [
+        448,
+        724
+      ],
+      "drawn_size": [
+        445,
+        538
+      ],
+      "draw_origin": [
+        1454,
+        400
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "frame_order": "row-major, 1-based",
+      "durations_ms": [
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320
+      ],
+      "loop_frames": [
+        1,
+        8
+      ],
+      "start_frame": 3,
+      "still": "sprites/Zhaivra Kelyth/base/Campfire Seated Idle - Front Right - Still.png",
+      "sheet": "sprites/Zhaivra Kelyth/base/Campfire Seated Idle - Front Right.png",
+      "foot_contacts": [
+        [
+          1511,
+          922
+        ],
+        [
+          1610,
+          903
+        ]
+      ]
+    },
+    {
+      "character": "Azhvielle",
+      "slot": "Rear Left",
+      "facing": "right/front three-quarter",
+      "seat": [
+        576,
+        500
+      ],
+      "offset": [
+        0,
+        2
+      ],
+      "cell": [
+        633,
+        836
+      ],
+      "pivot": [
+        317,
+        509
+      ],
+      "drawn_size": [
+        307,
+        406
+      ],
+      "draw_origin": [
+        422,
+        255
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "frame_order": "row-major, 1-based",
+      "durations_ms": [
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320
+      ],
+      "loop_frames": [
+        1,
+        8
+      ],
+      "start_frame": 6,
+      "still": "sprites/Azhvielle/base/Campfire Seated Idle - Rear Left - Still.png",
+      "sheet": "sprites/Azhvielle/base/Campfire Seated Idle - Rear Left.png",
+      "foot_contacts": [
+        [
+          561,
+          651
+        ],
+        [
+          661,
+          649
+        ]
+      ]
+    },
+    {
+      "character": "Azhvielle",
+      "slot": "Rear Right",
+      "facing": "left/front three-quarter",
+      "seat": [
+        1344,
+        500
+      ],
+      "offset": [
+        0,
+        2
+      ],
+      "cell": [
+        900,
+        1177
+      ],
+      "pivot": [
+        369,
+        682
+      ],
+      "drawn_size": [
+        281,
+        368
+      ],
+      "draw_origin": [
+        1229,
+        289
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "frame_order": "row-major, 1-based",
+      "durations_ms": [
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320
+      ],
+      "loop_frames": [
+        1,
+        8
+      ],
+      "start_frame": 6,
+      "still": "sprites/Azhvielle/base/Campfire Seated Idle - Rear Right - Still.png",
+      "sheet": "sprites/Azhvielle/base/Campfire Seated Idle - Rear Right.png",
+      "foot_contacts": [
+        [
+          1281,
+          648
+        ],
+        [
+          1359,
+          651
+        ]
+      ]
+    },
+    {
+      "character": "Azhvielle",
+      "slot": "Front Left",
+      "facing": "right/rear three-quarter",
+      "seat": [
+        280,
+        700
+      ],
+      "offset": [
+        0,
+        0
+      ],
+      "cell": [
+        442,
+        626
+      ],
+      "pivot": [
+        209,
+        368
+      ],
+      "drawn_size": [
+        428,
+        607
+      ],
+      "draw_origin": [
+        77,
+        343
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "frame_order": "row-major, 1-based",
+      "durations_ms": [
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320
+      ],
+      "loop_frames": [
+        1,
+        8
+      ],
+      "start_frame": 6,
+      "still": "sprites/Azhvielle/base/Campfire Seated Idle - Front Left - Still.png",
+      "sheet": "sprites/Azhvielle/base/Campfire Seated Idle - Front Left.png",
+      "foot_contacts": [
+        [
+          435,
+          922
+        ],
+        [
+          466,
+          917
+        ]
+      ]
+    },
+    {
+      "character": "Azhvielle",
+      "slot": "Front Right",
+      "facing": "left/rear three-quarter",
+      "seat": [
+        1640,
+        700
+      ],
+      "offset": [
+        0,
+        0
+      ],
+      "cell": [
+        445,
+        624
+      ],
+      "pivot": [
+        231,
+        368
+      ],
+      "drawn_size": [
+        435,
+        610
+      ],
+      "draw_origin": [
+        1414,
+        340
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "frame_order": "row-major, 1-based",
+      "durations_ms": [
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320
+      ],
+      "loop_frames": [
+        1,
+        8
+      ],
+      "start_frame": 6,
+      "still": "sprites/Azhvielle/base/Campfire Seated Idle - Front Right - Still.png",
+      "sheet": "sprites/Azhvielle/base/Campfire Seated Idle - Front Right.png",
+      "foot_contacts": [
+        [
+          1457,
+          918
+        ],
+        [
+          1490,
+          922
+        ]
+      ]
+    },
+    {
+      "character": "Joruun Veyr",
+      "slot": "Rear Left",
+      "facing": "right/front three-quarter",
+      "seat": [
+        576,
+        500
+      ],
+      "offset": [
+        0,
+        2
+      ],
+      "cell": [
+        535,
+        626
+      ],
+      "pivot": [
+        258,
+        382
+      ],
+      "drawn_size": [
+        354,
+        415
+      ],
+      "draw_origin": [
+        405,
+        249
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "frame_order": "row-major, 1-based",
+      "durations_ms": [
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320
+      ],
+      "loop_frames": [
+        1,
+        8
+      ],
+      "start_frame": 8,
+      "still": "sprites/Joruun Veyr/base/Campfire Seated Idle - Rear Left - Still.png",
+      "sheet": "sprites/Joruun Veyr/base/Campfire Seated Idle - Rear Left.png",
+      "foot_contacts": [
+        [
+          549,
+          651
+        ],
+        [
+          682,
+          648
+        ]
+      ]
+    },
+    {
+      "character": "Joruun Veyr",
+      "slot": "Rear Right",
+      "facing": "left/front three-quarter",
+      "seat": [
+        1344,
+        500
+      ],
+      "offset": [
+        0,
+        2
+      ],
+      "cell": [
+        1107,
+        1280
+      ],
+      "pivot": [
+        537,
+        764
+      ],
+      "drawn_size": [
+        332,
+        384
+      ],
+      "draw_origin": [
+        1183,
+        273
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "frame_order": "row-major, 1-based",
+      "durations_ms": [
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320
+      ],
+      "loop_frames": [
+        1,
+        8
+      ],
+      "start_frame": 8,
+      "still": "sprites/Joruun Veyr/base/Campfire Seated Idle - Rear Right - Still.png",
+      "sheet": "sprites/Joruun Veyr/base/Campfire Seated Idle - Rear Right.png",
+      "foot_contacts": [
+        [
+          1321,
+          651
+        ],
+        [
+          1447,
+          647
+        ]
+      ]
+    },
+    {
+      "character": "Joruun Veyr",
+      "slot": "Front Left",
+      "facing": "right/rear three-quarter",
+      "seat": [
+        280,
+        700
+      ],
+      "offset": [
+        0,
+        0
+      ],
+      "cell": [
+        1022,
+        1345
+      ],
+      "pivot": [
+        534,
+        802
+      ],
+      "drawn_size": [
+        468,
+        616
+      ],
+      "draw_origin": [
+        36,
+        333
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "frame_order": "row-major, 1-based",
+      "durations_ms": [
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320
+      ],
+      "loop_frames": [
+        1,
+        8
+      ],
+      "start_frame": 8,
+      "still": "sprites/Joruun Veyr/base/Campfire Seated Idle - Front Left - Still.png",
+      "sheet": "sprites/Joruun Veyr/base/Campfire Seated Idle - Front Left.png",
+      "foot_contacts": [
+        [
+          345,
+          908
+        ],
+        [
+          440,
+          922
+        ]
+      ]
+    },
+    {
+      "character": "Joruun Veyr",
+      "slot": "Front Right",
+      "facing": "left/rear three-quarter",
+      "seat": [
+        1640,
+        700
+      ],
+      "offset": [
+        0,
+        0
+      ],
+      "cell": [
+        508,
+        633
+      ],
+      "pivot": [
+        276,
+        386
+      ],
+      "drawn_size": [
+        506,
+        630
+      ],
+      "draw_origin": [
+        1365,
+        316
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "frame_order": "row-major, 1-based",
+      "durations_ms": [
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320,
+        320
+      ],
+      "loop_frames": [
+        1,
+        8
+      ],
+      "start_frame": 8,
+      "still": "sprites/Joruun Veyr/base/Campfire Seated Idle - Front Right - Still.png",
+      "sheet": "sprites/Joruun Veyr/base/Campfire Seated Idle - Front Right.png",
+      "foot_contacts": [
+        [
+          1438,
+          922
+        ],
+        [
+          1524,
+          905
+        ]
+      ]
+    }
+  ]
+}

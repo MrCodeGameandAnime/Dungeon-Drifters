@@ -6,24 +6,24 @@ Track artwork production against the [enemy move catalog](move%20list.md).
 | --- | ---: | ---: |
 | Goblins | 5 / 5 | 14 / 14 |
 | Cavern Beasts | 5 / 5 | 13 / 13 |
-| Undead | 0 / 5 | 0 / 14 |
-| Varkh | 0 / 5 | 0 / 14 |
-| Reliquary | 0 / 5 | 0 / 12 |
+| Undead | 5 / 5 | 14 / 14 |
+| Varkh | 5 / 5 | 14 / 14 |
+| Reliquary | 5 / 5 | 12 / 12 |
 | Corrupted | 0 / 5 | 0 / 12 |
-| **Total** | **10 / 30** | **27 / 79** |
+| **Total** | **25 / 30** | **67 / 79** |
 
-**Baseline progress:** 58 of 174 planned animations drawn. That includes 27 of 79 attacks and 31 of 95 Idle, Hurt, Death and Defend animations. The count excludes movement, Victory, separate VFX and props.
+**Baseline progress:** 147 of 174 planned animations drawn. That includes 67 of 79 attacks and 80 of 95 Idle, Hurt, Death and Defend animations. The count excludes movement, Victory, separate VFX and props.
 
 ### Updating the checklist
 
 - Check each named attack when its production base sheet is finished. Mark an enemy **In progress** when artwork starts and **Art complete** when its applicable artwork, timing documentation and review previews are ready.
 - **✓** means the asset or review deliverable is present. **Open** means the task is outstanding. **—** means the catalog lists no Defend requirement. Hurt and Death use the production filenames `Damage Reaction` and `Defeat`.
 - Use each character brief to confirm Approach, Return, Victory and which moves need separate VFX. Add individual entries for any required effects and props as the brief defines them.
-- Record sprite validation, playback review and in-game verification separately as each is performed. The Goblins and Cavern Beasts art packages and previews have been delivered. In-game verification is pending.
+- Record sprite validation, playback review and in-game verification separately as each is performed. The Goblins, Cavern Beasts, Undead, Varkh, and Reliquary art packages and previews have been delivered. In-game verification is pending.
 
 ### Reference to verify
 
-- [ ] Confirm the Varkh Overlord master before drawing. Its folder has a file named `Varkh Warwarden MASTER.png` whose bytes differ from the Warwarden’s master. Verify that it depicts the intended Overlord.
+- [x] Identified the Overlord master by its crown, curved sword, and ornate cloak. Its folder retains the supplied filename `Varkh Warwarden MASTER.png`.
 
 ## Goblins
 
@@ -106,116 +106,116 @@ Track artwork production against the [enemy move catalog](move%20list.md).
 
 | Enemy | Package | Master | Idle | Hurt | Death | Defend | Approach, Return, Victory | VFX | Timings | Previews |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Hollow Skeleton | Open | ✓ | Open | Open | Open | — | Scope per brief | Scope per move | Open | Open |
-| Graveguard | Open | ✓ | Open | Open | Open | Open | Scope per brief | Scope per move | Open | Open |
-| Crypt Wraith | Open | ✓ | Open | Open | Open | — | Scope per brief | Scope per move | Open | Open |
-| Grave Revenant | Open | ✓ | Open | Open | Open | — | Scope per brief | Scope per move | Open | Open |
-| Ossuary Sovereign | Open | ✓ | Open | Open | Open | — | Scope per brief | Scope per move | Open | Open |
+| [Hollow Skeleton](../../../root/res/sprites/_enemies/undead/hollow%20skeleton/Production%20Checklist.md) | Art complete | ✓ | ✓ | ✓ | ✓ | — | Approach and Return ✓ | ✓ | ✓ | ✓ |
+| [Graveguard](../../../root/res/sprites/_enemies/undead/graveguard/Production%20Checklist.md) | Art complete | ✓ | ✓ | ✓ | ✓ | ✓ | Approach and Return ✓ | ✓ | ✓ | ✓ |
+| [Crypt Wraith](../../../root/res/sprites/_enemies/undead/crypt%20wraith/Production%20Checklist.md) | Art complete | ✓ | ✓ | ✓ | ✓ | — | Approach and Return ✓ | ✓ | ✓ | ✓ |
+| [Grave Revenant](../../../root/res/sprites/_enemies/undead/grave%20revenant/Production%20Checklist.md) | Art complete | ✓ | ✓ | ✓ | ✓ | — | Approach and Return ✓ | ✓ | ✓ | ✓ |
+| [Ossuary Sovereign](../../../root/res/sprites/_enemies/undead/ossuary%20sovereign/Production%20Checklist.md) | Art complete | ✓ | ✓ | ✓ | ✓ | — | Approach and Return ✓ | ✓ | ✓ | ✓ |
 
 ### Hollow Skeleton
 
-- [ ] Rusted Slash
-- [ ] Rattling Strike
+- [x] Rusted Slash
+- [x] Rattling Strike
 
 ### Graveguard
 
-- [ ] Grave Mace
-- [ ] Burial Slam
+- [x] Grave Mace
+- [x] Burial Slam
 
 ### Crypt Wraith
 
-- [ ] Spectral Touch
-- [ ] Soulfire
-- [ ] Hollow Invocation
+- [x] Spectral Touch
+- [x] Soulfire
+- [x] Hollow Invocation
 
 ### Grave Revenant
 
-- [ ] Deathbound Cleave
-- [ ] Relentless Advance
-- [ ] Funeral Stroke
+- [x] Deathbound Cleave
+- [x] Relentless Advance
+- [x] Funeral Stroke
 
 ### Ossuary Sovereign
 
-- [ ] Ossuary Blade
-- [ ] Grave Command
-- [ ] Necrotic Crown
-- [ ] Kingdom of Dust
+- [x] Ossuary Blade
+- [x] Grave Command
+- [x] Necrotic Crown
+- [x] Kingdom of Dust
 
 ## Varkh
 
 | Enemy | Package | Master | Idle | Hurt | Death | Defend | Approach, Return, Victory | VFX | Timings | Previews |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Varkh Scout | Open | ✓ | Open | Open | Open | — | Scope per brief | Scope per move | Open | Open |
-| Varkh Lancer | Open | ✓ | Open | Open | Open | — | Scope per brief | Scope per move | Open | Open |
-| Varkh Seer | Open | ✓ | Open | Open | Open | — | Scope per brief | Scope per move | Open | Open |
-| Varkh Warwarden | Open | ✓ | Open | Open | Open | Open | Scope per brief | Scope per move | Open | Open |
-| Varkh Overlord | Open | Verify identity | Open | Open | Open | — | Scope per brief | Scope per move | Open | Open |
+| [Varkh Scout](../../../root/res/sprites/_enemies/varkh/varkh%20scout/Production%20Checklist.md) | Art complete | ✓ | ✓ | ✓ | ✓ | — | Approach and Return ✓ | ✓ | ✓ | ✓ |
+| [Varkh Lancer](../../../root/res/sprites/_enemies/varkh/varkh%20lancer/Production%20Checklist.md) | Art complete | ✓ | ✓ | ✓ | ✓ | — | Approach and Return ✓ | ✓ | ✓ | ✓ |
+| [Varkh Seer](../../../root/res/sprites/_enemies/varkh/varkh%20seer/Production%20Checklist.md) | Art complete | ✓ | ✓ | ✓ | ✓ | — | Approach and Return ✓ | ✓ | ✓ | ✓ |
+| [Varkh Warwarden](../../../root/res/sprites/_enemies/varkh/varkh%20warwarden/Production%20Checklist.md) | Art complete | ✓ | ✓ | ✓ | ✓ | ✓ | Approach and Return ✓ | ✓ | ✓ | ✓ |
+| [Varkh Overlord](../../../root/res/sprites/_enemies/varkh/varkh%20overlord/Production%20Checklist.md) | Art complete | ✓ | ✓ | ✓ | ✓ | — | Approach and Return ✓ | ✓ | ✓ | ✓ |
 
 ### Varkh Scout
 
-- [ ] Serrated Cut
-- [ ] Crossing Slash
+- [x] Serrated Cut
+- [x] Crossing Slash
 
 ### Varkh Lancer
 
-- [ ] Piercing Thrust
-- [ ] Stonepiercer
+- [x] Piercing Thrust
+- [x] Stonepiercer
 
 ### Varkh Seer
 
-- [ ] Ritual Blade
-- [ ] Deepfire
-- [ ] Umbral Lance
+- [x] Ritual Blade
+- [x] Deepfire
+- [x] Umbral Lance
 
 ### Varkh Warwarden
 
-- [ ] Warden’s Cleave
-- [ ] Bonebreaker
-- [ ] Severing Arc
+- [x] Warden’s Cleave
+- [x] Bonebreaker
+- [x] Severing Arc
 
 ### Varkh Overlord
 
-- [ ] Sovereign’s Blade
-- [ ] Subjugation
-- [ ] Blackstone Invocation
-- [ ] Dominion’s End
+- [x] Sovereign’s Blade
+- [x] Subjugation
+- [x] Blackstone Invocation
+- [x] Dominion’s End
 
 ## Reliquary
 
 | Enemy | Package | Master | Idle | Hurt | Death | Defend | Approach, Return, Victory | VFX | Timings | Previews |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Reliquary Servitor | Open | ✓ | Open | Open | Open | — | Scope per brief | Scope per move | Open | Open |
-| Reliquary Sentinel | Open | ✓ | Open | Open | Open | Open | Scope per brief | Scope per move | Open | Open |
-| Reliquary Scribe | Open | ✓ | Open | Open | Open | — | Scope per brief | Scope per move | Open | Open |
-| Reliquary Bulwark | Open | ✓ | Open | Open | Open | Open | Scope per brief | Scope per move | Open | Open |
-| Tidebound Curator | Open | ✓ | Open | Open | Open | — | Scope per brief | Scope per move | Open | Open |
+| [Reliquary Servitor](../../../root/res/sprites/_enemies/reliquary/reliquary%20servitor/Production%20Checklist.md) | Art complete | ✓ | ✓ | ✓ | ✓ | — | Approach and Return ✓ | ✓ | ✓ | ✓ |
+| [Reliquary Sentinel](../../../root/res/sprites/_enemies/reliquary/reliquary%20sentinal/Production%20Checklist.md) | Art complete | ✓ | ✓ | ✓ | ✓ | ✓ | Approach and Return ✓ | ✓ | ✓ | ✓ |
+| [Reliquary Scribe](../../../root/res/sprites/_enemies/reliquary/reliquary%20scribe/Production%20Checklist.md) | Art complete | ✓ | ✓ | ✓ | ✓ | — | Approach and Return ✓ | ✓ | ✓ | ✓ |
+| [Reliquary Bulwark](../../../root/res/sprites/_enemies/reliquary/reliquary%20bulwark/Production%20Checklist.md) | Art complete | ✓ | ✓ | ✓ | ✓ | ✓ | Approach and Return ✓ | ✓ | ✓ | ✓ |
+| [Tidebound Curator](../../../root/res/sprites/_enemies/reliquary/tidebound%20curator/Production%20Checklist.md) | Art complete | ✓ | ✓ | ✓ | ✓ | — | Approach and Return ✓ | ✓ | ✓ | ✓ |
 
 ### Reliquary Servitor
 
-- [ ] Relic Strike
-- [ ] Stonehand
+- [x] Relic Strike
+- [x] Stonehand
 
 ### Reliquary Sentinel
 
-- [ ] Tidal Mace
-- [ ] Stoneward Slam
+- [x] Tidal Mace
+- [x] Stoneward Slam
 
 ### Reliquary Scribe
 
-- [ ] Inscribed Staff
-- [ ] Sealed Verse
-- [ ] Forbidden Testament
+- [x] Inscribed Staff
+- [x] Sealed Verse
+- [x] Forbidden Testament
 
 ### Reliquary Bulwark
 
-- [ ] Vault Hammer
-- [ ] Bastion Crush
+- [x] Vault Hammer
+- [x] Bastion Crush
 
 ### Tidebound Curator
 
-- [ ] Archive Cleave
-- [ ] Undertow Index
-- [ ] Final Catalogue
+- [x] Archive Cleave
+- [x] Undertow Index
+- [x] Final Catalogue
 
 ## Corrupted
 

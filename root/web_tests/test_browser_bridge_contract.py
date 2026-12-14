@@ -327,6 +327,64 @@ def test_bridge_starts_the_canonical_headless_runtime():
     assert runtime._session._save_port is None
 
 
+def test_browser_items_menu_is_available_with_empty_inventory():
+    runtime = bridge.BrowserRuntime()
+    main = runtime.start_game("branoc")
+    items_option = next(
+        option for option in main["options"]
+        if option["action"] == OverworldAction.ITEMS.value
+    )
+
+    assert items_option["enabled"] is True
+    assert main["inventory"] is None
+
+    terminal_action = TerminalOverworldInputTranslator().translate_choice(
+        runtime._session.current_view(),
+        "i",
+    )
+    items = runtime.submit(
+        {"kind": "overworld_action", "action": OverworldAction.ITEMS.value}
+    )
+
+    assert terminal_action == ChooseOverworldAction(OverworldAction.ITEMS)
+    assert items["screen"] == OverworldScreen.ITEMS.value
+    assert items["inventory"]["items"] == []
+    assert any(
+        option["action"] == OverworldAction.USE.value
+        and option["enabled"] is False
+        for option in items["options"]
+    )
+
+
+def test_browser_items_menu_stays_available_without_usable_items():
+    runtime = bridge.BrowserRuntime()
+    runtime.start_game("branoc")
+    runtime._game.party_state.add_shared_items({"grade_i_metal": 1})
+
+    main = runtime.current_view()
+    items_option = next(
+        option for option in main["options"]
+        if option["action"] == OverworldAction.ITEMS.value
+    )
+    items = runtime.submit(
+        {"kind": "overworld_action", "action": OverworldAction.ITEMS.value}
+    )
+    selected = runtime.submit(
+        {
+            "kind": "overworld_item",
+            "selection_key": "shared-item:grade_i_metal",
+        }
+    )
+
+    assert items_option["enabled"] is True
+    assert items["screen"] == OverworldScreen.ITEMS.value
+    assert selected["inventory"]["items"][0]["overworld_use_enabled"] is False
+    assert not next(
+        option for option in selected["options"]
+        if option["action"] == OverworldAction.USE.value
+    )["enabled"]
+
+
 def test_browser_shortcut_h01b_starts_branoc_at_the_floor_one_hub():
     runtime = bridge.BrowserRuntime()
 

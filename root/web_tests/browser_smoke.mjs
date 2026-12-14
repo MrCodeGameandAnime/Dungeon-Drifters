@@ -1290,6 +1290,15 @@ try {
   await restartForNewGame(page);
   await page.locator('#drifter-options [data-drifter-id="branoc"]').click();
   await page.locator("#overworld-screen").waitFor({ state: "visible" });
+  await clickVisibleOption(page, "#overworld-options", "Items");
+  await page.locator("#items-panel").waitFor({ state: "visible" });
+  requireCondition(
+    (await page.locator("#items-list").innerText()).includes("No items are currently available."),
+    "empty Items screen did not show its empty-state message",
+  );
+  await clickVisibleOption(page, "#items-options", "Back");
+  await page.locator("#items-panel").waitFor({ state: "hidden" });
+  console.log("ITEMS_BROWSER|EMPTY_MENU_AND_RETURN|PASS");
   const utilityIcons = await page.locator(".header-actions img").evaluateAll((images) => images.map((image) => {
     const rect = image.getBoundingClientRect();
     return {
