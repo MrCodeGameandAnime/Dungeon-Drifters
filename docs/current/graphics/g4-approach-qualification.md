@@ -8,6 +8,12 @@
 
 **Scope** Browser startup through first Hub arrival.
 
+## Owner scope amendment · December 15, 2026
+
+This earlier accepted report remains the source for its recorded G4 measurements and deterministic qualification evidence. For the current staged V1.0 journey, the four authentic profiles continued through genuine player-generated saves count as end-to-end campaign-continuity evidence. After all four arrive at the first Hub, one representative uninterrupted graphical journey is required to establish live-session behavior; four additional continuous journeys are not required.
+
+Physical mobile/controller hardware, comprehensive browser/GPU memory investigation ([#40](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/40)), expanded browser compatibility and per-gate engine requalification are outside frozen V1.0 scope and are not release blockers. The source report's measurement gaps below are retained as historical limits, not open release requirements.
+
 ## Integrated journeys
 
 All four starting Drifters completed all eight canonical battles, all three Rest interactions and first Hub arrival. The browser played the B2.3G seed `20261201` through ordinary controls, including skill purchases, equipped moves, growth, contextual targets, healing, Super where offered, and Zhaivra’s Poison Infusion. The test set the standard random streams to the recorded seed. The replay used authored enemy health, costs, initiative, rosters, legal actions and rewards. At each player turn, the test compared browser eligibility and resource projections to the corresponding reference values.
@@ -19,7 +25,7 @@ All four starting Drifters completed all eight canonical battles, all three Rest
 | Zhaivra Kelyth | 8 | 109 | 3 | Passed |
 | Joruun Veyr | 8 | 74 | 3 | Passed |
 
-The journey sampled normal motion at the opening and closing actions of each battle and used the browser’s reduced-motion preference for intervening turns. It verified rendered clips, unique presentation event IDs within each encounter, scene teardown, and Dungeon Entrance composition on the live Hub transition. The checkpoint test saved at Woodland Rest, opened the profile in a fresh browser context, and recovered to the next encounter. Final Rest saves also completed. The existing standalone backdrop gap remains tracked in [#38](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/38).
+The journey sampled normal motion at the opening and closing actions of each battle and used the browser’s reduced-motion preference for intervening turns. It verified rendered clips, unique presentation event IDs within each encounter, scene teardown, and Dungeon Entrance composition on the live Hub transition. The checkpoint test saved at Woodland Rest, opened the profile in a fresh browser context, and recovered to the next encounter. Final Rest saves also completed. Issue #38, which tracked canonical location identity for standalone Approach presentation, has since closed.
 
 ## Input and performance with Python active
 
@@ -35,7 +41,7 @@ Each opening profile ran in a fresh context with a cold HTTP cache. Cold startup
 
 Approximately 9.9 MiB transferred during cold startup in each profile. Median input-to-impact feedback for Crestgrave Reaping was 1.80 s on desktop and 1.76 s at 844×390, including authored motion. The longest sampled action-frame interval was 116.7 ms. Intervals above 33 ms accounted for 9/1,155 desktop opening-action frames, 9/1,120 emulated opening-action frames and 6/501 narrow boss-action frames.
 
-The asset manifest gives an RGBA decode estimate of 49.60 MiB for the seven Woodland Road opening images and 51.34 MiB for the seven Goblin Lord opening images using Joruun. Those figures describe one decoded copy of each base image. The measured Windows process data includes the runtime, renderer and browser services. GPU-process private bytes are host allocations. The immediate switch to Classic detached the battlefield DOM, while the process samples still showed retained allocations. Sustained reuse, hardware VRAM residency, physical mobile and physical controller checks remain open. Treat measurements as development evidence at the stated cache, viewport and host conditions.
+The asset manifest gives an RGBA decode estimate of 49.60 MiB for the seven Woodland Road opening images and 51.34 MiB for the seven Goblin Lord opening images using Joruun. Those figures describe one decoded copy of each base image. The measured Windows process data includes the runtime, renderer and browser services. GPU-process private bytes are host allocations. The immediate switch to Classic detached the battlefield DOM, while the process samples still showed retained allocations. Sustained reuse, hardware VRAM residency, physical mobile and physical controller behavior were not qualified. Under the owner's scope amendment above, physical hardware and comprehensive memory investigations are outside V1.0; issue #40 remains nonblocking follow-up. Treat measurements as development evidence at the stated cache, viewport and host conditions.
 
 ## Regressions and follow-up
 

@@ -1,6 +1,6 @@
 # G4 final qualification · Gate 1: Goblin Ambush
 
-**Disposition:** Supervisor review accepted under the owner's gate protocol on December 15, 2026. This does not represent final owner release acceptance or close the final G4 journey.
+**Disposition:** Supervisor review accepted under the owner's gate protocol on December 15, 2026. Owner closeout remains pending the authorized Approach checkpoints and review.
 
 **Exact tested graphics revision:** `2586a33d3fce43ead7523dcc33a3128bb959da47` (`graphics`, clean and equal to `origin/graphics` before the documentation change).
 
@@ -52,10 +52,10 @@ Two earlier runner calibration attempts are retained in the sibling `final-evide
 
 ## Gate boundary and remaining work
 
-This gate ends at Goblin Pair. Goblin Pair was not started. Goblin Warrior, the three Rest locations, Warrior Patrol, Goblin Shaman, Shaman Pair, Elite Patrol, Goblin Lord, Dungeon Entrance and first Hub arrival remain outstanding. The full desktop/mobile interaction matrix, windowed/fullscreen comparison, controller coverage, broader compatibility and integrated runtime performance/memory qualification remain for the later authorized checkpoints.
+This checkpoint ended at Goblin Pair; Goblin Pair was not started within Gate 1. Later authorized checkpoints cover the remaining Approach locations. The earlier accepted G4 report records desktop and emulated landscape input, windowed/fullscreen, controller emulation and integrated performance evidence; it is not repeated per gate.
 
-The four campaigns were continued through real profile saves and fresh browser contexts, rather than held open in one live browser process across owner review. Their authentic continuation states are retained above. This boundary method is recorded so the final report does not overstate the assignment’s uninterrupted-journey criterion.
+The four campaigns continued through genuine player-generated saves in fresh browser contexts, rather than remaining in one live browser process across owner review. Their authentic continuation states are retained above. Under the owner's December 15 scope amendment, the four staged authentic campaigns count as valid end-to-end campaign-continuity evidence. After all four reach first Hub arrival, one representative uninterrupted graphical journey will establish live-session behavior; a separate uninterrupted run for each Drifter is not required.
 
-No issue #38 regression beyond this first route node was assessed. Physical devices, controller hardware, full-run memory/performance with all journey content and final release readiness were not evaluated in Gate 1.
+Issue #38 has since closed; Gate 1 did not separately test a standalone Rest reload. Physical devices and controller hardware were not evaluated, and comprehensive memory investigation remains in #40. Per the owner's scope amendment, these are outside frozen V1.0 release qualification. Gate 1 itself did not establish end-to-end completion or owner closeout.
 
-**Review note:** Gate 1 was closed under supervisor review before the separately authorized Gate 2 run. Later gates remain independently gated, and final owner release acceptance still requires the complete qualification.
+**Review note:** Gate 1 was closed under supervisor review before the separately authorized Gate 2 run. Later gates remain independently gated. Physical-device and controller hardware qualification, comprehensive browser/GPU memory investigation, expanded browser compatibility, and per-gate engine requalification are outside frozen V1.0 scope; they are not release blockers.

@@ -49,12 +49,12 @@ Use this alongside the [roadmap](development-roadmap.md), [G0 procedure](g0-read
 | ID | Status | Condition and evidence |
 | --- | --- | --- |
 | UI-01 | Outstanding | Programmatic HUD and contextual controls support readable compact turn/party displays, current actor, authoritative upcoming order when available, HP/Mana/Super, shared Momentum and four-member capacity. |
-| UI-02 | Outstanding | The owner tested and accepted the target-first interaction in G1.3. G1.4 verified the isolated states, scoped mock offers, input and focus. The [Woodland Road preview](g2-woodland-integration.md) now consumes authoritative eligibility and submits complete target-first intents. Full slice and hardware qualification remain open. |
+| UI-02 | Outstanding | The owner tested and accepted the target-first interaction in G1.3. G1.4 verified the isolated states, scoped mock offers, input and focus. The [Woodland Road preview](g2-woodland-integration.md) now consumes authoritative eligibility and submits complete target-first intents. G4 Approach qualification is in progress; physical-device qualification is outside frozen V1.0 scope. |
 | UI-03 | Outstanding | Provide distinguishable statuses, resource changes, damage/healing, miss/critical and character-specific outcomes. Verify authored semantics and safe focus after state changes. |
 | UI-04 | Owner decision | Positioned DOM scene layers and a programmatic semantic HTML/CSS HUD were selected at G1.1. Typography, sizing, visual treatment, responsive rules and any essential static artwork exception remain owner decisions. |
 | PKG-01 | Outstanding | Define asset manifest/dependencies, stable IDs and URLs, derivative policy, scene-scoped loading, early missing-file detection and runtime fallback. Verify built artifacts preserve canonical sources and omit production-unneeded review media. |
-| PKG-02 | Outstanding | G4 measured cold startup, scene transfer, animation cadence and browser/GPU process allocations with Python active. Target-device budgets and sustained memory behavior remain open in [#40](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/40). |
-| PLAT-01 | Verified | G4 exercised desktop mouse and keyboard, emulated landscape touch at 844×390 and 667×375, and simulated standard gamepad D-pad, A and B. Physical mobile and controller remain open under G1Q-04. Narrow formation readability stays in review. |
+| PKG-02 | Verified · host sample; comprehensive follow-up deferred | G4 measured cold startup, scene transfer, animation cadence and browser/GPU process allocations with Python active. Comprehensive memory and target-device investigation remains a nonblocking follow-up in [#40](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/40); it is outside frozen V1.0 release qualification. |
+| PLAT-01 | Verified · emulation scope | G4 exercised desktop mouse and keyboard, emulated landscape touch at 844×390 and 667×375, and simulated standard gamepad D-pad, A and B. Physical mobile and controller hardware are outside frozen V1.0. Woodland Rest mobile action visibility is tracked as nonblocking [#47](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/47). |
 | PLAT-02 | Owner decision | Approve device/browser matrix and measured acceptance budgets. Native PC, mobile packaging and eventual PS5 qualification require explicit scope and platform criteria. |
 
 ## Integrated gameplay, persistence and release · R2, R5, R6 / G2–G4
@@ -63,9 +63,9 @@ Use this alongside the [roadmap](development-roadmap.md), [G0 procedure](g0-read
 | --- | --- | --- |
 | INT-01 | Outstanding | Prove real commands resolve in Python once, resolved outcomes drive playback once, ambiguous actor identities are handled by contract, and refresh or animation interruption does not resend gameplay commands. |
 | INT-02 | Verified | [G4](g4-approach-qualification.md) completed 32 battles under authored gameplay across the four starting Drifters, all three Rest stops and first Hub arrival per starter. The test replayed the recorded B2.3G seed and observed 405 player decisions. The Woodland Road smoke retains defeat and retry coverage. |
-| SAVE-01 | Verified | G4 saved at Woodland Rest, opened the checkpoint in a fresh browser context and recovered to the next encounter. Final Rest saves passed. The standalone scene identity gap remains tracked in [#38](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/38). |
+| SAVE-01 | Verified | Earlier G4 saved at Woodland Rest and recovered to the next encounter. The staged gates use genuine profile saves at each boundary; Gate 3 saved all four profiles at `surface_rest_after_warrior_solo`. Issue #38 is closed. |
 | REG-01 | Verified | Candidate `f98ae5e48e8035095c670a1abe2eb1a835abc934` passed Graphics, Tests, Classic browser smoke and a fresh 249-test terminal/route/persistence/web check. [Candidate Actions run](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48735477464). |
-| REG-02 | Outstanding | Determine applicable profile-service/PostgreSQL, migration and pinned runtime/semantic parity gates. Record exact candidate SHA and compare to accepted evidence. |
+| REG-02 | Verified for staged source baseline | Hosted workflow [49561333458](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/49561333458) passed Tests, Graphics and Profile Service (PostgreSQL) on the exact gameplay source `2586a33d3fce43ead7523dcc33a3128bb959da47`. Per-gate engine requalification is outside frozen V1.0; qualify any changed release candidate at its own exact SHA. |
 | REL-01 | Completed | The owner accepted G4 at a6d02bd5d8afa2a74ce5f123bd70e65e065145ed. Combat movement clipping ([#37](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/37)) and animation-sheet blinking ([#41](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/41)) are closed. The [G4 qualification record](g4-approach-qualification.md) retains the startup-to-first-Hub results and deferred requirements. [Qualification CI](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48973800058) |
 | REL-02 | Owner decision | G0, G1 and G4 are accepted. O0–O9 reconciliation and the Woodland Road G2 preview were authorized. Authorize subsequent milestones and any integration to `dungeon` as applicable. Full campaign graphical expansion and commercial release require separate authorization. |
 
@@ -76,24 +76,24 @@ Use this alongside the [roadmap](development-roadmap.md), [G0 procedure](g0-read
 | G1Q-01 | Completed | Owner tested and accepted G1.3. Retain the accepted layout and target-first flow. |
 | G1Q-02 | Verified | Woodland Road mock consistency, contextual states, input recovery, ordered animation and repeated cleanup passed the qualification runners. |
 | G1Q-03 | Verified | Desktop and emulated landscape baseline recorded. Preserve the 33.4 ms mobile action p95 and desktop idle 6/181 (3.31%) long-frame sample. The accepted guardrails apply to this fixture. Decoded artwork is an estimate. |
-| G1Q-04 | Blocked | Physical mobile and controller qualification requires representative hardware. Preserve emulation evidence for comparison. |
+| G1Q-04 | Deferred · outside V1.0 | Physical mobile and controller hardware qualification is excluded from the frozen V1.0 scope and is not a release blocker. Preserve emulation evidence for later platform work. |
 | G1Q-05 | Verified | Applicable browser, terminal, persistence and build regressions are recorded in the qualification report. |
 | G1Q-06 | Completed | G2 dependency register and proposed acceptance plan prepared and handed to Engine X for review. |
 | G1Q-07 | Deferred | Authoritative integration, shared-contract implementation and integrated causal/save qualification await G2 authorization. |
 | G1Q-08 | Completed | Owner accepted the G1 foundation and fixture guardrails. All six source fingerprints match the actual worktree. A byte-for-byte copy of the omitted index.html is retained with the closeout evidence. |
-| G1Q-09 | Deferred | Measure full-application performance and memory with Python loaded, plus actual browser-process and GPU memory. Retain narrow-landscape enemy silhouette overlap for subsequent visual qualification. |
+| G1Q-09 | Deferred · nonblocking | G4 records integrated performance with Python active. Comprehensive browser/GPU memory investigation is a nonblocking follow-up in [#40](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/40). Preserve the accepted narrow-landscape formation readability observation for future polish. |
 | G1Q-10 | Owner decision | Review the [O0–O9 reconciliation](operations-reconciliation.md) and approve the first authoritative Woodland Road integration before implementation. |
 
 ## M9 staged final Approach qualification · current gated run
 
-The earlier owner-accepted G4 foundation remains recorded above. The final M9 player-journey qualification is now being repeated one checkpoint at a time; completion of an earlier G4 foundation run does not mark this staged release qualification complete.
+The earlier owner-accepted G4 foundation remains recorded above. The current M9 player-journey qualification continues the four authentic profiles one checkpoint at a time using genuine player-generated saves. Under the owner's December 15 scope amendment, these staged profiles count as end-to-end campaign-continuity evidence. After all four reach first Hub arrival, one representative uninterrupted graphical journey will establish live-session behavior; four uninterrupted runs are not required.
 
 | Gate | Status | Evidence and boundary |
 | --- | --- | --- |
-| GATE-01 | Verified · supervisor accepted; owner final release decision pending | [Goblin Ambush checkpoint](g4-gate-01-goblin-ambush.md), exact baseline `2586a33d3fce43ead7523dcc33a3128bb959da47`. The parent supervisor accepted the four unseeded wins and real save/Continue checks; this does not constitute final owner release acceptance. |
-| GATE-02 | Verified · supervisor review pending | [Goblin Pair checkpoint](g4-gate-02-goblin-pair.md), exact tested source `2586a33d3fce43ead7523dcc33a3128bb959da47`. All four authentic Gate 1 profiles won, saved at Goblin Warrior and stopped before entering it. |
-| GATE-03 | Outstanding | Goblin Warrior; do not enter until GATE-02 supervisor review and explicit authorization. |
-| GATE-04 | Outstanding | Woodland Rest. |
+| GATE-01 | Verified · supervisor accepted | [Goblin Ambush checkpoint](g4-gate-01-goblin-ambush.md), exact baseline `2586a33d3fce43ead7523dcc33a3128bb959da47`. All four unseeded wins and genuine save/Continue checks were accepted by the parent supervisor. |
+| GATE-02 | Verified · supervisor accepted | [Goblin Pair checkpoint](g4-gate-02-goblin-pair.md), exact tested source `2586a33d3fce43ead7523dcc33a3128bb959da47`. All four authentic profiles won, saved at Goblin Warrior and stopped before entering it. |
+| GATE-03 | Verified · supervisor review pending | [Goblin Warrior checkpoint](g4-gate-03-goblin-warrior.md), exact tested source `2586a33d3fce43ead7523dcc33a3128bb959da47`. All four authentic profiles won and saved at the Woodland Rest boundary; Rest and Warrior Patrol were not activated. Mobile Rest action visibility is tracked in [#47](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/47). |
+| GATE-04 | Outstanding | Woodland Rest interaction, then continue the same authentic profiles toward Warrior Patrol. |
 | GATE-05 | Outstanding | Warrior Patrol. |
 | GATE-06 | Outstanding | Goblin Shaman. |
 | GATE-07 | Outstanding | Shaman Pair. |
@@ -103,4 +103,4 @@ The earlier owner-accepted G4 foundation remains recorded above. The final M9 pl
 | GATE-11 | Outstanding | Goblin Lord. |
 | GATE-12 | Outstanding | Dungeon Entrance and first Hub arrival. |
 
-Final journey completion, owner release-readiness acceptance, physical-device qualification and release-candidate pinning remain open until the applicable checkpoints and evidence are reviewed.
+Complete GATE-04 through GATE-12 for all four staged profiles and run one representative uninterrupted graphical journey before owner review. Physical-device/controller hardware, comprehensive browser/GPU memory investigation (#40), expanded browser compatibility and per-gate engine requalification are outside frozen V1.0 scope and are not release blockers. Owner closeout follows review of the applicable evidence.

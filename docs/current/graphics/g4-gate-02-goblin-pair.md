@@ -1,6 +1,6 @@
 # G4 final qualification · Gate 2: Goblin Pair
 
-**Disposition:** Gate 2 evidence passed for supervisor review. Final owner release acceptance remains pending.
+**Disposition:** Supervisor review accepted under the owner's gate protocol on December 15, 2026. Owner closeout remains pending the authorized Approach checkpoints and review.
 
 **Supervisor protocol:** Gate 1 was supervisor-accepted under the owner's gate-by-gate review protocol before this separately authorized run. Supervisor acceptance is not the final owner release decision.
 
@@ -50,8 +50,8 @@ The screenshots, battle event/clip records, actions and new checkpoint saves are
 
 The machine-readable aggregate is `gate2-summary.json` (SHA-256 `e15762442e86f808f13646debf3eeeb599b5bf69fb4d60c786a271ecd7420590`). Each profile directory contains restored-overworld, battle-opening, first-turn, victory/next-location, map and Goblin Warrior save captures, plus `qualification.json`, `save-envelope.json` and `continue-storage.json`.
 
-This checkpoint resumed from Gate 1's real saves in fresh browser contexts rather than one live process spanning both gates. It is not the final uninterrupted-journey qualification. Before a final PASS, a separate unbroken end-to-end graphical journey remains required for each starting Drifter, as directed by the supervisor. Startup, Options, Classic, browser compatibility, controller, fullscreen, physical-device, and integrated memory/performance evidence is reused from accepted earlier qualification where applicable; it was not repeated here.
+This checkpoint resumed from Gate 1's genuine player-generated saves in fresh browser contexts rather than one live process spanning both gates. Under the owner's December 15 scope amendment, the four staged authentic campaigns count as end-to-end campaign-continuity evidence. Continue these same four profiles through first Hub arrival. After all four arrive, one representative uninterrupted graphical journey will establish live-session behavior; four additional unbroken runs are not required. Startup, Options, Classic, browser compatibility, controller input, fullscreen and integrated performance evidence is reused from accepted earlier qualification where applicable; it was not repeated here. Physical mobile/controller hardware, comprehensive browser/GPU memory investigation (#40), expanded browser compatibility, and per-gate engine requalification are outside frozen V1.0 scope.
 
-No graphical defect or missing artwork was demonstrated in Goblin Pair, so no issue was filed. Goblin Warrior was not started. The next gate requires a separate review and authorization. Final release-readiness disposition remains for the owner after complete qualification.
+No graphical defect or missing artwork was demonstrated in Goblin Pair, so no issue was filed. Goblin Warrior was not started during this checkpoint; it was entered only after Gate 2 supervisor acceptance and separate authorization. Final owner closeout follows completion and review of the authorized Approach sequence.
 
 **Stop point:** Goblin Warrior is the next location. Do not enter it until supervisor review and explicit authorization.
