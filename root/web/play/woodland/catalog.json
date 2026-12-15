@@ -21,6 +21,10 @@
     "goblin_lord": {"label":"Goblin Lord","idle":"goblin_lord-idle","hit":"goblin_lord-hit","down":"goblin_lord-down","win":"goblin_lord-win","approach":"goblin_lord-approach","retreat":"goblin_lord-retreat"}
   },
   "clips": {
+    "portal-master": {"path":"Hub/areas/hub_portal.png","cell":[1920,1080],"pivot":[0,0],"columns":1,"times":[]},
+    "portal-chamber": {"path":"Hub/areas/hub_portal_chamber.png","cell":[1920,1080],"pivot":[0,0],"columns":1,"times":[]},
+    "portal-current": {"path":"Hub/areas/Portal/Animations/Interior Current.png","cell":[448,424],"pivot":[224,212],"columns":8,"times":[80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80]},
+    "portal-motes": {"path":"Hub/areas/Portal/Animations/Motes.png","cell":[448,424],"pivot":[224,212],"columns":8,"times":[80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80,80]},
     "background": {"path":"environments/Dungeon Approach/Woodland Road/Background.png","cell":[1920,1080],"pivot":[0,0],"columns":1,"times":[]},
     "midground": {"path":"environments/Dungeon Approach/Woodland Road/Midground.png","cell":[1920,1080],"pivot":[0,0],"columns":1,"times":[]},
     "ground": {"path":"environments/Dungeon Approach/Woodland Road/Combat Ground.png","cell":[1920,1080],"pivot":[0,0],"columns":1,"times":[]},
@@ -209,6 +213,7 @@
     "enemy_goblin_lord_move_tyrant_s_ruin": {"clip":"goblin_lord-tyrant_s_ruin","impact":1160,"melee":true,"reach":253,"strikeHeight":203,"layers":[{"clip":"goblin_lord-tyrant_s_ruin-fx0","offset":1080,"behind":false,"place":"actor"},{"clip":"goblin_lord-tyrant_s_ruin-fx1","offset":0,"behind":false,"place":"actor"},{"clip":"goblin_lord-tyrant_s_ruin-fx2","offset":1350,"behind":false,"place":"actor","shift":[-220,-400]}]}
   },
   "scenes": {
+    "hub-portal": {"label":"Hub Portal","before":[{"clip":"portal-current","anchor":[960,414],"offset":0},{"clip":"portal-motes","anchor":[960,414],"offset":400}],"after":[{"clip":"portal-chamber","anchor":[0,0]}]},
     "woodland-road": {"label":"Woodland Road","before":[{"clip":"background","anchor":[0,0]},{"clip":"midground","anchor":[0,0]},{"clip":"ground","anchor":[0,0]},{"clip":"leaves","anchor":[330,350],"size":[314,228],"opacity":0.82,"offset":0}],"after":[{"clip":"foreground","anchor":[0,0]}]},
     "woodland-rest": {"label":"Woodland Rest","before":[{"clip":"woodland-rest-background","anchor":[0,0]},{"clip":"woodland-rest-campfire-light","anchor":[0,0]},{"clip":"ambient-csmoke","anchor":[1261,479],"size":[108,214],"opacity":1.0,"offset":1600},{"clip":"ambient-cflame","anchor":[1221,573],"size":[136,148],"opacity":1.0,"offset":0},{"clip":"ambient-cembers","anchor":[1260,584],"size":[62,105],"opacity":1.0,"offset":480}],"after":[]},
     "ritual-clearing": {"label":"Ritual Clearing","before":[{"clip":"ritual-clearing-background","anchor":[0,0]},{"clip":"ambient-ritualdrift","anchor":[1268,590],"size":[312,76],"opacity":0.94,"offset":480}],"after":[]},

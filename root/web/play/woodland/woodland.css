@@ -62,7 +62,7 @@
   overflow: hidden;
 }
 [data-graphical-selection] .selection-screen { align-content: normal; }
-[data-graphical-selection] .selection-content {
+[data-graphical-selection] .selection-screen:not([hidden]) .selection-content {
   position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
@@ -73,13 +73,24 @@
   padding: clamp(.4rem, 2.2cqw, 1.8rem) clamp(.5rem, 3.75cqw, 3rem);
   color: var(--woodland-ink);
   border: 1px solid var(--woodland-line);
-  background:
-    linear-gradient(0deg, #16130fc9, #1c1a1267 58%, #16150ec9),
-    url("../assets/woodland/environments/Dungeon%20Approach/Woodland%20Road/Foreground.png") center / 100% 100%,
-    url("../assets/woodland/environments/Dungeon%20Approach/Woodland%20Road/Combat%20Ground.png") center / 100% 100%,
-    url("../assets/woodland/environments/Dungeon%20Approach/Woodland%20Road/Midground.png") center / 100% 100%,
-    url("../assets/woodland/environments/Dungeon%20Approach/Woodland%20Road/Background.png") center / 100% 100%,
-    #171b16;
+  isolation: isolate;
+  overflow: clip;
+  background: #171b16 url("../assets/woodland/Hub/areas/hub_portal.png") center / 100% 100% no-repeat;
+}
+#selection-portal,
+[data-graphical-selection] .selection-content::before {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+[data-graphical-selection] .selection-content::before {
+  content: "";
+  z-index: 1;
+  background: linear-gradient(0deg, #16130fa3, #1c1a1230 58%, #16150ec9);
+}
+[data-graphical-selection] .selection-content > :is(.selection-heading, .drifter-options) {
+  position: relative;
+  z-index: 2;
 }
 [data-graphical-selection] .selection-content > .eyebrow { display: none; }
 [data-graphical-selection] .selection-heading {

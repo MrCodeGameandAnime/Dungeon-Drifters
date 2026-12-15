@@ -69,6 +69,7 @@ async function verifyReveal(page, drifter, activate, label, capture = false) {
     const world = page.locator("#overworld-screen");
     assert.equal(await world.isVisible(), false, "The overworld must remain hidden while its sprite is pending");
     await page.locator("#woodland-preparation").waitFor(timeout);
+    assert.equal(await page.locator("#selection-portal .woodland-world").count(), 0);
     assert.ok(!(await page.locator("#battle-screen").isVisible()));
     assert.ok(!(await world.evaluate(element => element.hasAttribute("data-woodland-main"))));
     if (capture) await screenshot(page, label + "-preparing");
@@ -115,7 +116,22 @@ async function checkSelectionViewport(page, device) {
   await page.keyboard.press("Escape");
   await dialog.waitFor({state:"hidden", ...timeout});
   assert.ok(await trigger.evaluate(button => button === document.activeElement));
+  const portal = selection.locator("#selection-portal");
+  const current = portal.locator('[data-layer="portal-current"] img');
+  await current.waitFor(timeout);
+  await portal.locator('[data-layer="portal-motes"] img').waitFor(timeout);
+  const frameOffset = await current.evaluate(image => image.style.transform);
+  await page.waitForFunction(offset => document.querySelector(
+    '#selection-portal [data-layer="portal-current"] img')?.style.transform !== offset, frameOffset, timeout);
   await screenshot(page, device + "-drifter-selection");
+  if (device === "desktop") {
+    await page.emulateMedia({reducedMotion:"reduce"});
+    await portal.waitFor({state:"hidden", ...timeout});
+    assert.equal(await portal.locator(".woodland-world").count(), 0);
+    assert.match(await viewport.evaluate(frame => getComputedStyle(frame).backgroundImage), /hub_portal\.png/);
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    await current.waitFor(timeout);
+  }
   return frame;
 }
 

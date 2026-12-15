@@ -16,6 +16,8 @@
   let woodlandVersion = 0;
   let classicUntilExit = false;
   let woodlandModule;
+  let selectionBackdrop;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   function setWoodlandPreparing(preparing) {
     $("app").toggleAttribute("data-woodland-preparing", preparing);
@@ -197,6 +199,7 @@
 
   function showError(error) {
     setWoodlandPreparing(false);
+    setSelectionVisible(false);
     $("start-screen").hidden = true;
     $("app").hidden = true;
     $("error").hidden = false;
@@ -226,6 +229,36 @@
     trigger.hidden = inOptions || Boolean(offersOptions);
   }
 
+  async function refreshSelectionBackdrop() {
+    const host = $("selection-portal");
+    selectionBackdrop?.scene?.dispose();
+    selectionBackdrop = null;
+    host.hidden = true;
+    if (!overworldPrototype || $("selection-screen").hidden || reducedMotion.matches) return;
+
+    const backdrop = {};
+    selectionBackdrop = backdrop;
+    try {
+      const {createScene} = await import("../woodland/scene.mjs");
+      if (selectionBackdrop !== backdrop) return;
+      backdrop.scene = createScene(host, [], "hub-portal");
+      await backdrop.scene.start();
+      if (selectionBackdrop === backdrop) host.hidden = false;
+    } catch (error) {
+      if (selectionBackdrop !== backdrop) return;
+      backdrop.scene?.dispose();
+      selectionBackdrop = null;
+      console.warn("The animated Hub portal could not load", error);
+    }
+  }
+
+  function setSelectionVisible(visible) {
+    $("selection-screen").hidden = !visible;
+    void refreshSelectionBackdrop();
+  }
+
+  reducedMotion.addEventListener("change", () => void refreshSelectionBackdrop());
+
   function showDrifterSelection() {
     setWoodlandPreparing(false);
     finishWoodlandHandoff();
@@ -239,7 +272,7 @@
     if (startup) startup.closeSaveDialogs();
     if ($("shortcut-dialog").open) $("shortcut-dialog").close();
     showApp();
-    $("selection-screen").hidden = false;
+    setSelectionVisible(true);
     $("overworld-screen").hidden = true;
     $("battle-screen").hidden = true;
     $("app").removeAttribute("data-interaction-phase");
@@ -306,7 +339,7 @@
     setWoodlandPreparing(!battle && overworldPrototype && state.screen === "main" &&
       Boolean(location) && !sameLocation && $("app").dataset.woodlandHandoff !== "overworld");
     showApp();
-    $("selection-screen").hidden = true;
+    setSelectionVisible(false);
     placeBrowserSettings(state);
     const beginCombat = battle && woodlandEnabled && !classicUntilExit && !woodland &&
       (state.interaction_phase === "actions" || state.settlement_pending);
@@ -358,6 +391,7 @@
     },
     showApp,
     showDrifterSelection,
+    setSelectionVisible,
     showError,
     render,
     runtime,
