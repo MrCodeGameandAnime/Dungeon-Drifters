@@ -25,7 +25,7 @@ All four profiles won. Each produced unique resolved-result event IDs, Shaman an
 
 After each victory, the route advanced to `surface_rest_after_shaman_pair`. The Ritual Clearing Rest scene (`ritual-rest`) was visible, and an enabled `Rest` action was present. The test did not activate it. No Elite Patrol encounter was entered. Each profile was saved through the shared Options → Save flow; its local sequence advanced from Gate 6 and its envelope records `surface_rest_after_shaman_pair`.
 
-On Joruun's 844×390 touch-enabled mobile emulation, the Rest action existed and was enabled but fell below the initial viewport, requiring scrolling. This was the previously recorded nonblocking [#47](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/47); its historical screenshot is preserved. The owner later closed #47 after the correction passed focused 844×390 checks at all three Rest stops. All combat inputs in this staged run were issued through Playwright mouse clicks, not physical touch hardware.
+On Joruun's 844×390 touch-enabled mobile emulation, the Rest action existed and was enabled but fell below the initial viewport, requiring scrolling. This was the previously recorded nonblocking [#47](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/47); its historical screenshot is preserved. Issue #47 was later closed after the correction passed focused 844×390 checks at all three Rest stops. All combat inputs in this staged run were issued through Playwright mouse clicks, not physical touch hardware.
 
 ## Evidence and limits
 
