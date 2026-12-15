@@ -83,3 +83,24 @@ Use this alongside the [roadmap](development-roadmap.md), [G0 procedure](g0-read
 | G1Q-08 | Completed | Owner accepted the G1 foundation and fixture guardrails. All six source fingerprints match the actual worktree. A byte-for-byte copy of the omitted index.html is retained with the closeout evidence. |
 | G1Q-09 | Deferred | Measure full-application performance and memory with Python loaded, plus actual browser-process and GPU memory. Retain narrow-landscape enemy silhouette overlap for subsequent visual qualification. |
 | G1Q-10 | Owner decision | Review the [O0–O9 reconciliation](operations-reconciliation.md) and approve the first authoritative Woodland Road integration before implementation. |
+
+## M9 staged final Approach qualification · current gated run
+
+The earlier owner-accepted G4 foundation remains recorded above. The final M9 player-journey qualification is now being repeated one checkpoint at a time; completion of an earlier G4 foundation run does not mark this staged release qualification complete.
+
+| Gate | Status | Evidence and boundary |
+| --- | --- | --- |
+| GATE-01 | Verified · owner review pending | [Goblin Ambush checkpoint](g4-gate-01-goblin-ambush.md), exact baseline `2586a33d3fce43ead7523dcc33a3128bb959da47`. All four starters won on unseeded live gameplay; each real save resumed at Goblin Pair in a fresh context. Gate evidence is limited to this first encounter and its resume check. |
+| GATE-02 | Outstanding | Goblin Pair; do not enter until GATE-01 review and explicit authorization. |
+| GATE-03 | Outstanding | Goblin Warrior. |
+| GATE-04 | Outstanding | Woodland Rest. |
+| GATE-05 | Outstanding | Warrior Patrol. |
+| GATE-06 | Outstanding | Goblin Shaman. |
+| GATE-07 | Outstanding | Shaman Pair. |
+| GATE-08 | Outstanding | Ritual Clearing Rest. |
+| GATE-09 | Outstanding | Elite Patrol. |
+| GATE-10 | Outstanding | Final Approach Rest. |
+| GATE-11 | Outstanding | Goblin Lord. |
+| GATE-12 | Outstanding | Dungeon Entrance and first Hub arrival. |
+
+Final journey completion, owner release-readiness acceptance, physical-device qualification and release-candidate pinning remain open until the applicable checkpoints and evidence are reviewed.
