@@ -92,8 +92,42 @@ def test_main_view_uses_authored_labels_and_only_the_valid_contextual_action():
         "Menu",
     ]
     assert rest_screen.options[1].enabled is False
-    assert "surface_" not in repr(initial)
-    assert "surface_" not in repr(paused)
+    assert initial.route_node_id == "surface_goblin_solo"
+    assert paused.route_node_id == "surface_goblin_pair"
+
+
+@pytest.mark.parametrize(
+    ("node_id", "screen"),
+    (
+        ("surface_rest_after_warrior_solo", OverworldScreen.MAIN),
+        ("surface_rest_after_warrior_solo", OverworldScreen.REST),
+        ("surface_rest_after_shaman_pair", OverworldScreen.MAIN),
+        ("surface_rest_after_shaman_pair", OverworldScreen.REST),
+        ("surface_rest_before_goblin_lord", OverworldScreen.MAIN),
+        ("surface_rest_before_goblin_lord", OverworldScreen.REST),
+        ("surface_dungeon_entrance", OverworldScreen.HUB),
+    ),
+)
+def test_route_location_identity_is_presented_from_authoritative_route_state(
+    node_id, screen,
+):
+    game = create_game()
+    if node_id == "surface_dungeon_entrance":
+        game = hub_game()
+    else:
+        advance_surface_to(game, node_id)
+    before = game.snapshot()
+
+    view = OverworldPresenter().build(game, screen=screen)
+    repeated = OverworldPresenter().build(game, screen=screen)
+
+    assert view.route_id == "surface"
+    assert view.route_node_id == node_id
+    assert view.lead_drifter_id == "branoc"
+    assert repeated.route_id == view.route_id
+    assert repeated.route_node_id == view.route_node_id
+    assert repeated.lead_drifter_id == view.lead_drifter_id
+    assert game.snapshot() == before
 
 
 def test_hub_location_label_is_preserved_in_secondary_menus():
@@ -881,7 +915,8 @@ def test_map_is_complete_read_only_and_marks_exact_current_and_completed_nodes()
     assert view.route_map.nodes[-2].kind_label == "Boss"
     assert view.route_map.nodes[-1].kind_label == "Dungeon"
     assert option(view, OverworldAction.INSPECT).enabled is True
-    assert "surface_" not in repr(view)
+    assert view.route_node_id == SECOND_SURFACE_NODE_ID
+    assert "surface_" not in repr(view.route_map)
 
 
 def test_map_uses_overworld_state_as_the_rest_completion_owner():
@@ -901,6 +936,7 @@ def test_map_uses_overworld_state_as_the_rest_completion_owner():
     assert states["Woodland Rest"] is MapNodeState.COMPLETED
     assert states["Ritual Clearing Rest"] is MapNodeState.REMAINING
     assert states["Final Approach Rest"] is MapNodeState.REMAINING
+    assert view.route_node_id == "surface_goblin_solo"
     assert "surface_rest" not in " ".join(states)
 
 
@@ -975,8 +1011,10 @@ def test_map_marks_each_rest_completed_only_after_resolution(
 
     assert after_states[rest_label] is MapNodeState.COMPLETED
     assert after_states[successor_label] is MapNodeState.CURRENT
-    assert "surface_" not in repr(before)
-    assert "surface_" not in repr(after)
+    assert before.route_node_id == rest_node_id
+    assert after.route_node_id == successor_id
+    assert "surface_" not in repr(before.route_map)
+    assert "surface_" not in repr(after.route_map)
 
 
 def test_options_and_quit_confirmation_follow_the_approved_hierarchy():

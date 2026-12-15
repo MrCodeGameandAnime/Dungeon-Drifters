@@ -1,6 +1,6 @@
 # Crafting Progression Balance Review
 
-**Status:** Outstanding independent balance campaign; no tuning or implementation is authorized.
+**Status:** Explicitly deferred from M9 on 2026-12-14; remains an independent balance campaign. No tuning or implementation is authorized.
 **Captured:** 2026-12-05
 **Source baseline:** `695609f45e09b1a741606581330a05186f5601c0`
 

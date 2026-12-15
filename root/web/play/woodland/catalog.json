@@ -238,5 +238,11 @@
     "surface_shaman_pair": {"screen":"rest","scene":"ritual-rest"},
     "surface_elite_patrol": {"screen":"rest","scene":"final-rest"},
     "surface_goblin_lord": {"screen":"hub","scene":"dungeon-entrance"}
+  },
+  "routeLocationScenes": {
+    "surface_rest_after_warrior_solo": {"scene":"woodland-rest"},
+    "surface_rest_after_shaman_pair": {"scene":"ritual-rest"},
+    "surface_rest_before_goblin_lord": {"scene":"final-rest"},
+    "surface_dungeon_entrance": {"scene":"dungeon-entrance","screen":"hub"}
   }
 }

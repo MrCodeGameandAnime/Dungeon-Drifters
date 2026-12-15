@@ -10,7 +10,8 @@
   const woodlandEnabled = preview === "woodland" || preview === "approach";
   const overworldPrototype = woodlandEnabled && params.get("overworld") !== "classic";
   let routeScene = null;
-  let routeDestination = null;
+  let routeSceneKey = null;
+  let routeSceneVersion = 0;
   let exploration = null;
   let woodland = null;
   let woodlandVersion = 0;
@@ -53,18 +54,40 @@
   }
 
   function clearRouteScene() {
+    routeSceneVersion++;
     routeScene?.dispose();
     routeScene = null;
-    routeDestination = null;
+    routeSceneKey = null;
   }
 
-  function renderRouteScene(view) {
-    const menuOverRest = routeDestination?.screen === "rest" && $("overworld-screen").hasAttribute("data-overworld-prototype");
-    if (routeDestination?.screen !== view.screen && !menuOverRest) {
+  async function renderRouteScene(view) {
+    if (!overworldPrototype) {
       clearRouteScene();
-    } else if (routeDestination && !routeScene) {
-      const {module, sceneId} = routeDestination;
-      routeScene = module.mountRouteScene($("route-panel"), sceneId);
+      return;
+    }
+    try {
+      const module = await (woodlandModule ??= import("../woodland/battle.mjs"));
+      if (state !== view) return;
+      const sceneId = module.routeSceneForLocation(view);
+      if (sceneId === routeSceneKey) return;
+      const version = ++routeSceneVersion;
+      routeScene?.dispose();
+      routeScene = null;
+      routeSceneKey = null;
+      if (!sceneId) return;
+      const scene = module.mountRouteScene($("route-panel"), sceneId);
+      routeScene = scene;
+      routeSceneKey = sceneId;
+      const ready = await scene.ready;
+      if (state !== view || version !== routeSceneVersion || routeScene !== scene) return;
+      if (!ready) {
+        routeScene = null;
+        routeSceneKey = null;
+      }
+    } catch (error) {
+      if (state !== view) return;
+      clearRouteScene();
+      console.warn("Route artwork could not load", error);
     }
   }
 
@@ -84,7 +107,8 @@
       screen.removeAttribute("data-woodland-main");
       overworldRenderer.setWoodlandHud(null);
     }
-    if (!overworldPrototype || !view.route_location || (!main && !exploration)) {
+    if (!overworldPrototype || !view.route_id || !view.route_node_id ||
+        !view.lead_drifter_id || (!main && !exploration)) {
       clearExploration();
       return;
     }
@@ -106,7 +130,11 @@
       const ready = await scene.ready;
       if (state !== view || exploration?.scene !== scene) return;
       if (ready) {
-        exploration.location = view.route_location;
+        exploration.location = {
+          route_id: view.route_id,
+          route_node_id: view.route_node_id,
+          lead_drifter_id: view.lead_drifter_id,
+        };
         screen.toggleAttribute("data-woodland-main", main);
         overworldRenderer.setWoodlandHud(main ? view : null);
       } else clearExploration();
@@ -145,8 +173,6 @@
           if (sameScene) beginWoodlandHandoff("overworld");
           else clearWoodland();
           classicUntilExit = classic;
-          const sceneId = classic ? null : module.routeSceneAfter(eligibility, next);
-          if (sceneId) routeDestination = {module, sceneId, screen: next.screen};
           state = next;
           render();
         };
@@ -328,13 +354,13 @@
   function render() {
     if (!state) return;
     const battle = Boolean(state.interaction_phase);
-    const location = state.route_location;
+    const location = state.route_id && state.route_node_id && state.lead_drifter_id;
     const mountedLocation = exploration?.location;
     const sameLocation = $("overworld-screen").hasAttribute("data-woodland-main") &&
       mountedLocation && location &&
-      mountedLocation.route_id === location.route_id &&
-      mountedLocation.route_node_id === location.route_node_id &&
-      mountedLocation.lead_drifter_id === location.lead_drifter_id;
+      mountedLocation.route_id === state.route_id &&
+      mountedLocation.route_node_id === state.route_node_id &&
+      mountedLocation.lead_drifter_id === state.lead_drifter_id;
     // Mount the scene at its destination size while keeping the unfinished overworld out of view.
     setWoodlandPreparing(!battle && overworldPrototype && state.screen === "main" &&
       Boolean(location) && !sameLocation && $("app").dataset.woodlandHandoff !== "overworld");
@@ -364,9 +390,8 @@
       $("app").removeAttribute("data-interaction-phase");
       $("battle-screen").removeAttribute("data-interaction-phase");
       overworldRenderer.renderOverworld(state);
-      renderRouteScene(state);
       const view = state;
-      void renderExploration(view).then(() => {
+      void Promise.all([renderRouteScene(view), renderExploration(view)]).then(() => {
         if (state !== view) return;
         if (handoff === "overworld") {
           clearWoodland();
