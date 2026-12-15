@@ -1,6 +1,6 @@
 # G4 final qualification · Gate 6: Goblin Shaman
 
-**Disposition:** Gate 6 passed for supervisor review on December 15, 2026. All four authentic campaigns stop at the Shaman Pair arrival boundary; no Shaman Pair battle was entered.
+**Disposition:** Gate 6 passed and was accepted by the supervisor on December 15, 2026. All four authentic campaigns stopped at the Shaman Pair arrival boundary; no Shaman Pair battle was entered during that gate.
 
 **Tested gameplay source:** `2586a33d3fce43ead7523dcc33a3128bb959da47`. The graphics documentation head before this evidence-only update was `127c2966f269a47cb41fa084bed76bdd93f655f0`. No production source changed for this gate.
 
