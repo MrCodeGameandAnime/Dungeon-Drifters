@@ -61,7 +61,11 @@
     const panel = $("woodland-context");
     const adventure = $("adventure-text");
     const notice = $("notice");
+    const browserOptions = $("open-options");
     if (!view) {
+      if (browserOptions.parentElement === bar) {
+        document.querySelector(".header-actions").append(browserOptions);
+      }
       if (woodlandHudMounted) {
         $("expedition-live-status").before(adventure);
         $("hub-shared-gold").before($("route-actions"));
@@ -77,6 +81,11 @@
       bar.append($("route-actions"), $("overworld-options"));
       $("woodland-context-copy").append(adventure, notice);
       woodlandHudMounted = true;
+    }
+    if (view.screen === "rest" &&
+        !view.options?.some(option =>
+          option.action === "options" && option.enabled)) {
+      bar.append(browserOptions);
     }
     bar.hidden = false;
     const routeNode = view.route_node_id;
@@ -387,7 +396,8 @@
       map?.setAttribute("aria-controls", "parchment-map");
       map?.setAttribute("aria-expanded", "false");
     }
-    if (overworldPrototype && mainScreen) {
+    if (overworldPrototype &&
+        (mainScreen || view.screen === "rest")) {
       const options = commandButton($("overworld-options"), {kind:"overworld_action", action:"options"});
       if (options) {
         options.classList.add("woodland-options-trigger");

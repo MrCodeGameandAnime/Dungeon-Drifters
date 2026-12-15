@@ -68,6 +68,16 @@
     try {
       const module = await (woodlandModule ??= import("../woodland/battle.mjs"));
       if (state !== view) return;
+
+      const usesExploration =
+        (view.screen === "main" || view.screen === "rest") &&
+        module.woodlandExploration(view);
+
+      if (usesExploration ||
+          $("overworld-screen").hasAttribute("data-woodland-detail")) {
+        clearRouteScene();
+        return;
+      }
       const sceneId = module.routeSceneForLocation(view);
       if (sceneId === routeSceneKey) return;
       const version = ++routeSceneVersion;
@@ -100,50 +110,74 @@
   }
 
   async function renderExploration(view) {
-    const main = view.screen === "main";
-    const screen = $("overworld-screen");
-    if (screen.hasAttribute("data-woodland-detail")) return;
-    if (!main) {
-      screen.removeAttribute("data-woodland-main");
-      overworldRenderer.setWoodlandHud(null);
-    }
-    if (!overworldPrototype || !view.route_id || !view.route_node_id ||
-        !view.lead_drifter_id || (!main && !exploration)) {
-      clearExploration();
-      return;
-    }
-    try {
-      const module = await (woodlandModule ??= import("../woodland/battle.mjs"));
-      if (state !== view) return;
-      const projection = module.woodlandExploration(view);
-      if (!projection) {
+      const graphicalScreen =
+        view.screen === "main" || view.screen === "rest";
+
+      const screen = $("overworld-screen");
+
+      if (screen.hasAttribute("data-woodland-detail")) return;
+
+      if (!graphicalScreen) {
+        screen.removeAttribute("data-woodland-main");
+        overworldRenderer.setWoodlandHud(null);
+      }
+
+      if (!overworldPrototype || !view.route_id || !view.route_node_id ||
+          !view.lead_drifter_id || (!graphicalScreen && !exploration)) {
         clearExploration();
         return;
       }
-      const key = [projection.sceneId, projection.actors[0].content_id].join(":");
-      if (exploration?.key !== key) {
+
+      try {
+        const module = await (woodlandModule ??= import("../woodland/battle.mjs"));
+
+        if (state !== view) return;
+
+        const projection = module.woodlandExploration(view);
+
+        if (!projection) {
+          clearExploration();
+          return;
+        }
+
+        const key = [projection.sceneId, projection.actors[0].content_id].join(":");
+
+        if (exploration?.key !== key) {
+          clearExploration();
+
+          const scene = module.mountRouteScene(
+            $("route-panel"),
+            projection.sceneId,
+            projection.actors
+          );
+
+          exploration = {key, scene};
+        }
+
+        const {scene} = exploration;
+        const ready = await scene.ready;
+
+        if (state !== view || exploration?.scene !== scene) return;
+
+        if (ready) {
+          exploration.location = {
+            route_id: view.route_id,
+            route_node_id: view.route_node_id,
+            lead_drifter_id: view.lead_drifter_id,
+          };
+
+          screen.toggleAttribute("data-woodland-main", graphicalScreen);
+          overworldRenderer.setWoodlandHud(graphicalScreen ? view : null);
+
+        } else clearExploration();
+
+      } catch (error) {
+        if (state !== view) return;
+
         clearExploration();
-        const scene = module.mountRouteScene($("route-panel"), projection.sceneId, projection.actors);
-        exploration = {key, scene};
+        console.warn("Woodland exploration artwork could not load", error);
       }
-      const {scene} = exploration;
-      const ready = await scene.ready;
-      if (state !== view || exploration?.scene !== scene) return;
-      if (ready) {
-        exploration.location = {
-          route_id: view.route_id,
-          route_node_id: view.route_node_id,
-          lead_drifter_id: view.lead_drifter_id,
-        };
-        screen.toggleAttribute("data-woodland-main", main);
-        overworldRenderer.setWoodlandHud(main ? view : null);
-      } else clearExploration();
-    } catch (error) {
-      if (state !== view) return;
-      clearExploration();
-      console.warn("Woodland exploration artwork could not load", error);
     }
-  }
 
   async function showWoodland(view) {
     const version = ++woodlandVersion;
@@ -362,8 +396,13 @@
       mountedLocation.route_node_id === state.route_node_id &&
       mountedLocation.lead_drifter_id === state.lead_drifter_id;
     // Mount the scene at its destination size while keeping the unfinished overworld out of view.
-    setWoodlandPreparing(!battle && overworldPrototype && state.screen === "main" &&
-      Boolean(location) && !sameLocation && $("app").dataset.woodlandHandoff !== "overworld");
+    setWoodlandPreparing(
+      !battle && overworldPrototype &&
+      (state.screen === "main" ||
+        (state.screen === "rest" && state.route_id === "surface")) &&
+      Boolean(location) && !sameLocation &&
+      $("app").dataset.woodlandHandoff !== "overworld"
+    );
     showApp();
     setSelectionVisible(false);
     placeBrowserSettings(state);
