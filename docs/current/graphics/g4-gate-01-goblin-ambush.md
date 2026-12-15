@@ -1,6 +1,6 @@
 # G4 final qualification · Gate 1: Goblin Ambush
 
-**Disposition:** Gate 1 evidence passed; owner review is pending. This checkpoint does not close the final G4 journey or establish release readiness.
+**Disposition:** Supervisor review accepted under the owner's gate protocol on December 15, 2026. This does not represent final owner release acceptance or close the final G4 journey.
 
 **Exact tested graphics revision:** `2586a33d3fce43ead7523dcc33a3128bb959da47` (`graphics`, clean and equal to `origin/graphics` before the documentation change).
 
@@ -58,4 +58,4 @@ The four campaigns were continued through real profile saves and fresh browser c
 
 No issue #38 regression beyond this first route node was assessed. Physical devices, controller hardware, full-run memory/performance with all journey content and final release readiness were not evaluated in Gate 1.
 
-**Next gate:** Wait for owner review and explicit authorization before entering Goblin Pair.
+**Review note:** Gate 1 was closed under supervisor review before the separately authorized Gate 2 run. Later gates remain independently gated, and final owner release acceptance still requires the complete qualification.

@@ -90,9 +90,9 @@ The earlier owner-accepted G4 foundation remains recorded above. The final M9 pl
 
 | Gate | Status | Evidence and boundary |
 | --- | --- | --- |
-| GATE-01 | Verified · owner review pending | [Goblin Ambush checkpoint](g4-gate-01-goblin-ambush.md), exact baseline `2586a33d3fce43ead7523dcc33a3128bb959da47`. All four starters won on unseeded live gameplay; each real save resumed at Goblin Pair in a fresh context. Gate evidence is limited to this first encounter and its resume check. |
-| GATE-02 | Outstanding | Goblin Pair; do not enter until GATE-01 review and explicit authorization. |
-| GATE-03 | Outstanding | Goblin Warrior. |
+| GATE-01 | Verified · supervisor accepted; owner final release decision pending | [Goblin Ambush checkpoint](g4-gate-01-goblin-ambush.md), exact baseline `2586a33d3fce43ead7523dcc33a3128bb959da47`. The parent supervisor accepted the four unseeded wins and real save/Continue checks; this does not constitute final owner release acceptance. |
+| GATE-02 | Verified · supervisor review pending | [Goblin Pair checkpoint](g4-gate-02-goblin-pair.md), exact tested source `2586a33d3fce43ead7523dcc33a3128bb959da47`. All four authentic Gate 1 profiles won, saved at Goblin Warrior and stopped before entering it. |
+| GATE-03 | Outstanding | Goblin Warrior; do not enter until GATE-02 supervisor review and explicit authorization. |
 | GATE-04 | Outstanding | Woodland Rest. |
 | GATE-05 | Outstanding | Warrior Patrol. |
 | GATE-06 | Outstanding | Goblin Shaman. |
