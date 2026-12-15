@@ -22,6 +22,7 @@ from app.game.overworld_session import OverworldSession
 from app.persistence.coordinator import SaveCoordinator
 from app.persistence.envelope import parse_profile_envelope
 from app.persistence.save_port_contract import SaveLoadStatus
+from app.presentation.overworld_models import OverworldView
 
 def _activate_session(runtime, game, drifter_id, adventure_text=None):
     runtime._game = game
@@ -152,7 +153,19 @@ class BrowserRuntime:
     def current_view(self):
         if self._session is None:
             raise RuntimeError("browser runtime has not started")
-        return _project(self._session.current_view())
+        return self._project_view(self._session.current_view())
+
+    def _project_view(self, view):
+        projection = _project(view)
+        if isinstance(view, OverworldView):
+            game = self._session.game_state
+            route = game.overworld_state
+            projection["route_location"] = {
+                "route_id": route.active_route_id,
+                "route_node_id": route.current_route_node_id,
+                "lead_drifter_id": game.player_state.drifter_id,
+            }
+        return projection
 
     def combat_eligibility(self):
         if self._session is None:
@@ -186,7 +199,7 @@ class BrowserRuntime:
         session_input = _command_to_input(command)
         if isinstance(session_input, BattleIntent):
             return self._submit_battle_intent(session_input)
-        return _project(self._session.submit(session_input))
+        return self._project_view(self._session.submit(session_input))
 
     def submit_battle_intent(self, command):
         if self._session is None:
@@ -206,7 +219,7 @@ class BrowserRuntime:
             "accepted": result.accepted,
             "rejection_reason": result.rejection_reason,
             "result_batch": _project(result.result_batch),
-            "view": _project(self._session.current_view()),
+            "view": self.current_view(),
         }
 
     def submit_json(self, command_json):
@@ -215,7 +228,7 @@ class BrowserRuntime:
     def recover_battle_settlement(self):
         if self._session is None:
             raise RuntimeError("browser runtime has not started")
-        return _project(self._session.recover_battle_settlement())
+        return self._project_view(self._session.recover_battle_settlement())
 
     def restart_game(self):
         return self.start_game(self._drifter_id or "branoc")

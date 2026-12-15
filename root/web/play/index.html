@@ -73,16 +73,51 @@
     <main id="app" class="app-shell" hidden>
       <header class="app-header">
         <div class="header-actions">
-          <button id="immersive" class="secondary-button icon-button" type="button"><img class="utility-icon" src="assets/icons/fullscreen.png" alt=""></button>
-          <button id="sound-toggle" class="secondary-button icon-button" type="button"><img class="utility-icon" src="assets/icons/music-on.png" alt=""></button>
-          <button id="restart" class="secondary-button icon-button" type="button"><img class="utility-icon" src="assets/icons/restart.png" alt=""></button>
+          <button id="open-options" class="secondary-button" type="button" aria-haspopup="dialog" aria-controls="options-dialog">Options</button>
         </div>
       </header>
+      <dialog id="unavailable-dialog" class="graphical-dialog" aria-labelledby="unavailable-title" aria-describedby="unavailable-message">
+        <form method="dialog" class="unavailable-content">
+          <header class="options-heading"><h2 id="unavailable-title">Unavailable</h2></header>
+          <p id="unavailable-message"></p>
+          <button class="secondary-button" autofocus>OK</button>
+        </form>
+      </dialog>
+      <dialog id="options-dialog" class="options-dialog graphical-dialog" aria-labelledby="options-title">
+        <form method="dialog" class="options-heading">
+          <h2 id="options-title">Options</h2>
+          <button id="close-options" class="secondary-button" autofocus>Close</button>
+        </form>
+        <p id="options-notice" class="options-notice" role="status" hidden></p>
+        <fieldset id="options-game-actions" aria-label="Game actions" hidden></fieldset>
+        <section id="browser-settings" aria-label="Browser settings">
+          <button id="immersive" class="secondary-button options-action" type="button">
+            <img class="utility-icon" src="assets/icons/fullscreen.png" alt="">
+            <span id="fullscreen-label">Fullscreen</span>
+          </button>
+          <button id="sound-toggle" class="secondary-button options-action" type="button" aria-pressed="false">
+            <img class="utility-icon" src="assets/icons/music-off.png" alt="">
+            <span>Music</span>
+          </button>
+          <div class="options-volume">
+            <label for="music-volume">Music volume</label>
+            <output id="music-volume-value" for="music-volume" aria-live="off">30%</output>
+            <input id="music-volume" type="range" min="0" max="100" value="30" aria-valuetext="30%">
+          </div>
+          <button id="restart" class="secondary-button options-action" type="button">
+            <img class="utility-icon" src="assets/icons/restart.png" alt="">
+            <span>Restart</span>
+          </button>
+        </section>
+      </dialog>
 
       <section id="selection-screen" class="phase-screen selection-screen" hidden aria-labelledby="selection-title">
         <div class="selection-content">
+          <div id="selection-portal" aria-hidden="true" hidden></div>
           <p class="eyebrow">DRIFTER SELECTION</p>
-          <h1 id="selection-title">Choose your Drifter</h1>
+          <div class="selection-heading">
+            <h1 id="selection-title">Choose your Drifter</h1>
+          </div>
           <div id="drifter-options" class="drifter-options"></div>
         </div>
         <dialog id="shortcut-dialog" class="shortcut-dialog">
@@ -99,6 +134,7 @@
         </dialog>
       </section>
 
+      <p id="woodland-preparation" class="woodland-preparation" role="status" hidden>Preparing the overworld&#8230;</p>
       <section id="overworld-screen" class="phase-screen overworld-screen" aria-label="Overworld" hidden>
         <section id="route-panel" class="route-panel">
           <div class="panel-heading">
@@ -149,7 +185,20 @@
           </section>
           <section id="extraction-rewards" class="extraction-rewards" hidden aria-label="Pending extraction rewards"></section>
           <div id="overworld-options" class="button-grid"></div>
+          <div id="overworld-settings" hidden></div>
+          <section id="parchment-map" class="parchment-map" hidden aria-labelledby="parchment-map-title">
+            <header>
+              <h3 id="parchment-map-title">Route Map</h3>
+              <button id="close-parchment-map" type="button" aria-label="Close Map">&#215;</button>
+            </header>
+            <ol id="parchment-map-nodes" aria-label="Revealed locations" tabindex="0"></ol>
+          </section>
           <p id="notice" class="notice" hidden></p>
+          <div id="woodland-overworld-bar" class="woodland-overlay woodland-command-panel woodland-command-row" hidden></div>
+          <details id="woodland-context" class="woodland-context" hidden>
+            <summary id="woodland-context-toggle" aria-label="Route information"><span id="woodland-context-title"></span></summary>
+            <div id="woodland-context-copy" class="woodland-context-copy" tabindex="0" role="region" aria-label="Route information"></div>
+          </details>
         </section>
 
         <section id="character-panel" class="overworld-detail-panel" hidden aria-labelledby="character-name">

@@ -165,8 +165,10 @@ export function createScene(viewport, actors, sceneId) {
   function draw(now) {
     if (disposed) return;
     const time = now - epoch;
+    // Woodland Road shares the browser clock across its exploration and battle scenes.
+    const ambientTime = sceneId === "woodland-road" ? now : time;
     const layerPicture = ({clip, offset = 0, ...paint}) => ({
-      id:clip, key:clip, t:time+offset, loop:true, magnify:1, ...paint,
+      id:clip, key:clip, t:ambientTime+offset, loop:true, magnify:1, ...paint,
     });
     const pictures = scenery.before.map(layerPicture);
     if (standard) pictures.push({id:"battle-standard",key:scenery.standard,anchor:standard});
@@ -303,7 +305,7 @@ export function createScene(viewport, actors, sceneId) {
   return {
     async start() {
       await load(initial);
-      if (!disposed) frame = requestAnimationFrame(draw);
+      if (!disposed) draw(performance.now());
     },
     play,
     clear,

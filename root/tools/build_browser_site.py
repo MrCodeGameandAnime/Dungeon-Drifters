@@ -108,6 +108,7 @@ def build_site(source_root, output_root, shell_root=None, bridge_path=None):
         "portraits/ashen-regent.webp": asset_root / "m8" / "portraits" / "ashen-regent.webp",
     }
 
+    parchment = asset_root / "misc" / "map_parchment.png"
     woodland = shell_root / "woodland"
     woodland_modules = (
         "catalog.json", "catalog.mjs", "projection.mjs", "scene.mjs",
@@ -145,6 +146,7 @@ def build_site(source_root, output_root, shell_root=None, bridge_path=None):
         *icon_paths,
         *drifter_sprites.values(),
         *m8_visual_assets.values(),
+        parchment,
     )
     missing = [path for path in required if not path.is_file()]
     if missing:
@@ -187,6 +189,7 @@ def build_site(source_root, output_root, shell_root=None, bridge_path=None):
     for relative_path, source in m8_visual_assets.items():
         _copy(source, output_root / "assets" / "m8" / relative_path)
 
+    _copy(parchment, output_root / "assets" / "woodland" / parchment.name)
     for name in woodland_modules:
         _copy(woodland / name, output_root / "woodland" / name)
     for path in woodland_art:

@@ -71,6 +71,9 @@ def test_site_builder_stages_only_the_static_playtest_and_runtime(tmp_path):
     assert not (output / "graphics-lab").exists()
     manifest = json.loads((output / "woodland" / "catalog.json").read_text(encoding="utf-8"))
     assert (output / "woodland" / "battle.mjs").is_file()
+    assert (output / "assets" / "woodland" / "map_parchment.png").read_bytes() == (
+        ROOT / "res" / "misc" / "map_parchment.png"
+    ).read_bytes()
     for entry in manifest["clips"].values():
         path = entry["path"]
         assert (output / "assets" / "woodland" / path).read_bytes() == (ROOT / "res" / path).read_bytes()
