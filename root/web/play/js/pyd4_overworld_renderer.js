@@ -52,7 +52,7 @@
 
   function markBattleResults(view) {
     battleResultsCopy = view?.adventure_text
-      ? [view.route_location?.route_node_id, view.adventure_text]
+      ? [view.route_node_id, view.adventure_text]
       : null;
   }
 
@@ -79,7 +79,7 @@
       woodlandHudMounted = true;
     }
     bar.hidden = false;
-    const routeNode = view.route_location?.route_node_id;
+    const routeNode = view.route_node_id;
     const heading = battleResultsCopy && battleResultsCopy[0] === routeNode && battleResultsCopy[1] === view.adventure_text
       ? "Battle Results" : "";
     setText("woodland-context-title", heading);

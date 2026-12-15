@@ -3,6 +3,7 @@ import {readFileSync} from "node:fs";
 import test from "node:test";
 import {actorLayout, sceneAvailable, moveOffers, targetChoices, resultText, orderedBatch}
   from "../web/play/woodland/projection.mjs";
+import {routeSceneForLocation} from "../web/play/woodland/projection.mjs";
 import {catalog} from "../web/play/woodland/catalog.mjs";
 
 const rows = JSON.parse(readFileSync(new URL("fixtures/woodland-projection.json", import.meta.url), "utf8"));
@@ -69,4 +70,36 @@ test("all eight authored Approach battles have canonical scene and actor binding
         ...enemies.map(content_id => ({side: "enemy", content_id}))],
     }));
   }
+});
+
+test("Surface Rest and Hub scenes resolve from canonical route location identity", () => {
+  const cases = [
+    ["surface_rest_after_warrior_solo", "woodland-rest", "rest"],
+    ["surface_rest_after_shaman_pair", "ritual-rest", "rest"],
+    ["surface_rest_before_goblin_lord", "final-rest", "rest"],
+    ["surface_dungeon_entrance", "dungeon-entrance", "hub"],
+  ];
+  for (const [route_node_id, sceneId, screen] of cases) {
+    assert.equal(routeSceneForLocation({
+      screen,
+      route_id:"surface", route_node_id, lead_drifter_id:"branoc",
+    }), sceneId);
+  }
+  assert.equal(routeSceneForLocation({
+    screen:"rest",
+    route_id:"floor_one",route_node_id:"floor_one_rest_midpoint",lead_drifter_id:"branoc",
+  }), null);
+  assert.equal(routeSceneForLocation({
+    screen:"hub",
+    route_id:"surface",route_node_id:"unknown_node",lead_drifter_id:"branoc",
+  }), null);
+  assert.equal(routeSceneForLocation({
+    screen:"hub",
+    route_id:"surface",route_node_id:"__proto__",lead_drifter_id:"branoc",
+  }), null);
+  assert.equal(routeSceneForLocation({screen:"hub"}), null);
+  assert.equal(routeSceneForLocation({
+    screen:"vendors",
+    route_id:"surface",route_node_id:"surface_dungeon_entrance",lead_drifter_id:"branoc",
+  }), null);
 });

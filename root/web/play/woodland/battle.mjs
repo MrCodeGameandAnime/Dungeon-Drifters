@@ -2,7 +2,7 @@ import {catalog} from "./catalog.mjs";
 import {actorLayout, labelStatus, moveOffers, orderedBatch, resultText, targetChoices} from "./projection.mjs";
 import {createScene} from "./scene.mjs";
 
-export {sceneAvailable, routeSceneAfter, woodlandExploration} from "./projection.mjs";
+export {sceneAvailable, routeSceneAfter, routeSceneForLocation, woodlandExploration} from "./projection.mjs";
 
 const commands = [["Attack","move"],["Defend","defend"],["Heal","heal"],["Items","items"]];
 const itemNames = {healing_potion:"Healing Potion",mana_potion:"Mana Potion"};

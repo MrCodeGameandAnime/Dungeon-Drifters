@@ -22,7 +22,6 @@ from app.game.overworld_session import OverworldSession
 from app.persistence.coordinator import SaveCoordinator
 from app.persistence.envelope import parse_profile_envelope
 from app.persistence.save_port_contract import SaveLoadStatus
-from app.presentation.overworld_models import OverworldView
 
 def _activate_session(runtime, game, drifter_id, adventure_text=None):
     runtime._game = game
@@ -156,16 +155,7 @@ class BrowserRuntime:
         return self._project_view(self._session.current_view())
 
     def _project_view(self, view):
-        projection = _project(view)
-        if isinstance(view, OverworldView):
-            game = self._session.game_state
-            route = game.overworld_state
-            projection["route_location"] = {
-                "route_id": route.active_route_id,
-                "route_node_id": route.current_route_node_id,
-                "lead_drifter_id": game.player_state.drifter_id,
-            }
-        return projection
+        return _project(view)
 
     def combat_eligibility(self):
         if self._session is None:

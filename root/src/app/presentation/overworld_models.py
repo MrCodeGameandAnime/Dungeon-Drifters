@@ -1194,6 +1194,9 @@ class OverworldView:
     selected_region_id: str | None = None
     destination_choices: tuple[DestinationChoiceView, ...] = ()
     knowledge_facts: tuple[KnowledgeFactView, ...] = ()
+    route_id: str | None = None
+    route_node_id: str | None = None
+    lead_drifter_id: str | None = None
 
     def __post_init__(self):
         object.__setattr__(self, "screen", OverworldScreen(self.screen))
@@ -1243,6 +1246,10 @@ class OverworldView:
             DestinationChoiceView,
         )
         _validate_instance_tuple("knowledge_facts", self.knowledge_facts, KnowledgeFactView)
+        for name in ("route_id", "route_node_id", "lead_drifter_id"):
+            value = getattr(self, name)
+            if value is not None:
+                _validate_text(name, value)
         if self.expedition_energy is not None:
             _validate_nonnegative("expedition_energy", self.expedition_energy)
         if self.expedition_status is not None and not isinstance(
