@@ -29,6 +29,10 @@ the separate final release-candidate qualification.
 
 ## 3. Enemy artwork
 
+This section tracks the wider graphics workstream. It is not a requirement to
+integrate every campaign enemy or animation into the V1.0 graphical client;
+M9's graphical boundary is the Dungeon Approach through first Hub arrival.
+
 - [x] Create all 30 enemy character designs
 - [x] Package all factions
 - [ ] Complete required combat animation sequences and VFX
@@ -38,6 +42,10 @@ the separate final release-candidate qualification.
 
 ## 4. Drifter artwork
 
+The same M9 boundary applies: only the Drifter presentation needed for the
+graphical Approach is part of the V1.0 client scope. Existing Classic and
+full-campaign functionality remain supported.
+
 - [x] Complete all four Drifter base sprite packages
 - [x] Complete baseline combat animations and VFX
 - [ ] Verify all existing attacks against animation mappings
@@ -46,6 +54,9 @@ the separate final release-candidate qualification.
 
 ## 5. Environment artwork
 
+Later campaign environments may remain outside the V1.0 graphical client.
+Their gameplay and existing Classic presentation are not removed.
+
 - [x] Complete 20 canonical environment masters
 - [x] Complete environment coverage across campaign routes
 - [x] Complete environmental animation library
@@ -53,18 +64,24 @@ the separate final release-candidate qualification.
 - [ ] Integrate backgrounds, layers and ambient effects
 - [ ] Verify environment transitions and HUD visibility
 
-## 6. Hub & graphical client
+## 6. V1.0 graphical Approach
 
-- [ ] Complete required Hub artwork
-- [ ] Integrate Hub artwork and navigation
-- [ ] Complete graphical overworld presentation
-- [ ] Complete graphical battle presentation
-- [ ] Integrate rest, victory, defeat and extraction screens
-- [ ] Verify vendor, inventory and equipment interactions
-- [ ] Verify crafting, Alchemy, Enchanting and expeditions
-- [ ] Verify responsive desktop and mobile browser layouts
-- [ ] Verify keyboard, mouse and touch interactions
-- [ ] Verify missing-asset fallbacks
+The release uses the existing Pyodide browser distribution. The full graphical
+Dungeon Approach through first arrival at the Hub is included. Hub graphics,
+Hub services and later graphical campaign coverage are excluded; Hub gameplay,
+Classic and the existing finite campaign remain available.
+
+- [x] Accept G4 Approach journey through first Hub arrival at `a6d02bd5d8afa2a74ce5f123bd70e65e065145ed`
+- [ ] Complete and pin the graphical Approach with Graphics X
+- [ ] Verify desktop Chromium, windowed and fullscreen
+- [ ] Verify landscape mobile browser emulation, touch and responsive layout
+- [ ] Verify applicable keyboard/mouse input and save/reload/continuation
+- [ ] Verify required Approach assets, accessible descriptions and fallback behavior
+- [ ] Record physical-device coverage accurately; emulation is not device qualification
+
+The wider graphical workstream backlog is tracked separately. Its unfinished
+Hub, later-campaign, service-screen and broader combat-animation tasks are not
+V1.0 blockers unless needed to make the approved Approach slice playable.
 
 
 ## 7. B2 balance evidence and M9 handoff
@@ -74,8 +91,13 @@ accepted by the owner on 2026-12-12; B2 is **CLOSED**, and the existing
 production balance configuration is accepted for V1.0. See the [B2
 record](milestones/b2-integrated-campaign-balance.md). The independent
 [Crafting Progression Balance Review](../future/crafting-progression-balance.md)
-remains outstanding and separate from B2. M9 release qualification has not
-started and requires separate authorization.
+remains explicitly deferred from M9 and separate from B2. M9 is OPEN for V1.0
+release qualification after Gate 0 scope reconciliation. The owner-approved
+graphical Approach boundary and Pyodide delivery are recorded in the [M9
+plan](milestones/m9-release-qualification.md) and [evidence
+ledger](milestones/m9-release-evidence-ledger.md). B2's accepted production
+balance remains the V1.0 baseline. Crafting pace is outside M9; any other
+value changes require explicit owner approval.
 
 - [x] Preserve B0 preliminary balance reference
 - [x] Capture the qualified B1 numerical baseline
@@ -97,7 +119,7 @@ qualification is reusable evidence where applicable, but does not certify a
 final release candidate.
 
 - [ ] Freeze release content and feature scope
-- [ ] Complete end-to-end campaign playthrough
+- [ ] Reuse accepted finite-campaign evidence and complete any identified end-to-end gap; gameplay can use Classic beyond the graphical Approach boundary
 - [ ] Verify first clears, replays, defeat and extraction
 - [ ] Verify Floor II helper and Floor III full-party boss
 - [ ] Verify Floor V reunion and Region 2 unlock
