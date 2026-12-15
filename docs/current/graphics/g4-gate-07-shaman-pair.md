@@ -25,7 +25,7 @@ All four profiles won. Each produced unique resolved-result event IDs, Shaman an
 
 After each victory, the route advanced to `surface_rest_after_shaman_pair`. The Ritual Clearing Rest scene (`ritual-rest`) was visible, and an enabled `Rest` action was present. The test did not activate it. No Elite Patrol encounter was entered. Each profile was saved through the shared Options → Save flow; its local sequence advanced from Gate 6 and its envelope records `surface_rest_after_shaman_pair`.
 
-On Joruun's 844×390 touch-enabled mobile emulation, the Rest action existed and was enabled but fell below the initial viewport, requiring scrolling. This is the previously recorded nonblocking [#47](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/47); it remains deferred. The screenshot evidence preserves this state. All combat inputs were issued through Playwright mouse clicks, not physical touch hardware.
+On Joruun's 844×390 touch-enabled mobile emulation, the Rest action existed and was enabled but fell below the initial viewport, requiring scrolling. This was the previously recorded nonblocking [#47](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/47); its historical screenshot is preserved. The owner later closed #47 after the correction passed focused 844×390 checks at all three Rest stops. All combat inputs in this staged run were issued through Playwright mouse clicks, not physical touch hardware.
 
 ## Evidence and limits
 
@@ -37,6 +37,6 @@ Evidence is stored outside Git at:
 
 The aggregate `gate7-summary.json` SHA-256 is `b09c97a1e93ab834ca407896f6f1612caf8d28cf5ab5e920f97241cdb6bb706c`. Each profile directory contains `qualification.json`, `save-envelope.json`, `continue-storage.json`, action/result/clip records and captures of Shaman Pair arrival/opening/first turn, Ritual Clearing Rest arrival and the saved boundary.
 
-The owner's December 15 scope amendment counts the four genuine staged saves as campaign-continuity evidence. After all four reach first Hub arrival, one representative uninterrupted graphical journey remains for live-session behavior. Physical mobile/controller hardware, comprehensive browser/GPU memory work (#40), expanded browser compatibility and per-gate engine requalification remain outside frozen V1.0 and are not release blockers.
+The owner's December 15 scope amendment counts the four genuine staged saves as campaign-continuity evidence. These profiles later reached first Hub; the required representative uninterrupted graphical journey also completed on the final candidate. See the [final G4 report](g4-approach-qualification.md#final-v10-journey-closeout--december-15-2026). Physical mobile/controller hardware, comprehensive browser/GPU memory work (#40), expanded browser compatibility and per-gate engine requalification remain outside frozen V1.0 and are not release blockers.
 
 **Stop point:** Saved at `surface_rest_after_shaman_pair`. Do not activate Rest or enter Elite Patrol until the next separately authorized checkpoint.
