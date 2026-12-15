@@ -1,6 +1,6 @@
 # G4 final qualification · Gates 4–5: Woodland Rest and Warrior Patrol
 
-**Disposition:** Gates 4–5 passed for supervisor review on December 15, 2026. All four authentic campaigns stop at the Goblin Shaman arrival boundary; no Shaman battle was entered.
+**Disposition:** Gates 4–5 passed and were accepted by the supervisor on December 15, 2026. All four authentic campaigns stopped at the Goblin Shaman arrival boundary; no Shaman battle was entered during those gates.
 
 **Tested gameplay source:** `2586a33d3fce43ead7523dcc33a3128bb959da47`. The graphics documentation head before this evidence-only update was `e41a99ca47bdc8f014e2d28d65100d8977320d31`. No production source changed for these gates.
 
