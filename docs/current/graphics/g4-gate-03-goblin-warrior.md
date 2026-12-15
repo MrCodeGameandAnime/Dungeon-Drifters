@@ -1,6 +1,6 @@
 # G4 final qualification · Gate 3: Goblin Warrior
 
-**Disposition:** Gate 3 passed for supervisor review. The run stops at Woodland Rest before any Rest action or Warrior Patrol entry. Owner closeout remains pending the authorized Approach checkpoints and review.
+**Disposition:** Gate 3 passed and was accepted by the supervisor on December 15, 2026. The run stops at Woodland Rest before any Rest action or Warrior Patrol entry. Owner closeout remains pending the authorized Approach checkpoints and review.
 
 **Exact tested gameplay source:** `2586a33d3fce43ead7523dcc33a3128bb959da47`. The synchronized `graphics` documentation head at test start was `1239253ad9f57ba56cd61e8205d664abcf9c072a`; it contains only earlier qualification documentation after the tested source. No production source changed for this gate.
 
