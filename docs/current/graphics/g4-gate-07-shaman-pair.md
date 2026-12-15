@@ -1,6 +1,6 @@
 # G4 final qualification · Gate 7: Shaman Pair
 
-**Disposition:** Gate 7 passed for supervisor review on December 15, 2026. All four authentic campaigns stop at Ritual Clearing Rest; the Rest action was not activated and Elite Patrol was not entered.
+**Disposition:** Gate 7 accepted by the supervisor on December 15, 2026. All four authentic campaigns stopped at Ritual Clearing Rest; the Rest action was not activated and Elite Patrol was not entered.
 
 **Tested gameplay source:** `2586a33d3fce43ead7523dcc33a3128bb959da47`. The graphics documentation head before this evidence-only update was `1f9fbf2f20e16056a26bd00ce36b9414ed2322d7`. No production source changed for this gate.
 
