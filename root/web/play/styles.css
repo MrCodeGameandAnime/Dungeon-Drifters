@@ -646,7 +646,7 @@ button:disabled {
     padding-bottom: 0;
   }
 
-  .overworld-screen[data-detail-screen]:not([data-woodland-character]) #route-panel { display: none; }
+  .overworld-screen[data-detail-screen]:not([data-woodland-detail]) #route-panel { display: none; }
 
   .overworld-screen[data-detail-screen] .overworld-detail-panel:not([hidden]) {
     display: flex;
@@ -788,12 +788,12 @@ button:disabled {
     margin-top: .35rem;
   }
 
-  #app:has(> #selection-screen:not([hidden])) {
+  #app:not([data-graphical-selection]):has(> #selection-screen:not([hidden])) {
     position: relative;
     grid-template-rows: minmax(0, 1fr);
   }
 
-  #app:has(> #selection-screen:not([hidden])) > .app-header {
+  #app:not([data-graphical-selection]):has(> #selection-screen:not([hidden])) > .app-header {
     position: absolute;
     inset-block-start: max(1rem, env(safe-area-inset-top));
     inset-inline-end: max(1rem, env(safe-area-inset-right));
@@ -852,7 +852,7 @@ button:disabled {
   font-family: Georgia, "Times New Roman", serif;
 }
 
-.overworld-screen[data-overworld-prototype]:not([data-woodland-character]) #route-panel {
+.overworld-screen[data-overworld-prototype]:not([data-woodland-detail]) #route-panel {
   position: absolute;
   inset: 0;
   z-index: -1;
@@ -863,8 +863,8 @@ button:disabled {
   pointer-events: none;
 }
 
-[data-overworld-prototype]:not([data-woodland-character]) #route-panel > :not(.woodland-route-scene) { display: none; }
-[data-overworld-prototype]:not([data-woodland-character]) .woodland-route-scene {
+[data-overworld-prototype]:not([data-woodland-detail]) #route-panel > :not(.woodland-route-scene) { display: none; }
+[data-overworld-prototype]:not([data-woodland-detail]) .woodland-route-scene {
   position: absolute;
   inset: 0;
   display: grid;
@@ -872,7 +872,7 @@ button:disabled {
   margin: 0;
 }
 [data-overworld-prototype] .woodland-route-scene .woodland-viewport { width: 100%; }
-[data-overworld-prototype]:not([data-woodland-character]) #route-panel::after {
+[data-overworld-prototype]:not([data-woodland-detail]) #route-panel::after {
   content: "";
   position: absolute;
   inset: 0;

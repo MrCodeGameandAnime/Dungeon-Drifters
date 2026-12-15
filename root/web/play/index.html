@@ -76,7 +76,14 @@
           <button id="open-options" class="secondary-button" type="button" aria-haspopup="dialog" aria-controls="options-dialog">Options</button>
         </div>
       </header>
-      <dialog id="options-dialog" class="options-dialog" aria-labelledby="options-title">
+      <dialog id="unavailable-dialog" class="graphical-dialog" aria-labelledby="unavailable-title" aria-describedby="unavailable-message">
+        <form method="dialog" class="unavailable-content">
+          <header class="options-heading"><h2 id="unavailable-title">Unavailable</h2></header>
+          <p id="unavailable-message"></p>
+          <button class="secondary-button" autofocus>OK</button>
+        </form>
+      </dialog>
+      <dialog id="options-dialog" class="options-dialog graphical-dialog" aria-labelledby="options-title">
         <form method="dialog" class="options-heading">
           <h2 id="options-title">Options</h2>
           <button id="close-options" class="secondary-button" autofocus>Close</button>
@@ -107,7 +114,9 @@
       <section id="selection-screen" class="phase-screen selection-screen" hidden aria-labelledby="selection-title">
         <div class="selection-content">
           <p class="eyebrow">DRIFTER SELECTION</p>
-          <h1 id="selection-title">Choose your Drifter</h1>
+          <div class="selection-heading">
+            <h1 id="selection-title">Choose your Drifter</h1>
+          </div>
           <div id="drifter-options" class="drifter-options"></div>
         </div>
         <dialog id="shortcut-dialog" class="shortcut-dialog">
@@ -124,6 +133,7 @@
         </dialog>
       </section>
 
+      <p id="woodland-preparation" class="woodland-preparation" role="status" hidden>Preparing the overworld&#8230;</p>
       <section id="overworld-screen" class="phase-screen overworld-screen" aria-label="Overworld" hidden>
         <section id="route-panel" class="route-panel">
           <div class="panel-heading">

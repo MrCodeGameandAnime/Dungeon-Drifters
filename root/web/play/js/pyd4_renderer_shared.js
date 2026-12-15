@@ -52,6 +52,10 @@
     text.textContent = label;
     button.append(text);
     const available = enabled !== false;
+    if (!available && context.bindUnavailable) {
+      context.bindUnavailable(button, reason);
+      return button;
+    }
     button.disabled = !available;
     button.setAttribute("aria-disabled", String(!available));
     if (!available && reason) {

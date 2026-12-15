@@ -42,7 +42,7 @@ export function mountRouteScene(panel, sceneId, actors = []) {
   return {dispose, ready};
 }
 
-export function mountWoodland({host, runtime, eligibility, openingBatch, view, onView, onExit, onClassic, onReady, onOptions}) {
+export function mountWoodland({host, runtime, eligibility, openingBatch, view, onView, onExit, onClassic, onReady, onOptions, bindUnavailable, showUnavailable}) {
   const actors = actorLayout(eligibility);
   const battleId = eligibility.battle_id;
   const actorIndex = new Map(actors.map(actor=>[actor.instance_id,actor]));
@@ -101,12 +101,8 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
     result.type = "button";
     result.dataset.choice = key;
     result.append(el("span","woodland-button-label",label));
-    result.disabled = !enabled;
-    if (reason) {
-      result.append(el("small","woodland-reason",pretty(reason)));
-      result.title = pretty(reason);
-    }
-    result.addEventListener("click", fn);
+    if (enabled) result.addEventListener("click", fn);
+    else bindUnavailable(result, reason);
     return result;
   }
 
@@ -178,6 +174,13 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
     return targetChoices(offers);
   }
 
+  function targetReason(id) {
+    const offers = context === "move" && !superMode
+      ? [...contextOffers(), ...moveOffers(current, true)] : contextOffers();
+    return offers.find(offer => offer.intent.target_instance_id === id)?.disabled_reason
+      ?? "target_unavailable";
+  }
+
   function enter(action) {
     context=action;selected=null;
     const offers = contextOffers();
@@ -217,7 +220,8 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
       const candidate = choices.find(value=>value.id===id);
       if (!candidate && selected!==id) continue;
       const marker = candidate
-        ? button(name(id),"sprite-"+id,()=>chooseTarget(id),candidate.enabled)
+        ? button(name(id),"sprite-"+id,()=>chooseTarget(id),candidate.enabled,
+          candidate.enabled ? null : targetReason(id))
         : el("span","woodland-button",name(id));
       marker.classList.add("woodland-marker");
       marker.dataset.actor=id;
@@ -298,14 +302,13 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
         const offers=contextOffers(kind);
         const available=kind==="items" || offers.some(offer=>offer.enabled) ||
           (kind==="move" && moveOffers(current,true).some(offer=>offer.enabled));
-        choices.append(button(label,kind,()=>enter(kind),available,available?"":offers[0]?.disabled_reason??"unavailable"));
+        choices.append(button(label,kind,()=>enter(kind),available,available ? null : offers[0]?.disabled_reason));
       }
     }
     if (stage==="targeting") {
       for (const option of contextTargets()) {
-        const related=contextOffers().find(offer=>offer.intent.target_instance_id===option.id);
         const target = button(name(option.id),option.id,()=>chooseTarget(option.id),option.enabled,
-          option.enabled?"":related?.disabled_reason);
+          option.enabled ? null : targetReason(option.id));
         target.dataset.actor=option.id;
         choices.append(target);
       }
@@ -326,9 +329,10 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
       }
       if (!offers.length) grid.append(el("p","",context==="items"
         ? "No items are currently available." : "No offered abilities."));
-      const available=moveOffers(current,true).some(offer=>
-        offer.enabled && (selected===null||offer.intent.target_instance_id===selected));
       if (context === "move") {
+        const superOffers = moveOffers(current, true).filter(offer =>
+          selected === null || offer.intent.target_instance_id === selected);
+        const available = superOffers.some(offer => offer.enabled);
         const activation = el("div","woodland-super-control");
         appendResources(activation,current.actor_instance_id,{onlySuper:true});
         activation.append(button(superMode?"Return to abilities":"Activate Super","super",()=>{
@@ -337,7 +341,7 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
             selected=null;stage="targeting";
           }
           render();
-        },available||superMode,available||superMode?"":"super_unavailable"));
+        }, available || superMode, superOffers[0]?.disabled_reason ?? "super_unavailable"));
         grid.append(activation);
       }
       choices.append(grid);
@@ -349,7 +353,8 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
     if (stage!=="loading") {
       const focus=Array.from(controls.querySelectorAll("button:not(:disabled)"));
       focusControl(focus.find(node=>node.dataset.choice===focusKey) ??
-        focus.find(node=>!["classic","super","back","options"].includes(node.dataset.choice)) ??
+        focus.find(node=>!node.hasAttribute("data-unavailable-action") &&
+          !["classic","super","back","options"].includes(node.dataset.choice)) ??
         focus[0]);
     }
   }
@@ -375,7 +380,7 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
     }}));
   }
 
-  async function reconcile(nextView, message) {
+  async function reconcile(nextView, message, rejectedStage) {
     if (!isCurrent()) return;
     currentView=nextView;
     onView(nextView);
@@ -383,9 +388,14 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
     const next = await runtime.combatEligibility();
     if (!isCurrent()) return;
     if (!next || next.battle_id!==battleId || !nextView.interaction_phase) {onExit(nextView);return;}
+    const sameOpportunity = rejectedStage && !nextView.settlement_pending &&
+      next.revision === current.revision && next.actor_instance_id === current.actor_instance_id;
     current=next;
-    selected=null;context=null;superMode=false;
-    stage=nextView.settlement_pending?"recovery":"commands";
+    if (sameOpportunity) stage=rejectedStage;
+    else {
+      selected=null;context=null;superMode=false;
+      stage=nextView.settlement_pending?"recovery":"commands";
+    }
     if (stage !== "recovery" && !next.action_opportunity) {
       onClassic(nextView);
       return;
@@ -433,12 +443,14 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
 
   async function execute(offer) {
     if (!offer.enabled||busy||!isCurrent()) return;
+    const previousStage = stage;
     busy=true;stage="execution";notice="";render();
     try {
       const result=await runtime.submitBattleIntent({kind:"battle_intent",...offer.intent});
       if(!isCurrent())return;
       if (result.accepted) await playBatch(result.result_batch);
-      await reconcile(result.view,result.accepted?"":pretty(result.rejection_reason));
+      await reconcile(result.view, "", result.accepted ? null : previousStage);
+      if (!result.accepted && isCurrent()) showUnavailable(result.rejection_reason);
     } catch {
       await recoverView("The result could not be confirmed. The current state was refreshed without retrying your action.");
     }
@@ -463,7 +475,10 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
     const pad=Array.from(navigator.getGamepads?.()??[]).find(value=>value?.mapping==="standard");
     const buttons=pad?.buttons??[];
     const press=(i)=>buttons[i]?.pressed&&!lastButtons[i];
-    if(document.activeElement && host.contains(document.activeElement)) {
+    const focused = document.activeElement;
+    if (focused?.closest("#unavailable-dialog[open]")) {
+      if (press(0) || press(1)) focused.click();
+    } else if (focused && host.contains(focused)) {
       if(press(12)||press(14))directional(-1);
       if(press(13)||press(15))directional(1);
       if(press(0)&&document.activeElement instanceof HTMLButtonElement) document.activeElement.click();

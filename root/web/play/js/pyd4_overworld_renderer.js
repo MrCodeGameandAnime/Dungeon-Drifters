@@ -29,11 +29,9 @@
     submenuOptions.setAttribute("aria-controls", "options-dialog");
     submenuOptions.addEventListener("click", openBrowserOptions);
   }
-  const characterScreensInWoodland = new Set([
-    "character", "skills", "respec_confirmation", "weapon", "equipment", "equipment_confirmation",
-  ]);
   const previewScreens = new Set([
-    ...characterScreensInWoodland, "items", "item_inspect", "healing_targets",
+    "character", "skills", "respec_confirmation", "weapon", "equipment", "equipment_confirmation",
+    "items", "item_inspect", "healing_targets",
   ]);
   const overworld = $("overworld-screen");
   let inExploration = false;
@@ -101,9 +99,8 @@
     previewScreen = inExploration && previewScreens.has(screen) ? screen : null;
     if (previewScreen) overworld.dataset.overworldPrototype = previewScreen;
     else delete overworld.dataset.overworldPrototype;
-    const woodlandCharacter = overworld.hasAttribute("data-woodland-main") &&
-      characterScreensInWoodland.has(previewScreen);
-    overworld.toggleAttribute("data-woodland-character", woodlandCharacter);
+    const detailOverWoodland = Boolean(previewScreen) && overworld.hasAttribute("data-woodland-main");
+    overworld.toggleAttribute("data-woodland-detail", detailOverWoodland);
     $("route-panel").inert = Boolean(previewScreen);
   }
 
@@ -307,7 +304,7 @@
   }
 
   function buttonForKey(scope, key) {
-    return Array.from(scope.querySelectorAll("button[data-command]:enabled"))
+    return Array.from(scope.querySelectorAll("button[data-command]:enabled:not([aria-disabled=true])"))
       .find(button => button.dataset.command === key);
   }
 
@@ -421,7 +418,7 @@
     } else {
       delete $("overworld-screen").dataset.detailScreen;
     }
-    if (!overworld.hasAttribute("data-woodland-character")) {
+    if (!overworld.hasAttribute("data-woodland-detail")) {
       renderOverworldRoute(view, characterMenuActive, mainScreen);
     }
     renderPlayer(view.character);

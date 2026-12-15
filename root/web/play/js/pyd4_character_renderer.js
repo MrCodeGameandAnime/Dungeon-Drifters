@@ -87,10 +87,10 @@
       row.append(number, label, value);
       if (stat.increase_visible) {
         row.append(makeButton(
-          stat.increase_enabled ? "[+1]" : disabledStatLabel(stat.disabled_reason),
+          stat.increase_enabled || context.bindUnavailable ? "[+1]" : disabledStatLabel(stat.disabled_reason),
           stat.increase_enabled ? { kind: "stat_increase", stat_name: stat.stat_name } : null,
           stat.increase_enabled,
-          null,
+          context.bindUnavailable ? stat.disabled_reason : null,
           "stat-increase",
         ));
       }

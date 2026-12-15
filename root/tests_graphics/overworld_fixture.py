@@ -8,12 +8,17 @@ from uuid import UUID
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "web_tests"))
 
 from m8_discovery_browser_fixtures import _game_at
+from app.game.new_game import create_new_game
 from app.items.equipment import EquipmentInstance
 from app.persistence.envelope import build_profile_envelope, serialize_profile_envelope
 from app.persistence.save_document import build_save_document
 
 
-game = _game_at("floor_four_rest_midpoint")
+game = (
+    create_new_game("branoc")
+    if "--woodland" in sys.argv
+    else _game_at("floor_four_rest_midpoint")
+)
 player = game.player_state
 player.gain_experience(player.level_state.next_threshold)
 for number, bonus in ((1, 1), (2, 2)):

@@ -161,7 +161,9 @@
           choice.disabled_reason,
           "expedition-choice",
         );
-        if (!choice.enabled) appendChoiceDetail(button, "choice-summary", choice.disabled_reason);
+        if (!choice.enabled && !context.bindUnavailable) {
+          appendChoiceDetail(button, "choice-summary", choice.disabled_reason);
+        }
         choices.append(button);
       }
     }

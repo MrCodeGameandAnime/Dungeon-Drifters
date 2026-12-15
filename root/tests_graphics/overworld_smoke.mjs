@@ -20,10 +20,10 @@ const click = (scope, name) => scope.getByRole("button", {name, exact:true}).cli
 const shot = (page, name) => evidence
   ? page.screenshot({path:path.join(evidence, name+".png")}) : undefined;
 const fixturePath = fileURLToPath(new URL("./overworld_fixture.py", import.meta.url));
-function loadFixture() {
+function loadFixture(...args) {
   for (const python of [process.env.DD_TEST_PYTHON, "python3", "python"].filter(Boolean)) {
     try {
-      return JSON.parse(execFileSync(python, [fixturePath], {encoding:"utf8"}));
+      return JSON.parse(execFileSync(python, [fixturePath, ...args], {encoding:"utf8"}));
     } catch (error) {
       if (error.code !== "ENOENT") throw error;
     }
@@ -65,7 +65,7 @@ async function woodlandLayout(page, initial = false) {
     const world = scene.querySelector(".woodland-world");
     const bar = document.querySelector("#woodland-overworld-bar");
     const route = document.querySelector("#route-panel");
-    const menu = document.querySelector("[data-woodland-character] > .overworld-detail-panel:not([hidden])");
+    const menu = document.querySelector("[data-woodland-detail] > .overworld-detail-panel:not([hidden])");
     if (initial) window.woodlandMenuScene = world;
     const rect = node => {
       const {left,top,right,bottom} = node.getBoundingClientRect();
@@ -80,7 +80,7 @@ async function woodlandLayout(page, initial = false) {
 }
 
 async function checkWoodlandMenu(page, baseline, open) {
-  await page.locator("[data-woodland-character]").waitFor({state:open ? "visible" : "detached", ...timeout});
+  await page.locator("[data-woodland-detail]").waitFor({state:open ? "visible" : "detached", ...timeout});
   const layout = await woodlandLayout(page);
   assert.deepEqual(layout.fixed, baseline.fixed);
   assert.equal(layout.backgroundInert, open);
@@ -111,6 +111,30 @@ async function openMobileCharacter(viewport, diagnosticName, fixture) {
   return page;
 }
 
+async function expectUnavailable(page, trigger, reason, input = "keyboard", screenshot) {
+  assert.equal(await trigger.getAttribute("aria-disabled"), "true");
+  assert.equal(await trigger.evaluate(button => button.disabled), false);
+  if (input === "keyboard") await trigger.press("Enter");
+  else {
+    await trigger.scrollIntoViewIfNeeded();
+    const {x,y,width,height} = await trigger.boundingBox();
+    if (input === "touch") await page.touchscreen.tap(x + width / 2, y + height / 2);
+    else await page.mouse.click(x + width / 2, y + height / 2);
+  }
+  const modal = page.getByRole("dialog", {name:"Unavailable",exact:true});
+  await modal.getByText(reason, {exact:true}).waitFor(timeout);
+  assert.equal(await modal.getByRole("button").count(), 1);
+  assert.ok(await modal.evaluate(dialog => dialog.matches(":modal") &&
+    getComputedStyle(dialog, "::backdrop").backgroundColor === "rgba(12, 10, 7, 0.62)"));
+  if (screenshot) await shot(page, screenshot);
+  const okay = modal.getByRole("button", {name:"OK",exact:true});
+  if (input === "touch") await okay.tap(timeout);
+  else if (input === "mouse") await okay.click(timeout);
+  else await page.keyboard.press("Escape");
+  await modal.waitFor({state:"hidden", ...timeout});
+  assert.ok(await trigger.evaluate(button => button === document.activeElement));
+}
+
 async function checkOptions(page) {
   const actions = page.locator("#overworld-options");
   const options = page.getByRole("dialog", {name:"Options"});
@@ -123,7 +147,8 @@ async function checkOptions(page) {
   assert.deepEqual(await woodlandLayout(page), baseline);
   const load = options.getByRole("button", {name:"Load",exact:true});
   assert.ok(await load.isDisabled());
-  assert.ok(await options.getByText("No usable saved game is available.", {exact:true}).isVisible());
+  await expectUnavailable(page, load, "No usable saved game is available.");
+  assert.ok(await options.isVisible());
   await click(options, "Quit");
   await options.getByRole("button", {name:"Confirm",exact:true}).waitFor(timeout);
   await click(options, "Cancel");
@@ -249,6 +274,23 @@ try {
   await checkWoodlandMenu(desktop, baseline, false);
   assert.ok(await desktop.locator("#overworld-options").getByRole("button", {name:"Character",exact:true})
     .evaluate(button => button === document.activeElement));
+  const desktopItems = desktop.locator("#items-panel");
+  const desktopItemsTrigger = desktop.locator("#overworld-options").getByRole("button", {name:"Items",exact:true});
+  await desktopItemsTrigger.press("Enter");
+  await desktopItems.getByText("No items are currently available.", {exact:true}).waitFor(timeout);
+  await checkWoodlandMenu(desktop, baseline, true);
+  const itemOverlay = await woodlandLayout(desktop);
+  const inspect = desktopItems.getByRole("button", {name:"Inspect",exact:true});
+  await expectUnavailable(desktop, inspect, "No item is currently selected.", "keyboard", "unavailable-desktop");
+  assert.deepEqual(await woodlandLayout(desktop), itemOverlay);
+  await expectUnavailable(desktop, desktopItems.getByRole("button", {name:"Craft",exact:true}),
+    "Crafting is unavailable here.", "mouse");
+  await desktopItems.getByText("No items are currently available.", {exact:true}).waitFor(timeout);
+  await shot(desktop, "woodland-items-desktop");
+  await desktop.keyboard.press("Escape");
+  await checkWoodlandMenu(desktop, baseline, false);
+  assert.ok(await desktopItemsTrigger.evaluate(button => button === document.activeElement));
+
   const desktopOptions = desktop.getByRole("dialog", {name:"Options"});
   await click(desktop.locator("#overworld-options"), "Options");
   await desktopOptions.locator('[data-options-action="load"]:enabled').waitFor(timeout);
@@ -267,8 +309,9 @@ try {
 
   const touch = await browser.newPage({viewport:{width:667,height:375},hasTouch:true,isMobile:true});
   log.watch(touch, "woodland-touch");
+  await touch.addInitScript(({key,value}) => localStorage.setItem(key,value), loadFixture("--woodland"));
   await start(touch);
-  await touch.locator('#drifter-options [data-drifter-id="branoc"]').tap(timeout);
+  await touch.locator("#continue-saved-game").tap(timeout);
   const touchBaseline = await woodlandLayout(touch, true);
   await touch.locator("#overworld-options").getByRole("button", {name:"Character",exact:true}).tap(timeout);
   const touchCharacter = touch.locator("#character-panel");
@@ -279,6 +322,31 @@ try {
   await shot(touch, "woodland-character-mobile");
   await touchCharacter.getByRole("button", {name:"Back",exact:true}).tap(timeout);
   await checkWoodlandMenu(touch, touchBaseline, false);
+
+  const touchItemsTrigger = touch.locator("#overworld-options").getByRole("button", {name:"Items",exact:true});
+  const touchItems = touch.locator("#items-panel");
+  const tapItemAction = name => touchItems.getByRole("button", {name,exact:true}).tap(timeout);
+  await touchItemsTrigger.tap(timeout);
+  await checkWoodlandMenu(touch, touchBaseline, true);
+  const touchPotion = touchItems.getByRole("button", {name:/Healing Potion x2/i});
+  await touchPotion.tap(timeout);
+  await tapItemAction("Inspect");
+  await touchItems.locator("#items-inspection").waitFor(timeout);
+  await checkWoodlandMenu(touch, touchBaseline, true);
+  await tapItemAction("Back");
+  await touchPotion.waitFor(timeout);
+  assert.equal(await touchPotion.getAttribute("aria-pressed"), "true");
+  const beforeNotification = await woodlandLayout(touch);
+  await expectUnavailable(touch, touchItems.getByRole("button", {name:"Use",exact:true}),
+    "This item cannot be used at this location.", "touch", "unavailable-mobile");
+  assert.deepEqual(await woodlandLayout(touch), beforeNotification);
+  assert.equal(await touchPotion.getAttribute("aria-pressed"), "true");
+  await checkMenuSpace(touchItems);
+  await checkWoodlandMenu(touch, touchBaseline, true);
+  await shot(touch, "woodland-items-mobile");
+  await tapItemAction("Back");
+  await checkWoodlandMenu(touch, touchBaseline, false);
+  assert.ok(await touchItemsTrigger.evaluate(button => button === document.activeElement));
   await touch.close();
 
   const fixture = loadFixture();

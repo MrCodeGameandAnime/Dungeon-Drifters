@@ -198,6 +198,15 @@ def _g2_opening_start(self, drifter_id='branoc'):
     self._game.player_state.super_resource.gain(100)
     return self.current_view()
 BrowserRuntime.start_game = _g2_opening_start
+_original_opening_submit = BrowserRuntime.submit_battle_intent
+_g2_first_intent = True
+def _g2_opening_submit(self, command):
+    global _g2_first_intent
+    if _g2_first_intent:
+        _g2_first_intent = False
+        command = dict(command, expected_revision=command["expected_revision"] + 1)
+    return _original_opening_submit(self, command)
+BrowserRuntime.submit_battle_intent = _g2_opening_submit
 `;
     await route.fulfill({response, body: (await response.text()) + setup});
   });
@@ -241,7 +250,14 @@ BrowserRuntime.start_game = _g2_opening_start
   assert.equal(await controls.getByRole("button", {name: "Crestgrave Reaping", exact: true}).count(), 0);
   assert.deepEqual(await ids(), openingIds);
   await page.emulateMedia({reducedMotion: "reduce"});
-  await controls.getByRole("button", {name: superOffer.intent.move_key, exact: true}).click();
+  const superMove = controls.getByRole("button", {name: superOffer.intent.move_key, exact: true});
+  await superMove.click();
+  const staleNotice = page.getByRole("dialog", {name:"Unavailable",exact:true});
+  await staleNotice.getByText("The battle has changed. Choose an action again.", {exact:true}).waitFor(timeout);
+  assert.deepEqual(await page.evaluate(() => window.DDCombatOperations.getEligibility()), initial.eligibility);
+  await staleNotice.getByRole("button", {name:"OK",exact:true}).click();
+  await staleNotice.waitFor({state:"hidden", ...timeout});
+  await superMove.click();
   await page.waitForFunction(contentId =>
     window.woodlandOpeningEvents.some(event => event.contentId === contentId), superOffer.move_content_id, timeout);
   await page.waitForFunction(() => {
@@ -350,6 +366,17 @@ try {
   await controls.getByRole("button",{name:"Goblin",exact:true}).click();
   assert.ok(!(await controls.locator(".woodland-detail").last().innerText()).includes("MP"));
   const abilities = await checkOverlay(page, battlefield);
+  const unavailableSuper = controls.getByRole("button",{name:"Activate Super",exact:true});
+  assert.equal(await unavailableSuper.getAttribute("aria-disabled"),"true");
+  await unavailableSuper.press("Enter");
+  const denial = page.getByRole("dialog",{name:"Unavailable",exact:true});
+  await denial.waitFor(timeout);
+  assert.match(await denial.locator("#unavailable-message").innerText(), /Super/);
+  await pressGamepad(page, 1);
+  await denial.waitFor({state:"hidden",...timeout});
+  assert.ok(await unavailableSuper.evaluate(button => button === document.activeElement));
+  assert.deepEqual(await page.evaluate(()=>window.DDCombatOperations.getEligibility()),before);
+  await checkOverlay(page,battlefield);
   if(evidence)await page.screenshot({path:path.join(evidence,"desktop-abilities.png")});
   await page.evaluate(()=>{
     window.g2Observed=[];

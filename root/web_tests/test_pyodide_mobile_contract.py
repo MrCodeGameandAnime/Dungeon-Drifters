@@ -90,7 +90,7 @@ def test_mobile_character_surfaces_isolate_the_page_and_keep_navigation_at_the_b
     smoke = (ROOT / "web_tests" / "browser_smoke.mjs").read_text()
 
     assert "dataset.detailScreen = view.screen" in javascript
-    assert '.overworld-screen[data-detail-screen]:not([data-woodland-character]) #route-panel' in css
+    assert '.overworld-screen[data-detail-screen]:not([data-woodland-detail]) #route-panel' in css
     assert "detail-page-content" in html
     assert ".detail-page-content" in css
     assert "mobileDetailLayout" in smoke
