@@ -1,6 +1,6 @@
 # G4 final qualification · Gates 8–9: Ritual Clearing Rest and Elite Patrol
 
-**Disposition:** Gates 8 and 9 passed the graphical checkpoint runner for supervisor review on December 15, 2026. All four authentic campaigns completed the Ritual Clearing Rest, won Elite Patrol, and saved at Final Approach Rest. They did not activate the Final Approach Rest or enter Goblin Lord.
+**Disposition:** Gates 8 and 9 passed the graphical checkpoint runner and were accepted by the supervisor on December 15, 2026. All four authentic campaigns completed the Ritual Clearing Rest, won Elite Patrol, and saved at Final Approach Rest. They did not activate the Final Approach Rest or enter Goblin Lord.
 
 **Tested gameplay source:** `2586a33d3fce43ead7523dcc33a3128bb959da47`. The graphics branch and documentation head before this evidence-only update were `053494bc8d89d7efeea309e6e0db07c7a05b963b`. No production source changed for these checkpoints.
 
@@ -27,7 +27,7 @@ Each battle produced unique resolved-result event IDs and observed non-idle Drif
 
 After each victory, the route reached `surface_rest_before_goblin_lord` and rendered the `final-rest` scene. The `Rest` action was enabled and no `Enter Battle` action was present. Each profile was saved through the shared Options → Save flow; the local save sequence advanced once from Gate 7. No Final Approach Rest recovery was activated and no Goblin Lord encounter was entered.
 
-In Joruun's 844×390 touch-enabled mobile emulation, the Ritual Rest action fell below the initial viewport. Playwright's button click scrolled it into view. This is the known, deferred mobile Rest visibility issue [#47](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/47); this checkpoint did not perform physical touch qualification. Combat controls were operated with Playwright mouse input.
+In Joruun's 844×390 touch-enabled mobile emulation, the Ritual Rest action fell below the initial viewport. Playwright's button click scrolled it into view. This reproduced the mobile Rest visibility issue [#47](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/47) on tested source `2586a33d3fce43ead7523dcc33a3128bb959da47`; physical touch qualification was not performed. The owner subsequently reported a candidate correction at `ccda6562f387fe4f04378486877c4ad8c9055487`. That revision was not included in these staged campaigns or verified by this report. Keep #47 open until the focused final-run landscape check directly verifies the correction and the owner accepts it. Combat controls were operated with Playwright mouse input.
 
 ## Evidence and limits
 
