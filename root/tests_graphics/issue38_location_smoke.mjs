@@ -45,6 +45,14 @@ async function verifyLocation(page, location, device, captureName) {
         return image && image.style.transform !== frame;
       }, {id:location.scene_id, clip, frame}, timeout);
     }
+    const bar = page.locator("#woodland-overworld-bar");
+    const rest = bar.getByRole("button", {name:"Rest", exact:true});
+    await rest.waitFor(timeout);
+    assert.ok(await rest.evaluate(button => {
+      const rect = button.getBoundingClientRect();
+      return rect.top >= 0 && rect.bottom <= innerHeight &&
+        button.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
+    }), "Rest is available inside the initial viewport");
   }
   if (evidence && captureName) {
     await page.screenshot({
@@ -59,6 +67,8 @@ async function verifyLocation(page, location, device, captureName) {
 try {
   const mobileNodes = new Set([
     "surface_rest_after_warrior_solo",
+    "surface_rest_after_shaman_pair",
+    "surface_rest_before_goblin_lord",
     "surface_dungeon_entrance",
   ]);
   for (const location of fixtures.locations) {

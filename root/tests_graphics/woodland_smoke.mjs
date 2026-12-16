@@ -20,7 +20,8 @@ async function checkOverlay(page, baseline, includeActors = true) {
     await page.locator('.woodland-world [data-clip$="-idle"]').first().waitFor(timeout);
     await page.waitForFunction(() => {
       const world = document.querySelector(".woodland-world");
-      return Math.abs(world.getBoundingClientRect().width - world.parentElement.clientWidth) < 1;
+      return Math.abs(world.getBoundingClientRect().width - Math.min(
+        world.parentElement.clientWidth, world.parentElement.clientHeight * 16 / 9)) < 1;
     },null,timeout);
   }
   const layout = await page.evaluate(({sameScene, includeActors}) => {

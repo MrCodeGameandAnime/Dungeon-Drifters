@@ -5,12 +5,12 @@
   --woodland-control-bg: linear-gradient(110deg, #25231adc, #171b16dc);
   --woodland-control-font: Georgia, "Times New Roman", serif;
   --woodland-overlay-inset: clamp(4px, 1vw, 14px);
-  --woodland-panel-width: 61rem;
+  --woodland-panel-width: clamp(61rem, 82vw, 105rem);
   --woodland-panel-inset: max(var(--woodland-overlay-inset), calc((100% - var(--woodland-panel-width)) / 2));
   --woodland-ui-size: clamp(.75rem, 1.55vw, .95rem);
 }
 #woodland-battle {
-  width: min(100%, 80rem);
+  width: 100%;
   margin-inline: auto;
   display: grid;
   min-height: 0;
@@ -48,15 +48,17 @@
 .woodland-viewport, [data-woodland-main] #route-panel {
   position: relative;
   isolation: isolate;
-  aspect-ratio: 16/9;
-  width: min(100cqw, calc(100cqh * 16 / 9));
-  background: #171b16;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(#171b1685, #171b1685), var(--woodland-bleed, none) center / cover no-repeat, #171b16;
   border: 1px solid var(--woodland-line);
 }
 [data-graphical-selection] .selection-screen,
 .overworld-screen[data-woodland-main] {
   container-type: size;
   display: grid;
+  width: 100%;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   padding: 0;
   overflow: hidden;
@@ -67,9 +69,8 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   gap: clamp(.4rem, 1.5cqw, 1.2rem);
-  width: min(100cqw, calc(100cqh * 16 / 9));
-  height: auto;
-  aspect-ratio: 16 / 9;
+  width: 100%;
+  height: 100%;
   padding: clamp(.4rem, 2.2cqw, 1.8rem) clamp(.5rem, 3.75cqw, 3rem);
   color: var(--woodland-ink);
   border: 1px solid var(--woodland-line);
@@ -82,6 +83,9 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+#selection-portal {
+  background: linear-gradient(#171b1678, #171b1678), var(--woodland-bleed, none) center / cover no-repeat;
 }
 [data-graphical-selection] .selection-content::before {
   content: "";
@@ -221,7 +225,9 @@
 .woodland-markers {
   position: absolute;
   z-index: 2;
-  inset: 0;
+  inset: var(--world-top, 0) auto auto var(--world-left, 0);
+  width: var(--world-width, 100%);
+  height: var(--world-height, 100%);
   pointer-events: none;
 }
 .woodland-markers .woodland-marker {
@@ -302,11 +308,36 @@
 .woodland-effects { font: .75rem/1.2 system-ui, sans-serif; color: #d3b990; }
 .woodland-ability-grid { flex: 2 1 16rem; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .25rem; }
 .woodland-super-control {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: minmax(0,1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: .4rem;
+}
+.woodland-super-control .woodland-resource { flex: 1 1 6rem; }
+.woodland-ability-layout {
+  --ability-height: max(96px, 27cqh);
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+}
+.woodland-ability-layout > .woodland-ability-grid,
+.woodland-ability-details {
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  padding: 3px;
+}
+.woodland-ability-layout > .woodland-ability-grid { max-height: var(--ability-height); }
+.woodland-ability-side {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: var(--ability-height);
+  gap: .2rem;
+}
+.woodland-ability-details { display: flex; flex-wrap: wrap; gap: .25rem; }
+#woodland-battle[data-stage="abilities"] .woodland-command-content:has(.woodland-ability-layout) {
+  max-block-size: none;
+  overflow: visible;
 }
 .woodland-detail { flex: 1 1 8rem; min-width: 0; padding: .3rem; border-inline-start: 1px solid #867451; }
 .woodland-detail:empty { display: none; }
@@ -340,6 +371,8 @@
 .woodland-route-scene[hidden] { display: none; }
 .woodland-route-scene .woodland-viewport {
   width: min(100%, 58svh * 16 / 9);
+  height: auto;
+  aspect-ratio: 16 / 9;
 }
 
 .woodland-exploration-scene {
@@ -353,6 +386,8 @@
 }
 [data-woodland-main] .woodland-exploration-scene .woodland-viewport {
   width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
   border: 0;
 }
 [data-woodland-main] #route-panel {
@@ -373,8 +408,8 @@
 .overworld-screen[data-woodland-detail] .overworld-detail-panel:not([hidden]) {
   --detail-bar-clearance: calc(44px + .6rem + 4px + .3rem);
   z-index: 4;
-  width: calc(min(100cqw, 100cqh * 16 / 9) - 2 * var(--woodland-overlay-inset));
-  height: calc(min(100cqh, 100cqw * 9 / 16) - 2 * var(--woodland-overlay-inset) - var(--detail-bar-clearance));
+  width: calc(100cqw - 2 * var(--woodland-overlay-inset));
+  height: calc(100cqh - 2 * var(--woodland-overlay-inset) - var(--detail-bar-clearance));
   margin: 0 0 var(--detail-bar-clearance);
 }
 
@@ -513,7 +548,7 @@ button.graphical-options-button::before {
   font: 700 clamp(.85rem, 1.35vw, 1.05rem)/1.15 var(--woodland-control-font);
 }
 [data-woodland-main] .parchment-map {
-  width: min(59%, 32rem, calc(58cqh * 1672 / 941));
+  width: min(50%, 32rem, calc(58cqh * 1672 / 941));
   right: -1px;
 }
 .parchment-map[hidden] { display: none; }
