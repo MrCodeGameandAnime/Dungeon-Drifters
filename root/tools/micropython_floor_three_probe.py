@@ -198,11 +198,13 @@ def _resolve_rest(state, node_id, next_node_id):
     if view.screen is not OverworldScreen.REST:
         raise AssertionError("Floor III recovery unexpectedly advanced the route")
     game = _game(state)
-    snapshot = game.snapshot()
     restored = game.clone()
-    if restored.snapshot() != snapshot:
-        raise AssertionError("Floor III Rest checkpoint changed on round-trip")
+    restored_snapshot = restored.snapshot()
     del restored
+    gc.collect()
+    if game.snapshot() != restored_snapshot:
+        raise AssertionError("Floor III Rest checkpoint changed on round-trip")
+    del restored_snapshot
     view = session.submit(ChooseOverworldAction(OverworldAction.SKIP_REST))
     game = _game(state)
     if view.screen is not OverworldScreen.MAIN:

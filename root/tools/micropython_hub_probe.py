@@ -465,7 +465,10 @@ def _complete_floor_one_battle(state, complete_battle, battle_number):
         raise AssertionError("Floor 1 Battle omitted a Drifter")
 
     state["floor_one_battle_compositions"].append(composition)
+    if battle_number == 10:
+        state["route_battle_factory"].capture_saved_game_state = True
     view = complete_battle(battle_view)
+    state["route_battle_factory"].capture_saved_game_state = False
     if session.active_battle is not None:
         raise AssertionError("completed Floor 1 Battle remained active")
     if battle_number < 10:
@@ -546,7 +549,9 @@ def _resolve_floor_one_midway_rest(state):
             raise AssertionError("midway Recover did not restore HP")
         if member.mana_resource.current != member.mana_resource.maximum:
             raise AssertionError("midway Recover did not restore Mana")
+    state["route_battle_factory"].capture_saved_game_state = True
     session.submit(ChooseOverworldAction(OverworldAction.SKIP_REST))
+    state["route_battle_factory"].capture_saved_game_state = False
     if session.current_view().screen is not OverworldScreen.MAIN:
         raise AssertionError("Continue Without Rest did not advance to battle six")
     _assert_rest_fallback(game, state)
@@ -568,7 +573,9 @@ def _resolve_floor_one_pre_boss_rest(state):
         (member.health.current, member.mana_resource.current)
         for member in (game.player_state,) + game.party_state.companions
     )
+    state["route_battle_factory"].capture_saved_game_state = True
     session.submit(ChooseOverworldAction(OverworldAction.SKIP_REST))
+    state["route_battle_factory"].capture_saved_game_state = False
     if session.current_view().screen is not OverworldScreen.MAIN:
         raise AssertionError("Continue Without Rest did not advance to the boss")
     _assert_rest_fallback(game, state)
@@ -598,6 +605,7 @@ def _assert_rest_fallback(game, state):
         or fallback.party_state.outing_rewards.items
     ):
         raise AssertionError("Rest fallback retained unsecured rewards")
+    state["route_battle_factory"].saved_game_state = None
 
 
 def _assert_floor_one_final_state(state):
@@ -667,6 +675,7 @@ def _assert_floor_one_final_state(state):
             raise AssertionError("Floor 1 boss clear did not restore HP")
         if member.mana_resource.current != member.mana_resource.maximum:
             raise AssertionError("Floor 1 boss clear did not restore Mana")
+    state["route_battle_factory"].saved_game_state = None
 
 
 def _dismantle_weapon_materials(state):
@@ -1061,9 +1070,11 @@ def _m2_return_talisman(state):
     expected_xp_each = adjusted_total // len(party_members)
     gold_before = party.shared_gold
     items_before = dict(party.shared_items)
+    state["route_battle_factory"].capture_saved_game_state = True
     talisman = session.submit(
         ChooseOverworldAction(OverworldAction.RETURN_WITH_TALISMAN)
     )
+    state["route_battle_factory"].capture_saved_game_state = False
     if talisman.screen is not OverworldScreen.HUB:
         raise AssertionError("Return Talisman did not return to the Hub")
     if tuple(
@@ -1103,6 +1114,8 @@ def _m2_return_talisman(state):
         or saved.party_state.shared_gold != gold_before
     ):
         raise AssertionError("saved Talisman outcome differs from the accepted result")
+
+    state["route_battle_factory"].saved_game_state = None
 
 
 def _m3_purchase_advancement(state):
