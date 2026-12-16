@@ -35,6 +35,17 @@ async function verifyLocation(page, location, device, captureName) {
     return image?.complete && image.naturalWidth > 0;
   }, location.scene_id, timeout);
   assert.equal(await page.locator("#location-label").innerText(), location.location_label);
+  if (location.scene_id.endsWith("-rest")) {
+    for (const clip of ["cflame", "csmoke", "cembers"]) {
+      const image = scene.locator('[data-clip="' + clip + '"] img');
+      await image.waitFor(timeout);
+      const frame = await image.evaluate(node => node.style.transform);
+      await page.waitForFunction(({id, clip, frame}) => {
+        const image = document.querySelector('[data-scene="' + id + '"] [data-clip="' + clip + '"] img');
+        return image && image.style.transform !== frame;
+      }, {id:location.scene_id, clip, frame}, timeout);
+    }
+  }
   if (evidence && captureName) {
     await page.screenshot({
       path:path.join(evidence, captureName + ".jpg"),
