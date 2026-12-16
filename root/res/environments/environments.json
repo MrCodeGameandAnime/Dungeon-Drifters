@@ -1,0 +1,1829 @@
+{
+  "schemaVersion": 1,
+  "canvas": [
+    1920,
+    1080
+  ],
+  "coordinates": "pixels, top-left origin",
+  "assets": {
+    "cflame": {
+      "path": "_shared/Animations/Campfire/Campfire Flame.png",
+      "cell": [
+        136,
+        148
+      ],
+      "columns": 4,
+      "frames": 16,
+      "frameMs": 80,
+      "playback": "loop",
+      "artPivot": [
+        68,
+        133
+      ]
+    },
+    "csmoke": {
+      "path": "_shared/Animations/Smoke/Campfire Smoke.png",
+      "cell": [
+        108,
+        214
+      ],
+      "columns": 4,
+      "frames": 16,
+      "frameMs": 320,
+      "playback": "loop",
+      "artPivot": [
+        30,
+        202
+      ]
+    },
+    "cembers": {
+      "path": "_shared/Animations/Embers/Campfire Embers.png",
+      "cell": [
+        62,
+        105
+      ],
+      "columns": 4,
+      "frames": 16,
+      "frameMs": 160,
+      "playback": "loop",
+      "artPivot": [
+        30,
+        96
+      ]
+    },
+    "entrydust": {
+      "path": "_shared/Animations/Dust/Entrance Dust Motes.png",
+      "cell": [
+        345,
+        202
+      ],
+      "columns": 4,
+      "frames": 16,
+      "frameMs": 500,
+      "playback": "loop"
+    },
+    "tidal": {
+      "path": "_shared/Animations/Water/Tidal Ripples.png",
+      "cell": [
+        310,
+        55
+      ],
+      "columns": 4,
+      "frames": 16,
+      "frameMs": 200,
+      "playback": "loop"
+    },
+    "leaves": {
+      "path": "_shared/Animations/Leaves/Falling Leaves.png",
+      "cell": [
+        314,
+        228
+      ],
+      "columns": 4,
+      "frames": 16,
+      "frameMs": 400,
+      "playback": "loop"
+    },
+    "thinmist": {
+      "path": "_shared/Animations/Mist/Thin Drift Mist.png",
+      "cell": [
+        560,
+        88
+      ],
+      "columns": 4,
+      "frames": 16,
+      "frameMs": 600,
+      "playback": "loop"
+    },
+    "ritualdrift": {
+      "path": "_shared/Animations/Ritual/Ritual Residue Drift.png",
+      "cell": [
+        312,
+        76
+      ],
+      "columns": 4,
+      "frames": 12,
+      "frameMs": 480,
+      "playback": "loop"
+    },
+    "mineralfall": {
+      "path": "_shared/Animations/Dust/Falling Mineral Dust.png",
+      "cell": [
+        218,
+        184
+      ],
+      "columns": 4,
+      "frames": 12,
+      "frameMs": 190,
+      "playback": "intermittent"
+    },
+    "ashdrift": {
+      "path": "_shared/Animations/Ash/Drifting Ash.png",
+      "cell": [
+        552,
+        196
+      ],
+      "columns": 4,
+      "frames": 16,
+      "frameMs": 500,
+      "playback": "loop"
+    },
+    "woodland-road-background": {
+      "path": "Dungeon Approach/Woodland Road/Background.png"
+    },
+    "woodland-road-combat-ground": {
+      "path": "Dungeon Approach/Woodland Road/Combat Ground.png"
+    },
+    "woodland-road-environment-master": {
+      "path": "Dungeon Approach/Woodland Road/Environment MASTER.png"
+    },
+    "woodland-road-foreground": {
+      "path": "Dungeon Approach/Woodland Road/Foreground.png"
+    },
+    "woodland-road-midground": {
+      "path": "Dungeon Approach/Woodland Road/Midground.png"
+    },
+    "woodland-rest-background": {
+      "path": "Dungeon Approach/Woodland Rest/Background.png"
+    },
+    "woodland-rest-campfire-flame": {
+      "path": "Dungeon Approach/Woodland Rest/Campfire Flame.png"
+    },
+    "woodland-rest-campfire-light": {
+      "path": "Dungeon Approach/Woodland Rest/Campfire Light.png"
+    },
+    "ritual-clearing-background": {
+      "path": "Dungeon Approach/Ritual Clearing/Background.png"
+    },
+    "ritual-clearing-environment-master": {
+      "path": "Dungeon Approach/Ritual Clearing/Environment MASTER.png"
+    },
+    "ritual-clearing-ritual-residue": {
+      "path": "Dungeon Approach/Ritual Clearing/Ritual Residue.png"
+    },
+    "final-approach-background": {
+      "path": "Dungeon Approach/Final Approach/Background.png"
+    },
+    "final-approach-environment-master": {
+      "path": "Dungeon Approach/Final Approach/Environment MASTER.png"
+    },
+    "final-approach-patrol-barricade": {
+      "path": "Dungeon Approach/Final Approach/Patrol Barricade.png"
+    },
+    "lord-battlefield-environment-master": {
+      "path": "Dungeon Approach/Goblin Lord Battlefield/Environment MASTER.png"
+    },
+    "dungeon-entrance-background": {
+      "path": "Dungeon Approach/Dungeon Entrance/Background.png"
+    },
+    "dungeon-entrance-environment-master": {
+      "path": "Dungeon Approach/Dungeon Entrance/Environment MASTER.png"
+    },
+    "dungeon-entrance-threshold-mist": {
+      "path": "Dungeon Approach/Dungeon Entrance/Threshold Mist.png"
+    },
+    "upper-stone-galleries-background": {
+      "path": "Floor I/Upper Stone Galleries/Background.png"
+    },
+    "upper-stone-galleries-peripheral-stone": {
+      "path": "Floor I/Upper Stone Galleries/Peripheral Stone.png"
+    },
+    "upper-stone-galleries-rest-light-kit": {
+      "path": "Floor I/Upper Stone Galleries/Rest Light Kit.png"
+    },
+    "upper-stone-galleries-animations-fire-support": {
+      "path": "Floor I/Upper Stone Galleries/Animations/Fire Support.png"
+    },
+    "upper-guard-court-environment-master": {
+      "path": "Floor I/Upper Guard Court/Environment MASTER.png"
+    },
+    "supported-workings-background": {
+      "path": "Floor II/Supported Workings/Background.png"
+    },
+    "supported-workings-rest-light-kit": {
+      "path": "Floor II/Supported Workings/Rest Light Kit.png"
+    },
+    "supported-workings-timber-foreground": {
+      "path": "Floor II/Supported Workings/Timber Foreground.png"
+    },
+    "supported-workings-animations-fire-support": {
+      "path": "Floor II/Supported Workings/Animations/Fire Support.png"
+    },
+    "fractured-ceiling-chamber-cave-in-dust": {
+      "path": "Floor II/Fractured Ceiling Chamber/Cave-In Dust.png"
+    },
+    "fractured-ceiling-chamber-cave-in-fragments": {
+      "path": "Floor II/Fractured Ceiling Chamber/Cave-In Fragments.png"
+    },
+    "fractured-ceiling-chamber-environment-master": {
+      "path": "Floor II/Fractured Ceiling Chamber/Environment MASTER.png"
+    },
+    "well-refuge-ancient-well": {
+      "path": "Floor II/Well Refuge/Ancient Well.png"
+    },
+    "well-refuge-environment-master": {
+      "path": "Floor II/Well Refuge/Environment MASTER.png"
+    },
+    "well-refuge-well-reflection": {
+      "path": "Floor II/Well Refuge/Well Reflection.png"
+    },
+    "lower-guard-court-environment-master": {
+      "path": "Floor II/Lower Guard Court/Environment MASTER.png"
+    },
+    "deep-stone-galleries-background": {
+      "path": "Floor III/Deep Stone Galleries/Background.png"
+    },
+    "deep-stone-galleries-peripheral-masonry": {
+      "path": "Floor III/Deep Stone Galleries/Peripheral Masonry.png"
+    },
+    "deep-refuge-background": {
+      "path": "Floor III/Deep Refuge/Background.png"
+    },
+    "deep-refuge-rest-light-kit": {
+      "path": "Floor III/Deep Refuge/Rest Light Kit.png"
+    },
+    "deep-refuge-animations-fire-support": {
+      "path": "Floor III/Deep Refuge/Animations/Fire Support.png"
+    },
+    "deep-goblin-court-environment-master": {
+      "path": "Floor III/Deep Goblin Court/Environment MASTER.png"
+    },
+    "flooded-arcades-background": {
+      "path": "Drowned Reliquary/Flooded Arcades/Background.png"
+    },
+    "flooded-arcades-peripheral-masonry": {
+      "path": "Drowned Reliquary/Flooded Arcades/Peripheral Masonry.png"
+    },
+    "flooded-arcades-peripheral-ripples": {
+      "path": "Drowned Reliquary/Flooded Arcades/Peripheral Ripples.png"
+    },
+    "dry-archive-ledge-ancient-well": {
+      "path": "Drowned Reliquary/Dry Archive Ledge/Ancient Well.png"
+    },
+    "dry-archive-ledge-archive-record-support": {
+      "path": "Drowned Reliquary/Dry Archive Ledge/Archive Record Support.png"
+    },
+    "dry-archive-ledge-environment-master": {
+      "path": "Drowned Reliquary/Dry Archive Ledge/Environment MASTER.png"
+    },
+    "dry-archive-ledge-forgotten-altar": {
+      "path": "Drowned Reliquary/Dry Archive Ledge/Forgotten Altar.png"
+    },
+    "curator-archive-court-background": {
+      "path": "Drowned Reliquary/Curator Archive Court/Background.png"
+    },
+    "curator-archive-court-water-sheen": {
+      "path": "Drowned Reliquary/Curator Archive Court/Water Sheen.png"
+    },
+    "ashen-gate-galleries-ash-haze": {
+      "path": "Ashen Vault/Ashen Gate Galleries/Ash Haze.png"
+    },
+    "ashen-gate-galleries-background": {
+      "path": "Ashen Vault/Ashen Gate Galleries/Background.png"
+    },
+    "ashen-gate-galleries-spirit-relic": {
+      "path": "Ashen Vault/Ashen Gate Galleries/Spirit Relic.png"
+    },
+    "regent-audience-court-background": {
+      "path": "Ashen Vault/Regent Audience Court/Background.png"
+    },
+    "regent-audience-court-high-ash-haze": {
+      "path": "Ashen Vault/Regent Audience Court/High Ash Haze.png"
+    },
+    "ritual-rest-campfire-hearth": {
+      "path": "rests/Ritual Clearing Rest/Campfire Hearth.png"
+    },
+    "ritual-rest-campfire-light": {
+      "path": "rests/Ritual Clearing Rest/Campfire Light.png"
+    },
+    "final-rest-campfire-hearth": {
+      "path": "rests/Final Approach Rest/Campfire Hearth.png"
+    },
+    "final-rest-campfire-light": {
+      "path": "rests/Final Approach Rest/Campfire Light.png"
+    }
+  },
+  "placements": {
+    "final-approach-leaves": {
+      "asset": "leaves",
+      "origin": [
+        410,
+        335
+      ],
+      "size": [
+        250,
+        183
+      ],
+      "opacity": 0.64,
+      "offsetMs": 2400
+    }
+  },
+  "fittedPolygonMasks": {
+    "curator": [
+      [
+        5,
+        6
+      ],
+      [
+        232,
+        3
+      ],
+      [
+        239,
+        10
+      ],
+      [
+        231,
+        23
+      ],
+      [
+        166,
+        27
+      ],
+      [
+        55,
+        23
+      ],
+      [
+        5,
+        20
+      ]
+    ],
+    "well": [
+      [
+        10,
+        3
+      ],
+      [
+        30,
+        1
+      ],
+      [
+        76,
+        1
+      ],
+      [
+        102,
+        5
+      ],
+      [
+        107,
+        11
+      ],
+      [
+        100,
+        17
+      ],
+      [
+        74,
+        22
+      ],
+      [
+        42,
+        22
+      ],
+      [
+        13,
+        17
+      ],
+      [
+        3,
+        11
+      ]
+    ],
+    "archive": [
+      [
+        4,
+        6
+      ],
+      [
+        292,
+        6
+      ],
+      [
+        296,
+        21
+      ],
+      [
+        270,
+        33
+      ],
+      [
+        246,
+        58
+      ],
+      [
+        64,
+        61
+      ],
+      [
+        51,
+        39
+      ],
+      [
+        12,
+        33
+      ]
+    ]
+  },
+  "tints": {
+    "cool": [
+      [
+        144,
+        156,
+        155
+      ],
+      0.26
+    ],
+    "warm": [
+      [
+        188,
+        158,
+        112
+      ],
+      0.2
+    ]
+  },
+  "environments": {
+    "woodland-road": {
+      "name": "Woodland Road",
+      "region": "Dungeon Approach",
+      "classification": "animated-layered",
+      "beforeActors": [
+        "woodland-road-background",
+        "woodland-road-midground",
+        "woodland-road-combat-ground",
+        {
+          "asset": "leaves",
+          "origin": [
+            330,
+            350
+          ],
+          "size": [
+            314,
+            228
+          ],
+          "opacity": 0.82,
+          "offsetMs": 0
+        }
+      ],
+      "afterActors": [
+        "woodland-road-foreground"
+      ],
+      "canonicalStill": [
+        "woodland-road-environment-master"
+      ],
+      "note": "Leaf patch stays behind the fight. Keep the fixed foreground on top.",
+      "authoredLocations": [
+        {
+          "route": "surface",
+          "location": "surface_goblin_solo"
+        },
+        {
+          "route": "surface",
+          "location": "surface_goblin_pair"
+        },
+        {
+          "route": "surface",
+          "location": "surface_warrior_solo"
+        },
+        {
+          "route": "surface",
+          "location": "surface_warrior_pair"
+        }
+      ]
+    },
+    "woodland-rest": {
+      "name": "Woodland Rest",
+      "region": "Dungeon Approach",
+      "classification": "animated-layered",
+      "beforeActors": [
+        "woodland-rest-background",
+        "woodland-rest-campfire-light",
+        {
+          "asset": "csmoke",
+          "origin": [
+            1261,
+            479
+          ],
+          "size": [
+            108,
+            214
+          ],
+          "opacity": 1.0,
+          "offsetMs": 1600
+        },
+        {
+          "asset": "cflame",
+          "origin": [
+            1221,
+            573
+          ],
+          "size": [
+            136,
+            148
+          ],
+          "opacity": 1.0,
+          "offsetMs": 0
+        },
+        {
+          "asset": "cembers",
+          "origin": [
+            1260,
+            584
+          ],
+          "size": [
+            62,
+            105
+          ],
+          "opacity": 1.0,
+          "offsetMs": 480
+        }
+      ],
+      "afterActors": [],
+      "canonicalStill": [
+        "woodland-rest-background",
+        "woodland-rest-campfire-light",
+        "woodland-rest-campfire-flame"
+      ],
+      "note": "Campfire reviewed with held Joruun pose.",
+      "states": {
+        "unlit": {
+          "beforeActors": [
+            "woodland-rest-background"
+          ]
+        }
+      },
+      "presentation": "rest",
+      "omittedDuringAnimation": [
+        "woodland-rest-campfire-flame"
+      ],
+      "authoredLocations": [
+        {
+          "route": "surface",
+          "location": "surface_rest_after_warrior_solo"
+        }
+      ]
+    },
+    "ritual-clearing": {
+      "name": "Ritual Clearing",
+      "region": "Dungeon Approach",
+      "classification": "animated-layered",
+      "beforeActors": [
+        "ritual-clearing-background",
+        {
+          "asset": "ritualdrift",
+          "origin": [
+            1268,
+            590
+          ],
+          "size": [
+            312,
+            76
+          ],
+          "opacity": 0.94,
+          "offsetMs": 480
+        }
+      ],
+      "afterActors": [],
+      "canonicalStill": [
+        "ritual-clearing-environment-master"
+      ],
+      "note": "Replace Ritual Residue. Omit this motion during recovery.",
+      "omittedDuringAnimation": [
+        "ritual-clearing-ritual-residue"
+      ],
+      "authoredLocations": [
+        {
+          "route": "surface",
+          "location": "surface_shaman_solo"
+        },
+        {
+          "route": "surface",
+          "location": "surface_shaman_pair"
+        }
+      ]
+    },
+    "final-approach": {
+      "name": "Final Approach",
+      "region": "Dungeon Approach",
+      "classification": "animated-layered",
+      "beforeActors": [
+        "final-approach-background",
+        "final-approach-patrol-barricade",
+        {
+          "placement": "final-approach-leaves"
+        }
+      ],
+      "afterActors": [],
+      "canonicalStill": [
+        "final-approach-environment-master"
+      ],
+      "note": "The patrol barricade remains fixed and can be omitted for recovery.",
+      "authoredLocations": [
+        {
+          "route": "surface",
+          "location": "surface_elite_patrol"
+        }
+      ]
+    },
+    "lord-battlefield": {
+      "name": "Goblin Lord Battlefield",
+      "region": "Dungeon Approach",
+      "classification": "animated-static",
+      "beforeActors": [
+        "lord-battlefield-environment-master",
+        {
+          "asset": "entrydust",
+          "origin": [
+            155,
+            354
+          ],
+          "size": [
+            345,
+            202
+          ],
+          "opacity": 0.77,
+          "offsetMs": 2500
+        }
+      ],
+      "afterActors": [],
+      "canonicalStill": [
+        "lord-battlefield-environment-master"
+      ],
+      "note": "Dust stays behind all actors, the existing Battle Standard, and the sampled cleaver trail.",
+      "externalProp": "Battle Standard is gameplay-owned.",
+      "authoredLocations": [
+        {
+          "route": "surface",
+          "location": "surface_goblin_lord"
+        }
+      ]
+    },
+    "dungeon-entrance": {
+      "name": "Dungeon Entrance",
+      "region": "Dungeon Approach",
+      "classification": "animated-layered",
+      "beforeActors": [
+        "dungeon-entrance-background",
+        {
+          "asset": "thinmist",
+          "origin": [
+            851,
+            645
+          ],
+          "size": [
+            560,
+            88
+          ],
+          "opacity": 0.88,
+          "offsetMs": 1800
+        }
+      ],
+      "afterActors": [],
+      "canonicalStill": [
+        "dungeon-entrance-environment-master"
+      ],
+      "note": "Replace Threshold Mist. Keep the threshold, architecture and Hub landing fixed.",
+      "omittedDuringAnimation": [
+        "dungeon-entrance-threshold-mist"
+      ],
+      "authoredLocations": [
+        {
+          "route": "surface",
+          "location": "surface_dungeon_entrance"
+        }
+      ]
+    },
+    "upper-stone-galleries": {
+      "name": "Upper Stone Galleries",
+      "region": "Floor I",
+      "classification": "animated-layered",
+      "beforeActors": [
+        "upper-stone-galleries-background",
+        {
+          "asset": "entrydust",
+          "origin": [
+            172,
+            374
+          ],
+          "size": [
+            345,
+            202
+          ],
+          "opacity": 1.0,
+          "offsetMs": 0
+        }
+      ],
+      "afterActors": [
+        "upper-stone-galleries-peripheral-stone"
+      ],
+      "canonicalStill": [
+        "upper-stone-galleries-background",
+        "upper-stone-galleries-peripheral-stone"
+      ],
+      "note": "Two Drifters and four Goblins, with an existing held Third Gate frame.",
+      "states": {
+        "recoveryStill": {
+          "layers": [
+            "upper-stone-galleries-background",
+            "upper-stone-galleries-peripheral-stone",
+            "upper-stone-galleries-rest-light-kit"
+          ]
+        },
+        "recovery": {
+          "beforeActors": [
+            "upper-stone-galleries-background",
+            {
+              "asset": "upper-stone-galleries-animations-fire-support",
+              "origin": [
+                1134,
+                716
+              ]
+            },
+            {
+              "asset": "csmoke",
+              "origin": [
+                1280,
+                621
+              ],
+              "size": [
+                75,
+                148
+              ],
+              "opacity": 0.84,
+              "offsetMs": 1600
+            },
+            {
+              "asset": "cflame",
+              "origin": [
+                1253,
+                687
+              ],
+              "size": [
+                94,
+                102
+              ],
+              "opacity": 0.88,
+              "offsetMs": 0
+            },
+            {
+              "asset": "cembers",
+              "origin": [
+                1280,
+                693
+              ],
+              "size": [
+                43,
+                72
+              ],
+              "opacity": 0.82,
+              "offsetMs": 480
+            }
+          ],
+          "afterActors": [
+            "upper-stone-galleries-peripheral-stone"
+          ],
+          "omittedDuringAnimation": [
+            "upper-stone-galleries-rest-light-kit"
+          ]
+        }
+      },
+      "authoredLocations": [
+        {
+          "route": "floor_one",
+          "location": "floor_one_battle_01"
+        },
+        {
+          "route": "floor_one",
+          "location": "floor_one_battle_02"
+        },
+        {
+          "route": "floor_one",
+          "location": "floor_one_battle_03"
+        },
+        {
+          "route": "floor_one",
+          "location": "floor_one_battle_04"
+        },
+        {
+          "route": "floor_one",
+          "location": "floor_one_battle_05"
+        },
+        {
+          "route": "floor_one",
+          "location": "floor_one_midway_rest"
+        },
+        {
+          "route": "floor_one",
+          "location": "floor_one_battle_06"
+        },
+        {
+          "route": "floor_one",
+          "location": "floor_one_battle_07"
+        },
+        {
+          "route": "floor_one",
+          "location": "floor_one_battle_08"
+        },
+        {
+          "route": "floor_one",
+          "location": "floor_one_battle_09"
+        },
+        {
+          "route": "floor_one",
+          "location": "floor_one_pre_boss_rest"
+        },
+        {
+          "route": "floor_one",
+          "location": "floor_one"
+        }
+      ]
+    },
+    "upper-guard-court": {
+      "name": "Upper Guard Court",
+      "region": "Floor I",
+      "classification": "animated-static",
+      "beforeActors": [
+        "upper-guard-court-environment-master",
+        {
+          "asset": "entrydust",
+          "origin": [
+            173,
+            303
+          ],
+          "size": [
+            345,
+            202
+          ],
+          "opacity": 0.82,
+          "offsetMs": 1500,
+          "tint": "warm"
+        }
+      ],
+      "afterActors": [],
+      "canonicalStill": [
+        "upper-guard-court-environment-master"
+      ],
+      "note": "Place the motes in the entrance spill; the independent Battle Standard stays outside the ambient stack.",
+      "externalProp": "Battle Standard is gameplay-owned.",
+      "authoredLocations": [
+        {
+          "route": "floor_one",
+          "location": "floor_one_battle_10"
+        }
+      ]
+    },
+    "supported-workings": {
+      "name": "Supported Workings",
+      "region": "Floor II",
+      "classification": "animated-layered",
+      "beforeActors": [
+        "supported-workings-background",
+        {
+          "asset": "entrydust",
+          "origin": [
+            146,
+            318
+          ],
+          "size": [
+            307,
+            180
+          ],
+          "opacity": 0.72,
+          "offsetMs": 3500,
+          "tint": "warm"
+        }
+      ],
+      "afterActors": [
+        "supported-workings-timber-foreground"
+      ],
+      "canonicalStill": [
+        "supported-workings-background",
+        "supported-workings-timber-foreground"
+      ],
+      "note": "Local motes over the permanent plate. Timbers stay stationary and the existing rest kit remains off on this combat preview.",
+      "states": {
+        "recoveryStill": {
+          "layers": [
+            "supported-workings-background",
+            "supported-workings-timber-foreground",
+            "supported-workings-rest-light-kit"
+          ]
+        },
+        "recovery": {
+          "beforeActors": [
+            "supported-workings-background",
+            {
+              "asset": "supported-workings-animations-fire-support",
+              "origin": [
+                1190,
+                713
+              ]
+            },
+            {
+              "asset": "csmoke",
+              "origin": [
+                1323,
+                618
+              ],
+              "size": [
+                75,
+                148
+              ],
+              "opacity": 0.84,
+              "offsetMs": 1600
+            },
+            {
+              "asset": "cflame",
+              "origin": [
+                1296,
+                684
+              ],
+              "size": [
+                94,
+                102
+              ],
+              "opacity": 0.88,
+              "offsetMs": 0
+            },
+            {
+              "asset": "cembers",
+              "origin": [
+                1323,
+                690
+              ],
+              "size": [
+                43,
+                72
+              ],
+              "opacity": 0.82,
+              "offsetMs": 480
+            }
+          ],
+          "afterActors": [
+            "supported-workings-timber-foreground"
+          ],
+          "omittedDuringAnimation": [
+            "supported-workings-rest-light-kit"
+          ]
+        }
+      },
+      "authoredLocations": [
+        {
+          "route": "floor_two",
+          "location": "floor_two_battle_01"
+        },
+        {
+          "route": "floor_two",
+          "location": "floor_two_battle_02"
+        },
+        {
+          "route": "floor_two",
+          "location": "floor_two_battle_03"
+        },
+        {
+          "route": "floor_two",
+          "location": "floor_two_battle_04"
+        },
+        {
+          "route": "floor_two",
+          "location": "floor_two_midway_rest"
+        },
+        {
+          "route": "floor_two",
+          "location": "floor_two_battle_06"
+        },
+        {
+          "route": "floor_two",
+          "location": "floor_two_battle_07"
+        },
+        {
+          "route": "floor_two",
+          "location": "floor_two_battle_08"
+        },
+        {
+          "route": "floor_two",
+          "location": "floor_two_battle_09"
+        },
+        {
+          "route": "floor_two",
+          "location": "floor_two_midway_rest` / `floor_two_d3_recruitment"
+        },
+        {
+          "route": "floor_two",
+          "location": "floor_two"
+        }
+      ]
+    },
+    "fractured-ceiling-chamber": {
+      "name": "Fractured Ceiling Chamber",
+      "region": "Floor II",
+      "classification": "animated-static",
+      "beforeActors": [
+        "fractured-ceiling-chamber-environment-master",
+        {
+          "asset": "mineralfall",
+          "origin": [
+            860,
+            327
+          ],
+          "size": [
+            218,
+            184
+          ],
+          "opacity": 0.92,
+          "offsetMs": 0,
+          "idleMs": [
+            10000,
+            20000
+          ],
+          "reviewIdleMs": 12000
+        }
+      ],
+      "afterActors": [],
+      "canonicalStill": [
+        "fractured-ceiling-chamber-environment-master"
+      ],
+      "note": "Idle mineral fall only. Neither Cave-In Fragments nor Cave-In Dust from the gameplay-event study is active here.",
+      "states": {
+        "caveInArtStudy": {
+          "beforeActors": [
+            "fractured-ceiling-chamber-environment-master",
+            "fractured-ceiling-chamber-cave-in-fragments",
+            "fractured-ceiling-chamber-cave-in-dust"
+          ]
+        }
+      },
+      "authoredLocations": [
+        {
+          "route": "floor_two",
+          "location": "floor_two_battle_05"
+        }
+      ]
+    },
+    "well-refuge": {
+      "name": "Well Refuge",
+      "region": "Floor II",
+      "classification": "animated-static",
+      "beforeActors": [
+        "well-refuge-environment-master",
+        "well-refuge-ancient-well",
+        {
+          "asset": "tidal",
+          "origin": [
+            1301,
+            664
+          ],
+          "size": [
+            110,
+            24
+          ],
+          "opacity": 0.78,
+          "offsetMs": 1000,
+          "frameMs": 250,
+          "mask": "well"
+        }
+      ],
+      "afterActors": [],
+      "canonicalStill": [
+        "well-refuge-environment-master"
+      ],
+      "note": "Discovery view only. Replace Well Reflection when the Ancient Well is shown; omit both well motion and well prop in the idle clean plate.",
+      "states": {
+        "idle": {
+          "beforeActors": [
+            "well-refuge-environment-master"
+          ]
+        },
+        "discoveryStill": {
+          "beforeActors": [
+            "well-refuge-environment-master",
+            "well-refuge-ancient-well",
+            "well-refuge-well-reflection"
+          ]
+        }
+      },
+      "omittedDuringAnimation": [
+        "well-refuge-well-reflection"
+      ],
+      "authoredLocations": [
+        {
+          "route": "floor_two",
+          "location": "floor_two_pre_boss_rest"
+        },
+        {
+          "route": "floor_two",
+          "location": "floor_two_pre_boss_rest"
+        },
+        {
+          "route": "floor_two",
+          "location": "floor_two_pre_boss_rest` / `ancient_well_floor2_01"
+        }
+      ]
+    },
+    "lower-guard-court": {
+      "name": "Lower Guard Court",
+      "region": "Floor II",
+      "classification": "animated-static",
+      "beforeActors": [
+        "lower-guard-court-environment-master",
+        {
+          "asset": "entrydust",
+          "origin": [
+            235,
+            350
+          ],
+          "size": [
+            280,
+            164
+          ],
+          "opacity": 0.54,
+          "offsetMs": 4500,
+          "tint": "warm"
+        }
+      ],
+      "afterActors": [],
+      "canonicalStill": [
+        "lower-guard-court-environment-master"
+      ],
+      "note": "Far-left dust behind the full roster and the independent standard.",
+      "externalProp": "Battle Standard is gameplay-owned.",
+      "authoredLocations": [
+        {
+          "route": "floor_two",
+          "location": "floor_two_battle_10"
+        }
+      ]
+    },
+    "deep-stone-galleries": {
+      "name": "Deep Stone Galleries",
+      "region": "Floor III",
+      "classification": "animated-layered",
+      "beforeActors": [
+        "deep-stone-galleries-background",
+        {
+          "asset": "thinmist",
+          "origin": [
+            1062,
+            514
+          ],
+          "size": [
+            415,
+            67
+          ],
+          "opacity": 0.63,
+          "offsetMs": 4800,
+          "tint": "cool"
+        }
+      ],
+      "afterActors": [
+        "deep-stone-galleries-peripheral-masonry"
+      ],
+      "canonicalStill": [
+        "deep-stone-galleries-background",
+        "deep-stone-galleries-peripheral-masonry"
+      ],
+      "note": "Cool mist stays in a remote back bay, separated from the foreground masonry.",
+      "authoredLocations": [
+        {
+          "route": "floor_three",
+          "location": "floor_three_battle_01"
+        },
+        {
+          "route": "floor_three",
+          "location": "floor_three_battle_02"
+        },
+        {
+          "route": "floor_three",
+          "location": "floor_three_battle_03"
+        },
+        {
+          "route": "floor_three",
+          "location": "floor_three_battle_04"
+        },
+        {
+          "route": "floor_three",
+          "location": "floor_three_battle_05"
+        },
+        {
+          "route": "floor_three",
+          "location": "floor_three_battle_06"
+        },
+        {
+          "route": "floor_three",
+          "location": "floor_three_battle_07"
+        },
+        {
+          "route": "floor_three",
+          "location": "floor_three_battle_08"
+        },
+        {
+          "route": "floor_three",
+          "location": "floor_three_battle_09"
+        },
+        {
+          "route": "floor_three",
+          "location": "floor_three"
+        }
+      ]
+    },
+    "deep-refuge": {
+      "name": "Deep Refuge",
+      "region": "Floor III",
+      "classification": "layered",
+      "beforeActors": [
+        "deep-refuge-background"
+      ],
+      "afterActors": [],
+      "canonicalStill": [
+        "deep-refuge-background",
+        "deep-refuge-rest-light-kit"
+      ],
+      "note": "Use the stationary fire support and shared campfire trio. Omit the original combined Rest Light Kit in the animated stack.",
+      "omittedDuringAnimation": [
+        "deep-refuge-rest-light-kit"
+      ],
+      "states": {
+        "recovery": {
+          "beforeActors": [
+            "deep-refuge-background",
+            {
+              "asset": "deep-refuge-animations-fire-support",
+              "origin": [
+                1161,
+                723
+              ]
+            },
+            {
+              "asset": "csmoke",
+              "origin": [
+                1310,
+                628
+              ],
+              "size": [
+                75,
+                148
+              ],
+              "opacity": 0.84,
+              "offsetMs": 1600
+            },
+            {
+              "asset": "cflame",
+              "origin": [
+                1283,
+                694
+              ],
+              "size": [
+                94,
+                102
+              ],
+              "opacity": 0.88,
+              "offsetMs": 0
+            },
+            {
+              "asset": "cembers",
+              "origin": [
+                1310,
+                700
+              ],
+              "size": [
+                43,
+                72
+              ],
+              "opacity": 0.82,
+              "offsetMs": 480
+            }
+          ],
+          "afterActors": [],
+          "omittedDuringAnimation": [
+            "deep-refuge-rest-light-kit"
+          ]
+        }
+      },
+      "authoredLocations": [
+        {
+          "route": "floor_three",
+          "location": "floor_three_midway_rest"
+        },
+        {
+          "route": "floor_three",
+          "location": "floor_three_pre_boss_rest"
+        }
+      ]
+    },
+    "deep-goblin-court": {
+      "name": "Deep Goblin Court",
+      "region": "Floor III",
+      "classification": "animated-static",
+      "beforeActors": [
+        "deep-goblin-court-environment-master",
+        {
+          "asset": "entrydust",
+          "origin": [
+            721,
+            285
+          ],
+          "size": [
+            292,
+            171
+          ],
+          "opacity": 0.55,
+          "offsetMs": 5500,
+          "tint": "cool"
+        }
+      ],
+      "afterActors": [],
+      "canonicalStill": [
+        "deep-goblin-court-environment-master"
+      ],
+      "note": "Rear-bay dust behind the full 4v3 encounter, the Battle Standard, and the sampled attack/Super layers.",
+      "externalProp": "Battle Standard is gameplay-owned.",
+      "authoredLocations": [
+        {
+          "route": "floor_three",
+          "location": "floor_three_battle_10"
+        }
+      ]
+    },
+    "flooded-arcades": {
+      "name": "Flooded Arcades",
+      "region": "Drowned Reliquary",
+      "classification": "animated-layered",
+      "beforeActors": [
+        "flooded-arcades-background",
+        {
+          "asset": "tidal",
+          "origin": [
+            1218,
+            561
+          ],
+          "size": [
+            310,
+            55
+          ],
+          "opacity": 1.0,
+          "offsetMs": 0
+        }
+      ],
+      "afterActors": [
+        "flooded-arcades-peripheral-masonry"
+      ],
+      "canonicalStill": [
+        "flooded-arcades-background",
+        "flooded-arcades-peripheral-ripples",
+        "flooded-arcades-peripheral-masonry"
+      ],
+      "note": "Two Drifters. All late enemy sprite dependencies remain.",
+      "omittedDuringAnimation": [
+        "flooded-arcades-peripheral-ripples"
+      ],
+      "authoredLocations": [
+        {
+          "route": "floor_four",
+          "location": "floor_four_battle_01"
+        },
+        {
+          "route": "floor_four",
+          "location": "floor_four_battle_02"
+        },
+        {
+          "route": "floor_four",
+          "location": "floor_four_battle_03"
+        },
+        {
+          "route": "floor_four",
+          "location": "floor_four_battle_04"
+        },
+        {
+          "route": "floor_four",
+          "location": "floor_four_battle_05"
+        },
+        {
+          "route": "floor_four",
+          "location": "floor_four_battle_06"
+        },
+        {
+          "route": "floor_four",
+          "location": "floor_four_battle_07"
+        },
+        {
+          "route": "floor_four",
+          "location": "floor_four_battle_08"
+        },
+        {
+          "route": "floor_four",
+          "location": "floor_four_battle_09"
+        },
+        {
+          "route": "floor_four",
+          "location": "floor_four_battle_08"
+        }
+      ]
+    },
+    "dry-archive-ledge": {
+      "name": "Dry Archive Ledge",
+      "region": "Drowned Reliquary",
+      "classification": "animated-static",
+      "beforeActors": [
+        "dry-archive-ledge-environment-master",
+        {
+          "asset": "thinmist",
+          "origin": [
+            386,
+            487
+          ],
+          "size": [
+            310,
+            68
+          ],
+          "opacity": 0.57,
+          "offsetMs": 2400,
+          "mask": "archive"
+        }
+      ],
+      "afterActors": [],
+      "canonicalStill": [
+        "dry-archive-ledge-environment-master"
+      ],
+      "note": "Mask the mist to the open water seen through the far arch. Discovery pieces remain independent and static.",
+      "conditionalLayers": [
+        {
+          "asset": "dry-archive-ledge-ancient-well",
+          "when": "well discovery"
+        },
+        {
+          "asset": "dry-archive-ledge-forgotten-altar",
+          "when": "altar interaction"
+        },
+        {
+          "asset": "dry-archive-ledge-archive-record-support",
+          "when": "archive record presentation"
+        }
+      ],
+      "authoredLocations": [
+        {
+          "route": "floor_four",
+          "location": "floor_four_rest_midpoint"
+        },
+        {
+          "route": "floor_four",
+          "location": "floor_four_rest_pre_boss"
+        },
+        {
+          "route": "floor_four",
+          "location": "floor_four_rest_midpoint` / `ancient_well_floor4_01"
+        },
+        {
+          "route": "floor_four",
+          "location": "floor_four_rest_pre_boss` / `forgotten_altar_floor4_01"
+        },
+        {
+          "route": "floor_four",
+          "location": "m8_pair_scene_branoc_azhvielle"
+        },
+        {
+          "route": "floor_four",
+          "location": "m8_pair_scene_branoc_joruun"
+        },
+        {
+          "route": "floor_four",
+          "location": "m8_pair_scene_branoc_zhaivra"
+        },
+        {
+          "route": "floor_four",
+          "location": "m8_pair_scene_azhvielle_joruun"
+        },
+        {
+          "route": "floor_four",
+          "location": "m8_pair_scene_azhvielle_zhaivra"
+        },
+        {
+          "route": "floor_four",
+          "location": "m8_pair_scene_joruun_zhaivra"
+        },
+        {
+          "route": "floor_four",
+          "location": "m8_azh_archive_memory"
+        }
+      ]
+    },
+    "curator-archive-court": {
+      "name": "Curator Archive Court",
+      "region": "Drowned Reliquary",
+      "classification": "animated-layered",
+      "beforeActors": [
+        "curator-archive-court-background",
+        {
+          "asset": "tidal",
+          "origin": [
+            1451,
+            650
+          ],
+          "size": [
+            245,
+            29
+          ],
+          "opacity": 0.74,
+          "offsetMs": 1400,
+          "mask": "curator"
+        }
+      ],
+      "afterActors": [],
+      "canonicalStill": [
+        "curator-archive-court-background",
+        "curator-archive-court-water-sheen"
+      ],
+      "note": "Use the clean Background and replace Water Sheen. Motion is confined to an off-lane water strip.",
+      "omittedDuringAnimation": [
+        "curator-archive-court-water-sheen"
+      ],
+      "authoredLocations": [
+        {
+          "route": "floor_four",
+          "location": "floor_four_battle_10"
+        }
+      ]
+    },
+    "ashen-gate-galleries": {
+      "name": "Ashen Gate Galleries",
+      "region": "Ashen Vault",
+      "classification": "animated-layered",
+      "beforeActors": [
+        "ashen-gate-galleries-background",
+        {
+          "asset": "ashdrift",
+          "origin": [
+            1060,
+            401
+          ],
+          "size": [
+            584,
+            194
+          ],
+          "opacity": 0.86,
+          "offsetMs": 2000
+        }
+      ],
+      "afterActors": [],
+      "canonicalStill": [
+        "ashen-gate-galleries-background",
+        "ashen-gate-galleries-ash-haze"
+      ],
+      "note": "The independent Spirit Relic appears only in the discovery state.",
+      "conditionalLayers": [
+        {
+          "asset": "ashen-gate-galleries-spirit-relic",
+          "when": "relic discovery"
+        }
+      ],
+      "omittedDuringAnimation": [
+        "ashen-gate-galleries-ash-haze"
+      ],
+      "authoredLocations": [
+        {
+          "route": "floor_five_approach",
+          "location": "floor_five_battle_01"
+        },
+        {
+          "route": "floor_five_approach",
+          "location": "floor_five_battle_02"
+        },
+        {
+          "route": "floor_five_approach",
+          "location": "floor_five_battle_03"
+        },
+        {
+          "route": "floor_five_approach",
+          "location": "floor_five_rest_midpoint"
+        },
+        {
+          "route": "floor_five_approach",
+          "location": "floor_five_battle_04"
+        },
+        {
+          "route": "floor_five_approach",
+          "location": "floor_five_battle_05"
+        },
+        {
+          "route": "floor_five_approach",
+          "location": "floor_five_battle_06"
+        },
+        {
+          "route": "floor_five_approach",
+          "location": "floor_five_rest_midpoint` / `spirit_relic_floor5_01"
+        },
+        {
+          "route": "floor_five_approach",
+          "location": "m8_ashen_arena_revealed"
+        }
+      ]
+    },
+    "regent-audience-court": {
+      "name": "Regent Audience Court",
+      "region": "Ashen Vault",
+      "classification": "animated-layered",
+      "beforeActors": [
+        "regent-audience-court-background",
+        {
+          "asset": "ashdrift",
+          "origin": [
+            891,
+            273
+          ],
+          "size": [
+            690,
+            222
+          ],
+          "opacity": 0.53,
+          "offsetMs": 5000,
+          "tint": "cool"
+        }
+      ],
+      "afterActors": [],
+      "canonicalStill": [
+        "regent-audience-court-background",
+        "regent-audience-court-high-ash-haze"
+      ],
+      "note": "Replace High Ash Haze. Use a lower opacity and a different start phase from Ashen Gate Galleries.",
+      "omittedDuringAnimation": [
+        "regent-audience-court-high-ash-haze"
+      ],
+      "authoredLocations": [
+        {
+          "route": "floor_five_reunion",
+          "location": "floor_five_reunion_battle_01"
+        }
+      ]
+    },
+    "ritual-rest": {
+      "name": "Ritual Clearing Rest",
+      "region": "Dungeon Approach",
+      "classification": "environmental-variant",
+      "baseEnvironment": "ritual-clearing",
+      "presentation": "rest",
+      "beforeActors": [
+        "ritual-clearing-background",
+        "ritual-rest-campfire-hearth",
+        "ritual-rest-campfire-light",
+        {
+          "asset": "csmoke",
+          "origin": [
+            1012,
+            465
+          ],
+          "size": [
+            108,
+            214
+          ],
+          "opacity": 0.86,
+          "offsetMs": 1600
+        },
+        {
+          "asset": "cflame",
+          "origin": [
+            974,
+            564
+          ],
+          "size": [
+            136,
+            148
+          ],
+          "opacity": 1.0,
+          "offsetMs": 0
+        },
+        {
+          "asset": "cembers",
+          "origin": [
+            1013,
+            571
+          ],
+          "size": [
+            62,
+            105
+          ],
+          "opacity": 0.88,
+          "offsetMs": 480
+        }
+      ],
+      "afterActors": [],
+      "canonicalStill": {
+        "sampleMs": 0
+      },
+      "states": {
+        "unlit": {
+          "beforeActors": [
+            "ritual-clearing-background",
+            "ritual-rest-campfire-hearth"
+          ]
+        }
+      },
+      "omittedFromBase": [
+        "ritual-clearing-ritual-residue",
+        "ritualdrift"
+      ],
+      "composition": {
+        "hearthRegistration": [
+          1042,
+          692
+        ],
+        "drifterSide": "left",
+        "informationRegion": "lower-right",
+        "commandRegion": "bottom"
+      },
+      "authoredLocations": [
+        {
+          "route": "surface",
+          "location": "surface_rest_after_shaman_pair"
+        }
+      ]
+    },
+    "final-rest": {
+      "name": "Final Approach Rest",
+      "region": "Dungeon Approach",
+      "classification": "environmental-variant",
+      "baseEnvironment": "final-approach",
+      "presentation": "rest",
+      "beforeActors": [
+        "final-approach-background",
+        "final-rest-campfire-hearth",
+        "final-rest-campfire-light",
+        {
+          "placement": "final-approach-leaves"
+        },
+        {
+          "asset": "csmoke",
+          "origin": [
+            1316,
+            445
+          ],
+          "size": [
+            95,
+            188
+          ],
+          "opacity": 0.85,
+          "offsetMs": 1600
+        },
+        {
+          "asset": "cflame",
+          "origin": [
+            1282,
+            529
+          ],
+          "size": [
+            120,
+            130
+          ],
+          "opacity": 0.96,
+          "offsetMs": 0
+        },
+        {
+          "asset": "cembers",
+          "origin": [
+            1317,
+            539
+          ],
+          "size": [
+            55,
+            93
+          ],
+          "opacity": 0.88,
+          "offsetMs": 480
+        }
+      ],
+      "afterActors": [],
+      "canonicalStill": {
+        "sampleMs": 0
+      },
+      "states": {
+        "unlit": {
+          "beforeActors": [
+            "final-approach-background",
+            "final-rest-campfire-hearth",
+            {
+              "placement": "final-approach-leaves"
+            }
+          ]
+        }
+      },
+      "omittedFromBase": [
+        "final-approach-patrol-barricade"
+      ],
+      "composition": {
+        "hearthRegistration": [
+          1342,
+          642
+        ],
+        "drifterSide": "left",
+        "informationRegion": "lower-right",
+        "commandRegion": "bottom"
+      },
+      "authoredLocations": [
+        {
+          "route": "surface",
+          "location": "surface_rest_before_goblin_lord"
+        }
+      ]
+    }
+  }
+}
