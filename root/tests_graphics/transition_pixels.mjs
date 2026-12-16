@@ -14,6 +14,7 @@ try {
     <!doctype html><link rel="stylesheet" href="/woodland/woodland.css">
     <style>
       body { margin:0; background:lime }
+      #stage { width:100vw; height:100vh }
       .woodland-layer { visibility:hidden }
       [data-layer=hero], [data-layer=foe] { visibility:visible }
       [data-layer=hero] { transform:translate(180px,200px) !important }
