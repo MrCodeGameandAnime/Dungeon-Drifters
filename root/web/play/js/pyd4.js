@@ -7,8 +7,18 @@
   let startup = null;
   const params = new URLSearchParams(window.location.search);
   const preview = params.get("graphics");
-  const woodlandEnabled = preview === "woodland" || preview === "approach";
+  const woodlandEnabled = preview === null || preview === "woodland" || preview === "approach";
   const overworldPrototype = woodlandEnabled && params.get("overworld") !== "classic";
+  const presentationLink = document.getElementById("presentation-link");
+  const presentationUrl = new URL(window.location.href);
+  if (woodlandEnabled) {
+    presentationUrl.searchParams.set("graphics", "classic");
+  } else {
+    presentationUrl.searchParams.delete("graphics");
+    presentationUrl.searchParams.delete("overworld");
+    presentationLink.textContent = "Graphical presentation";
+  }
+  presentationLink.href = presentationUrl.href;
   let routeScene = null;
   let routeSceneKey = null;
   let routeSceneVersion = 0;

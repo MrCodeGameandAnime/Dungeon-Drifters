@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const baseUrl = (process.argv[2] || "http://127.0.0.1:8765").replace(/\/$/, "");
+const classicUrl = `${baseUrl}/?graphics=classic`;
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pythonCandidates = [
   process.env.PYTHON,
@@ -1187,7 +1188,7 @@ try {
       body: `${source}\nimport random\nrandom.seed(42)\n`,
     });
   });
-  await page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" }).catch(async (error) => {
+  await page.goto(classicUrl, { waitUntil: "domcontentloaded" }).catch(async (error) => {
     const navigationState = await page.evaluate(() => ({
       readyState: document.readyState,
       scripts: Array.from(document.scripts, (script) => ({
@@ -2299,7 +2300,7 @@ try {
     floorOneClearedHub: floorOneClearedHubProjection,
     floorOneReplayHub: floorOneReplayHubProjection,
   });
-  await targetPage.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
+  await targetPage.goto(classicUrl, { waitUntil: "domcontentloaded" });
   await targetPage.waitForFunction(() => typeof window.__resolvePyodide === "function");
   requireCondition(
     await targetPage.locator("#start-screen").isVisible() &&
@@ -6013,7 +6014,7 @@ try {
         body: `${source}\nimport random\nrandom.seed(2)\n`,
       });
     });
-    await discoveryPage.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
+    await discoveryPage.goto(classicUrl, { waitUntil: "domcontentloaded" });
     await discoveryPage.waitForFunction(() => window.__DD_BROWSER_READY__ === true, null, {
       timeout: 120000,
     });
@@ -6170,7 +6171,7 @@ try {
   const m5Page = await browser.newPage();
   m5Page.setDefaultNavigationTimeout(120000);
   m5Page.on("pageerror", (error) => errors.push(error.message));
-  await m5Page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
+  await m5Page.goto(classicUrl, { waitUntil: "domcontentloaded" });
   const m5HubProfileKey = "dungeon-drifters.profile.v1.d4d4d4d4-0000-4000-8000-000000000001";
   await m5Page.evaluate(({ key, envelope }) => localStorage.setItem(key, envelope), {
     key: m5HubProfileKey,
@@ -6367,7 +6368,7 @@ try {
   console.log("M5_BROWSER|ARMOR_PROGRESS_TRANSFER_RELOAD_ALCHEMIST_STATIC_ACCESSORIES|PASS");
 
   const m5OutingProfileKey = "dungeon-drifters.profile.v1.d4d4d4d4-0000-4000-8000-000000000001";
-  await m5Page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
+  await m5Page.goto(classicUrl, { waitUntil: "domcontentloaded" });
   await m5Page.evaluate(({ key, envelope }) => localStorage.setItem(key, envelope), {
     key: m5OutingProfileKey,
     envelope: m5EquipmentFixtures.outing,
@@ -6401,7 +6402,7 @@ try {
   const m6Page = await browser.newPage();
   m6Page.setDefaultNavigationTimeout(120000);
   m6Page.on("pageerror", (error) => errors.push(error.message));
-  await m6Page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
+  await m6Page.goto(classicUrl, { waitUntil: "domcontentloaded" });
   const m6ProfileKey = "dungeon-drifters.profile.v1.d4d4d4d4-0000-4000-8000-000000000001";
   await m6Page.evaluate(({ key, envelope }) => localStorage.setItem(key, envelope), {
     key: m6ProfileKey,
@@ -6536,7 +6537,7 @@ try {
   const m85Page = await browser.newPage();
   m85Page.setDefaultNavigationTimeout(120000);
   m85Page.on("pageerror", (error) => errors.push(error.message));
-  await m85Page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
+  await m85Page.goto(classicUrl, { waitUntil: "domcontentloaded" });
   await m85Page.evaluate(({ key, envelope }) => localStorage.setItem(key, envelope), {
     key: m85ExpeditionFixture.profile_key,
     envelope: m85ExpeditionFixture.envelope,
@@ -6694,7 +6695,7 @@ try {
   const m65Page = await browser.newPage();
   m65Page.setDefaultNavigationTimeout(120000);
   m65Page.on("pageerror", (error) => errors.push(error.message));
-  await m65Page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
+  await m65Page.goto(classicUrl, { waitUntil: "domcontentloaded" });
   const m65ProfileKey = "dungeon-drifters.profile.v1.d4d4d4d4-0000-4000-8000-000000000001";
   await m65Page.evaluate(({ key, envelope }) => localStorage.setItem(key, envelope), {
     key: m65ProfileKey,
@@ -6859,7 +6860,7 @@ try {
 
   const invalidSavePage = await browser.newPage();
   invalidSavePage.on("pageerror", (error) => errors.push(error.message));
-  await invalidSavePage.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
+  await invalidSavePage.goto(classicUrl, { waitUntil: "domcontentloaded" });
   await invalidSavePage.waitForFunction(() => window.__DD_BROWSER_READY__ === true, null, {
     timeout: 120000,
   });
@@ -6927,7 +6928,7 @@ try {
       body: `${source}\nimport random\nrandom.seed(17)\n`,
     });
   });
-  await recoveryPage.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
+  await recoveryPage.goto(classicUrl, { waitUntil: "domcontentloaded" });
   await recoveryPage.waitForFunction(() => window.__DD_BROWSER_READY__ === true, null, {
     timeout: 120000,
   });

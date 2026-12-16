@@ -4,6 +4,14 @@
 
 **Evidence snapshot:** The owner-specified integrated baseline `4ac3337d487c2c23240f6a659fe54eb432928af1` remains historical baseline evidence. The graphical Approach source is pinned at `ccda6562f387fe4f04378486877c4ad8c9055487` on `graphics`, qualified by exact-SHA hosted run [49611914852](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/49611914852). This is the graphical source pin, not M9 closure or V1.0 publication. The Issue #38 correction is committed at `152f2719581ef9020e087c3e9e32a53e9ec0a97f`, and Issue #38 is closed. Historical hosted results on `75e9e3fca56cad148b8ed03729e043ae61421226` remain evidence for that revision only.
 
+### Production Entry Correction
+
+The integrated `6b6d9a8479fea9ebf74717664dcbd5cc3aa6f04e` build still required `?graphics=approach`. The browser entry now defaults to the graphical Approach; `?graphics=classic` selects Classic, and the existing `approach`, `woodland` and `overworld=classic` selectors remain compatible. The title-screen link makes the alternative presentation discoverable. No Python runtime or save data changes are involved.
+
+The targeted built-site check `root/tests_graphics/production_entry_smoke.mjs` passed locally in Chromium: desktop new game/combat/save/continue, Classic continuation, landscape touch/fullscreen, selector compatibility and unsupported-route Classic fallback. The cumulative Classic smoke now explicitly selects Classic. Hosted qualification and public deployment verification are tracked separately from the accepted G4 campaign evidence. M9 remains open.
+
+The preceding local pinned-runtime matrix at integrated `6b6d9a8` passed native and forced-overlay CPython and semantic parity, but the 1488 KiB stable profile passed only 2/3. A separate diagnostic batch passed 1/3 at 1488 KiB and 3/3 at the 1216 KiB expected limit. The stable profile is therefore not qualified on that tree. This browser-only correction does not change the Python runtime; final M9 runtime qualification remains open and thresholds are unchanged.
+
 ## Disposition Key
 
 - **Satisfied by accepted evidence:** The named revision proves the stated contract; re-use it unless the relevant implementation changes.
