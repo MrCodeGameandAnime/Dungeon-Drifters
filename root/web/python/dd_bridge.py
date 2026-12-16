@@ -32,6 +32,7 @@ def _activate_session(runtime, game, drifter_id, adventure_text=None):
         enemy_factory=create_enemy_state,
         battle_ui_factory=None,
         save_port=runtime._save_port,
+        capture_opening_results=True,
     )
     runtime._session._adventure_text = adventure_text
     runtime._drifter_id = drifter_id
@@ -151,7 +152,10 @@ class BrowserRuntime:
     def current_view(self):
         if self._session is None:
             raise RuntimeError("browser runtime has not started")
-        return _project(self._session.current_view())
+        return self._project_view(self._session.current_view())
+
+    def _project_view(self, view):
+        return _project(view)
 
     def combat_eligibility(self):
         if self._session is None:
@@ -161,6 +165,15 @@ class BrowserRuntime:
         )
 
         return _project(get_session_battle_eligibility(self._session))
+
+    def combat_result_batch(self):
+        if self._session is None:
+            raise RuntimeError("browser runtime has not started")
+        from app.game.battle_session_operations import (
+            get_session_battle_result_batch,
+        )
+
+        return _project(get_session_battle_result_batch(self._session))
 
     def current_view_json(self):
         return json.dumps(self.current_view(), separators=(",", ":"))
@@ -176,7 +189,7 @@ class BrowserRuntime:
         session_input = _command_to_input(command)
         if isinstance(session_input, BattleIntent):
             return self._submit_battle_intent(session_input)
-        return _project(self._session.submit(session_input))
+        return self._project_view(self._session.submit(session_input))
 
     def submit_battle_intent(self, command):
         if self._session is None:
@@ -196,7 +209,7 @@ class BrowserRuntime:
             "accepted": result.accepted,
             "rejection_reason": result.rejection_reason,
             "result_batch": _project(result.result_batch),
-            "view": _project(self._session.current_view()),
+            "view": self.current_view(),
         }
 
     def submit_json(self, command_json):
@@ -205,7 +218,7 @@ class BrowserRuntime:
     def recover_battle_settlement(self):
         if self._session is None:
             raise RuntimeError("browser runtime has not started")
-        return _project(self._session.recover_battle_settlement())
+        return self._project_view(self._session.recover_battle_settlement())
 
     def restart_game(self):
         return self.start_game(self._drifter_id or "branoc")
@@ -224,6 +237,10 @@ def current_view():
 
 def combat_eligibility():
     return _runtime.combat_eligibility()
+
+
+def combat_result_batch():
+    return _runtime.combat_result_batch()
 
 
 def current_expedition_clock_text():

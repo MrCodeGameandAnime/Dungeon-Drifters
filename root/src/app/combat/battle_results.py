@@ -171,6 +171,7 @@ class BattleResultEvent(_ImmutableValue):
         "outcomes",
         "initiative_order",
         "action_name",
+        "action_content_id",
     )
 
     def __init__(
@@ -192,10 +193,12 @@ class BattleResultEvent(_ImmutableValue):
         outcomes=(),
         initiative_order=(),
         action_name=None,
+        action_content_id=None,
     ):
         if action_name is not None and action_name != action_key:
             _nonempty("action_name", action_name)
             object.__setattr__(self, "_resolved_action_name", action_name)
+        object.__setattr__(self, "action_content_id", action_content_id)
         self._initialize(
             (
                 event_id,
@@ -232,6 +235,7 @@ class BattleResultEvent(_ImmutableValue):
             "target_instance_id",
             "action_key",
             "action_name",
+            "action_content_id",
         ):
             value = getattr(self, name)
             if value is not None:
@@ -369,7 +373,11 @@ def record_result_event(
 
 
 def build_result_batch(battle):
-    from app.combat.battle_operations import battle_id_for, combatant_instance_id
+    from app.combat.battle_operations import (
+        battle_id_for,
+        combatant_instance_id,
+    )
+    from app.combat.battle_content_identity import authored_move_content_id_for
 
     battle_id = battle_id_for(battle)
     state = battle._result_capture_state
@@ -403,7 +411,12 @@ def build_result_batch(battle):
                 statuses_applied=recorded[11],
                 outcomes=recorded[12],
                 initiative_order=initiative_order,
-                action_name=recorded[14] if len(recorded) > 14 else None,
+                action_name=(recorded[14] if len(recorded) > 14 else None),
+                action_content_id=(
+                    authored_move_content_id_for(actor, recorded[3])
+                    if actor is not None and recorded[3] is not None
+                    else None
+                ),
             )
         )
     return BattleResultBatch(

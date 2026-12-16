@@ -488,8 +488,33 @@ async function clickVisibleOption(page, containerSelector, label) {
   );
 }
 
-async function restartForNewGame(page) {
+async function openBrowserSettings(page) {
+  if (await page.locator("#browser-settings").isVisible()) return;
+  if (await page.locator("#open-options").isVisible()) {
+    await page.locator("#open-options").click();
+  } else {
+    await clickVisibleOption(page, "#overworld-options", "Options");
+  }
+  await page.locator("#browser-settings").waitFor({ state: "visible" });
+}
+
+async function closeBrowserSettings(page) {
+  const dialog = page.locator("#options-dialog");
+  if (await dialog.isVisible()) {
+    await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  } else {
+    await clickVisibleOption(page, "#overworld-options", "Back");
+  }
+  await page.locator("#browser-settings").waitFor({ state: "hidden" });
+}
+
+async function requestRestart(page) {
+  await openBrowserSettings(page);
   await page.locator("#restart").click();
+}
+
+async function restartForNewGame(page) {
+  await requestRestart(page);
   await page.waitForFunction(() => {
     const selection = document.getElementById("selection-screen");
     return !selection.hidden ||
@@ -1290,7 +1315,36 @@ try {
   await restartForNewGame(page);
   await page.locator('#drifter-options [data-drifter-id="branoc"]').click();
   await page.locator("#overworld-screen").waitFor({ state: "visible" });
-  const utilityIcons = await page.locator(".header-actions img").evaluateAll((images) => images.map((image) => {
+  await clickVisibleOption(page, "#overworld-options", "Map");
+  await page.locator("#route-map-panel").waitFor({ state: "visible" });
+  const surfaceRouteMap = await page.locator("#route-map-nodes").innerText();
+  requireCondition(
+    surfaceRouteMap.includes("Goblin Ambush") && surfaceRouteMap.includes("Current"),
+    `Surface map did not render the authoritative route projection: ${surfaceRouteMap}`,
+  );
+  await clickVisibleOption(page, "#overworld-options", "Inspect");
+  await page.locator("#encounter-inspection-panel").waitFor({ state: "visible" });
+  const surfaceInspection = await page.locator("#encounter-inspection-panel").innerText();
+  requireCondition(
+    surfaceInspection.includes("Goblin Ambush") && surfaceInspection.includes("Goblin"),
+    `Surface encounter inspection did not render the authoritative encounter: ${surfaceInspection}`,
+  );
+  await clickVisibleOption(page, "#overworld-options", "Back");
+  await page.locator("#encounter-inspection-panel").waitFor({ state: "hidden" });
+  await clickVisibleOption(page, "#overworld-options", "Back");
+  await page.locator("#route-map-panel").waitFor({ state: "hidden" });
+  console.log("MAP_BROWSER|SURFACE_INSPECTION|PASS");
+  await clickVisibleOption(page, "#overworld-options", "Items");
+  await page.locator("#items-panel").waitFor({ state: "visible" });
+  requireCondition(
+    (await page.locator("#items-list").innerText()).includes("No items are currently available."),
+    "empty Items screen did not show its empty-state message",
+  );
+  await clickVisibleOption(page, "#items-options", "Back");
+  await page.locator("#items-panel").waitFor({ state: "hidden" });
+  console.log("ITEMS_BROWSER|EMPTY_MENU_AND_RETURN|PASS");
+  await openBrowserSettings(page);
+  const utilityIcons = await page.locator("#browser-settings img").evaluateAll((images) => images.map((image) => {
     const rect = image.getBoundingClientRect();
     return {
       source: image.getAttribute("src"),
@@ -1351,14 +1405,14 @@ try {
     "music control did not unmute the background theme",
   );
   requireCondition(
-    !(await page.locator(".app-header").innerText()).includes("DUNGEON DRIFTERS") &&
-      !(await page.locator(".app-header").innerText()).includes("Browser Playtest") &&
-      !(await page.locator(".app-header").innerText()).includes("Python runtime ready") &&
+    (await page.locator(".app-header").innerText()).trim() === "" &&
+      await page.locator("#overworld-settings").isVisible() &&
       await page.locator("#immersive").isVisible() &&
       await page.locator("#sound-toggle").isVisible() &&
       await page.locator("#restart").isVisible(),
-    "header did not retain only browser utility controls",
+    "browser utilities did not move from the header into overworld Options",
   );
+  await closeBrowserSettings(page);
   requireCondition(
     await page.locator("#overworld-screen").isVisible(),
     "initial Overworld phase is not the active surface",
@@ -1534,7 +1588,7 @@ try {
   await page.locator("#route-actions").waitFor({ state: "visible" });
   requireCondition(
     await page.locator("#route-actions").isVisible() && await page.locator("#overworld-options").isVisible() &&
-      await page.getByRole("button", { name: "Enter Encounter" }).isVisible(),
+      await page.getByRole("button", { name: "Enter Battle" }).isVisible(),
     "Character Back did not restore the active Overworld actions",
   );
 
@@ -1585,7 +1639,7 @@ try {
   await page.setViewportSize({ width: 1440, height: 900 });
   await waitForViewportSync(page, 1440, 900);
 
-  await page.getByRole("button", { name: "Enter Encounter" }).click();
+  await page.getByRole("button", { name: "Enter Battle" }).click();
   await page.locator("#overworld-screen").waitFor({ state: "hidden" });
   await page.locator("#battle-screen").waitFor({ state: "visible" });
   requireCondition(
@@ -1593,6 +1647,45 @@ try {
       await page.locator("#battle-screen").isVisible(),
     "entering an encounter did not replace the Overworld with the Battle surface",
   );
+
+  const openingProjectionBefore = await page.evaluate(async () => ({
+    eligibility: await window.DDCombatOperations.getEligibility(),
+    player: document.getElementById("player-panel").innerText,
+    enemies: document.getElementById("enemy-panel").innerText,
+    log: document.getElementById("battle-log").innerText,
+  }));
+  const openingBatch = await page.evaluate(() =>
+    window.DDCombatOperations.getResultBatch(),
+  );
+  const repeatedOpeningBatch = await page.evaluate(() =>
+    window.DDCombatOperations.getResultBatch(),
+  );
+  const openingProjectionAfter = await page.evaluate(async () => ({
+    eligibility: await window.DDCombatOperations.getEligibility(),
+    player: document.getElementById("player-panel").innerText,
+    enemies: document.getElementById("enemy-panel").innerText,
+    log: document.getElementById("battle-log").innerText,
+  }));
+  requireCondition(
+    Boolean(openingBatch),
+    "browser combat operations did not expose an opening result batch",
+  );
+  requireCondition(
+    openingBatch.batch_id === repeatedOpeningBatch.batch_id &&
+      openingBatch.battle_id === openingProjectionBefore.eligibility.battle_id &&
+      openingBatch.action_revision === 0 &&
+      openingBatch.events.length >= 2 &&
+      openingBatch.events[0].event_type === "encounter_start" &&
+      openingBatch.events[1].event_type === "initiative" &&
+      openingBatch.events.every((event) => event.event_id.startsWith(`${openingBatch.batch_id}:`)) &&
+      JSON.stringify(openingBatch) === JSON.stringify(repeatedOpeningBatch),
+    `opening result batch lost stable authoritative identities: ${JSON.stringify(openingBatch)}`,
+  );
+  requireCondition(
+    JSON.stringify(openingProjectionBefore) === JSON.stringify(openingProjectionAfter),
+    "reading the opening result batch changed battle projection or display state",
+  );
+  console.log("I33_I34_BROWSER|OPENING_RESULT_READ_PURE|PASS");
 
   const battleOrder = await page.evaluate(() => {
     const ids = ["battle-status", "momentum-meter", "battle-matchup", "battle-log", "controls-panel", "super-meter"];
@@ -1769,13 +1862,15 @@ try {
     await page.locator("#immersive img").getAttribute("src") === "assets/icons/fullscreen.png",
     "Fullscreen icon did not follow an external fullscreen exit",
   );
+  await openBrowserSettings(page);
   await page.locator("#immersive").click();
   requireCondition(
     await page.evaluate(() => window.__fullscreenRequests === 3 && window.__fullscreenExits === 2 && Boolean(document.fullscreenElement)) &&
       await page.locator("#immersive img").getAttribute("src") === "assets/icons/exit-fullscreen.png",
     "Fullscreen control did not show its active icon after external exit",
   );
-  await page.getByRole("button", { name: "Enter Encounter" }).click();
+  await closeBrowserSettings(page);
+  await page.getByRole("button", { name: "Enter Battle" }).click();
   await page.locator("#actions").waitFor({ state: "visible" });
 
   const desktopActionSignature = await controlSignature(page);
@@ -1958,6 +2053,14 @@ try {
             const command = JSON.parse(window.__fixtureGlobals._browser_command_json);
             window.__fixtureCommands.push(command);
             if (window.__fixtureHubMode) {
+              if (command.action === "options") {
+                const current = views[window.__fixtureHubPhase];
+                return JSON.stringify({
+                  ...current,
+                  screen: "options",
+                  options: [{ action: "back", label: "Back", enabled: true, disabled_reason: null }],
+                });
+              }
               if (["securedHub", "floorOneClearedHub"].includes(window.__fixtureHubPhase) && command.action === "region_portal") {
                 window.__fixtureRegionPortalReturnPhase = window.__fixtureHubPhase;
                 window.__fixtureHubPhase = "regionPortal";
@@ -2339,7 +2442,7 @@ try {
   );
   requireCondition(
     (await targetPage.locator("#adventure-text").innerText()).includes("Rewards: 40 EXP and 3 gold") &&
-      await targetPage.getByRole("button", { name: "Enter Encounter" }).isVisible() &&
+      await targetPage.getByRole("button", { name: "Enter Battle" }).isVisible() &&
       !(await targetPage.locator("#battle-screen").isVisible()),
     "completed Battle did not return to the authoritative Overworld result projection",
   );
@@ -2624,7 +2727,7 @@ try {
         await targetPage.locator("#screen-badge").filter({ hasText: "REST" }).waitFor({ state: "visible" });
         await clickVisibleOption(targetPage, "#route-actions", "Continue Without Rest");
       }
-      await clickVisibleOption(targetPage, "#route-actions", "Enter Encounter");
+      await clickVisibleOption(targetPage, "#route-actions", "Enter Battle");
       await targetPage.locator("#party-panel").waitFor({ state: "visible" });
     }
     await clickVisibleOption(targetPage, "#actions", "Defend");
@@ -2667,7 +2770,7 @@ try {
   await clickVisibleOption(targetPage, "#overworld-options", "Set Out");
   for (let battleNumber = 1; battleNumber <= 5; battleNumber += 1) {
     if (battleNumber > 1) {
-      await clickVisibleOption(targetPage, "#route-actions", "Enter Encounter");
+      await clickVisibleOption(targetPage, "#route-actions", "Enter Battle");
       await targetPage.locator("#party-panel").waitFor({ state: "visible" });
     }
     await clickVisibleOption(targetPage, "#actions", "Defend");
@@ -2760,7 +2863,7 @@ try {
       await page.locator("#location-label").innerText() === "Goblin Ambush",
     "startup Continue did not restore the saved Drifter and route",
   );
-  await page.locator("#restart").click();
+  await requestRestart(page);
   await page.locator("#save-replacement-dialog").waitFor({ state: "visible" });
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.locator("#saved-game-dialog").waitFor({ state: "visible" });
@@ -3586,7 +3689,7 @@ try {
       return total + Number(match[1]);
     }, 0),
   );
-  await clickVisibleOption(page, "#route-actions", "Enter Encounter");
+  await clickVisibleOption(page, "#route-actions", "Enter Battle");
   await page.locator("#party-panel").waitFor({ state: "visible" });
   const freshEnemyStatus = await enemyStatus();
   requireCondition(
@@ -3620,10 +3723,10 @@ try {
     await page.locator("#location-label").innerText() === smokeNode &&
       (await page.locator("#adventure-text").innerText()).includes("No rewards are earned") &&
       JSON.stringify(await partyStatus()) === JSON.stringify(partyBeforeSmoke) &&
-      await page.getByRole("button", { name: "Enter Encounter" }).isVisible(),
+      await page.getByRole("button", { name: "Enter Battle" }).isVisible(),
     "Smoke Bomb changed party resources, awarded rewards, advanced the route, or hid the retry",
   );
-  await clickVisibleOption(page, "#route-actions", "Enter Encounter");
+  await clickVisibleOption(page, "#route-actions", "Enter Battle");
   await page.locator("#party-panel").waitFor({ state: "visible" });
   const retriedEnemyHealth = await enemyHealthTotal();
   const retriedEnemyStatus = await enemyStatus();
@@ -4250,7 +4353,7 @@ try {
   await page.locator("#party-panel").waitFor({ state: "visible" });
   for (let battleNumber = 1; battleNumber <= 5; battleNumber += 1) {
     if (battleNumber > 1) {
-      await clickVisibleOption(page, "#route-actions", "Enter Encounter");
+      await clickVisibleOption(page, "#route-actions", "Enter Battle");
       await page.locator("#party-panel").waitFor({ state: "visible" });
       if (battleNumber === 5) {
         await page.locator("#battle-log").filter({ hasText: "Cave-in is imminent." }).waitFor({ state: "visible" });
@@ -4308,7 +4411,7 @@ try {
   await page.locator("#party-panel").waitFor({ state: "visible" });
   for (let battleNumber = 1; battleNumber <= 5; battleNumber += 1) {
     if (battleNumber > 1) {
-      await clickVisibleOption(page, "#route-actions", "Enter Encounter");
+      await clickVisibleOption(page, "#route-actions", "Enter Battle");
       await page.locator("#party-panel").waitFor({ state: "visible" });
     }
     await clearFloorBattle(battleNumber);
@@ -4331,11 +4434,11 @@ try {
   );
   await clickVisibleOption(page, "#route-actions", "Continue Without Rest");
   await page.waitForFunction(() => [...document.querySelectorAll("#route-actions button")].some((button) =>
-    (button.querySelector(".choice-label")?.textContent?.trim() || button.textContent.trim()) === "Enter Encounter" &&
+    (button.querySelector(".choice-label")?.textContent?.trim() || button.textContent.trim()) === "Enter Battle" &&
       !button.disabled,
   ));
   for (let battleNumber = 6; battleNumber <= 9; battleNumber += 1) {
-    await clickVisibleOption(page, "#route-actions", "Enter Encounter");
+    await clickVisibleOption(page, "#route-actions", "Enter Battle");
     await page.locator("#party-panel").waitFor({ state: "visible" });
     await clearFloorBattle(battleNumber);
     if (battleNumber === 9) {
@@ -4440,10 +4543,10 @@ try {
   console.log("M4_BROWSER|BOSS_HELPER_SAVE_RELOAD|PASS");
   await clickVisibleOption(page, "#route-actions", "Continue Without Rest");
   await page.waitForFunction(() => [...document.querySelectorAll("#route-actions button")].some((button) =>
-    (button.querySelector(".choice-label")?.textContent?.trim() || button.textContent.trim()) === "Enter Encounter" &&
+    (button.querySelector(".choice-label")?.textContent?.trim() || button.textContent.trim()) === "Enter Battle" &&
       !button.disabled,
   ));
-  await clickVisibleOption(page, "#route-actions", "Enter Encounter");
+  await clickVisibleOption(page, "#route-actions", "Enter Battle");
   await page.locator("#party-panel").waitFor({ state: "visible" });
   await clearFloorBattle(10);
   await page.waitForFunction(
@@ -4578,7 +4681,7 @@ try {
   await page.locator("#party-panel").waitFor({ state: "visible" });
   for (let battleNumber = 1; battleNumber <= 5; battleNumber += 1) {
     if (battleNumber > 1) {
-      await clickVisibleOption(page, "#route-actions", "Enter Encounter");
+      await clickVisibleOption(page, "#route-actions", "Enter Battle");
       await page.locator("#party-panel").waitFor({ state: "visible" });
     }
     await clearFloorBattle(battleNumber, { floorLabel: "Floor III" });
@@ -4603,12 +4706,12 @@ try {
   );
   await clickVisibleOption(page, "#route-actions", "Continue Without Rest");
   await page.waitForFunction(() => [...document.querySelectorAll("#route-actions button")].some((button) =>
-    (button.querySelector(".choice-label")?.textContent?.trim() || button.textContent.trim()) === "Enter Encounter" &&
+    (button.querySelector(".choice-label")?.textContent?.trim() || button.textContent.trim()) === "Enter Battle" &&
       !button.disabled,
   ));
 
   for (let battleNumber = 6; battleNumber <= 9; battleNumber += 1) {
-    await clickVisibleOption(page, "#route-actions", "Enter Encounter");
+    await clickVisibleOption(page, "#route-actions", "Enter Battle");
     await page.locator("#party-panel").waitFor({ state: "visible" });
     await clearFloorBattle(battleNumber, { floorLabel: "Floor III" });
     if (battleNumber === 9) {
@@ -4642,10 +4745,10 @@ try {
   console.log("M4_BROWSER|FLOOR_THREE_REST_SAVE_RELOAD|PASS");
   await clickVisibleOption(page, "#route-actions", "Continue Without Rest");
   await page.waitForFunction(() => [...document.querySelectorAll("#route-actions button")].some((button) =>
-    (button.querySelector(".choice-label")?.textContent?.trim() || button.textContent.trim()) === "Enter Encounter" &&
+    (button.querySelector(".choice-label")?.textContent?.trim() || button.textContent.trim()) === "Enter Battle" &&
       !button.disabled,
   ));
-  await clickVisibleOption(page, "#route-actions", "Enter Encounter");
+  await clickVisibleOption(page, "#route-actions", "Enter Battle");
   await page.locator("#party-panel").waitFor({ state: "visible" });
   const floorThreeBossParty = [
     "drifter_branoc",
@@ -4925,7 +5028,7 @@ try {
 
   for (let battleNumber = 1; battleNumber <= 5; battleNumber += 1) {
     if (battleNumber > 1) {
-      await clickVisibleOption(page, "#route-actions", "Enter Encounter");
+      await clickVisibleOption(page, "#route-actions", "Enter Battle");
       await page.locator("#party-panel").waitFor({ state: "visible" });
     }
     if (battleNumber === 2) {
@@ -5269,7 +5372,7 @@ try {
   console.log(`M8.4_BROWSER|FLOOR_FOUR_DISCOVERY|${floorFourWellClaimed ? "CLAIMED" : "OUTCOME_PERSISTED"}|PASS`);
 
   await clickVisibleOption(page, "#overworld-options", "Recover");
-  await page.locator("#route-actions").filter({ hasText: "Enter Encounter" }).waitFor({ state: "visible" });
+  await page.locator("#route-actions").filter({ hasText: "Enter Battle" }).waitFor({ state: "visible" });
   let floorFourBattle08Before = null;
   let floorFourBattle08Evidence = null;
   for (let battleNumber = 6; battleNumber <= 9; battleNumber += 1) {
@@ -5287,7 +5390,7 @@ try {
         };
       }, floorTwoProfileKey);
     }
-    await clickVisibleOption(page, "#route-actions", "Enter Encounter");
+    await clickVisibleOption(page, "#route-actions", "Enter Battle");
     await page.locator("#party-panel").waitFor({ state: "visible" });
     await clearFloorBattle(battleNumber, { floorLabel: "Floor IV" });
     if (battleNumber === 8) {
@@ -5440,7 +5543,7 @@ try {
     `Floor IV rewards were not still unsecured before the pre-boss Rest: ${JSON.stringify(floorFourBeforeBossRest)}`,
   );
   await clickVisibleOption(page, "#overworld-options", "Recover");
-  await page.locator("#route-actions").filter({ hasText: "Enter Encounter" }).waitFor({ state: "visible" });
+  await page.locator("#route-actions").filter({ hasText: "Enter Battle" }).waitFor({ state: "visible" });
   const floorFourAfterBossRest = await page.evaluate((key) => {
     const payload = JSON.parse(localStorage.getItem(key)).payload;
     return {
@@ -5468,7 +5571,7 @@ try {
       (party.carried_items.healing_potion || 0) +
       (party.outing_rewards.items.healing_potion || 0);
   }, floorTwoProfileKey);
-  await clickVisibleOption(page, "#route-actions", "Enter Encounter");
+  await clickVisibleOption(page, "#route-actions", "Enter Battle");
   await page.locator("#party-panel").waitFor({ state: "visible" });
   await clearFloorBattle(10, {
     floorLabel: "Floor IV",
@@ -5543,11 +5646,11 @@ try {
     timeout: 120000,
   });
   await continueSavedGameAfterReload(page);
-  await clickVisibleOption(page, "#route-actions", "Enter Encounter");
+  await clickVisibleOption(page, "#route-actions", "Enter Battle");
   await page.locator("#party-panel").waitFor({ state: "visible" });
   for (let battleNumber = 1; battleNumber <= 3; battleNumber += 1) {
     if (battleNumber > 1) {
-      await clickVisibleOption(page, "#route-actions", "Enter Encounter");
+      await clickVisibleOption(page, "#route-actions", "Enter Battle");
       await page.locator("#party-panel").waitFor({ state: "visible" });
     }
     await clearFloorBattle(battleNumber, { floorLabel: "Floor V" });
@@ -5637,11 +5740,11 @@ try {
     `Floor V midpoint and Relic evidence did not survive reload: ${JSON.stringify(floorFiveMidpointAfterReload)}`,
   );
   await clickVisibleOption(page, "#overworld-options", "Recover");
-  await clickVisibleOption(page, "#route-actions", "Enter Encounter");
+  await clickVisibleOption(page, "#route-actions", "Enter Battle");
   await page.locator("#party-panel").waitFor({ state: "visible" });
   for (let battleNumber = 4; battleNumber <= 6; battleNumber += 1) {
     if (battleNumber > 4) {
-      await clickVisibleOption(page, "#route-actions", "Enter Encounter");
+      await clickVisibleOption(page, "#route-actions", "Enter Battle");
       await page.locator("#party-panel").waitFor({ state: "visible" });
     }
     await clearFloorBattle(battleNumber, { floorLabel: "Floor V" });
@@ -6420,7 +6523,7 @@ try {
   });
   await continueSavedGameAfterReload(m6Page);
   await m6Page.locator("#expedition-live-status").filter({ hasText: "Floor III" }).waitFor({ state: "visible" });
-  await clickVisibleOption(m6Page, "#route-actions", "Enter Encounter");
+  await clickVisibleOption(m6Page, "#route-actions", "Enter Battle");
   await m6Page.locator("#battle-screen").waitFor({ state: "visible" });
   const liveStatusAfterReload = await m6Page.locator("#battle-expedition-status").innerText();
   requireCondition(

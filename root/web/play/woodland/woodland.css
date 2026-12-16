@@ -1,0 +1,714 @@
+#app {
+  --woodland-ink: #fff0cd;
+  --woodland-accent: #dbb97b;
+  --woodland-line: #746247;
+  --woodland-control-bg: linear-gradient(110deg, #25231adc, #171b16dc);
+  --woodland-control-font: Georgia, "Times New Roman", serif;
+  --woodland-overlay-inset: clamp(4px, 1vw, 14px);
+  --woodland-panel-width: 61rem;
+  --woodland-panel-inset: max(var(--woodland-overlay-inset), calc((100% - var(--woodland-panel-width)) / 2));
+  --woodland-ui-size: clamp(.75rem, 1.55vw, .95rem);
+}
+#woodland-battle {
+  width: min(100%, 80rem);
+  margin-inline: auto;
+  display: grid;
+  min-height: 0;
+  overflow: clip;
+  color: var(--woodland-ink);
+  font-family: system-ui, sans-serif;
+}
+#woodland-battle[hidden] { display: none; }
+#app:has(> :is(#woodland-battle:not([hidden]), [data-graphical-submenu]:not([hidden]))) > .app-header #open-options { display: none; }
+#app[data-woodland-handoff] > :is(#overworld-screen, #woodland-battle) { grid-area: 2 / 1; }
+#app[data-woodland-handoff="combat"] > #woodland-battle,
+#app[data-woodland-handoff="overworld"] > #overworld-screen { visibility: hidden; }
+#app[data-woodland-preparing] > :is(#overworld-screen, .app-header) { visibility: hidden; }
+.woodland-preparation {
+  grid-area: 2 / 1;
+  place-self: center;
+  margin: 0;
+  padding: 1rem;
+  color: var(--woodland-ink);
+  font: 700 clamp(1rem, 2vw, 1.25rem)/1.2 var(--woodland-control-font);
+  text-align: center;
+}
+.woodland-field {
+  display: grid;
+  place-items: center;
+  container-type: size;
+  min-height: 0;
+}
+.woodland-viewport {
+  --woodland-overlay-limit: 36%;
+  container-type: inline-size;
+  margin-inline: auto;
+  overflow: clip;
+}
+.woodland-viewport, [data-woodland-main] #route-panel {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 16/9;
+  width: min(100cqw, calc(100cqh * 16 / 9));
+  background: #171b16;
+  border: 1px solid var(--woodland-line);
+}
+[data-graphical-selection] .selection-screen,
+.overworld-screen[data-woodland-main] {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  overflow: hidden;
+}
+[data-graphical-selection] .selection-screen { align-content: normal; }
+[data-graphical-selection] .selection-screen:not([hidden]) .selection-content {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: clamp(.4rem, 1.5cqw, 1.2rem);
+  width: min(100cqw, calc(100cqh * 16 / 9));
+  height: auto;
+  aspect-ratio: 16 / 9;
+  padding: clamp(.4rem, 2.2cqw, 1.8rem) clamp(.5rem, 3.75cqw, 3rem);
+  color: var(--woodland-ink);
+  border: 1px solid var(--woodland-line);
+  isolation: isolate;
+  overflow: clip;
+  background: #171b16 url("../assets/woodland/Hub/areas/hub_portal.png") center / 100% 100% no-repeat;
+}
+#selection-portal,
+[data-graphical-selection] .selection-content::before {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+[data-graphical-selection] .selection-content::before {
+  content: "";
+  z-index: 1;
+  background: linear-gradient(0deg, #16130fa3, #1c1a1230 58%, #16150ec9);
+}
+[data-graphical-selection] .selection-content > :is(.selection-heading, .drifter-options) {
+  position: relative;
+  z-index: 2;
+}
+[data-graphical-selection] .selection-content > .eyebrow { display: none; }
+[data-graphical-selection] .selection-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding-bottom: .35rem;
+  border-bottom: 1px solid #b896607a;
+}
+[data-graphical-selection] .selection-heading h1 {
+  margin: 0;
+  color: var(--woodland-accent);
+  font: 700 clamp(1.25rem, 3.25cqw, 2.65rem)/1.02 var(--woodland-control-font);
+  text-shadow: 0 2px 6px #120d07;
+}
+[data-graphical-selection] .drifter-options {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-content: center;
+  align-items: stretch;
+  grid-auto-rows: minmax(0, min(100%, max(15rem, 52cqh)));
+  gap: clamp(.25rem, 1.2cqw, .9rem);
+  min-height: 0;
+  overflow: auto;
+  padding: 2px;
+}
+[data-graphical-selection] .drifter-option {
+  grid-template-rows: minmax(0, 1fr) auto auto auto;
+  align-content: stretch;
+  align-items: end;
+  min-height: clamp(8rem, 24cqh, 13rem);
+  gap: clamp(.15rem, .6cqw, .5rem);
+  padding: clamp(.3rem, 1.2cqw, 1rem);
+  color: var(--woodland-ink);
+  border: 1px solid #b8966075;
+  border-radius: .24rem;
+  background: linear-gradient(0deg, #171811f5, #252017ce 32%, #211d124d 79%, #211d1212);
+  font-family: var(--woodland-control-font);
+  overflow-wrap: normal;
+}
+[data-graphical-selection] .drifter-option:hover:not(:disabled),
+[data-graphical-selection] .drifter-option:focus-visible {
+  border-color: var(--woodland-accent);
+  background: linear-gradient(0deg, #251f11f5, #3a2d18cb 32%, #3a2d185e 79%, #3a2d181b);
+}
+[data-graphical-selection] .drifter-option:focus-visible {
+  outline: 2px solid var(--woodland-accent);
+  outline-offset: -3px;
+}
+[data-graphical-selection] .drifter-option:active:not(:disabled) { transform: translateY(2px); }
+[data-graphical-selection] .drifter-option-sprite {
+  height: 100%;
+  min-height: 0;
+  filter: drop-shadow(0 5px 5px #120d07c9);
+}
+[data-graphical-selection] .drifter-option-name {
+  color: var(--woodland-accent);
+  font-size: clamp(.9rem, 2.12cqw, 1.7rem);
+  line-height: 1.1;
+}
+[data-graphical-selection] .drifter-option-role,
+[data-graphical-selection] .drifter-option-summary {
+  min-height: 2.4em;
+  align-self: start;
+  font-size: clamp(.72rem, 1.32cqw, .97rem);
+  line-height: 1.2;
+}
+[data-graphical-selection] .drifter-option-role { color: var(--woodland-ink); }
+[data-graphical-selection] .drifter-option-summary { color: #d8c6a7; }
+@media (max-width: 860px) {
+  [data-graphical-selection] .drifter-option-role { min-height: 3.6em; }
+}
+@media (orientation: portrait) and (max-width: 540px) {
+  [data-graphical-selection] .drifter-options {
+    align-content: start;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 10rem;
+  }
+}
+
+.woodland-world, .woodland-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: top left;
+  pointer-events: none;
+}
+.woodland-world { width: 1920px; height: 1080px; }
+.woodland-layer { overflow: hidden; }
+.woodland-layer > img { display: block; max-width: none; }
+.woodland-upper {
+  position: absolute;
+  z-index: 1;
+  inset: .25rem .25rem auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 4px;
+  pointer-events: none;
+}
+.woodland-status {
+  width: fit-content;
+  max-width: 100%;
+  border: 1px solid var(--woodland-line);
+  border-radius: .45rem;
+  padding: .3rem .48rem;
+  background: #191915eb;
+  overflow-wrap: anywhere;
+  font-size: clamp(.58rem, 2.7cqw, 1rem);
+  line-height: 1.2;
+}
+.woodland-status:last-child { grid-column: 3; justify-self: end; min-width: min(100%, 6rem); }
+.woodland-status h3, .woodland-controls h2, .woodland-detail h4 { margin: 0 0 .22rem; color: var(--woodland-accent); }
+.woodland-status h3 { font-size: inherit; }
+.woodland-initiative { display: inline-block; margin-right: .4em; }
+.woodland-status [aria-current="true"] { color: #ffe49a; text-decoration: underline; font-weight: bold; }
+.woodland-resource {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(2rem, 1fr);
+  align-items: center;
+  gap: .35rem;
+  font: .82em/1.2 system-ui, sans-serif;
+}
+.woodland-status .woodland-resource { grid-template-columns: max-content minmax(0,1fr); }
+.woodland-resource progress { min-width: 0; width: 100%; height: .65rem; accent-color: #9bb68c; }
+.woodland-resource .woodland-mana { accent-color: #82b1dc; }
+.woodland-resource .woodland-super { accent-color: #ddbc61; }
+.woodland-markers {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+}
+.woodland-markers .woodland-marker {
+  position: absolute;
+  top: min(var(--woodland-marker-y) - 25%, 100% - var(--woodland-overlay-limit) - var(--woodland-overlay-inset));
+  transform: translate(-50%, -100%);
+  max-width: 40%;
+  min-height: 1.8rem;
+  padding: .2rem .4rem;
+  font: bold clamp(.63rem, 1.4vw, .9rem) system-ui, sans-serif;
+  pointer-events: auto;
+  white-space: nowrap;
+}
+.woodland-marker.woodland-marked, .woodland-marker:not(button) { outline: 2px solid var(--woodland-accent); }
+/* Shared bottom overlay for any graphical viewport. */
+.woodland-overlay {
+  position: absolute;
+  z-index: 3;
+  inset: auto var(--woodland-panel-inset) var(--woodland-overlay-inset);
+  margin-inline: auto;
+  min-width: 0;
+  max-inline-size: var(--woodland-panel-width);
+  font-family: var(--woodland-control-font);
+  font-size: var(--woodland-ui-size);
+}
+.woodland-control-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem;
+  margin-bottom: .25rem;
+  padding-inline: .3rem;
+}
+.woodland-control-heading h2 {
+  margin: 0 auto 0 0;
+  padding: .2rem .45rem;
+  border-radius: .24rem;
+  background: #191915eb;
+  font-size: clamp(1rem, 2vw, 1.5rem);
+}
+.woodland-choices { display: flex; flex-wrap: wrap; gap: .3rem; align-items: stretch; }
+.woodland-choices > .woodland-button { flex: 1 1 6rem; }
+.woodland-controls .woodland-button {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+}
+.woodland-viewport button.woodland-button,
+[data-woodland-main] :is(#route-actions, #overworld-options) > button {
+  min-width: 0;
+  min-height: 44px;
+  padding: .25rem .45rem;
+  color: var(--woodland-ink);
+  background: #26251bd9;
+  border: 1px solid var(--woodland-line);
+  border-radius: .55rem;
+  font: 700 var(--woodland-ui-size)/1.15 system-ui, sans-serif;
+  text-align: left;
+}
+.woodland-viewport button.woodland-button:disabled,
+[data-woodland-main] :is(#route-actions, #overworld-options) button:disabled {
+  color: #c4b9a2;
+  background: #26241e;
+  cursor: default;
+  opacity: .75;
+}
+.woodland-viewport button.woodland-button:is(:hover:not(:disabled), :focus-visible),
+[data-woodland-main] :is(#route-actions, #overworld-options) button:is(:hover:not(:disabled), :focus-visible) {
+  border-color: var(--woodland-accent);
+  background: #3a321f;
+}
+.woodland-viewport button.woodland-button:focus-visible,
+[data-woodland-main] :is(#route-actions, #overworld-options) button:focus-visible {
+  outline: 2px solid var(--woodland-accent);
+  outline-offset: -3px;
+}
+.woodland-effects { font: .75rem/1.2 system-ui, sans-serif; color: #d3b990; }
+.woodland-ability-grid { flex: 2 1 16rem; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .25rem; }
+.woodland-super-control {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: .4rem;
+}
+.woodland-detail { flex: 1 1 8rem; min-width: 0; padding: .3rem; border-inline-start: 1px solid #867451; }
+.woodland-detail:empty { display: none; }
+#woodland-battle[data-stage="execution"] .woodland-command-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+#woodland-battle[data-stage="execution"] .woodland-command-content button { flex: none; }
+.woodland-impact,.woodland-notice {
+  margin: .1rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.woodland-announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-height: 520px) and (orientation: landscape) {
+  .woodland-status { padding: .15rem .22rem; }
+  .woodland-status h3, .woodland-status strong, .woodland-initiative {
+    display: block;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .woodland-status .woodland-resource progress { display: none; }
+  .woodland-control-heading { gap: .2rem; }
+  .woodland-control-heading h2 { font-size: .95rem; }
+}
+
+.woodland-route-scene { margin-block: .6rem; }
+.woodland-route-scene[hidden] { display: none; }
+.woodland-route-scene .woodland-viewport {
+  width: min(100%, 58svh * 16 / 9);
+}
+
+.woodland-exploration-scene {
+  display: none;
+}
+[data-woodland-main] .woodland-exploration-scene:not([hidden]) {
+  display: grid;
+  grid-area: 1 / 1 / -1 / -1;
+  min-height: 0;
+  margin: 0;
+}
+[data-woodland-main] .woodland-exploration-scene .woodland-viewport {
+  width: 100%;
+  border: 0;
+}
+[data-woodland-main] #route-panel {
+  display: grid;
+  max-width: none;
+  color: var(--woodland-ink);
+}
+[data-woodland-main] :is(.panel-heading, .adventure-heading) { display: none; }
+[data-woodland-detail][data-graphical-submenu] #woodland-overworld-bar .woodland-options-trigger { visibility: hidden; }
+
+.overworld-screen[data-woodland-detail] {
+  background: transparent;
+}
+[data-woodland-detail] #route-panel,
+.overworld-screen[data-woodland-detail] .overworld-detail-panel:not([hidden]) {
+  grid-area: 1 / 1;
+}
+.overworld-screen[data-woodland-detail] .overworld-detail-panel:not([hidden]) {
+  --detail-bar-clearance: calc(44px + .6rem + 4px + .3rem);
+  z-index: 4;
+  width: calc(min(100cqw, 100cqh * 16 / 9) - 2 * var(--woodland-overlay-inset));
+  height: calc(min(100cqh, 100cqw * 9 / 16) - 2 * var(--woodland-overlay-inset) - var(--detail-bar-clearance));
+  margin: 0 0 var(--detail-bar-clearance);
+}
+
+@media (max-width: 860px) {
+  [data-woodland-detail] #items-panel .prototype-menu-header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.woodland-command-panel {
+  display: flex;
+  gap: .3rem;
+  align-items: end;
+  padding: .3rem;
+  border: 1px solid var(--woodland-line);
+  border-top: 3px solid #b89660;
+  background: var(--woodland-control-bg);
+}
+.woodland-command-panel[hidden], .woodland-context[hidden] { display: none; }
+.woodland-command-content {
+  flex: 1 1 0;
+  min-width: 0;
+  max-block-size: max(44px, 25cqh);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.woodland-command-row {
+  display: flex;
+  gap: .3rem;
+  align-items: stretch;
+}
+[data-woodland-main] :is(#route-actions, #overworld-options) { display: contents; }
+.woodland-command-row > button,
+[data-woodland-main] :is(#route-actions, #overworld-options) > button {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.woodland-controls button.woodland-button,
+[data-woodland-main] :is(#route-actions, #overworld-options) > button {
+  align-items: center;
+  border-radius: .24rem;
+  background: #353027;
+  font-family: var(--woodland-control-font);
+  text-align: center;
+}
+#woodland-overworld-bar button.woodland-options-trigger,
+.woodland-command-panel .woodland-options-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+  width: 44px;
+  order: 1;
+}
+.woodland-command-panel .woodland-options-trigger :is(.choice-label, .woodland-button-label) {
+  display: none;
+}
+.woodland-command-panel .woodland-options-trigger::before,
+button.graphical-options-button::before {
+  content: "";
+  flex: none;
+  width: 1rem;
+  height: .7rem;
+  border-block: 2px solid currentColor;
+  background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat;
+}
+
+.woodland-context {
+  position: absolute;
+  z-index: 2;
+  right: var(--woodland-panel-inset);
+  bottom: calc(var(--woodland-overlay-inset) + 44px + .6rem + 4px + .55rem);
+  width: min(41%, 26rem);
+  color: var(--woodland-ink);
+  border: 1px solid var(--woodland-line);
+  background: var(--woodland-control-bg);
+}
+.woodland-context:not([open]) { width: max-content; }
+.woodland-context summary {
+  display: list-item;
+  min-height: 44px;
+  padding: .6rem .75rem;
+  color: var(--woodland-accent);
+  font: 700 var(--woodland-ui-size)/1.2 var(--woodland-control-font);
+  cursor: pointer;
+}
+.woodland-context summary:has(span:empty) {
+  width: 44px;
+  margin-inline-start: auto;
+}
+.woodland-context-copy {
+  max-height: min(35cqh, 15rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 .75rem .7rem;
+  font: var(--woodland-ui-size)/1.4 system-ui, sans-serif;
+}
+.woodland-context :is(.adventure-text, #notice) {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.woodland-context #notice:not(:first-child) { margin-top: .45rem; }
+.woodland-context :is(summary, .woodland-context-copy):focus-visible {
+  outline: 2px solid var(--woodland-accent);
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .woodland-context::details-content {
+    opacity: 0;
+    transition: opacity .15s ease, content-visibility .15s allow-discrete;
+  }
+  .woodland-context[open]::details-content { opacity: 1; }
+}
+
+[data-parchment-map-open]:not([data-woodland-main]) #overworld-options { position: relative; }
+[data-parchment-map-open] .woodland-context { visibility: hidden; }
+
+.parchment-map {
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 calc(100% + .55rem) auto;
+  width: min(100%, 28rem, calc(58dvh * 1672 / 941));
+  aspect-ratio: 1672 / 941;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding: clamp(.65rem, 1.2vw, 1.1rem) clamp(.8rem, 2vw, 1.65rem);
+  color: #33200e;
+  background: #d5a35e url("../assets/woodland/map_parchment.png") center / 100% 100% no-repeat;
+  box-shadow: 0 .4rem 1.25rem #120c0759;
+  font: 700 clamp(.85rem, 1.35vw, 1.05rem)/1.15 var(--woodland-control-font);
+}
+[data-woodland-main] .parchment-map {
+  width: min(59%, 32rem, calc(58cqh * 1672 / 941));
+  right: -1px;
+}
+.parchment-map[hidden] { display: none; }
+.parchment-map header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+  border-bottom: 1px solid #81552388;
+}
+.parchment-map h3 {
+  margin: 0;
+  font: inherit;
+  font-size: clamp(1.05rem, 2vw, 1.45rem);
+}
+.parchment-map #close-parchment-map {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: .2rem;
+  background: transparent;
+  color: inherit;
+  font: 700 1.55rem/1 var(--woodland-control-font);
+}
+.parchment-map #close-parchment-map:hover { background: #603a1526; }
+.parchment-map :is(button, ol):focus-visible {
+  outline: 2px solid #55330f;
+  outline-offset: -2px;
+}
+.parchment-map ol {
+  position: relative;
+  margin: 0;
+  padding: .18rem .25rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #815523 #e6bb7c;
+  scrollbar-width: thin;
+  list-style: none;
+}
+.parchment-map ol:has(li:only-child) {
+  display: grid;
+  align-content: center;
+  padding-inline: 8%;
+}
+.parchment-map li {
+  --marker-size: clamp(1.35rem, 3.5vw, 1.8rem);
+  position: relative;
+  display: grid;
+  min-height: calc(var(--marker-size) + .35rem);
+  grid-template-columns: var(--marker-size) minmax(0, 1fr);
+  align-items: center;
+  gap: .6rem;
+  overflow-wrap: anywhere;
+}
+.parchment-map li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: calc(50% + var(--marker-size) / 2);
+  left: calc((var(--marker-size) - 2px) / 2);
+  height: calc(100% - var(--marker-size));
+  border-left: 2px dotted #704c29;
+}
+.parchment-map li[aria-current] { color: #412507; }
+.parchment-marker {
+  display: grid;
+  place-items: center;
+  width: var(--marker-size);
+  height: var(--marker-size);
+  border: 1px solid #704c29;
+  border-radius: 50%;
+  background: #e2b474;
+  font: 700 calc(var(--marker-size) * .69)/1 "Segoe UI Symbol", serif;
+}
+[aria-current] > .parchment-marker {
+  outline: 2px solid #80520e;
+  outline-offset: 1px;
+  background: #ffda85;
+}
+.parchment-marker[data-kind="Rest"]::before {
+  content: "";
+  width: .55em;
+  height: .65em;
+  border-radius: 60% 8% 55% 55%;
+  background: currentColor;
+  transform: translateY(-.12em) rotate(-35deg);
+}
+.parchment-marker[data-kind="Rest"]::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--marker-size) / 2 - .34em);
+  top: calc(50% + .25em);
+  width: .68em;
+  border-top: .15em solid;
+}
+.parchment-marker[data-kind="Dungeon"]::before {
+  content: "";
+  width: .69em;
+  height: .73em;
+  border: .14em solid;
+  border-radius: 60% 60% .08em .08em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .parchment-map:not([hidden]) { animation: reveal-parchment 130ms ease-out; }
+  @keyframes reveal-parchment { from { opacity: .45; } }
+}
+
+[data-graphical-options] .graphical-dialog {
+  width: min(30rem, calc(100% - 2rem));
+  max-height: calc(100% - 1rem);
+  padding: clamp(.55rem, 2vw, 1rem);
+  color: var(--woodland-ink);
+  background: linear-gradient(110deg, #29251b, #171813);
+  border: 1px solid var(--woodland-line);
+  border-top: 3px solid #b89660;
+  border-radius: .24rem;
+  overscroll-behavior: contain;
+}
+[data-graphical-options] .graphical-dialog::backdrop { background: rgb(12 10 7 / 62%); }
+[data-graphical-options] #unavailable-dialog { width: min(24rem, calc(100% - 2rem)); overflow: auto; }
+.unavailable-content { display: grid; gap: .7rem; font-family: var(--woodland-control-font); }
+.unavailable-content > p { margin: 0; overflow-wrap: anywhere; }
+.unavailable-content > button { justify-self: end; min-width: 5rem; }
+[data-graphical-options] button[data-unavailable-action] {
+  color: #c4b9a2;
+  background: #26241e;
+}
+[data-graphical-options] button[data-unavailable-action]:focus-visible {
+  outline: 2px solid var(--woodland-accent);
+  outline-offset: -3px;
+}
+[data-graphical-options] :is(.graphical-options-button, .woodland-options-trigger, .graphical-dialog button) {
+  -webkit-tap-highlight-color: transparent;
+}
+[data-graphical-options] .options-heading h2 {
+  color: var(--woodland-accent);
+  font: 700 1.35rem var(--woodland-control-font);
+}
+[data-graphical-options] .graphical-dialog button,
+#app[data-graphical-options] button.graphical-options-button {
+  min-height: 44px;
+  padding: .25rem .5rem;
+  color: var(--woodland-ink);
+  background: #353027;
+  border: 1px solid var(--woodland-line);
+  border-radius: .24rem;
+  font: 700 var(--woodland-ui-size)/1.15 var(--woodland-control-font);
+}
+#app[data-graphical-options] button.graphical-options-button {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+}
+#app[data-graphical-options] button.graphical-options-button[hidden] { display: none; }
+[data-graphical-options] .graphical-dialog button:disabled {
+  color: #c4b9a2;
+  background: #26241e;
+  opacity: .75;
+}
+[data-graphical-options] .graphical-dialog button:is(:hover:not(:disabled), [aria-pressed="true"]),
+#app[data-graphical-options] button.graphical-options-button:hover:not(:disabled) {
+  border-color: var(--woodland-accent);
+  background: #3a321f;
+}
+[data-graphical-options] .graphical-dialog :is(button,input):focus-visible,
+#app[data-graphical-options] button.graphical-options-button:focus-visible {
+  outline: 2px solid var(--woodland-accent);
+  outline-offset: -3px;
+}
+[data-graphical-options] #options-game-actions,
+[data-graphical-options] .options-dialog #browser-settings {
+  display: grid;
+  gap: .45rem;
+  margin: .6rem 0 0;
+  padding: 0;
+  border: 0;
+}
+[data-graphical-options] #options-game-actions[hidden],
+[data-graphical-options] .options-dialog #browser-settings[hidden] { display: none; }
+[data-graphical-options] #options-game-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+[data-graphical-options] #options-game-actions:has([data-options-action="confirm"]) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+[data-graphical-options] #options-game-actions button { width: 100%; }
+[data-graphical-options] .options-notice {
+  margin: .5rem 0 0;
+  color: var(--woodland-ink);
+  font: .85rem/1.4 system-ui, sans-serif;
+  white-space: pre-line;
+}
+[data-graphical-options] .options-dialog #browser-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+[data-graphical-options] .options-dialog .options-action { margin: 0; }
+[data-graphical-options] .options-dialog .options-volume { grid-column: 1 / -1; margin: 0; }
+[data-graphical-options] .options-dialog .options-volume input { accent-color: #b89660; }

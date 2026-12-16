@@ -1,0 +1,30 @@
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const {pathToFileURL}=require('node:url');
+async function main(){
+ const p=pathToFileURL(path.join(process.argv[2] || path.resolve(__dirname,'../..'),'web/play/graphics-lab/mock-battle.js')).href;
+ const {mockView,sequence,applyCue,candidates}=await import(p);
+ const v=mockView('4v4',true);
+ const find=id=>v.actors.find(actor=>actor.id===id);
+ const play=(ability,target)=>sequence(v,'4v4',ability,target).cues.flatMap(cue=>applyCue(v,cue));
+ assert.equal(v.activeActor,'branoc');
+ assert.equal(find('shaman').mp,undefined);
+ assert.deepEqual(candidates(v,'attack').map(t=>[t.id,t.unavailable]),[['shaman',false],['elite',true],['goblin',false],['warrior',false]]);
+ assert.equal(play('cinder','shaman').find(x=>x.kind==='mp').text,'−4 MP');
+ assert.equal(find('branoc').mp,20);
+ assert.equal(play('cinder','shaman').find(x=>x.kind==='mp').text,'−4 MP');
+ assert.equal(find('branoc').mp,16);
+ assert.equal(play('gate','shaman').find(x=>x.kind==='super').text,'−100 Super');
+ assert.equal(v.superValue,0);
+ assert.equal(v.activationOffered,false);
+ assert.equal(find('shaman').hp,18);
+ assert.deepEqual(play('reaping','shaman'),[]);
+ assert.equal(find('shaman').hp,18);
+ assert.equal(play('heal','azhvielle')[0].text,'+13 HP');
+ assert.equal(find('azhvielle').hp,84);
+ assert.equal(play('tonic','branoc')[0].text,'+10 MP');
+ assert.equal(play('tonic','branoc')[0].text,'+4 MP');
+ assert.equal(find('branoc').mp,30);
+ console.log('Verified mock resource bounds, cumulative MP feedback, consistent target HP, omitted enemy MP, and separate Super consumption.');
+}
+main().catch(error=>{console.error(error);process.exitCode=1;});

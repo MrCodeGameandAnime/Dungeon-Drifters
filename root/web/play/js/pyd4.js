@@ -5,11 +5,241 @@
   let drifters = [];
   let expeditionStatusRefreshInFlight = false;
   let startup = null;
+  const params = new URLSearchParams(window.location.search);
+  const preview = params.get("graphics");
+  const woodlandEnabled = preview === "woodland" || preview === "approach";
+  const overworldPrototype = woodlandEnabled && params.get("overworld") !== "classic";
+  let routeScene = null;
+  let routeSceneKey = null;
+  let routeSceneVersion = 0;
+  let exploration = null;
+  let woodland = null;
+  let woodlandVersion = 0;
+  let classicUntilExit = false;
+  let woodlandModule;
+  let selectionBackdrop;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function setWoodlandPreparing(preparing) {
+    $("app").toggleAttribute("data-woodland-preparing", preparing);
+    $("woodland-preparation").hidden = !preparing;
+  }
+
+  function beginWoodlandHandoff(destination) {
+    $("app").dataset.woodlandHandoff = destination;
+    $(destination === "combat" ? "overworld-screen" : "woodland-battle").inert = true;
+  }
+
+  function finishWoodlandHandoff() {
+    delete $("app").dataset.woodlandHandoff;
+    $("overworld-screen").inert = false;
+    $("woodland-battle").inert = false;
+  }
+
+  function revealWoodland() {
+    if ($("app").dataset.woodlandHandoff !== "combat") return;
+    $("overworld-screen").hidden = true;
+    clearExploration();
+    finishWoodlandHandoff();
+  }
+
+  function clearWoodland() {
+    woodlandVersion++;
+    woodland?.dispose();
+    woodland = null;
+    const host = $("woodland-battle");
+    host.hidden = true;
+    host.removeAttribute("aria-busy");
+    $("battle-screen").inert = false;
+  }
+
+  function clearRouteScene() {
+    routeSceneVersion++;
+    routeScene?.dispose();
+    routeScene = null;
+    routeSceneKey = null;
+  }
+
+  async function renderRouteScene(view) {
+    if (!overworldPrototype) {
+      clearRouteScene();
+      return;
+    }
+    try {
+      const module = await (woodlandModule ??= import("../woodland/battle.mjs"));
+      if (state !== view) return;
+
+      const usesExploration =
+        (view.screen === "main" || view.screen === "rest") &&
+        module.woodlandExploration(view);
+
+      if (usesExploration ||
+          $("overworld-screen").hasAttribute("data-woodland-detail")) {
+        clearRouteScene();
+        return;
+      }
+      const sceneId = module.routeSceneForLocation(view);
+      if (sceneId === routeSceneKey) return;
+      const version = ++routeSceneVersion;
+      routeScene?.dispose();
+      routeScene = null;
+      routeSceneKey = null;
+      if (!sceneId) return;
+      const scene = module.mountRouteScene($("route-panel"), sceneId);
+      routeScene = scene;
+      routeSceneKey = sceneId;
+      const ready = await scene.ready;
+      if (state !== view || version !== routeSceneVersion || routeScene !== scene) return;
+      if (!ready) {
+        routeScene = null;
+        routeSceneKey = null;
+      }
+    } catch (error) {
+      if (state !== view) return;
+      clearRouteScene();
+      console.warn("Route artwork could not load", error);
+    }
+  }
+
+  function clearExploration() {
+    exploration?.scene.dispose();
+    exploration = null;
+    $("overworld-screen").removeAttribute("data-woodland-main");
+    $("overworld-screen").removeAttribute("data-woodland-detail");
+    overworldRenderer.setWoodlandHud(null);
+  }
+
+  async function renderExploration(view) {
+      const graphicalScreen =
+        view.screen === "main" || view.screen === "rest";
+
+      const screen = $("overworld-screen");
+
+      if (screen.hasAttribute("data-woodland-detail")) return;
+
+      if (!graphicalScreen) {
+        screen.removeAttribute("data-woodland-main");
+        overworldRenderer.setWoodlandHud(null);
+      }
+
+      if (!overworldPrototype || !view.route_id || !view.route_node_id ||
+          !view.lead_drifter_id || (!graphicalScreen && !exploration)) {
+        clearExploration();
+        return;
+      }
+
+      try {
+        const module = await (woodlandModule ??= import("../woodland/battle.mjs"));
+
+        if (state !== view) return;
+
+        const projection = module.woodlandExploration(view);
+
+        if (!projection) {
+          clearExploration();
+          return;
+        }
+
+        const key = [projection.sceneId, projection.actors[0].content_id].join(":");
+
+        if (exploration?.key !== key) {
+          clearExploration();
+
+          const scene = module.mountRouteScene(
+            $("route-panel"),
+            projection.sceneId,
+            projection.actors
+          );
+
+          exploration = {key, scene};
+        }
+
+        const {scene} = exploration;
+        const ready = await scene.ready;
+
+        if (state !== view || exploration?.scene !== scene) return;
+
+        if (ready) {
+          exploration.location = {
+            route_id: view.route_id,
+            route_node_id: view.route_node_id,
+            lead_drifter_id: view.lead_drifter_id,
+          };
+
+          screen.toggleAttribute("data-woodland-main", graphicalScreen);
+          overworldRenderer.setWoodlandHud(graphicalScreen ? view : null);
+
+        } else clearExploration();
+
+      } catch (error) {
+        if (state !== view) return;
+
+        clearExploration();
+        console.warn("Woodland exploration artwork could not load", error);
+      }
+    }
+
+  async function showWoodland(view) {
+    const version = ++woodlandVersion;
+    const host = $("woodland-battle");
+    const legacy = $("battle-screen");
+    legacy.inert = true;
+    legacy.hidden = true;
+    host.hidden = false;
+    host.setAttribute("aria-busy", "true");
+    host.textContent = "Preparing the battlefield…";
+    const current = () => version === woodlandVersion && state === view;
+    try {
+      const module = await (woodlandModule ??= import("../woodland/battle.mjs"));
+      if (!current()) return;
+      const eligibility = await runtime.combatEligibility();
+      if (!current()) return;
+      if (module.sceneAvailable(eligibility) &&
+          (eligibility.action_opportunity || view.settlement_pending)) {
+        const openingBatch = await window.DDCombatOperations.getResultBatch();
+        if (!current()) return;
+        host.removeAttribute("aria-busy");
+        const exit = (next, classic) => {
+          if (!classic && next.screen === "main") overworldRenderer.markBattleResults(next);
+          // Keep the settled frame visible while its same-location replacement is decoded.
+          const sameScene = !classic && overworldPrototype && next.screen === "main" &&
+            module.woodlandExploration(next)?.sceneId === host.querySelector(".woodland-viewport")?.dataset.scene;
+          if (sameScene) beginWoodlandHandoff("overworld");
+          else clearWoodland();
+          classicUntilExit = classic;
+          state = next;
+          render();
+        };
+        woodland = module.mountWoodland({
+          host, runtime, eligibility, openingBatch, view,
+          onView: next => { state = next; },
+          onExit: next => exit(next, false),
+          onClassic: next => exit(next, true),
+          onReady: revealWoodland,
+          onOptions: openBrowserOptions,
+          bindUnavailable,
+          showUnavailable,
+        });
+        return;
+      }
+    } catch (error) {
+      if (!current()) return;
+      console.warn("Woodland Road could not start", error);
+    }
+    revealWoodland();
+    host.hidden = true;
+    host.removeAttribute("aria-busy");
+    legacy.inert = false;
+    legacy.hidden = false;
+    classicUntilExit = true;
+  }
   const runtime = window.DDPythonRuntimeFactory();
   const audio = window.DDAudio;
   const viewport = window.DDViewport;
 
   const $ = (id) => document.getElementById(id);
+  $("app").toggleAttribute("data-graphical-options", woodlandEnabled);
+  $("app").toggleAttribute("data-graphical-selection", overworldPrototype);
 
   function setText(id, value) {
     $(id).textContent = value == null ? "" : String(value);
@@ -28,6 +258,8 @@
   }
 
   function showError(error) {
+    setWoodlandPreparing(false);
+    setSelectionVisible(false);
     $("start-screen").hidden = true;
     $("app").hidden = true;
     $("error").hidden = false;
@@ -40,12 +272,67 @@
     $("app").hidden = false;
   }
 
+  function placeBrowserSettings(view, selecting = false) {
+    const worldSettings = $("overworld-settings");
+    const inOptions = !woodlandEnabled && !view?.interaction_phase && view?.screen === "options";
+    const offersOptions = !view?.interaction_phase &&
+      view?.options?.some(option => option.action === "options" && option.enabled);
+    const settings = $("browser-settings");
+    const container = inOptions ? worldSettings : $("options-dialog");
+    if (settings.parentElement !== container) container.append(settings);
+    worldSettings.hidden = !inOptions;
+    const trigger = $("open-options");
+    const triggerHost = overworldPrototype && selecting
+      ? document.querySelector(".selection-heading")
+      : document.querySelector(".header-actions");
+    if (trigger.parentElement !== triggerHost) triggerHost.append(trigger);
+    trigger.hidden = inOptions || Boolean(offersOptions);
+  }
+
+  async function refreshSelectionBackdrop() {
+    const host = $("selection-portal");
+    selectionBackdrop?.scene?.dispose();
+    selectionBackdrop = null;
+    host.hidden = true;
+    if (!overworldPrototype || $("selection-screen").hidden || reducedMotion.matches) return;
+
+    const backdrop = {};
+    selectionBackdrop = backdrop;
+    try {
+      const {createScene} = await import("../woodland/scene.mjs");
+      if (selectionBackdrop !== backdrop) return;
+      backdrop.scene = createScene(host, [], "hub-portal");
+      await backdrop.scene.start();
+      if (selectionBackdrop === backdrop) host.hidden = false;
+    } catch (error) {
+      if (selectionBackdrop !== backdrop) return;
+      backdrop.scene?.dispose();
+      selectionBackdrop = null;
+      console.warn("The animated Hub portal could not load", error);
+    }
+  }
+
+  function setSelectionVisible(visible) {
+    $("selection-screen").hidden = !visible;
+    void refreshSelectionBackdrop();
+  }
+
+  reducedMotion.addEventListener("change", () => void refreshSelectionBackdrop());
+
   function showDrifterSelection() {
+    setWoodlandPreparing(false);
+    finishWoodlandHandoff();
+    placeBrowserSettings(null, true);
+    overworldRenderer.markBattleResults(null);
+    clearWoodland();
+    clearRouteScene();
+    clearExploration();
+    classicUntilExit = false;
     state = null;
     if (startup) startup.closeSaveDialogs();
     if ($("shortcut-dialog").open) $("shortcut-dialog").close();
     showApp();
-    $("selection-screen").hidden = false;
+    setSelectionVisible(true);
     $("overworld-screen").hidden = true;
     $("battle-screen").hidden = true;
     $("app").removeAttribute("data-interaction-phase");
@@ -82,7 +369,10 @@
     }
   }
 
-  const rendererContext = { $, clear, setText, send };
+  const rendererContext = {
+    $, clear, setText, send, overworldPrototype, graphicalOptions: woodlandEnabled, openBrowserOptions,
+    bindUnavailable: overworldPrototype ? bindUnavailable : null,
+  };
   const rendererShared = window.DDRendererSharedFactory(rendererContext);
   const overworldRenderer = window.DDOverworldRendererFactory(
     rendererContext,
@@ -90,30 +380,82 @@
   );
   const battleRenderer = window.DDBattleRendererFactory(
     { $, clear, setText },
-    rendererShared,
+    overworldPrototype
+      ? window.DDRendererSharedFactory({...rendererContext, bindUnavailable: null})
+      : rendererShared,
   );
 
   function render() {
     if (!state) return;
-    showApp();
-    $("selection-screen").hidden = true;
     const battle = Boolean(state.interaction_phase);
-    $("overworld-screen").hidden = battle;
+    const location = state.route_id && state.route_node_id && state.lead_drifter_id;
+    const mountedLocation = exploration?.location;
+    const sameLocation = $("overworld-screen").hasAttribute("data-woodland-main") &&
+      mountedLocation && location &&
+      mountedLocation.route_id === state.route_id &&
+      mountedLocation.route_node_id === state.route_node_id &&
+      mountedLocation.lead_drifter_id === state.lead_drifter_id;
+    // Mount the scene at its destination size while keeping the unfinished overworld out of view.
+    setWoodlandPreparing(
+      !battle && overworldPrototype &&
+      (state.screen === "main" ||
+        (state.screen === "rest" && state.route_id === "surface")) &&
+      Boolean(location) && !sameLocation &&
+      $("app").dataset.woodlandHandoff !== "overworld"
+    );
+    showApp();
+    setSelectionVisible(false);
+    placeBrowserSettings(state);
+    const beginCombat = battle && woodlandEnabled && !classicUntilExit && !woodland &&
+      (state.interaction_phase === "actions" || state.settlement_pending);
+    if (beginCombat && $("overworld-screen").hasAttribute("data-woodland-main")) {
+      beginWoodlandHandoff("combat");
+    }
+    const handoff = $("app").dataset.woodlandHandoff;
+    $("overworld-screen").hidden = battle && handoff !== "combat";
     $("battle-screen").hidden = !battle;
-    if (battle) battleRenderer.renderBattle(state);
-    else {
+    if (battle) {
+      clearRouteScene();
+      if (handoff !== "combat") clearExploration();
+      battleRenderer.renderBattle(state);
+      if (beginCombat) {
+        void showWoodland(state);
+      } else if (woodland) {
+        $("battle-screen").hidden = true;
+      }
+    } else {
+      if (handoff !== "overworld") clearWoodland();
+      classicUntilExit = false;
       $("app").removeAttribute("data-interaction-phase");
       $("battle-screen").removeAttribute("data-interaction-phase");
       overworldRenderer.renderOverworld(state);
+      const view = state;
+      void Promise.all([renderRouteScene(view), renderExploration(view)]).then(() => {
+        if (state !== view) return;
+        if (handoff === "overworld") {
+          clearWoodland();
+          finishWoodlandHandoff();
+        }
+        setWoodlandPreparing(false);
+      });
     }
   }
 
   startup = window.DDStartupFactory({
     $,
     setText,
-    setState: (nextState) => { state = nextState; },
+    setState: (nextState) => {
+      if (!nextState) {
+        setWoodlandPreparing(false);
+        overworldRenderer.markBattleResults(null);
+        finishWoodlandHandoff();
+        clearExploration();
+      }
+      state = nextState;
+    },
     showApp,
     showDrifterSelection,
+    setSelectionVisible,
     showError,
     render,
     runtime,
@@ -147,19 +489,45 @@
     }
   }
 
+  async function presentSessionView(view) {
+    state = view;
+    if (state === "select_drifter") {
+      await startup.openNewGameFlow();
+      return;
+    }
+    if (state === "quit") {
+      state = null;
+      setWoodlandPreparing(false);
+      finishWoodlandHandoff();
+      clearWoodland();
+      clearRouteScene();
+      clearExploration();
+      overworldRenderer.markBattleResults(null);
+      startup.returnToTitle();
+      return;
+    }
+    if (state && state.interaction_phase === "complete") state = await runtime.currentView();
+    render();
+  }
+
   async function send(command) {
+    if (mapRequestInFlight) return;
+    if (mapView) {
+      if (command?.kind === "overworld_action" && command.action === "map") await toggleParchmentMap();
+      return;
+    }
+    if (overworldPrototype && command?.kind === "overworld_action" && command.action === "map") {
+      await toggleParchmentMap();
+      return;
+    }
+    if (woodlandEnabled && command?.kind === "overworld_action" && command.action === "options") {
+      await openBrowserOptions();
+      return;
+    }
     try {
-      state = command && command.kind === "recover_battle_settlement"
+      await presentSessionView(command?.kind === "recover_battle_settlement"
         ? await runtime.recoverBattleSettlement()
-        : await runtime.submit(command);
-      if (state === "select_drifter") {
-        await startup.openNewGameFlow();
-        return;
-      }
-      if (state && state.interaction_phase === "complete") {
-        state = await runtime.currentView();
-      }
-      render();
+        : await runtime.submit(command));
     } catch (error) {
       showError(error);
       console.error(error);
@@ -168,6 +536,7 @@
 
   window.DDCombatOperations = Object.freeze({
     getEligibility: () => runtime.combatEligibility(),
+    getResultBatch: () => runtime.combatResultBatch(),
     submit: async (intent) => {
       const result = await runtime.submitBattleIntent({
         kind: "battle_intent",
@@ -206,6 +575,8 @@
   async function restart() {
     try {
       await viewport.requestImmersion();
+      clearWoodland();
+      classicUntilExit = false;
       await startup.openNewGameFlow();
     } catch (error) {
       showError(error);
@@ -241,10 +612,259 @@
   $("retry-save-detection").addEventListener("click", startup.retrySaveDetection);
   $("close-save-unavailable").addEventListener("click", startup.returnToTitle);
 
+  const unavailableDialog = $("unavailable-dialog");
+  const unavailableReasons = {
+    no_item_selected: "No item is currently selected.",
+    no_overworld_use: "This item cannot be used at this location.",
+    craft_unavailable: "Crafting is unavailable here.",
+    save_unavailable: "Saving is unavailable here.",
+    load_unavailable: "No usable saved game is available.",
+    no_growth_points: "You have no Growth Points to spend.",
+    growth_unavailable: "You cannot spend Growth Points here.",
+    stat_at_maximum: "This stat is already at its maximum.",
+    insufficient_mana: "You do not have enough Mana.",
+    insufficient_super: "You do not have enough Super.",
+    super_unavailable: "Super cannot be activated right now.",
+    full_hp: "This Drifter's HP is already full.",
+    full_mana: "This Drifter's Mana is already full.",
+    heal_cooldown: "Heal is still on cooldown.",
+    defend_not_available: "This combatant cannot defend right now.",
+    no_carried_supply: "The carried pack has none of this item.",
+    wrong_actor: "It is no longer this combatant's turn.",
+    invalid_intent: "This command is no longer offered.",
+    stale_revision: "The battle has changed. Choose an action again.",
+    insufficient_gold: "You do not have enough gold.",
+    insufficient_shared_gold: "The party does not have enough shared gold.",
+    insufficient_materials: "You do not have the required materials.",
+    insufficient_expedition_energy: "The party does not have enough expedition energy.",
+    target_unavailable: "This target is no longer available.",
+    encounter_inspection_unavailable: "There is no encounter to inspect here.",
+    floor_two_replay_requires_available_helper:
+      "Choose an active pair that leaves a Drifter available to help with the Floor II boss.",
+    floor_three_requires_full_roster: "Recruit all four Drifters before entering Floor III.",
+    requires_floor_two_cleared: "Complete Floor II to unlock this component.",
+    requires_floor_three_cleared: "Complete Floor III to unlock this component.",
+    requires_floor_four_cleared: "Complete Floor IV to unlock this component.",
+  };
+
+  function showUnavailable(reason, trigger) {
+    if (unavailableDialog.open) return;
+    const label = reason?.trim();
+    const fallback = label && /^[a-z][a-z_]+_[a-z_]+$/.test(label)
+      ? label[0].toUpperCase() + label.slice(1).replaceAll("_", " ") + "."
+      : label || "This action is unavailable right now.";
+    $("unavailable-message").textContent = Object.hasOwn(unavailableReasons, label)
+      ? unavailableReasons[label] : fallback;
+    trigger?.focus({preventScroll: true});
+    unavailableDialog.showModal();
+  }
+
+  function bindUnavailable(button, reason) {
+    button.setAttribute("aria-disabled", "true");
+    button.setAttribute("aria-haspopup", "dialog");
+    button.dataset.unavailableAction = "";
+    button.addEventListener("click", () => showUnavailable(reason, button));
+  }
+
+  const options = $("options-dialog");
+  const optionsActions = $("options-game-actions");
+  const optionsConfirmations = new Set(["load_confirmation", "quit_confirmation"]);
+  let optionsView = null;
+  let optionsBusy = false;
+  const offered = (view, action) => view?.options?.find(option => option.action === action);
+  const submitOverworldAction = action => runtime.submit({kind:"overworld_action", action});
+
+  const parchmentMap = $("parchment-map");
+  const closeMapButton = $("close-parchment-map");
+  let mapView = null;
+  let mapRequestInFlight = false;
+  let mapTrigger;
+  let pausedMapControls = [];
+
+  async function toggleParchmentMap() {
+    if (mapRequestInFlight || options.open) return;
+    const action = mapView ? "back" : "map";
+    if (!offered(mapView ?? state, action)?.enabled) return;
+    mapRequestInFlight = true;
+    closeMapButton.setAttribute("aria-disabled", "true");
+    try {
+      const view = await submitOverworldAction(action);
+      if (view.screen === "map") {
+        if (action === "back") return;
+        mapView = view;
+        const commands = $("overworld-options");
+        mapTrigger = Array.from(commands.querySelectorAll("button[data-command]"))
+          .find(button => button.dataset.command === JSON.stringify({kind:"overworld_action", action:"map"}));
+        pausedMapControls = [...$("route-actions").querySelectorAll("button"), ...commands.querySelectorAll("button"),
+          $("open-options"), $("woodland-context-toggle")].filter(control => control !== mapTrigger && !control.inert);
+        for (const control of pausedMapControls) control.inert = true;
+        mapTrigger?.setAttribute("aria-expanded", "true");
+        overworldRenderer.renderParchmentMap(view);
+        commands.append(parchmentMap);
+        $("overworld-screen").setAttribute("data-parchment-map-open", "");
+        parchmentMap.hidden = false;
+        const trail = $("parchment-map-nodes");
+        const current = trail.querySelector('[aria-current="location"]');
+        trail.scrollTop = current ? current.offsetTop - trail.clientHeight / 2 : 0;
+        closeMapButton.focus({preventScroll: true});
+      } else {
+        parchmentMap.hidden = true;
+        $("route-panel").append(parchmentMap);
+        $("overworld-screen").removeAttribute("data-parchment-map-open");
+        for (const control of pausedMapControls) control.inert = false;
+        pausedMapControls = [];
+        mapView = null;
+        mapTrigger?.setAttribute("aria-expanded", "false");
+        if (view.screen === state?.screen) {
+          mapTrigger?.focus({preventScroll: true});
+        } else await presentSessionView(view);
+        mapTrigger = null;
+      }
+    } catch (error) {
+      showError(error);
+      console.error(error);
+    } finally {
+      mapRequestInFlight = false;
+      closeMapButton.removeAttribute("aria-disabled");
+    }
+  }
+
+  closeMapButton.addEventListener("click", toggleParchmentMap);
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || !mapView) return;
+    event.preventDefault();
+    void toggleParchmentMap();
+  });
+
+  function renderOptionsPopup() {
+    const view = optionsView ?? state;
+    const confirming = optionsConfirmations.has(view?.screen) && optionsView !== null;
+    const choices = confirming ? view.options : [
+      {action:"save",label:"Save"}, {action:"load",label:"Load"}, {action:"quit",label:"Quit"},
+    ].map(option => offered(view, option.action) ?? option);
+    optionsActions.replaceChildren();
+    for (const choice of choices) {
+      const row = document.createElement("div");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.optionsAction = choice.action;
+      button.textContent = choice.label;
+      if (choice.enabled) {
+        button.addEventListener("click", () => void chooseOptionsAction(choice.action));
+      } else {
+        bindUnavailable(button, choice.disabled_reason);
+      }
+      row.append(button);
+      optionsActions.append(row);
+    }
+    optionsActions.hidden = false;
+    $("browser-settings").hidden = confirming;
+    const message = $("options-notice");
+    message.textContent = confirming ? view.adventure_text : optionsView?.notice ?? "";
+    message.hidden = !message.textContent;
+  }
+
+  async function runOptionsTask(task) {
+    if (optionsBusy || !options.open) return;
+    optionsBusy = true;
+    optionsActions.disabled = true;
+    $("close-options").disabled = true;
+    $("restart").disabled = true;
+    try {
+      await task();
+    } catch (error) {
+      options.close();
+      showError(error);
+      console.error(error);
+    } finally {
+      optionsBusy = false;
+      optionsActions.disabled = false;
+      $("close-options").disabled = false;
+      $("restart").disabled = false;
+      if (options.open && !options.contains(document.activeElement)) $("close-options").focus({preventScroll:true});
+    }
+  }
+
+  async function openBrowserOptions() {
+    if (options.open || mapView || mapRequestInFlight) return;
+    optionsView = null;
+    if (woodlandEnabled) renderOptionsPopup();
+    options.showModal();
+    if (!woodlandEnabled || !offered(state, "options")?.enabled) return;
+    await runOptionsTask(async () => {
+      const view = await submitOverworldAction("options");
+      if (view.screen === "options") {
+        optionsView = view;
+        renderOptionsPopup();
+      } else {
+        options.close();
+        await presentSessionView(view);
+      }
+    });
+  }
+
+  async function chooseOptionsAction(action) {
+    if (!offered(optionsView ?? state, action)?.enabled) return;
+    await runOptionsTask(async () => {
+      const view = await submitOverworldAction(action);
+      if (view.screen === "options" || optionsConfirmations.has(view.screen) ||
+          (view.screen === state?.screen && ["save", "cancel"].includes(action))) {
+        optionsView = view;
+        renderOptionsPopup();
+        // The fieldset is enabled after the action, so queue focus on the new controls.
+        requestAnimationFrame(() => {
+          if (!options.open) return;
+          const target = optionsConfirmations.has(view.screen) ? "cancel" : action;
+          (optionsActions.querySelector(`[data-options-action="${target}"]:enabled:not([aria-disabled="true"])`) ?? $("close-options"))
+            .focus({preventScroll:true});
+        });
+      } else {
+        options.close();
+        await presentSessionView(view);
+      }
+    });
+  }
+
+  async function closeGraphicalOptions() {
+    await runOptionsTask(async () => {
+      let view = optionsView;
+      if (optionsConfirmations.has(view?.screen) && offered(view, "cancel")?.enabled) {
+        view = await submitOverworldAction("cancel");
+      }
+      if (view?.screen === "options" && offered(view, "back")?.enabled) {
+        view = await submitOverworldAction("back");
+      }
+      options.close();
+      if (!view) return;
+      if (view.screen === state?.screen) state = view;
+      else await presentSessionView(view);
+    });
+  }
+
+  options.addEventListener("submit", event => {
+    if (!woodlandEnabled) return;
+    event.preventDefault();
+    void closeGraphicalOptions();
+  });
+  options.addEventListener("cancel", event => {
+    if (!woodlandEnabled) return;
+    event.preventDefault();
+    void closeGraphicalOptions();
+  });
+
+  if (woodlandEnabled) {
+    const trigger = $("open-options");
+    trigger.classList.add("graphical-options-button");
+    trigger.setAttribute("aria-label", "Options");
+    trigger.textContent = "";
+  }
+  $("open-options").addEventListener("click", openBrowserOptions);
   $("sound-toggle").addEventListener("click", audio.toggle);
+  audio.bindVolume();
 
   $("restart").addEventListener("click", async function () {
-    await viewport.requestImmersion();
+    if (optionsBusy) return;
+    if (options.open) options.close();
     await restart();
   });
   document.addEventListener("keydown", function (event) {
@@ -255,6 +875,7 @@
       event.ctrlKey ||
       event.metaKey ||
       $("selection-screen").hidden ||
+      options.open ||
       $("shortcut-dialog").open
     ) return;
     event.preventDefault();

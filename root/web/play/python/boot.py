@@ -21,6 +21,10 @@ def combat_eligibility_json():
     return _json(dd_bridge.combat_eligibility())
 
 
+def combat_result_batch_json():
+    return _json(dd_bridge.combat_result_batch())
+
+
 def current_expedition_clock_text_json():
     return _json(dd_bridge.current_expedition_clock_text())
 

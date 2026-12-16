@@ -161,7 +161,9 @@
           choice.disabled_reason,
           "expedition-choice",
         );
-        if (!choice.enabled) appendChoiceDetail(button, "choice-summary", choice.disabled_reason);
+        if (!choice.enabled && !context.bindUnavailable) {
+          appendChoiceDetail(button, "choice-summary", choice.disabled_reason);
+        }
         choices.append(button);
       }
     }
@@ -298,6 +300,89 @@
     }
   }
 
+  const parchmentGlyphs = {Encounter: "\u2694\uFE0E", Rest: "", Boss: "\u2620\uFE0E", Dungeon: ""};
+
+  function renderParchmentMap(view) {
+    const trail = $("parchment-map-nodes");
+    clear(trail);
+    for (const location of view.route_map.nodes) {
+      if (location.state !== "completed" && location.state !== "current") continue;
+      const node = document.createElement("li");
+      if (location.state === "current") node.setAttribute("aria-current", "location");
+      const marker = document.createElement("span");
+      marker.className = "parchment-marker";
+      marker.dataset.kind = location.kind_label;
+      marker.setAttribute("role", "img");
+      marker.setAttribute("aria-label", location.kind_label);
+      marker.textContent = parchmentGlyphs[location.kind_label] ?? "\u25C6";
+      const name = document.createElement("span");
+      name.textContent = location.display_label;
+      node.append(marker, name);
+      trail.append(node);
+    }
+  }
+
+  function renderMapScreens(view) {
+    const mapPanel = $("route-map-panel");
+    const mapVisible = view.screen === "map";
+    mapPanel.hidden = !mapVisible;
+    if (mapVisible) {
+      const list = $("route-map-nodes");
+      clear(list);
+      const stateLabels = {
+        current: "Current",
+        completed: "Completed",
+        remaining: "Remaining",
+      };
+      for (const node of (view.route_map && view.route_map.nodes) || []) {
+        const row = document.createElement("li");
+        row.className = `route-map-node route-map-node-${node.state}`;
+        const details = document.createElement("div");
+        details.className = "route-map-node-details";
+        const label = document.createElement("span");
+        label.className = "route-map-node-label";
+        label.textContent = node.display_label;
+        const kind = document.createElement("span");
+        kind.className = "route-map-node-kind";
+        kind.textContent = node.kind_label;
+        const status = document.createElement("span");
+        status.className = "route-map-node-state";
+        status.textContent = stateLabels[node.state] || "Unknown";
+        details.append(label, kind);
+        row.append(details, status);
+        list.append(row);
+      }
+      if (!list.childElementCount) {
+        const empty = document.createElement("li");
+        empty.className = "route-map-empty";
+        empty.textContent = "Route information is unavailable.";
+        list.append(empty);
+      }
+    }
+
+    const inspectionPanel = $("encounter-inspection-panel");
+    const inspectionVisible = view.screen === "map_inspect";
+    inspectionPanel.hidden = !inspectionVisible;
+    if (!inspectionVisible) return;
+
+    const inspection = view.encounter_inspection;
+    setText(
+      "encounter-inspection-name",
+      inspection ? inspection.encounter_label : "No upcoming encounter",
+    );
+    setText(
+      "encounter-inspection-kind",
+      inspection ? (inspection.boss ? "Boss encounter" : "Encounter") : "",
+    );
+    const composition = $("encounter-inspection-composition");
+    clear(composition);
+    for (const enemy of (inspection && inspection.composition) || []) {
+      const item = document.createElement("li");
+      item.textContent = enemy;
+      composition.append(item);
+    }
+  }
+
   function renderOverworldItems(view) {
     const inventory = view.inventory;
     const inspecting = view.screen === "item_inspect";
@@ -363,7 +448,7 @@
     renderDetailOptions("items-options", view.options);
   }
 
-    return { renderCompanionChoices, renderActivePartyChoices, renderTemporaryBossHelperChoices, renderDiscoveryChoices, renderExpeditions, renderRegions, renderOutingRewards, renderOverworldItems };
+    return { renderCompanionChoices, renderActivePartyChoices, renderTemporaryBossHelperChoices, renderDiscoveryChoices, renderExpeditions, renderRegions, renderOutingRewards, renderMapScreens, renderParchmentMap, renderOverworldItems };
   };
 
   window.DDRouteRendererFactory = createRouteRenderer;

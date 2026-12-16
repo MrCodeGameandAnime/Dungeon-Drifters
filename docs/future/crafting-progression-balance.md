@@ -1,6 +1,6 @@
 # Crafting Progression Balance Review
 
-**Status:** Deferred balance candidate; no tuning or implementation is authorized.
+**Status:** Explicitly deferred from M9 on 2026-12-14; remains an independent balance campaign. No tuning or implementation is authorized.
 **Captured:** 2026-12-05
 **Source baseline:** `695609f45e09b1a741606581330a05186f5601c0`
 
@@ -11,10 +11,11 @@ future balance review. The current awards make Crafting levels rise quickly
 relative to signature-weapon slot progress. This is a finding to evaluate, not
 an approved change or a declaration that the current behavior is defective.
 
-B2 remains open pending its independent review and owner disposition. This note
-does not add work to B2.5, authorize another balance measurement, reopen sealed
-M8.2 values, or authorize gameplay changes. Any follow-up requires separate
-owner direction.
+B2 was accepted and closed by the owner on 2026-12-12. This note remains a
+separate balance campaign; it does not reopen B2, add work to the completed
+B2.5 review, authorize another B2 measurement, reopen sealed M8.2 values, or
+authorize gameplay changes. Any tuning or implementation requires its own
+authorization.
 
 ## Current Rules
 

@@ -31,7 +31,7 @@ def test_site_builder_stages_only_the_static_playtest_and_runtime(tmp_path):
         output_root=output,
     )
 
-    assert result.runtime_file_count == 393
+    assert result.runtime_file_count == 394
     with ZipFile(output / "game" / "dd_runtime.zip") as runtime_archive:
         runtime_files = runtime_archive.namelist()
         assert "app/game/party_operations.py" in runtime_files
@@ -68,6 +68,17 @@ def test_site_builder_stages_only_the_static_playtest_and_runtime(tmp_path):
     assert (output / ".nojekyll").is_file()
     assert (output / "build-metadata.json").is_file()
     assert not (output / "app").exists()
+    assert not (output / "graphics-lab").exists()
+    manifest = json.loads((output / "woodland" / "catalog.json").read_text(encoding="utf-8"))
+    assert (output / "woodland" / "battle.mjs").is_file()
+    assert (output / "assets" / "woodland" / "map_parchment.png").read_bytes() == (
+        ROOT / "res" / "misc" / "map_parchment.png"
+    ).read_bytes()
+    for entry in manifest["clips"].values():
+        path = entry["path"]
+        assert (output / "assets" / "woodland" / path).read_bytes() == (ROOT / "res" / path).read_bytes()
+    assert not (output / "assets" / "woodland" / "environments" /
+                "Dungeon Approach" / "Woodland Road" / "Environment MASTER.png").exists()
 
 
 def test_browser_rendering_is_split_by_screen_family_and_combat_boundary():
@@ -90,6 +101,24 @@ def test_browser_rendering_is_split_by_screen_family_and_combat_boundary():
     assert "function renderBattle(view)" in battle
     assert "function renderOverworld(view)" in overworld
     assert "renderBattle" not in overworld
+
+
+def test_browser_map_screens_render_authoritative_route_projections():
+    html = (ROOT / "web" / "play" / "index.html").read_text(encoding="utf-8")
+    route = (ROOT / "web" / "play" / "js" / "pyd4_route_renderer.js").read_text(
+        encoding="utf-8"
+    )
+    overworld = (
+        ROOT / "web" / "play" / "js" / "pyd4_overworld_renderer.js"
+    ).read_text(encoding="utf-8")
+
+    assert 'id="route-map-panel"' in html
+    assert 'id="route-map-nodes"' in html
+    assert 'id="encounter-inspection-panel"' in html
+    assert "view.route_map.nodes" in route
+    assert "view.encounter_inspection" in route
+    assert "renderMap" in overworld
+    assert 'map_inspect: "ENCOUNTER INSPECTION"' in overworld
 
 
 def test_custom_repository_build_output_requires_preview_opt_in(monkeypatch):
@@ -232,7 +261,7 @@ def test_site_builder_metadata_and_archive_are_deterministic(tmp_path):
     metadata = json.loads((first / "build-metadata.json").read_text())
     assert metadata == {
         "pyodide_version": "314.0.7",
-        "runtime_file_count": 393,
+        "runtime_file_count": 394,
         "shell": "play",
     }
 

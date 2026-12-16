@@ -624,6 +624,17 @@ def test_carried_healing_potion_can_be_used_for_selected_drifter_at_rest():
     assert target.health.current == target.health.maximum
     assert party.carried_items == {}
     assert party.phase.value == "outing"
+    assert result.inventory.items == ()
+    assert not next(
+        option for option in result.options
+        if option.action is OverworldAction.USE
+    ).enabled
+
+    rest_again = session.submit(ChooseOverworldAction(OverworldAction.BACK))
+    assert rest_again.screen is OverworldScreen.REST
+    items_again = session.submit(ChooseOverworldAction(OverworldAction.ITEMS))
+    assert items_again.screen is OverworldScreen.ITEMS
+    assert items_again.inventory.items == ()
 
 
 def test_stale_overworld_healing_target_does_not_consume_carried_potion():

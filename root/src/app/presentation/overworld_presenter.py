@@ -139,6 +139,9 @@ class OverworldPresenter:
         )
 
         return OverworldView(
+            route_id=game_state.overworld_state.active_route_id,
+            route_node_id=game_state.overworld_state.current_route_node_id,
+            lead_drifter_id=game_state.player_state.drifter_id,
             screen=screen,
             location_label=(
                 node.display_label

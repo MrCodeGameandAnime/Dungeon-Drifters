@@ -9,7 +9,35 @@ def get_session_battle_eligibility(session):
         return None
     from app.combat.battle_operations import get_battle_eligibility
 
-    return get_battle_eligibility(battle)
+    context = session._active_battle_context
+    if context is None:
+        return get_battle_eligibility(battle)
+    route_node_id, encounter_id = context[:2]
+    route_id = (
+        session.game_state.overworld_state.active_route_id
+        if route_node_id is not None
+        else None
+    )
+    return get_battle_eligibility(
+        battle,
+        route_id=route_id,
+        route_node_id=route_node_id,
+        encounter_id=encounter_id,
+    )
+
+
+def get_session_battle_result_batch(session):
+    battle = session.active_battle
+    if battle is None:
+        return None
+    state = battle._result_capture_state
+    if state is None or not state[0]:
+        return None
+    if state[3] is not None:
+        return state[3]
+    from app.combat.battle_results import build_result_batch
+
+    return build_result_batch(battle)
 
 
 def submit_session_battle_intent(session, intent):

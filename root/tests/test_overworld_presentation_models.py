@@ -164,6 +164,38 @@ def test_contextual_route_actions_have_a_dedicated_main_screen_boundary():
         )
 
 
+def test_route_identity_fields_are_typed_and_require_canonical_text():
+    view = OverworldView(
+        OverworldScreen.REST,
+        "Woodland Rest",
+        "The party reaches the Rest.",
+        (),
+        route_id="surface",
+        route_node_id="surface_rest_after_warrior_solo",
+        lead_drifter_id="branoc",
+    )
+
+    assert view.route_id == "surface"
+    assert view.route_node_id == "surface_rest_after_warrior_solo"
+    assert view.lead_drifter_id == "branoc"
+    with pytest.raises(ValueError, match="route_node_id"):
+        OverworldView(
+            OverworldScreen.REST,
+            "Woodland Rest",
+            "The party reaches the Rest.",
+            (),
+            route_node_id=" ",
+        )
+    with pytest.raises(ValueError, match="route_node_id"):
+        OverworldView(
+            OverworldScreen.REST,
+            "Woodland Rest",
+            "The party reaches the Rest.",
+            (),
+            route_node_id=17,
+        )
+
+
 @pytest.mark.parametrize(
     ("screen", "action"),
     (

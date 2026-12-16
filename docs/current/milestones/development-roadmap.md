@@ -1,10 +1,10 @@
 # Development Roadmap
 
-**Current status:** Updated 2026-12-10. M1-M8 are closed and sealed; R0-R12 is sealed. Operations Architecture O0-O9 are accepted and closed at qualified reference `2b0e7d4ae1030ad02db3fd904afd1cd1bc21f2e0`. O9 exact-SHA hosted Tests/Profile Service [48470621123](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48470621123) and rolling export [48470621335](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48470621335) passed; the detailed qualification record and limitations are retained below and in `docs/probe.md`. The engine operation surface is ready for graphical integration; G2 is separately governed and not started. B1 remains sealed. B2 remains OPEN pending B2.5 independent review and owner disposition. M9 is separate.
+**Current status:** Updated 2026-12-14. M1-M8 are closed and sealed; R0-R12 is sealed. Operations Architecture O0-O9 are accepted and closed at qualified reference `2b0e7d4ae1030ad02db3fd904afd1cd1bc21f2e0`. O9 exact-SHA hosted Tests/Profile Service [48470621123](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48470621123) and rolling export [48470621335](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48470621335) passed; the detailed qualification record and limitations are retained below and in `docs/probe.md`. B1 remains sealed. B2.5 was accepted and B2 is CLOSED; its existing production balance configuration is accepted for V1.0. The separate Crafting Progression Balance Review is deferred from M9. M9 Gate 0 scope is reconciled and frozen: the Pyodide release includes the graphical Approach through first Hub arrival, excludes graphical Hub and later graphic-campaign coverage, preserves Classic/full-campaign functionality, and retains the B2 balance. M9 remains OPEN for release qualification; the [M9 plan](m9-release-qualification.md) and [evidence ledger](m9-release-evidence-ledger.md) record the scope and remaining gates.
 
 **Historical planning baseline:** The inventory and sequencing notes below were drafted against `hub` at `8099b895f0d6f2e7d0415909d3d98e83216a2f0f` on 2026-10-29. They are retained as planning history, not as a description of the current implementation. Current behavior and closed contracts are owned by the linked milestone records and `docs/probe.md`.
 
-**Goal:** Keep the accepted gameplay roadmap, future work, and independent website lane distinguishable. Preserve sealed B1 and the approved B2.3 balance; B2 remains open pending B2.5 review and owner disposition. M9 remains separate. R0-R12 remains sealed. O0-O9 is accepted and closed; the engine operation surface is ready for graphical integration, while G2 remains separately governed and unstarted. Do not begin standalone engine extraction or unrelated refactoring.
+**Goal:** Keep the accepted gameplay roadmap, future work, and independent website lane distinguishable. Preserve sealed B1 and the owner-accepted B2 balance; B2 is closed. Keep the Crafting Progression Balance Review separate and deferred from M9. M9 qualifies the existing Pyodide release path with graphical coverage through the Dungeon Approach and first Hub arrival; it does not require graphical Hub or later campaign work. The final candidate is coordinated with Graphics X after the Approach is complete. R0-R12 remains sealed. O0-O9 is accepted and closed; the engine operation surface is ready for graphical integration. Do not begin standalone engine extraction or unrelated refactoring.
 
 **Architecture:** Preserve the Python-authoritative domain, shared session/presenter contracts, content catalog, and persistence boundaries. Terminal and browser consume the same legal actions. Do not replace the save architecture or signature-weapon ownership model.
 
@@ -18,9 +18,9 @@
 | R0-R12 architectural refinement | Closed and accepted | `0ca551a281d4a7a0f5d58908ffeb80227be9f3ad`; hosted CI [46296216765](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46296216765) |
 | Operations Architecture O0-O9 | Accepted and closed at qualified reference `2b0e7d4ae1030ad02db3fd904afd1cd1bc21f2e0`. O9 exact-SHA Tests/Profile Service [48470621123](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48470621123) and rolling export [48470621335](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48470621335) passed; preserved details and limitations are in the [Operations Architecture Roadmap](../operations-architecture-roadmap.md) and `docs/probe.md`. The engine operation surface is ready for graphical integration; G2 is separately governed and unstarted. Standalone engine extraction is not authorized. | [Operations Architecture Roadmap](../operations-architecture-roadmap.md) |
 | B1 Enemy Roster and Encounters | CLOSED AND SEALED at `0ec9ac9`; owner acceptance recorded | [B1 Enemy Roster and Encounter](b1-enemy-roster-and-encounters.md); exact-SHA CI and approved runtime profile recorded there |
-| B2.1-B2.4A Balance and campaign qualification | Four-journey B2.4 campaign and B2.4A exact-SHA hosted qualification complete; B2 remains OPEN | [B2 Integrated Campaign Balance](b2-integrated-campaign-balance.md); [B2.4 evidence archive](b2-4-integrated-campaign-qualification.json.gz); B2.4A implementation `19497f0131104d1e7c8338c6768a6c896cb662fe`, hosted run [47405657632](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/47405657632), export [47405657365](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/47405657365) |
-| B2.5 Independent review | Campaign evidence ready for independent review; owner disposition required; do not seal B2 automatically | [B2 Integrated Campaign Balance](b2-integrated-campaign-balance.md); B2.4 archive above |
-| M9 | Not started; separate future milestone | [M9 release qualification](m9-release-qualification.md); revalidate at entry and obtain separate authorization |
+| B2.1-B2.4A Balance and campaign qualification | Measurement and integrated qualification complete; B2.5 accepted; B2 CLOSED and production configuration accepted for V1.0 | [B2 Integrated Campaign Balance](b2-integrated-campaign-balance.md); [B2.4 evidence archive](b2-4-integrated-campaign-qualification.json.gz); B2.4A exact-SHA hosted run [47405657632](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/47405657632), export [47405657365](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/47405657365) |
+| Crafting Progression Balance Review | Deferred from M9; remains an outstanding independent balance campaign and does not reopen B2 | [Crafting Progression Balance Review](../../future/crafting-progression-balance.md) |
+| M9 | OPEN — Gate 0 scope reconciled and frozen. Pyodide release includes the graphical Approach through first Hub arrival; graphical Hub/later campaign are excluded. Crafting balance deferred; B2 values retained. | [M9 release qualification](m9-release-qualification.md) and [release evidence ledger](m9-release-evidence-ledger.md); final candidate qualification remains |
 
 The B0 preliminary balance snapshot and all existing timestamped probe outputs
 are historical reference material. Preserve them unchanged; use new run IDs and
@@ -33,8 +33,8 @@ Explicit exclusions: `docs/future/longterm.md` and everything under `docs/future
 | Included source | Delivery owner in this roadmap |
 | --- | --- |
 | [Party and Expedition Core Loop](../../future/party-and-expedition-core-loop.md) | M1 roster architecture and staged recruitment, M6 expeditions, M8 regions/story/later full-party bosses |
-| [Dungeon Progression, Difficulty, and Economy](../../future/dungeon-progression-difficulty-and-economy.md) | M2 supplies/extraction, M4 pressure, M5 equipment, M6 energy, M6.5 vendor ownership plus persistent professions, affix discovery, and finite vendor inventory, M8 content, M9 economy/optional services |
-| [Character Growth and Stat Scaling](../../future/character-growth-and-stat-scaling.md) | M3 advancement, M7 Momentum interaction, M8 permanent discoveries, M9 tuning |
+| [Dungeon Progression, Difficulty, and Economy](../../future/dungeon-progression-difficulty-and-economy.md) | M2 supplies/extraction, M4 pressure, M5 equipment, M6 energy, M6.5 vendor ownership plus persistent professions, affix discovery, and finite vendor inventory, M8 content, M9 verification of the accepted non-Crafting baseline |
+| [Character Growth and Stat Scaling](../../future/character-growth-and-stat-scaling.md) | M3 advancement, M7 Momentum interaction, M8 permanent discoveries; M9 preserves the B2-accepted baseline |
 | [Enemy Archetypes, Scaling, and Capability Progression](../../future/enemy-archetypes-scaling-and-capability-progression.md) | M4 enemy systems, M8 encounters/bosses/visual content |
 | [Momentum](../../future/momentum.md) | M7 temporary combat mechanic |
 | [Armor](../../future/armor.md) | M5 armor/accessories/ownership/upgrade loop |
@@ -83,10 +83,10 @@ M0 baseline/decisions
   -> M6.5 Hub vendor specialization (persistent Hub professions, affix knowledge, and finite stock; no M7-M9 dependency)
   -> M7 Momentum
   -> M8 complete region loop and staged later-floor content
-  -> M9 integrated balance and release qualification
+  -> M9 release qualification against the owner-accepted B2 balance; separate Crafting progression review remains deferred
 
 W1 website improvements: independent lane, scheduled between gameplay milestones
-Commercial/optional extension decisions: tracked under M9, not hidden prerequisites
+Commercial/optional extensions: explicitly deferred from V1.0 under M9; no hidden prerequisites
 ```
 
 This favors a functioning game after every milestone. Building every generic subsystem first would delay playable feedback; finishing one entire design document at a time would duplicate shared inventory, rewards, and roster work. Neither is recommended.
@@ -275,25 +275,22 @@ M1 owns the roster architecture that makes this staged growth possible. It does 
 
 **Gate status:** M8 Gate 0 is closed and its finite manifest/D1-D6 decisions remain authoritative. M8.1-M8.10 are CLOSED AND SEALED. Final qualification SHA `745ea4fd91f1affeb5ee2d7c6b11afc1ebfca747` passed exact-SHA hosted CI [46138482393](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46138482393): 2,733 root tests, 97 web tests and 55 profile-service tests, including cumulative browser smoke, PostgreSQL, migration-from-zero and Alembic parity. The fresh pinned MicroPython matrix on unchanged runtime candidate `4eef22af3b87067fe22a48ec3ee58627a7f71f74` passed native/overlay CPython and semantic parity, 1472 KiB stable 3/3 and 1216 KiB expected limit 3/3. Final independent review passed; the owner accepted M8 closure. M9 remains a separate milestone.
 
-## M9 - Integrated Economy, Optional Services, And Release Closure
+## M9 - V1.0 Release Qualification And Closure
 
 **Depends on:** The preceding playable loops, not merely isolated unit tests.
 
-1. Tune progression with real runs: leveling, passive/move opportunity cost, Crafting speed, material scarcity, gold sinks, sell versus dismantle, supply capacity, equipment investment, and expedition efficiency.
-2. Test rotation, favored-pair specialization, catch-up, early-floor farming, soft progression walls, and eventual overpowered returns. Preserve free access to dungeon gameplay and the ability to progress without payment.
-3. Audit every source requirement against the delivered release manifest and mark it implemented, explicitly deferred by approval, or still open. A prototype function or empty content category does not count as delivered gameplay.
-4. Run cumulative client/service/browser/content/migration qualification and the real pinned MicroPython matrix on the final runtime/probe tree. Record exact SHA evidence and real heap observations; do not impose the previous probe heap as a product memory ceiling.
+**Status:** OPEN; Gate 0 scope reconciled and frozen on 2026-12-14. V1.0 uses the existing Pyodide distribution and includes the complete graphical Dungeon Approach through first Hub arrival. Hub graphics/services and later graphical campaign coverage are excluded; existing Hub gameplay, Classic and the full finite campaign remain supported. Desktop Chromium, landscape mobile emulation, windowed/fullscreen, applicable keyboard/mouse/touch and save/reload/continuation are the initial qualification matrix. Physical-device evidence is distinguished from emulation. B2's accepted balance is retained; Crafting balance is deferred. The [release evidence ledger](m9-release-evidence-ledger.md) tracks proof and remaining gates. Final candidate pinning is coordinated with Graphics X after Approach completion.
+
+1. Reuse accepted M1-M8, B2, O0-O9 and Graphics evidence where it directly satisfies the release contract. Perform only bounded non-Crafting integrated economy verification where evidence gaps warrant it; only a demonstrated release defect blocks, and changes require separate approval.
+2. Verify finite-campaign and release behavior across new and legacy saves, legal failure/return and replay. Keep free dungeon access, recruitment and story completion viable. The graphical boundary does not remove full campaign support through Classic/Pyodide.
+3. Complete the source-to-evidence ledger and resolve required gaps. Approved optional/commercial dispositions are deferred, not implementation work.
+4. Qualify the existing Pyodide/browser release path, shared Python operations, profile service, content, migrations and pinned MicroPython runtime on the final applicable tree. Record exact-SHA evidence and real heap observations; do not impose the probe heap as a product memory ceiling.
 
 ### Commercial And Optional Extension Decisions
 
-The economy document includes real-money acceleration and numerous optional examples. They remain visible work, not silently dropped, but require their own product decisions before implementation:
+The owner has explicitly deferred unapproved gameplay and commercial extensions from V1.0. This includes paid offers/payment-provider integration, daily rewards, cosmetics systems, seasonal/challenge modes, equipment durability and injury mechanics, as well as the additional optional examples listed in the economy source documents (refills, convenience bundles, prestige/score/endless modes, set bonuses, accessory expansion and transmog). None is an M9 implementation task or release prerequisite. Any future proposal requires separate authorization; this deferral does not change current free-play or gameplay contracts.
 
-- Energy purchases/capacity upgrades, reward bonuses, convenience bundles, passes, cosmetics, skins, decorations, and visual effects: approve a concrete offer list. Real purchases require authoritative account entitlements, receipt verification, idempotent grants, refund/revocation handling, secure provider adapters, and an offline/free-play policy. Never trust a browser-provided payment flag. Reuse the existing profile/identity boundary; do not redesign core saves around a vendor.
-- Daily/login rewards, achievements, milestone refills, and Hub/account capacity upgrades: choose actual earn rules and persist one-time claims. The source lists possibilities, not an approved implementation for each.
-- Rotating/seasonal challenges, prestige, score modes, restricted-party challenges, endless modes, and account cosmetics: decide which are in the finite release, later work, or rejected. Do not declare them complete because the base dungeon loop exists.
-- Equipment degradation, persistent injuries, set bonuses, special accessory progression, and cosmetic/transmog systems require explicit selection and their own acceptance contracts where adopted.
-
-**Done when:** The agreed finite gameplay scope is playable and qualified, and every optional item has an explicit disposition. This roadmap does not promise all illustrative endgame/live-service systems without that scope decision.
+**Done when:** The V1.0 manifest and evidence ledger are complete, all required qualification is green, and known required checks are closed. Deferred extensions remain outside the release.
 
 ## W1 - Website Delivery And Discoverability
 
@@ -321,11 +318,11 @@ The economy document includes real-money acceleration and numerous optional exam
   immutable history, and client semantic parity where those contracts apply.
 - Requalify the pinned runtime when shared Python imports or probe behavior
   changes. Distinguish fresh observations from historical evidence.
-- M9 remains separate and requires its own entry review and authorization.
+- M9 Gate 0 scope is reconciled and frozen; proceed with the evidence-led qualification gates. Pin the final release candidate with Graphics X after the included graphical Approach is complete.
 
 ## Implementation Documents
 
-The links below point to milestone records, not a queue of currently authorized work. M6.5 is implemented and sealed; it is neither pending implementation nor a prerequisite for M7-M9. The original detailed M1-M8 plans remain useful for historical decisions, while current implementation and qualification status is recorded above and in each owning milestone document.
+The links below point to milestone records, not a queue of currently authorized work. M6.5 is implemented and sealed; it is neither pending implementation nor a prerequisite for M7-M9. M9 is the current open release-qualification milestone under its recorded scope. The original detailed M1-M8 plans remain useful for historical decisions, while current implementation and qualification status is recorded above and in each owning milestone document.
 
 | Milestone | Implementation document | Entry dependency |
 | --- | --- | --- |
@@ -397,4 +394,4 @@ Finish with `git diff --check`, content/manifest drift checks, a scoped cumulati
 
 ## Immediate Next Step
 
-Operations Architecture O0-O9 is complete and closed; the engine operation surface is ready for separately governed graphical integration. This closure does not authorize G2, standalone engine extraction or unrelated refactoring. Keep B2 OPEN pending B2.5 independent review and owner disposition. Preserve the historical B0 preliminary balance snapshot and all existing probe outputs; use the separately versioned B2 campaign evidence. Do not initiate another balance matrix, add unapproved gameplay changes, or begin M9.
+Operations Architecture O0-O9 is complete and closed; the engine operation surface is ready for graphical integration. This closure does not authorize standalone engine extraction or unrelated refactoring. B2 is CLOSED by owner acceptance; its production configuration is accepted for V1.0. The separate Crafting Progression Balance Review is deferred from M9. Preserve the historical B0 preliminary balance snapshot and all existing probe outputs; use the separately versioned B2 campaign evidence. M9 Gate 0 scope is reconciled: Pyodide delivery includes the graphical Approach through first Hub arrival, while graphical Hub and later campaign coverage are excluded. The final candidate is pinned after Approach completion with Graphics X.

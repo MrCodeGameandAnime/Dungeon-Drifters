@@ -180,6 +180,7 @@ def test_shell_boot_wraps_the_existing_bridge():
     assert "start_game_json" in boot
     assert "drifter_roster_json" in boot
     assert "current_view_json" in boot
+    assert "combat_result_batch_json" in boot
     assert "current_expedition_clock_text_json" in boot
     assert "submit_json" in boot
     assert "restart_game_json" in boot
@@ -203,6 +204,9 @@ def test_shell_javascript_uses_authoritative_projection_and_commands():
     assert 'pythonJson("request_new_game_json()")' in javascript
     assert 'pythonJson("confirm_new_game_json(_confirmed_new_game_json)")' in javascript
     assert "current_view_json()" in javascript
+    assert 'combatResultBatch()' in javascript
+    assert 'combat_result_batch_json()' in javascript
+    assert 'getResultBatch: () => runtime.combatResultBatch()' in javascript
     assert "submit_json(_browser_command_json)" in javascript
     assert "showDrifterSelection()" in javascript
     assert "option.enabled" in javascript

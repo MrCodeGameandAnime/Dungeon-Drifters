@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+import app.randomness as randomness
 from app.combat.result import CombatOutcome, CombatOutcomeType
 from app.browser.commands import command_to_input
 from app.presentation.battle_models import (
@@ -18,6 +19,7 @@ from app.presentation.overworld_models import OverworldAction, OverworldScreen
 from app.presentation.overworld_presenter import OverworldPresenter
 from app.combat.battle import Battle
 from app.content.catalog import (
+    ROUTE_SPECS,
     create_drifter,
     create_enemy_state,
     get_encounter_spec,
@@ -326,6 +328,64 @@ def test_bridge_starts_the_canonical_headless_runtime():
     assert runtime._session._save_port is None
 
 
+def test_browser_items_menu_is_available_with_empty_inventory():
+    runtime = bridge.BrowserRuntime()
+    main = runtime.start_game("branoc")
+    items_option = next(
+        option for option in main["options"]
+        if option["action"] == OverworldAction.ITEMS.value
+    )
+
+    assert items_option["enabled"] is True
+    assert main["inventory"] is None
+
+    terminal_action = TerminalOverworldInputTranslator().translate_choice(
+        runtime._session.current_view(),
+        "i",
+    )
+    items = runtime.submit(
+        {"kind": "overworld_action", "action": OverworldAction.ITEMS.value}
+    )
+
+    assert terminal_action == ChooseOverworldAction(OverworldAction.ITEMS)
+    assert items["screen"] == OverworldScreen.ITEMS.value
+    assert items["inventory"]["items"] == []
+    assert any(
+        option["action"] == OverworldAction.USE.value
+        and option["enabled"] is False
+        for option in items["options"]
+    )
+
+
+def test_browser_items_menu_stays_available_without_usable_items():
+    runtime = bridge.BrowserRuntime()
+    runtime.start_game("branoc")
+    runtime._game.party_state.add_shared_items({"grade_i_metal": 1})
+
+    main = runtime.current_view()
+    items_option = next(
+        option for option in main["options"]
+        if option["action"] == OverworldAction.ITEMS.value
+    )
+    items = runtime.submit(
+        {"kind": "overworld_action", "action": OverworldAction.ITEMS.value}
+    )
+    selected = runtime.submit(
+        {
+            "kind": "overworld_item",
+            "selection_key": "shared-item:grade_i_metal",
+        }
+    )
+
+    assert items_option["enabled"] is True
+    assert items["screen"] == OverworldScreen.ITEMS.value
+    assert selected["inventory"]["items"][0]["overworld_use_enabled"] is False
+    assert not next(
+        option for option in selected["options"]
+        if option["action"] == OverworldAction.USE.value
+    )["enabled"]
+
+
 def test_browser_shortcut_h01b_starts_branoc_at_the_floor_one_hub():
     runtime = bridge.BrowserRuntime()
 
@@ -397,6 +457,9 @@ def test_bridge_exposes_authored_roster_and_starts_each_drifter():
         view = runtime.start_game(profile["drifter_id"])
         assert view["screen"] == OverworldScreen.MAIN.value
         assert view["contextual_route_option"]["action"] == "enter_encounter"
+        assert view["route_id"] == "surface"
+        assert view["route_node_id"] == "surface_goblin_solo"
+        assert view["lead_drifter_id"] == profile["drifter_id"]
         assert runtime._game.player_state.character.profile.drifter_id == profile["drifter_id"]
         battle = runtime.submit({"kind": "overworld_action", "action": "enter_encounter"})
         assert battle["interaction_phase"] in {
@@ -417,6 +480,131 @@ def test_bridge_projects_and_submits_existing_semantic_inputs():
         InteractionPhase.COMPLETE.value,
     }
     assert runtime._session.active_battle is not None
+
+
+def test_browser_battle_projection_exposes_canonical_route_actor_and_action_ids(
+    monkeypatch,
+):
+    monkeypatch.setattr(randomness, "randint", lambda start, _end: start)
+    runtime = bridge.BrowserRuntime(storage=MemoryBrowserStorage())
+    runtime.start_game("branoc")
+
+    runtime.submit({"kind": "overworld_action", "action": "enter_encounter"})
+    eligibility = runtime.combat_eligibility()
+
+    assert eligibility["route_id"] == "surface"
+    assert eligibility["route_node_id"] == "surface_goblin_solo"
+    assert eligibility["encounter_id"] == "surface_goblin_solo"
+
+    drifter = next(
+        item for item in eligibility["combatants"] if item["side"] == "drifter"
+    )
+    enemy = next(
+        item for item in eligibility["combatants"] if item["side"] == "enemy"
+    )
+    assert drifter["content_id"] == "branoc"
+    assert drifter["instance_id"] == f'{eligibility["battle_id"]}:drifter:1'
+    assert enemy["content_id"] == "goblin"
+    assert enemy["instance_id"] == f'{eligibility["battle_id"]}:enemy:1'
+
+    offer = next(
+        item
+        for item in eligibility["offers"]
+        if item["enabled"]
+        and item["intent"]["action"] == "move"
+        and item["intent"]["move_key"] == "Crestgrave Reaping"
+        and item["intent"]["target_instance_id"] == enemy["instance_id"]
+    )
+    assert offer["move_content_id"] == "branoc_starting_crestgrave_reaping"
+    move_offers = [
+        item for item in eligibility["offers"]
+        if item["intent"]["action"] == "move"
+    ]
+    assert move_offers
+    assert all("resource_type" in item for item in move_offers)
+    assert {item["resource_type"] for item in move_offers} >= {"none", "super"}
+
+    submitted = runtime.submit_battle_intent(
+        dict(offer["intent"], kind="battle_intent")
+    )
+    assert submitted["accepted"] is True
+    action = next(
+        event
+        for event in submitted["result_batch"]["events"]
+        if event["action_key"] == "Crestgrave Reaping"
+    )
+    assert action["actor_instance_id"] == drifter["instance_id"]
+    assert action["action_content_id"] == "branoc_starting_crestgrave_reaping"
+
+
+def test_browser_bridge_exposes_automatic_opening_batch_without_read_side_effects(
+    monkeypatch,
+):
+    randint_calls = []
+
+    def enemy_first_randint(start, end):
+        randint_calls.append((start, end))
+        return 2 if len(randint_calls) == 1 and (start, end) == (1, 2) else start
+
+    monkeypatch.setattr(randomness, "randint", enemy_first_randint)
+    runtime = bridge.BrowserRuntime(storage=MemoryBrowserStorage())
+    runtime.start_game("branoc")
+    runtime.submit({"kind": "overworld_action", "action": "enter_encounter"})
+    battle = runtime._session.active_battle
+    session = runtime._session
+    rng_calls_before_reads = tuple(randint_calls)
+
+    def capture_state_fingerprint():
+        return tuple(
+            None
+            if state is None
+            else (state[0], state[1], tuple(state[2]), state[3])
+            for state in (
+                battle._result_capture_state,
+                getattr(battle, "_opening_result_capture_state", None),
+            )
+        )
+
+    battle_state_before_reads = (
+        battle.player_state.health.current,
+        tuple(enemy.health.current for enemy in battle.enemies),
+        capture_state_fingerprint(),
+        tuple(battle.presentation_session.entries),
+        session._battle_settlement_pending,
+    )
+    settlement_calls = []
+    settle = session.settle_completed_battle
+
+    def count_settlement(*args, **kwargs):
+        settlement_calls.append((args, kwargs))
+        return settle(*args, **kwargs)
+
+    monkeypatch.setattr(session, "settle_completed_battle", count_settlement)
+
+    first = runtime.combat_result_batch()
+    second = runtime.combat_result_batch()
+
+    assert first == second
+    batch = first
+    assert batch["batch_id"].startswith(batch["battle_id"] + ":result:")
+    assert batch["action_revision"] == 0
+    assert [event["event_type"] for event in batch["events"]] == [
+        "encounter_start",
+        "initiative",
+        "damage",
+    ]
+    assert batch["events"][2]["actor_instance_id"].endswith(":enemy:1")
+    assert batch["events"][2]["target_instance_id"].endswith(":drifter:1")
+    assert batch["events"][2]["damage"] > 0
+    assert tuple(randint_calls) == rng_calls_before_reads
+    assert (
+        battle.player_state.health.current,
+        tuple(enemy.health.current for enemy in battle.enemies),
+        capture_state_fingerprint(),
+        tuple(battle.presentation_session.entries),
+        session._battle_settlement_pending,
+    ) == battle_state_before_reads
+    assert settlement_calls == []
 
 
 def test_bridge_projection_recursively_serializes_combat_outcomes():
@@ -982,6 +1170,50 @@ def test_bridge_exposes_shared_loot_in_items_and_item_inspection():
     assert inspected["screen"] == OverworldScreen.ITEM_INSPECT.value
     assert inspected["inventory"]["inspected_item"]["display_name"] == "Goblin Scrap"
     assert inspected["inventory"]["inspected_item"]["quantity"] == 3
+
+
+@pytest.mark.parametrize("route", ROUTE_SPECS, ids=lambda route: route.route_id)
+def test_pyodide_bridge_exposes_authoritative_route_map_and_inspection(route):
+    runtime = bridge.BrowserRuntime()
+    runtime.start_game("branoc")
+    runtime._game.overworld_state.begin_route(route.route_id)
+    before = runtime._game.snapshot()
+
+    initial = runtime.current_view()
+    assert any(
+        item["action"] == OverworldAction.MAP.value and item["enabled"]
+        for item in initial["options"]
+    )
+
+    route_map = runtime.submit(
+        {"kind": "overworld_action", "action": OverworldAction.MAP.value}
+    )
+    assert route_map["screen"] == OverworldScreen.MAP.value
+    assert tuple(
+        node["display_label"] for node in route_map["route_map"]["nodes"]
+    ) == tuple(node.display_label for node in route.nodes)
+    assert route_map["route_map"]["nodes"][0]["state"] == "current"
+    assert any(
+        item["action"] == OverworldAction.INSPECT.value and item["enabled"]
+        for item in route_map["options"]
+    )
+
+    inspection = runtime.submit(
+        {"kind": "overworld_action", "action": OverworldAction.INSPECT.value}
+    )
+    assert inspection["screen"] == OverworldScreen.MAP_INSPECT.value
+    assert inspection["encounter_inspection"]["encounter_label"] == route.nodes[0].display_label
+    assert inspection["encounter_inspection"]["composition"]
+    assert inspection["encounter_inspection"]["boss"] is (
+        route.nodes[0].kind.value == "boss"
+    )
+    assert runtime._game.snapshot() == before
+
+    returned = runtime.submit(
+        {"kind": "overworld_action", "action": OverworldAction.BACK.value}
+    )
+    assert returned["screen"] == OverworldScreen.MAP.value
+    assert runtime._game.snapshot() == before
 
 
 def test_browser_healing_potion_uses_an_explicit_active_target_outside_combat():

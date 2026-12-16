@@ -214,6 +214,7 @@ class OverworldSession:
         save_port=None,
         run_event_rng=None,
         now_factory=None,
+        capture_opening_results=False,
     ):
         if not isinstance(game_state, GameState):
             raise TypeError("game_state must be a GameState")
@@ -241,6 +242,8 @@ class OverworldSession:
             raise TypeError("run_event_rng must provide randint")
         if now_factory is not None and not callable(now_factory):
             raise TypeError("now_factory must be callable")
+        if not isinstance(capture_opening_results, bool):
+            raise TypeError("capture_opening_results must be a boolean")
 
         self._game_state = game_state
         self._ui = ui
@@ -251,6 +254,8 @@ class OverworldSession:
         self._save_port = save_port
         self._run_event_rng = run_event_rng
         self._now_factory = now_factory
+        if capture_opening_results:
+            self._capture_opening_results = True
         self._screen = self._initial_screen(game_state)
         self._selected_item_key = None
         self._selected_character_target_id = None
@@ -2713,12 +2718,17 @@ class OverworldSession:
                 member.create_battle_checkpoint() for member in party_members
             )
             try:
+                battle_kwargs = {
+                    "ui": ui,
+                    "encounter_label": "Goblin Trio",
+                    "party": party_members[1:],
+                }
+                if getattr(self, "_capture_opening_results", False):
+                    battle_kwargs["capture_opening_results"] = True
                 self._active_battle = self._battle_factory(
                     party_members[0],
                     enemies,
-                    ui=ui,
-                    encounter_label="Goblin Trio",
-                    party=party_members[1:],
+                    **battle_kwargs,
                 )
             except Exception:
                 for member, checkpoint in zip(party_members, checkpoints):
@@ -2804,6 +2814,8 @@ class OverworldSession:
                 "ui": ui,
                 "encounter_label": current_node.display_label,
             }
+            if getattr(self, "_capture_opening_results", False):
+                battle_kwargs["capture_opening_results"] = True
             if overworld.active_route_id is not None:
                 combat_configuration = get_route_spec(
                     overworld.active_route_id

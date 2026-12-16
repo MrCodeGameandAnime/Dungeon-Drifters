@@ -81,6 +81,9 @@
       combatEligibility() {
         return pythonJson("combat_eligibility_json()");
       },
+      combatResultBatch() {
+        return pythonJson("combat_result_batch_json()");
+      },
       currentExpeditionClockText() {
         return pythonJson("current_expedition_clock_text_json()");
       },

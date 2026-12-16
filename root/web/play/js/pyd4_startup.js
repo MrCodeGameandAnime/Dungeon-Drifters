@@ -3,7 +3,7 @@
 
   window.DDStartupFactory = function (context) {
     const {
-      $, setText, setState, showApp, showDrifterSelection, showError, render, runtime,
+      $, setText, setState, showApp, showDrifterSelection, setSelectionVisible, showError, render, runtime,
     } = context;
 
     function closeSaveDialogs() {
@@ -15,7 +15,7 @@
     function showStartupDialog(id) {
       setState(null);
       showApp();
-      $("selection-screen").hidden = true;
+      setSelectionVisible(false);
       $("overworld-screen").hidden = true;
       $("battle-screen").hidden = true;
       closeSaveDialogs();
