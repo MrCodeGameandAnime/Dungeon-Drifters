@@ -245,7 +245,7 @@ if __name__ == '__main__':
     parser.add_argument('--art-root', type=Path, required=True, help='Path to root/res/environments')
     parser.add_argument('--output', type=Path, required=True, help='Separate export directory for Campfire, Smoke, Embers, Dust, Water')
     options = parser.parse_args()
-    rest = options.art_root / 'Dungeon Approach' / 'Woodland Rest'
+    rest = options.art_root / 'rests' / 'Woodland Rest'
     output = options.output.resolve()
     if output.is_relative_to(options.art_root.resolve()):
         parser.error('choose a separate output directory for verification or source editing')

@@ -253,13 +253,14 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
     control.focus({preventScroll: true});
     // Reveal the focused item by moving only the overlay's scroll position.
     if (!commandContent.contains(control)) return;
-    const panel = commandContent.getBoundingClientRect();
+    const scroller = control.closest(".woodland-ability-grid") ?? commandContent;
+    const panel = scroller.getBoundingClientRect();
     const item = control.getBoundingClientRect();
     const inset = 4;
     if (item.top < panel.top + inset) {
-      commandContent.scrollTop += item.top - panel.top - inset;
+      scroller.scrollTop += item.top - panel.top - inset;
     } else if (item.bottom > panel.bottom - inset) {
-      commandContent.scrollTop += item.bottom - panel.bottom + inset;
+      scroller.scrollTop += item.bottom - panel.bottom + inset;
     }
   }
 
@@ -329,6 +330,7 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
       }
       if (!offers.length) grid.append(el("p","",context==="items"
         ? "No items are currently available." : "No offered abilities."));
+      const side = el("div","woodland-ability-side");
       if (context === "move") {
         const superOffers = moveOffers(current, true).filter(offer =>
           selected === null || offer.intent.target_instance_id === selected);
@@ -342,10 +344,17 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
           }
           render();
         }, available || superMode, superOffers[0]?.disabled_reason ?? "super_unavailable"));
-        grid.append(activation);
+        side.append(activation);
       }
       choices.append(grid);
-      if (!emptyPack) choices.append(details("Active",current.actor_instance_id),details("Target",selected));
+      if (!emptyPack) {
+        choices.classList.add("woodland-ability-layout");
+        const facts = el("div","woodland-ability-details");
+        facts.append(details("Active",current.actor_instance_id),details("Target",selected));
+        if (!side.childElementCount) side.style.gridTemplateRows = "minmax(0,1fr)";
+        side.append(facts);
+        choices.append(side);
+      }
     }
     if (stage==="recovery") choices.append(button("Retry saving result","recover",()=>void recover()));
     if (stage==="error") choices.append(el("p","",notice));

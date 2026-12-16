@@ -13,6 +13,7 @@ await mkdir(evidence, {recursive: true});
 
 const checks = [
   ["Production presentation entry", ["production_entry_smoke.mjs", url]],
+  ["Responsive graphical viewport", ["responsive_viewport.mjs", url, path.join(evidence, "responsive")]],
   ["Graphical startup transitions", ["presentation_startup.mjs", url, path.join(evidence, "startup")]],
   ["Overworld prototype", ["overworld_smoke.mjs", url, path.join(evidence, "overworld")]],
   ["Animation transition pixels", ["transition_pixels.mjs", url, path.join(evidence, "transitions")]],

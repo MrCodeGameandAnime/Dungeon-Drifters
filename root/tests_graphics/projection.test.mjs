@@ -63,7 +63,7 @@ test("all eight authored Approach battles have canonical scene and actor binding
   for (const [id, [scene, ...enemies]] of Object.entries(cases)) {
     assert.equal(catalog.encounters[id], id);
     assert.equal(catalog.battleScenes[id], scene);
-    assert.ok(catalog.scenes[scene].before.length);
+    assert.equal(catalog.scenes[scene].environment, scene);
     assert.ok(sceneAvailable({
       route_id: "surface", route_node_id: id, encounter_id: id,
       combatants: [{side: "drifter", content_id: "joruun"},

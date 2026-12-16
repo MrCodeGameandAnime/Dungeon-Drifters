@@ -62,8 +62,21 @@ export function createScene(viewport, actors, sceneId) {
   let sequence = null;
   let terminalPose = null;
   let frame = 0;
+  // Fill the height down to 16:10, trimming at most five percent from each side
+  // of the authored frame. Hit targets use the same projection as the artwork.
   const adjust = () => {
-    world.style.transform = `scale(${viewport.clientWidth / size[0]})`;
+    const width = viewport.clientWidth;
+    const height = viewport.clientHeight;
+    const factor = Math.min(width / (size[0] * .9), height / size[1]);
+    const projectedWidth = size[0] * factor;
+    const projectedHeight = size[1] * factor;
+    const left = (width - projectedWidth) / 2;
+    const top = (height - projectedHeight) / 2;
+    world.style.transform = `translate(${left}px,${top}px) scale(${factor})`;
+    viewport.style.setProperty("--world-left", left + "px");
+    viewport.style.setProperty("--world-top", top + "px");
+    viewport.style.setProperty("--world-width", projectedWidth + "px");
+    viewport.style.setProperty("--world-height", projectedHeight + "px");
   };
   const observer = new ResizeObserver(adjust);
   observer.observe(viewport);
@@ -305,7 +318,15 @@ export function createScene(viewport, actors, sceneId) {
   return {
     async start() {
       await load(initial);
-      if (!disposed) draw(performance.now());
+      if (disposed) return;
+      const plate = scenery.before.find(({clip}) => {
+        const [width, height] = catalog.clips[clip].cell;
+        return width === size[0] && height === size[1];
+      });
+      // Extend the scenery using the already decoded plate; action layers keep their authored bounds.
+      const background = plate && sheet(plate.clip, plate.clip);
+      if (background) viewport.style.setProperty("--woodland-bleed", `url("${background.src}")`);
+      draw(performance.now());
     },
     play,
     clear,
@@ -326,6 +347,7 @@ export function createScene(viewport, actors, sceneId) {
       lifetime.abort();
       cancelAnimationFrame(frame);
       observer.disconnect();
+      viewport.style.removeProperty("--woodland-bleed");
       release(new Set());
       layers.clear();
       world.replaceChildren();

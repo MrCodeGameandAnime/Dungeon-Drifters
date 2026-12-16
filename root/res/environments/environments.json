@@ -144,13 +144,13 @@
       "path": "Dungeon Approach/Woodland Road/Midground.png"
     },
     "woodland-rest-background": {
-      "path": "Dungeon Approach/Woodland Rest/Background.png"
+      "path": "rests/Woodland Rest/Background.png"
     },
     "woodland-rest-campfire-flame": {
-      "path": "Dungeon Approach/Woodland Rest/Campfire Flame.png"
+      "path": "rests/Woodland Rest/Campfire Flame.png"
     },
     "woodland-rest-campfire-light": {
-      "path": "Dungeon Approach/Woodland Rest/Campfire Light.png"
+      "path": "rests/Woodland Rest/Campfire Light.png"
     },
     "ritual-clearing-background": {
       "path": "Dungeon Approach/Ritual Clearing/Background.png"

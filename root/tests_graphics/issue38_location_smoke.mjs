@@ -35,6 +35,25 @@ async function verifyLocation(page, location, device, captureName) {
     return image?.complete && image.naturalWidth > 0;
   }, location.scene_id, timeout);
   assert.equal(await page.locator("#location-label").innerText(), location.location_label);
+  if (location.scene_id.endsWith("-rest")) {
+    for (const clip of ["cflame", "csmoke", "cembers"]) {
+      const image = scene.locator('[data-clip="' + clip + '"] img');
+      await image.waitFor(timeout);
+      const frame = await image.evaluate(node => node.style.transform);
+      await page.waitForFunction(({id, clip, frame}) => {
+        const image = document.querySelector('[data-scene="' + id + '"] [data-clip="' + clip + '"] img');
+        return image && image.style.transform !== frame;
+      }, {id:location.scene_id, clip, frame}, timeout);
+    }
+    const bar = page.locator("#woodland-overworld-bar");
+    const rest = bar.getByRole("button", {name:"Rest", exact:true});
+    await rest.waitFor(timeout);
+    assert.ok(await rest.evaluate(button => {
+      const rect = button.getBoundingClientRect();
+      return rect.top >= 0 && rect.bottom <= innerHeight &&
+        button.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
+    }), "Rest is available inside the initial viewport");
+  }
   if (evidence && captureName) {
     await page.screenshot({
       path:path.join(evidence, captureName + ".jpg"),
@@ -48,6 +67,8 @@ async function verifyLocation(page, location, device, captureName) {
 try {
   const mobileNodes = new Set([
     "surface_rest_after_warrior_solo",
+    "surface_rest_after_shaman_pair",
+    "surface_rest_before_goblin_lord",
     "surface_dungeon_entrance",
   ]);
   for (const location of fixtures.locations) {
