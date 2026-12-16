@@ -19,15 +19,14 @@ async function verifyViewport(page, selector) {
   await page.locator(selector).waitFor(timeout);
   return page.locator(selector).evaluate(frame => {
     const rect = frame.getBoundingClientRect();
-    const app = document.querySelector("#app");
-    const style = getComputedStyle(app);
-    const usableWidth = app.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const header = document.querySelector("#app > .app-header");
     const world = frame.querySelector(".woodland-world");
     return {
-      fillsWidth: Math.abs(rect.width - usableWidth) <= 2.5,
+      edges: [rect.left, rect.top, innerWidth - rect.right, innerHeight - rect.bottom],
+      classicHeaderVisible: header.getClientRects().length > 0,
       horizontalOverflow: document.documentElement.scrollWidth > innerWidth,
       world: world && {
-        expected: Math.min(frame.clientWidth / 1920, frame.clientHeight / 1080),
+        heightGap: rect.height - world.getBoundingClientRect().height,
         horizontal: world.getBoundingClientRect().width / 1920,
         vertical: world.getBoundingClientRect().height / 1080,
       },
@@ -35,17 +34,25 @@ async function verifyViewport(page, selector) {
   });
 }
 
+function assertEdgeToEdge(layout, selector) {
+  assert.ok(layout.edges.every(edge => Math.abs(edge) <= 1),
+    `${selector} should reach all four viewport edges. Edge gaps: ${layout.edges.join(", ")}`);
+  assert.equal(layout.classicHeaderVisible, false, "Classic header should not occupy the graphical viewport");
+  assert.equal(layout.horizontalOverflow, false);
+}
+
 async function verifyProjection(page, selector) {
   await page.waitForFunction(selector => {
     const frame = document.querySelector(selector);
     const world = frame?.querySelector(".woodland-world");
-    return world && Math.abs(world.getBoundingClientRect().width -
-      Math.min(frame.clientWidth, frame.clientHeight * 16 / 9)) < 2;
+    return world && Math.abs(frame.getBoundingClientRect().bottom - innerHeight) <= 1 &&
+      Math.abs(world.getBoundingClientRect().width -
+      Math.min(frame.clientWidth / .9, frame.clientHeight * 16 / 9)) < 2;
   }, selector, timeout);
   const layout = await verifyViewport(page, selector);
-  assert.ok(layout.fillsWidth && !layout.horizontalOverflow);
-  assert.ok(Math.abs(layout.world.horizontal - layout.world.expected) < .002);
-  assert.ok(Math.abs(layout.world.vertical - layout.world.expected) < .002);
+  assertEdgeToEdge(layout, selector);
+  assert.ok(Math.abs(layout.world.heightGap) <= 1, "The scene should reach the top and bottom");
+  assert.ok(Math.abs(layout.world.horizontal - layout.world.vertical) < .002, "The scene should scale uniformly");
 }
 
 async function open(page, touch) {
@@ -64,7 +71,8 @@ async function open(page, touch) {
   await page.getByRole("button",{name:"Start",exact:true}).click(timeout);
   const selection = "#selection-screen .selection-content";
   const layout = await verifyViewport(page, selection);
-  assert.ok(layout.fillsWidth && !layout.horizontalOverflow);
+  assertEdgeToEdge(layout, selection);
+  if (evidence) await page.screenshot({path:path.join(evidence, touch ? "selection-mobile.png" : "selection-desktop.png")});
   const drifter = page.locator('#drifter-options [data-drifter-id="branoc"]');
   if (touch) await drifter.tap(timeout);
   else await drifter.press("Enter",timeout);

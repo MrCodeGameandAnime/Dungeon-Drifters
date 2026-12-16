@@ -5,8 +5,11 @@
   --woodland-control-bg: linear-gradient(110deg, #25231adc, #171b16dc);
   --woodland-control-font: Georgia, "Times New Roman", serif;
   --woodland-overlay-inset: clamp(4px, 1vw, 14px);
+  --woodland-side-inset: max(var(--woodland-overlay-inset), env(safe-area-inset-left), env(safe-area-inset-right));
+  --woodland-bottom-inset: max(var(--woodland-overlay-inset), env(safe-area-inset-bottom));
+  --woodland-top-inset: max(var(--woodland-overlay-inset), env(safe-area-inset-top));
   --woodland-panel-width: clamp(61rem, 82vw, 105rem);
-  --woodland-panel-inset: max(var(--woodland-overlay-inset), calc((100% - var(--woodland-panel-width)) / 2));
+  --woodland-panel-inset: max(var(--woodland-side-inset), calc((100% - var(--woodland-panel-width)) / 2));
   --woodland-ui-size: clamp(.75rem, 1.55vw, .95rem);
 }
 #woodland-battle {
@@ -19,8 +22,20 @@
   font-family: system-ui, sans-serif;
 }
 #woodland-battle[hidden] { display: none; }
-#app:has(> :is(#woodland-battle:not([hidden]), [data-graphical-submenu]:not([hidden]))) > .app-header #open-options { display: none; }
-#app[data-woodland-handoff] > :is(#overworld-screen, #woodland-battle) { grid-area: 2 / 1; }
+#app:is(
+  [data-woodland-handoff],
+  [data-woodland-preparing],
+  [data-graphical-selection]:has(> #selection-screen:not([hidden])),
+  :has(> :is(#woodland-battle:not([hidden]), [data-woodland-main]:not([hidden])))
+) {
+  grid-template-rows: 0 minmax(0, 1fr);
+  padding: 0;
+  background: #171b16;
+
+  > .app-header { display: none; }
+  > :is(#selection-screen, #overworld-screen, #woodland-battle) { grid-area: 2 / 1; }
+}
+#app:has(> [data-graphical-submenu]:not([hidden])) > .app-header #open-options { display: none; }
 #app[data-woodland-handoff="combat"] > #woodland-battle,
 #app[data-woodland-handoff="overworld"] > #overworld-screen { visibility: hidden; }
 #app[data-woodland-preparing] > :is(#overworld-screen, .app-header) { visibility: hidden; }
@@ -53,6 +68,7 @@
   background: linear-gradient(#171b1685, #171b1685), var(--woodland-bleed, none) center / cover no-repeat, #171b16;
   border: 1px solid var(--woodland-line);
 }
+#woodland-battle .woodland-viewport, [data-woodland-main] #route-panel { border: 0; }
 [data-graphical-selection] .selection-screen,
 .overworld-screen[data-woodland-main] {
   container-type: size;
@@ -71,9 +87,13 @@
   gap: clamp(.4rem, 1.5cqw, 1.2rem);
   width: 100%;
   height: 100%;
-  padding: clamp(.4rem, 2.2cqw, 1.8rem) clamp(.5rem, 3.75cqw, 3rem);
+  --selection-block-padding: clamp(.4rem, 2.2cqw, 1.8rem);
+  --selection-inline-padding: clamp(.5rem, 3.75cqw, 3rem);
+  padding: max(var(--selection-block-padding), env(safe-area-inset-top))
+    max(var(--selection-inline-padding), env(safe-area-inset-right))
+    max(var(--selection-block-padding), env(safe-area-inset-bottom))
+    max(var(--selection-inline-padding), env(safe-area-inset-left));
   color: var(--woodland-ink);
-  border: 1px solid var(--woodland-line);
   isolation: isolate;
   overflow: clip;
   background: #171b16 url("../assets/woodland/Hub/areas/hub_portal.png") center / 100% 100% no-repeat;
@@ -188,7 +208,8 @@
 .woodland-upper {
   position: absolute;
   z-index: 1;
-  inset: .25rem .25rem auto;
+  inset: max(.25rem, env(safe-area-inset-top)) max(.25rem, env(safe-area-inset-right))
+    auto max(.25rem, env(safe-area-inset-left));
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: start;
@@ -246,7 +267,7 @@
 .woodland-overlay {
   position: absolute;
   z-index: 3;
-  inset: auto var(--woodland-panel-inset) var(--woodland-overlay-inset);
+  inset: auto var(--woodland-panel-inset) var(--woodland-bottom-inset);
   margin-inline: auto;
   min-width: 0;
   max-inline-size: var(--woodland-panel-width);
@@ -408,9 +429,9 @@
 .overworld-screen[data-woodland-detail] .overworld-detail-panel:not([hidden]) {
   --detail-bar-clearance: calc(44px + .6rem + 4px + .3rem);
   z-index: 4;
-  width: calc(100cqw - 2 * var(--woodland-overlay-inset));
-  height: calc(100cqh - 2 * var(--woodland-overlay-inset) - var(--detail-bar-clearance));
-  margin: 0 0 var(--detail-bar-clearance);
+  width: calc(100cqw - 2 * var(--woodland-side-inset));
+  height: calc(100cqh - var(--woodland-top-inset) - var(--woodland-bottom-inset) - var(--detail-bar-clearance));
+  margin: var(--woodland-top-inset) 0 calc(var(--woodland-bottom-inset) + var(--detail-bar-clearance));
 }
 
 @media (max-width: 860px) {
@@ -482,7 +503,7 @@ button.graphical-options-button::before {
   position: absolute;
   z-index: 2;
   right: var(--woodland-panel-inset);
-  bottom: calc(var(--woodland-overlay-inset) + 44px + .6rem + 4px + .55rem);
+  bottom: calc(var(--woodland-bottom-inset) + 44px + .6rem + 4px + .55rem);
   width: min(41%, 26rem);
   color: var(--woodland-ink);
   border: 1px solid var(--woodland-line);

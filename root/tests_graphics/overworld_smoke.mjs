@@ -58,7 +58,7 @@ async function woodlandLayout(page, initial = false) {
     await page.waitForFunction(() => {
       const world = document.querySelector("[data-woodland-main] .woodland-world");
       return world && Math.abs(world.getBoundingClientRect().width - Math.min(
-        world.parentElement.clientWidth, world.parentElement.clientHeight * 16 / 9)) < 1;
+        world.parentElement.clientWidth / .9, world.parentElement.clientHeight * 16 / 9)) < 1;
     }, null, timeout);
   }
   return page.evaluate(initial => {

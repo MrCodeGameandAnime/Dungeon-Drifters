@@ -62,11 +62,12 @@ export function createScene(viewport, actors, sceneId) {
   let sequence = null;
   let terminalPose = null;
   let frame = 0;
-  // Keep the whole authored frame visible and use the same projection for hit targets.
+  // Fill the height down to 16:10, trimming at most five percent from each side
+  // of the authored frame. Hit targets use the same projection as the artwork.
   const adjust = () => {
     const width = viewport.clientWidth;
     const height = viewport.clientHeight;
-    const factor = Math.min(width / size[0], height / size[1]);
+    const factor = Math.min(width / (size[0] * .9), height / size[1]);
     const projectedWidth = size[0] * factor;
     const projectedHeight = size[1] * factor;
     const left = (width - projectedWidth) / 2;
