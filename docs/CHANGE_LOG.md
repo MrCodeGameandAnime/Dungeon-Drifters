@@ -1,10 +1,10 @@
 # Dungeon Drifters Change Log
 
-## V1.0 - Release candidate
+## v1.0
 
-**Status:** Release preparation; V1.0 has not been published and M9 is not
-sealed. This entry consolidates the unpublished v0.9.5 preparation work.
-Previously published entries follow unchanged.
+This entry consolidates the unpublished v0.9.5 preparation work. M9 is
+sealed for the source release; the GitHub `v1.0` release records the tagged
+revision and its qualification. Previously published entries follow unchanged.
 
 ### Gameplay and Balance
 
