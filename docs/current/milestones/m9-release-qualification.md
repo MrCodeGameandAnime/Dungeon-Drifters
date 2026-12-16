@@ -2,7 +2,7 @@
 
 > Implementation method: use `superpowers:executing-plans` for native gate-by-gate execution. No payment product, live-service system, or new distribution target is authorized by this planning document.
 
-**Status:** OPEN — Gate 0 scope reconciled and frozen; release qualification remains in progress. M1-M8, R0-R12, B1, B2, and O0-O9 are closed and accepted as recorded by their owning documents.
+**Status:** CLOSED AND SEALED for the V1.0 source release. Gates 0-5 are complete; the sealed revision is identified by the v1.0 tag. M1-M8, R0-R12, B1, B2 and O0-O9 remain closed.
 
 **Owner-set scope:** V1.0 uses the existing Pyodide browser distribution and includes the complete graphical Dungeon Approach through first arrival at the Hub. The Hub's graphical interface, services, and subsequent graphical campaign are outside this release; the existing Hub gameplay, Classic client, full finite campaign, and engine functionality remain available and must not be removed. Initial qualification covers desktop Chromium and landscape mobile browser emulation, windowed and fullscreen presentation, applicable keyboard, mouse and touch input, and save/reload/continuation. Emulated mobile evidence is not physical-device qualification. No native Android, desktop or console package is required. The Crafting Progression Balance Review is explicitly deferred. B2's accepted production balance is the V1.0 baseline. Optional gameplay/commercial extensions listed below are deferred; no paid offers or payment-provider integration are included.
 
@@ -24,19 +24,31 @@
 
 For M9, use accepted milestone evidence where it directly proves the gameplay contract; do not rerun closed packages without an identified gap. M8's finite manifest and reward consumers are closed. M4A/M4B and Floor III boss evidence remain distinct; M6 expedition-system unlock follows the existing Floor III clear/four-recruit gate, while each destination requires its own completed-floor state. M6 does not depend on or prove a Floor IV route.
 
-The release runtime remains the existing browser/Pyodide path. The graphical release slice is the full Dungeon Approach through first arrival at the Hub. Hub gameplay remains functional, but graphical Hub presentation, Hub navigation/services, and later graphical campaign coverage are not V1.0 requirements. Classic and the existing full campaign remain supported. The graphical source pin is recorded below; the integrated M9/V1.0 release candidate and overall M9 closure remain pending.
+The release runtime remains the existing browser/Pyodide path. The graphical release slice is the full Dungeon Approach through first arrival at the Hub. Hub gameplay remains functional, but graphical Hub presentation, Hub navigation/services, and later graphical campaign coverage are not V1.0 requirements. Classic and the existing full campaign remain supported. The integrated candidate, local Gate 4 correction and final seal are recorded below.
 
-### Graphical Source Pin — 2026-12-15
+### Historical Graphical Source Pin — 2026-12-15
 
 The graphical Approach source is pinned at `ccda6562f387fe4f04378486877c4ad8c9055487` on `graphics`. Exact-SHA hosted [CI run 49611914852](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/49611914852) passed Tests (3,226 root and 114 web tests, authored-content validation, compilation, browser build and cumulative Playwright smoke), Graphics, and Profile Service (PostgreSQL integration, migration-from-zero and Alembic parity). The qualification covers four authentic campaigns and one uninterrupted Branoc run through Dungeon Entrance artwork at first Hub arrival. The later graphics branch head `e3d0aade9db4444b0b2a632ae95d8f95aed808da` is a documentation/closeout revision, not the pinned source SHA or qualification SHA.
 
-Issue [#47](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/47) is closed. Issue [#49](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/49), concerning the landscape Super control, remains open as a nonblocking follow-up; the action is reachable through in-panel touch scrolling. This disposition does not seal M9, qualify the full integrated V1.0 candidate, authorize a master merge, or publish a release. See the [M9 evidence ledger](m9-release-evidence-ledger.md) for the requirement-by-requirement status and remaining release checks.
+At that pin, issue [#47](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/47) was closed and [#49](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/49) remained a nonblocking follow-up. The integrated responsive qualification above subsequently resolved #49. The original pin does not seal M9, qualify the full integrated candidate, authorize a master merge, or publish a release. See the [M9 evidence ledger](m9-release-evidence-ledger.md) for current status.
 
 ### Production Entry Correction
 
 The integrated browser entry now selects the qualified graphical Approach at `/play/` without preview parameters. `?graphics=approach` and `?graphics=woodland` retain their existing behavior; `?graphics=classic` explicitly selects Classic. The title screen links to the other presentation. `?overworld=classic` continues to select the Classic overworld without disabling graphical combat. Unsupported locations still use the established Classic fallback, including at the Hub; this change does not extend graphical coverage.
 
 The targeted built-site browser check covers desktop new game, combat, save/reload/continue, the Classic selector, landscape touch/fullscreen, preview compatibility and an unsupported-route fallback. The existing Classic smoke now selects Classic explicitly. The implementation passed exact-SHA hosted qualification; candidate and deployed-endpoint evidence are tracked in the [release ledger](m9-release-evidence-ledger.md). Production integration uses the protected pull request and does not seal M9. No engine, save or content changes are part of this correction.
+
+### Final Integrated Qualification — 2026-12-16
+
+The integrated base was `a71ca717d015c4d174dacf265592a3cdcb54c53c` on `dungeon`; `graphics` matches it. `master` remains `9b81eb50170195542836c43dcf9f27ed84ba1480`. This base was not the final seal.
+
+- Exact-SHA [Tests, Graphics and Profile Service](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/49839111149) passed: 3,226 root tests, 114 web tests, 57 service tests, content validation, compilation, browser build, cumulative Playwright smoke, PostgreSQL integration, migration from zero and Alembic parity. [Rolling export](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/49839111357) passed.
+- Reuse the accepted [G4 campaign evidence](../graphics/g4-approach-qualification.md): four staged authentic campaigns and one uninterrupted Branoc run, 40 Approach battles, three Rests, save/continue and first Hub arrival. The integrated Graphics run also passed the default/Classic, standalone Rest, fallback and responsive checks. The responsive source `6b9a57aba94a038f9ddde22d4d127b8206cec6ea` passed [CI 49818536294](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/49818536294); integrated results apply to the candidate above. Desktop and landscape mobile emulation are not physical-device certification.
+- The [environment consolidation](../graphics/m9-environment-consolidation.md) preserves 22 definitions and 10 shared animation sheets; the active library went from 120 to 71 files, saving 54.54 MiB (39.9%). The browser builder resolves the authoritative manifest and packages the referenced Surface assets. All three Rest scenes passed integrated qualification.
+- Issues #38 and #47 remain closed. [#49](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/49) was closed after the integrated Graphics log confirmed full visible bounds and touch activation without page scrolling at 844x390, 667x375 and 960x432. The focused test uses a controlled full-Super fixture through the Python runtime. Issues #35, #36, #39 and #40 remain nonblocking or deferred as recorded in the ledger.
+- On the base, native and forced-overlay CPython 3.14.6, pinned MicroPython 1.29.0 and semantic parity passed, but the prescribed 1488 KiB stable gate failed at 2/3. A separate fixed batch recorded 1488 KiB 1/3 and 1216 KiB expected MemoryError 3/3. The probe-only working-tree correction passed the full matrix at 1488 KiB 3/3 and 1216 KiB expected limit 3/3, plus fixed 6/6 batches at both points. See the [ledger](m9-release-evidence-ledger.md) for allocation evidence, raw logs and limitations. No threshold or production runtime changed.
+
+The probe correction was subsequently committed at dedfc1f7cc54130fbb77ca8d8819eb9c77fc4bb6 and passed [exact-SHA hosted qualification](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/49886209666) and [rolling export](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/49886209320). Gate 5 accepted the source release; the v1.0 tag identifies the sealed dungeon commit. No master merge or Pages deployment is implied.
 
 `docs/future/longterm.md` and all `docs/future/exe/` work are excluded. This milestone does not promise console certification, mobile app packaging, an executable, an unbounded campaign, multiplayer/PvP, or every illustrative seasonal/cosmetic/payment system. Exclusion from this release is not a claim that those features were implemented.
 
@@ -118,13 +130,13 @@ Terminal, Classic browser and graphical Approach must preserve authoritative gam
 - [x] Freeze the Pyodide release path, graphical Approach-through-first-Hub-arrival boundary, Hub-graphics exclusion, supported initial qualification matrix, Crafting deferral, B2 baseline, optional-feature deferrals, no-payment disposition and W1 boundary.
 - [x] Record exact current evidence revisions, known qualification gaps and blocker status. Pin the final release candidate only after Graphics X completes the graphical Approach; this is a later qualification action, not a scope decision.
 
-Proof: complete traceability, explicit owner dispositions and no excluded `longterm.md`/`exe/` work leaking into the release manifest. M9 remains open for the subsequent qualification gates.
+Proof: complete traceability, explicit owner dispositions and no excluded `longterm.md`/`exe/` work leaking into the release manifest. The subsequent gates and final seal are recorded below.
 
 ### Gate 1 - Integrated Playthrough And Balance Evidence (Crafting Deferred)
 
-- [ ] Reconcile accepted new-game and legacy-save evidence through the finite campaign, including Floor V reunion/Region 2, legal failure/return and replay; add a journey only for a specific unproven release requirement.
-- [ ] Where a genuine non-Crafting economy evidence gap remains, record reproducible progression, consumption, rewards, costs and outcomes against B2's accepted configuration. Additional balance studies do not block absent a demonstrated defect; submit any proposed change for separate owner approval.
-- [ ] Confirm the release candidate preserves grade locks, free gameplay, loot/weapon ownership, participant rewards and early-armor ceilings.
+- [x] Reconcile accepted new-game and legacy-save evidence through the finite campaign, including Floor V reunion/Region 2, legal failure/return and replay; add a journey only for a specific unproven release requirement.
+- [x] Where a genuine non-Crafting economy evidence gap remains, record reproducible progression, consumption, rewards, costs and outcomes against B2's accepted configuration. Additional balance studies do not block absent a demonstrated defect; submit any proposed change for separate owner approval.
+- [x] Confirm the release candidate preserves grade locks, free gameplay, loot/weapon ownership, participant rewards and early-armor ceilings.
 
 Proof: reproducible integrated scenario evidence and a disposition of no change or proposed adjustment. Measurements must not be represented as universal success, and no gameplay-value changes occur without explicit approval.
 
@@ -137,25 +149,25 @@ Proof: optional extensions are not included in the V1.0 manifest. No payment/sec
 
 ### Gate 3 - Final Client, Service, Migration, And Content Qualification
 
-- [ ] Run all shared root/web/content/compile/build checks and real built-browser smoke on the release candidate. Verify all manifest references/required assets, exact-target state, illegal-action atomicity and bounded terminal/browser journeys.
-- [ ] Run real PostgreSQL client/service/concurrency tests plus migration-from-zero and Alembic drift checks. Exercise historical save migrations, immutable profile history, save/sync recovery, and current schema advancement with actual service validation.
-- [ ] Check desktop Chromium windowed/fullscreen and landscape mobile-emulation screenshots/flows, console errors, offline/local save behavior, full reload persistence and W1 changes only if a release-access defect requires them. Do not quote September timings as current measurements or claim physical-device coverage.
+- [x] Run all shared root/web/content/compile/build checks and real built-browser smoke on the release candidate. Verify all manifest references/required assets, exact-target state, illegal-action atomicity and bounded terminal/browser journeys.
+- [x] Run real PostgreSQL client/service/concurrency tests plus migration-from-zero and Alembic drift checks. Exercise historical save migrations, immutable profile history, save/sync recovery, and current schema advancement with actual service validation.
+- [x] Check desktop Chromium windowed/fullscreen and landscape mobile-emulation screenshots/flows, console errors, offline/local save behavior, full reload persistence and W1 changes only if a release-access defect requires them. Do not quote September timings as current measurements or claim physical-device coverage.
 
 Proof: exact observed totals and environment/log references, no still-running required checks, no reused result disguised as a rerun. Fix failures before proceeding.
 
 ### Gate 4 - Real Pinned Runtime And Pressure Frontier
 
-- [ ] Verify the actual executable size/hash against `docs/probe.md`; run native/overlay CPython, default MicroPython, semantic parity and the final real probe including new release state/loop transitions and teardown.
-- [ ] Requalify the owner-approved 1488 KiB stable / 1216 KiB expected-limit profiles three times each on the final applicable tree; record any lower frontier only as probe evidence, not a product-device ceiling.
-- [ ] On MemoryError, capture the heap map first in the handler before formatted logging/GC where supported; retain failure stage and raw evidence. If harness expectations change, review and rerun the final tree rather than claiming a larger stock binary passed the pinned contract.
+- [x] Verify the actual executable size/hash against `docs/probe.md`; run native/overlay CPython, default MicroPython, semantic parity and the final real probe including new release state/loop transitions and teardown.
+- [x] Requalify the owner-approved 1488 KiB stable / 1216 KiB expected-limit profiles locally on the corrected working tree, three times each and in a fixed additional six-run batch. Record any lower frontier only as probe evidence, not a product-device ceiling.
+- [x] Capture the heap map first in the handler before formatted logging/GC where supported; retain failure stage and raw evidence. The corrected probe preserves the full snapshot equality and fallback assertions; the pinned executable and thresholds are unchanged.
 
 Proof: actual pinned-interpreter outputs for the final gameplay/probe tree and honest historical-versus-current memory evidence. Unit tests of the output parser are not runtime qualification.
 
-### Gate 5 - Final Review And Exact-SHA Seal
+### Gate 5 - Final Review And Exact-SHA Seal (COMPLETE)
 
-- [ ] Review cumulative changes for unintended architecture/ownership changes, duplicated derived state, stale docs, test overgrowth, source behavior conflicts and unsupported claims. Run `git diff --check` and all manifest drift checks.
-- [ ] Record release candidate SHA, commands, test totals, migrations, browser/device proof, content manifest, runtime identity/parity/frontier, unresolved/deferred ledger, CI run URLs and remaining known risks.
-- [ ] Obtain review and commit/push authorization separately. Require green applicable hosted workflows for the exact published implementation SHA. If gameplay/probe code changes afterward, repeat affected qualification; distinguish doc-only closure notes.
+- [x] Review cumulative changes and preserved contracts. `git diff --check`, `python -m tools.generate_content_catalog --check` and `python -m tools.generate_dataclass_manifest --check` passed.
+- [x] Record the implementation SHA, hosted runs, test totals, migrations, browser and emulation evidence, runtime identity and heap results, and deferred risks in the [release ledger](m9-release-evidence-ledger.md).
+- [x] Owner authorized closure and a `v1.0` tag on the sealed `dungeon` commit. The tag is created only after its exact-SHA hosted qualification passes. No `master` merge is included.
 
 Closure: the accepted finite game scope is genuinely playable and qualified, every included source requirement has an evidenced/approved disposition, free gameplay remains viable, and no known required check is open. A green ordinary CI run alone is not the seal.
 
@@ -168,6 +180,6 @@ Closure: the accepted finite game scope is genuinely playable and qualified, eve
 | M9-D3 | RESOLVED: no paid offers and no payment-provider integration in V1.0. |
 | M9-D4 | RESOLVED: W1 is independent unless a specific website change is necessary to deliver/access V1.0. Historical website metrics are not current qualification. |
 
-The Crafting Progression Balance Review is explicitly deferred from M9 and remains a separate future initiative; it is not a release blocker and is not authorized for implementation by this plan. M9 must preserve the B2-accepted V1.0 balance unless a separately approved correction is made. The release-candidate pin and final evidence reconciliation occur after Graphics X completes the included Approach slice.
+The Crafting Progression Balance Review is explicitly deferred from M9 and remains a separate future initiative; it is not a release blocker and is not authorized for implementation by this plan. M9 must preserve the B2-accepted V1.0 balance unless a separately approved correction is made. The qualified implementation and sealed source are identified in the qualification record above.
 
 Later low-level APIs and exact budgets are revalidated at entry; fixed free-play, security, recruitment and ownership boundaries are not negotiable defaults for the implementer.

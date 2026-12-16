@@ -79,6 +79,30 @@ def test_site_builder_stages_only_the_static_playtest_and_runtime(tmp_path):
         assert (output / "assets" / "woodland" / path).read_bytes() == (ROOT / "res" / path).read_bytes()
     assert not (output / "assets" / "woodland" / "environments" /
                 "Dungeon Approach" / "Woodland Road" / "Environment MASTER.png").exists()
+    source = json.loads((ROOT / "res" / "environments" / "environments.json").read_text(encoding="utf-8"))
+    source_catalog = json.loads((ROOT / "web" / "play" / "woodland" / "catalog.json").read_text(encoding="utf-8"))
+    for name, binding in source_catalog["scenes"].items():
+        if "environment" not in binding:
+            continue
+        authored = source["environments"][binding["environment"]]
+        for phase, order in (("before", "beforeActors"), ("after", "afterActors")):
+            expected = []
+            for layer in authored[order]:
+                if isinstance(layer, str):
+                    expected.append(layer)
+                elif "placement" in layer:
+                    expected.append(source["placements"][layer["placement"]]["asset"])
+                else:
+                    expected.append(layer["asset"])
+            assert [layer["clip"] for layer in manifest["scenes"][name][phase]] == expected
+    for rest in ("woodland-rest", "ritual-rest", "final-rest"):
+        tracks = manifest["scenes"][rest]["before"]
+        assert {"cflame", "csmoke", "cembers"} <= {layer["clip"] for layer in tracks}
+    assert manifest["clips"]["woodland-rest-background"]["path"] == (
+        "environments/rests/Woodland Rest/Background.png"
+    )
+    assert not (output / "assets" / "woodland" / "environments" / "Floor I").exists()
+
 
 
 def test_browser_rendering_is_split_by_screen_family_and_combat_boundary():

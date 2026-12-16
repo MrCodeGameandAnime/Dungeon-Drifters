@@ -189,6 +189,8 @@ class _RouteBattleFactory:
         self.completed_count = 0
         self.floor_two_boss_pending_event_counts = None
         self.floor_three_boss_pending_event_counts = None
+        self.saved_game_state = None
+        self.capture_saved_game_state = False
 
     def __call__(
         self,
@@ -271,7 +273,8 @@ class _RouteBattleFactory:
                     for event in events
                 ),
             )
-        self.saved_game_state = game_state
+        if self.capture_saved_game_state:
+            self.saved_game_state = game_state
         self.status = SaveLoadStatus.SAVED
         return self
 
@@ -441,6 +444,10 @@ def _complete_first_session_encounter():
         "surface_goblin_solo",
     ):
         raise AssertionError("session did not finalize the first encounter")
+
+    # The independent campaign probe does not need the completed smoke session.
+    del STATE["session"], STATE["session_game"]
+    del STATE["session_view"], STATE["session_battle_view"]
 
 
 def _construct_route_qualification():
@@ -982,7 +989,6 @@ def _verify_local_combat_configuration_runtime():
 
 def _teardown_route_session():
     del STATE["route_game"]
-    del STATE["route_session"]
     del STATE["route_battle_factory"]
     del STATE["route_enemy_factory"]
     for key in (
@@ -1047,6 +1053,7 @@ def main():
     _assert_route_live_state()
     _run_stage("M4_FLOOR_TWO_PROBE", _run_floor_two_probe)
     _run_stage("M4_FLOOR_THREE_PROBE", _run_floor_three_probe)
+    del STATE["route_session"]
     _run_stage("M5_EQUIPMENT_PROBE", _run_m5_probe)
     _run_stage("M6_EXPEDITION_PROBE", _run_m6_probe)
     _run_stage("M65_PROFESSION_PROBE", _run_m65_probe)

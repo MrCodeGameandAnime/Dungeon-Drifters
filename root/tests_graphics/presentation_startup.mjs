@@ -100,7 +100,9 @@ async function checkSelectionViewport(page, device) {
     null, timeout);
   const viewport = selection.locator(".selection-content");
   const frame = await viewport.boundingBox();
-  assert.ok(Math.abs(frame.width / frame.height - 16 / 9) < .01);
+  const allocated = await selection.boundingBox();
+  assert.ok(Math.abs(frame.width - allocated.width) < 1);
+  assert.ok(Math.abs(frame.height - allocated.height) < 1);
   const bounds = await Promise.all((await cards.all()).map(card => card.boundingBox()));
   for (const card of bounds) {
     assert.ok(card.x >= frame.x && card.x + card.width <= frame.x + frame.width);

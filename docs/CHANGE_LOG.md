@@ -1,56 +1,105 @@
 # Dungeon Drifters Change Log
 
-## v0.9.5 - Release preparation
+## v1.0
 
-**Status:** Preparation only. The latest published release remains v0.9; this
-version has not yet been tagged or published.
+This entry consolidates the unpublished v0.9.5 preparation work. M9 is
+sealed for the source release; the GitHub `v1.0` release records the tagged
+revision and its qualification. Previously published entries follow unchanged.
 
-Since v0.9, the project has completed and qualified the M8 campaign and the
-engine-wide O0-O9 operations architecture:
+### Gameplay and Balance
 
-- closed M8.1-M8.10, including additive schema-26 campaign progression,
-  persistent regional knowledge, the Floor IV Drowned Reliquary, its
-  discoveries and rewards, expanded expeditions and stories, the Floor V
-  approach, and the four-Drifter Ashen Regent reunion that unlocks Region 2
-- preserved a finite campaign boundary: Region 2 is unlocked by the Floor V
-  clear but does not yet contain a playable route
-- completed O0-O9 operations readiness with renderer-independent Python
-  authority for combat intents and eligibility, stable battle and combatant
-  identities, ordered result batches, initiative projections, route lifecycle,
-  party and inventory actions, equipment, crafting, Hub commerce, expeditions,
-  discoveries, story, and persistence
-- separated query/preview behavior from explicit engine operations while
-  retaining route-specific settlement, rollback, retry, and save semantics;
-  terminal and browser clients use the same gameplay authority
-- qualified O6 portable-runtime memory improvements without raising the
-  accepted 1488 KiB stable / 1216 KiB expected-limit MicroPython profile
-- completed B2.1-B2.4 measurement and integrated qualification. The only
-  owner-approved production balance changes are Azhvielle's three spell costs
-  (Gloamweight Sepulcher 4 Mana, Mournglass Bloom 3, Gravemantle Rupture 6)
-  and the localized Surface profile (65% enemy damage for ordinary Approach
-  encounters, 50% for the Goblin Lord, and Surface Momentum disabled). B2
-  remains open pending its final independent review; no broader balance
-  disposition is implied
-- added a completed environmental animation asset library and baseline combat
-  animation/VFX packages for all four Drifters as source assets. The playable
-  game still does not integrate animated environments or animated combat;
-  enemy move animation coverage and the separately governed graphical client
-  remain in development
+- Completed the finite campaign through Floor V, including the Drowned
+  Reliquary, Ashen Vault, four-Drifter reunion battles and durable Region 2
+  unlock. Region 2 has no playable route yet.
+- Accepted the B2 balance configuration: Gloamweight Sepulcher costs 4 Mana,
+  Mournglass Bloom 3 and Gravemantle Rupture 6. Surface enemy-attributed damage
+  retains 65% for ordinary Approach encounters and 50% for the Goblin Lord;
+  Momentum is disabled on the Surface and remains canonical from Floor I.
+- Preserved authored enemy profiles and encounter compositions, the XP curve,
+  three Growth Points per level, Tier V rarity and the two-Drifter outing
+  structure. Overleveling remains an intentional benefit.
+- Preserved recruitment, equipment, crafting, Alchemy, Enchanting, expeditions,
+  discoveries, optional stories, Rest and route-specific settlement. Crafting
+  progression balance is deferred to its own review.
 
-The playable browser game continues to integrate the two M8 destination
-illustrations and six static enemy/boss portraits with accessible descriptions
-and fallbacks. These static assets are distinct from the animation source
-packages above.
+### Graphics and Presentation
 
-The v0.9.5 preparation baseline `090d3fc852d84ed43e66f349dcdcea70d1bb2c67`
-passed exact-SHA hosted qualification: [Tests run 48559492284](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48559492284)
-and [rolling engine export run 48559491932](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48559491932).
-Tests reported 3,198 root tests and 102 web tests passing, plus authored-content
-validation, compilation, browser build and cumulative Playwright smoke. The
-Profile Service job passed 57 tests, PostgreSQL integration, migration-from-zero,
-and Alembic parity. The pinned MicroPython identity and qualification evidence
-are maintained in `docs/probe.md`; hosted results for the final documentation
-candidate are recorded separately after its push.
+- Integrated the graphical Dungeon Approach through arrival at the first Hub:
+  animated Drifters and enemies, environmental layers, combat feedback, route
+  and map views, Rest scenes, character selection, menus and HUD.
+- Added responsive layouts, fullscreen and keyboard, mouse and touch input.
+  The browser defaults to the graphical Approach; Classic is explicitly
+  selectable and remains the fallback outside supported graphical locations.
+- Corrected standalone Rest and continuation scene selection, presentation
+  fallback and touch access to the Super action. Graphical Hub and later-floor
+  presentation are outside this release boundary.
+
+### Engine and Architecture
+
+- Completed O0-O9 operations architecture: Python owns gameplay eligibility,
+  execution, progression and persistence; terminal and browser adapters
+  consume renderer-independent operations.
+- Added stable battle and combatant identities, complete combat intents,
+  ordered result batches, initiative and effect projections, and canonical
+  content identities for graphical presentation.
+- Separated read-only queries from lifecycle operations. Consolidated route
+  settlement and recovery, party and inventory, equipment and crafting,
+  commerce, expeditions, discoveries and story operations without changing
+  save schemas or route-specific persistence policies.
+- Preserved historical save migration, snapshot comparisons, transactional
+  rollback and retry behavior. Portable-runtime changes deferred unnecessary
+  imports and reduced retained allocations.
+
+### Assets and Distribution
+
+- Consolidated the Approach environment library from 120 active files to 71,
+  retaining 22 scene definitions and 10 shared animation sheets; the recorded
+  reduction was 54.54 MiB. The browser builder packages referenced assets and
+  resolves them through the presentation manifest.
+- Integrated the Pyodide browser distribution and retained the separate rolling
+  lightweight engine export, which omits non-Markdown files under `root/res/`.
+
+### Qualification and Stability
+
+- Exact candidate `dedfc1f7cc54130fbb77ca8d8819eb9c77fc4bb6` passed
+  [hosted Tests, Graphics and Profile Service](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/49886209666):
+  3,226 root, 114 web and 57 profile-service tests, content validation,
+  compilation, browser build, cumulative Playwright smoke, PostgreSQL
+  integration, migration from zero and Alembic parity. The
+  [rolling export](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/49886209320)
+  also passed on that SHA.
+- Accepted G4 evidence covers four authentic starting-Drifter campaigns and
+  an uninterrupted Branoc journey through first Hub arrival. Integrated
+  graphics checks cover desktop, landscape touch emulation, fullscreen,
+  save/continue and Classic fallback; emulation is not physical-device
+  certification.
+- The local pinned MicroPython v1.29.0 matrix passed native and forced-overlay
+  CPython 3.14.6, semantic parity, 1488 KiB stable 3/3 and 1216 KiB expected
+  limit 3/3. A separate fixed batch passed 1488 KiB 6/6 and produced the
+  expected limit 6/6. The verified executable was 488,960 bytes, SHA-256
+  `6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA`.
+- Earlier 1488 KiB runs were intermittent. Retained heap maps showed 93,568
+  and 96,336 free bytes but only 576 and 480 contiguous bytes; a 584-byte
+  dictionary allocation required 592 aligned bytes. The probe retained a
+  completed session, fallback objects and overlapping snapshots. Releasing
+  those probe-only references preserved the full snapshot comparisons and
+  existing assertions. No production save behavior or heap threshold changed;
+  the result does not rule out fragmentation in long-running sessions.
+- Historical failures, comparison runs and raw-log references remain in the
+  [M9 evidence ledger](current/milestones/m9-release-evidence-ledger.md) and
+  [runtime probe record](probe.md). The documentation changes in this entry
+  are not a new hosted qualification.
+
+### Known Limitations
+
+- Graphical play ends at first Hub arrival; Classic continues through Floor V.
+  Region 2 is unlocked but has no playable route.
+- Native Android, desktop and console distributions are deferred. Browser
+  saves are local; cloud synchronization is not enabled in the playable build.
+- Browser startup recovery and cold-load measurements remain tracked in
+  [#39](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/39) and
+  [#40](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/40).
+  Physical-device certification and further crafting balance are deferred.
 
 ## v0.9
 

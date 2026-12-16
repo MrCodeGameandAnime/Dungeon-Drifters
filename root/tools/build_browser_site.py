@@ -3,8 +3,10 @@
 import argparse
 import importlib.util
 import json
+import math
 import os
 import shutil
+import struct
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -65,6 +67,86 @@ def _copy(source, destination):
     destination.write_bytes(Path(source).read_bytes())
 
 
+def _resolve_environment_scenes(catalog, environment_root):
+    """Compile the active environment layers to the browser painter format."""
+    manifest = json.loads((environment_root / "environments.json").read_text(encoding="utf-8"))
+    canvas = manifest["canvas"]
+    if manifest["schemaVersion"] != 1 or canvas != [1920, 1080]:
+        raise ValueError("unsupported environmental manifest version or world dimensions")
+
+    def register_asset(asset_id):
+        if asset_id in catalog["clips"]:
+            raise ValueError(f"environmental asset shadows a graphical clip: {asset_id}")
+        asset = manifest["assets"][asset_id]
+        path = Path(asset["path"])
+        source = (environment_root / path).resolve()
+        if (path.anchor or ".." in path.parts or path.suffix != ".png" or
+                not source.is_relative_to(environment_root.resolve())):
+            raise ValueError(f"invalid environmental artwork path for {asset_id}: {path}")
+        with source.open("rb") as image:
+            header = image.read(24)
+        if header[:16] != b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" or len(header) != 24:
+            raise ValueError(f"invalid environmental PNG: {source}")
+        width, height = struct.unpack(">II", header[16:])
+        clip = {"path": "environments/" + path.as_posix(), "pivot": [0, 0]}
+        if "cell" in asset:
+            cell_width, cell_height = asset["cell"]
+            columns, count, frame_ms = (asset[name] for name in ("columns", "frames", "frameMs"))
+            fields = (cell_width, cell_height, columns, count, frame_ms)
+            if (any(type(value) is not int or value <= 0 for value in fields) or
+                    asset["playback"] != "loop" or
+                    width != cell_width * columns or height % cell_height or
+                    count > columns * (height // cell_height)):
+                raise ValueError(f"invalid environmental loop atlas: {asset_id}")
+            clip.update(cell=asset["cell"], columns=columns, times=[frame_ms] * count)
+        else:
+            if not width or not height:
+                raise ValueError(f"invalid environmental artwork dimensions: {asset_id}")
+            clip.update(cell=[width, height], columns=1, times=[])
+        catalog["clips"][asset_id] = clip
+
+    registered = set()
+
+    def resolve_layer(layer):
+        layer = {"asset": layer} if isinstance(layer, str) else layer
+        if "placement" in layer:
+            if len(layer) != 1:
+                raise ValueError(f"unexpected placement override: {layer}")
+            layer = manifest["placements"][layer["placement"]]
+        if set(layer) - {"asset", "origin", "size", "opacity", "offsetMs"}:
+            raise ValueError(f"unsupported production environmental layer: {layer}")
+        asset_id = layer["asset"]
+        if asset_id not in registered:
+            register_asset(asset_id)
+            registered.add(asset_id)
+        origin = layer.get("origin", [0, 0])
+        size = layer.get("size", catalog["clips"][asset_id]["cell"])
+        opacity = layer.get("opacity", 1)
+        offset = layer.get("offsetMs", 0)
+        if (len(origin) != 2 or len(size) != 2 or
+                any(not isinstance(value, (int, float)) or not math.isfinite(value)
+                    for value in (*origin, *size, opacity, offset)) or
+                min(size) <= 0 or not 0 <= opacity <= 1 or offset < 0):
+            raise ValueError(f"invalid environmental placement: {layer}")
+        return {"clip": asset_id, "anchor": origin, "size": size, "opacity": opacity, "offset": offset}
+
+    for scene_id, item in catalog["scenes"].items():
+        if "environment" not in item:
+            continue
+        if set(item) - {"environment", "standard"}:
+            raise ValueError(f"duplicate environmental composition: {scene_id}")
+        scene = manifest["environments"][item["environment"]]
+        before = [resolve_layer(layer) for layer in scene["beforeActors"]]
+        if not before:
+            raise ValueError(f"environment has no production artwork: {scene_id}")
+        catalog["scenes"][scene_id] = {
+            **{key: value for key, value in item.items() if key != "environment"},
+            "label": scene["name"],
+            "before": before,
+            "after": [resolve_layer(layer) for layer in scene["afterActors"]],
+        }
+
+
 def build_site(source_root, output_root, shell_root=None, bridge_path=None):
     """Stage one deterministic static site around the authoritative app archive."""
     repository_root = _repository_root()
@@ -111,10 +193,11 @@ def build_site(source_root, output_root, shell_root=None, bridge_path=None):
     parchment = asset_root / "misc" / "map_parchment.png"
     woodland = shell_root / "woodland"
     woodland_modules = (
-        "catalog.json", "catalog.mjs", "projection.mjs", "scene.mjs",
+        "catalog.mjs", "projection.mjs", "scene.mjs",
         "battle.mjs", "woodland.css",
     )
     catalog = json.loads((woodland / "catalog.json").read_text(encoding="utf-8"))
+    _resolve_environment_scenes(catalog, asset_root / "environments")
     woodland_art = tuple(dict.fromkeys(entry["path"] for entry in catalog["clips"].values()))
     for path in woodland_art:
         relative = Path(path)
@@ -190,6 +273,10 @@ def build_site(source_root, output_root, shell_root=None, bridge_path=None):
         _copy(source, output_root / "assets" / "m8" / relative_path)
 
     _copy(parchment, output_root / "assets" / "woodland" / parchment.name)
+    (output_root / "woodland").mkdir(parents=True, exist_ok=True)
+    (output_root / "woodland" / "catalog.json").write_text(
+        json.dumps(catalog, separators=(",", ":"), ensure_ascii=False) + "\n", encoding="utf-8"
+    )
     for name in woodland_modules:
         _copy(woodland / name, output_root / "woodland" / name)
     for path in woodland_art:

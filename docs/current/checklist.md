@@ -71,13 +71,13 @@ Dungeon Approach through first arrival at the Hub is included. Hub graphics,
 Hub services and later graphical campaign coverage are excluded; Hub gameplay,
 Classic and the existing finite campaign remain available.
 
-- [x] Accept G4 Approach journey through first Hub arrival at `a6d02bd5d8afa2a74ce5f123bd70e65e065145ed`
-- [ ] Complete and pin the graphical Approach with Graphics X
-- [ ] Verify desktop Chromium, windowed and fullscreen
-- [ ] Verify landscape mobile browser emulation, touch and responsive layout
-- [ ] Verify applicable keyboard/mouse input and save/reload/continuation
-- [ ] Verify required Approach assets, accessible descriptions and fallback behavior
-- [ ] Record physical-device coverage accurately; emulation is not device qualification
+- [x] Accept G4 Approach journeys through first Hub arrival
+- [x] Pin graphical source `ccda6562f387fe4f04378486877c4ad8c9055487` and qualify the integrated candidate
+- [x] Verify desktop Chromium, windowed and fullscreen
+- [x] Verify landscape mobile browser emulation, touch and responsive layout
+- [x] Verify applicable keyboard/mouse input and save/reload/continuation
+- [x] Verify required Approach assets, accessible descriptions and fallback behavior
+- [x] Record physical-device coverage accurately; emulation is not device qualification
 
 The wider graphical workstream backlog is tracked separately. Its unfinished
 Hub, later-campaign, service-screen and broader combat-animation tasks are not
@@ -91,8 +91,8 @@ accepted by the owner on 2026-12-12; B2 is **CLOSED**, and the existing
 production balance configuration is accepted for V1.0. See the [B2
 record](milestones/b2-integrated-campaign-balance.md). The independent
 [Crafting Progression Balance Review](../future/crafting-progression-balance.md)
-remains explicitly deferred from M9 and separate from B2. M9 is OPEN for V1.0
-release qualification after Gate 0 scope reconciliation. The owner-approved
+remains explicitly deferred from M9 and separate from B2. M9 is CLOSED AND
+SEALED for the V1.0 source release. The owner-approved
 graphical Approach boundary and Pyodide delivery are recorded in the [M9
 plan](milestones/m9-release-qualification.md) and [evidence
 ledger](milestones/m9-release-evidence-ledger.md). B2's accepted production
@@ -118,34 +118,32 @@ The following checks apply to the final v1.0 candidate. Earlier M8 and O0–O9
 qualification is reusable evidence where applicable, but does not certify a
 final release candidate.
 
-- [ ] Freeze release content and feature scope
-- [ ] Reuse accepted finite-campaign evidence and complete any identified end-to-end gap; gameplay can use Classic beyond the graphical Approach boundary
-- [ ] Verify first clears, replays, defeat and extraction
-- [ ] Verify Floor II helper and Floor III full-party boss
-- [ ] Verify Floor V reunion and Region 2 unlock
-- [ ] Verify save, reload and historical save reconstruction
-- [ ] Pass full root test suite
-- [ ] Pass web and PostgreSQL test suites
-- [ ] Pass content validator and generated catalog checks
-- [ ] Pass compilation and dataclass manifest checks
-- [ ] Pass browser build and Playwright smoke
-- [ ] Pass fresh pinned MicroPython qualification
-- [ ] Pass exact-SHA hosted CI
-- [ ] Resolve all release-blocking defects
-- [ ] Accept final release candidate
+- [x] Freeze release content and feature scope
+- [x] Reuse accepted finite-campaign evidence and complete identified gaps; gameplay can use Classic beyond the graphical Approach boundary
+- [x] Verify first clears, replays, defeat and extraction
+- [x] Verify Floor II helper and Floor III full-party boss
+- [x] Verify Floor V reunion and Region 2 unlock
+- [x] Verify save, reload and historical save reconstruction
+- [x] Pass full root test suite
+- [x] Pass web and PostgreSQL test suites
+- [x] Pass content validator and generated catalog checks
+- [x] Pass compilation and dataclass manifest checks
+- [x] Pass browser build and Playwright smoke
+- [x] Pass fresh pinned MicroPython qualification
+- [x] Pass exact-SHA hosted CI for the qualified implementation
+- [x] Resolve all release-blocking defects
+- [x] Accept final source release candidate
 
 ## 9. v1.0 publication
 
-- [ ] Update version identifiers to v1.0
-- [ ] Update README and player documentation
-- [ ] Finalize release notes and changelog
-- [ ] Verify asset licensing and required attribution
-- [ ] Check release package size and exclude development-only assets
-- [ ] Open final release PR into master
-- [ ] Merge qualified release candidate
-- [ ] Create and publish v1.0 tag and GitHub release
-- [ ] Verify production website deployment
-- [ ] Test clean installation and new-game launch from published build
-- [ ] Verify published save/load functionality
-- [ ] Prepare rollback reference
-- [ ] Publish 404 Builds release announcement
+- [x] Update version identifiers to v1.0
+- [x] Update README and player documentation
+- [x] Finalize release notes and changelog
+- [x] Retain the repository license and copyright notice
+- [x] Check browser package size and referenced asset packaging
+- [x] Create and publish v1.0 tag and GitHub release from the sealed `dungeon` commit
+- [x] Prepare rollback reference: prior production deployment `9b81eb50170195542836c43dcf9f27ed84ba1480`
+
+The owner requested a tag on `dungeon`, not a `master` merge. The production
+PR, Pages deployment and live production save/load checks are separate and
+remain unperformed for this tag. A release announcement is not included.
