@@ -32,6 +32,12 @@ The graphical Approach source is pinned at `ccda6562f387fe4f04378486877c4ad8c905
 
 Issue [#47](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/47) is closed. Issue [#49](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/49), concerning the landscape Super control, remains open as a nonblocking follow-up; the action is reachable through in-panel touch scrolling. This disposition does not seal M9, qualify the full integrated V1.0 candidate, authorize a master merge, or publish a release. See the [M9 evidence ledger](m9-release-evidence-ledger.md) for the requirement-by-requirement status and remaining release checks.
 
+### Production Entry Correction
+
+The integrated browser entry now selects the qualified graphical Approach at `/play/` without preview parameters. `?graphics=approach` and `?graphics=woodland` retain their existing behavior; `?graphics=classic` explicitly selects Classic. The title screen links to the other presentation. `?overworld=classic` continues to select the Classic overworld without disabling graphical combat. Unsupported locations still use the established Classic fallback, including at the Hub; this change does not extend graphical coverage.
+
+The targeted built-site browser check covers desktop new game, combat, save/reload/continue, the Classic selector, landscape touch/fullscreen, preview compatibility and an unsupported-route fallback. The existing Classic smoke now selects Classic explicitly. The implementation passed exact-SHA hosted qualification; candidate and deployed-endpoint evidence are tracked in the [release ledger](m9-release-evidence-ledger.md). Production integration uses the protected pull request and does not seal M9. No engine, save or content changes are part of this correction.
+
 `docs/future/longterm.md` and all `docs/future/exe/` work are excluded. This milestone does not promise console certification, mobile app packaging, an executable, an unbounded campaign, multiplayer/PvP, or every illustrative seasonal/cosmetic/payment system. Exclusion from this release is not a claim that those features were implemented.
 
 ## Historical Baseline Versus New Evidence

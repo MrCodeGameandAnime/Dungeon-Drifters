@@ -12,6 +12,7 @@ const evidence = path.resolve(process.argv[3] ?? path.join(suite, "artifacts"));
 await mkdir(evidence, {recursive: true});
 
 const checks = [
+  ["Production presentation entry", ["production_entry_smoke.mjs", url]],
   ["Graphical startup transitions", ["presentation_startup.mjs", url, path.join(evidence, "startup")]],
   ["Overworld prototype", ["overworld_smoke.mjs", url, path.join(evidence, "overworld")]],
   ["Animation transition pixels", ["transition_pixels.mjs", url, path.join(evidence, "transitions")]],
