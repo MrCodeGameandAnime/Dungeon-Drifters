@@ -10,8 +10,9 @@ The `v1.0` tag identifies the sealed `dungeon` commit, not the head of
 [hosted Tests, Graphics and Profile Service](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/49886209666)
 and [rolling export](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/49886209320).
 The release documentation and showcase at `c7b7b46c9e41828065bdccdb00c55464bff1eb59`
-do not change the runtime. The seal adds this record and public version labels;
-the tagged SHA's hosted run is recorded in the release notes.
+do not change the runtime. The seal adds this record, public version labels
+and the qualification-service registry correction below. The tagged SHA's
+hosted run is recorded in the release notes.
 
 The original integrated candidate `a71ca717d015c4d174dacf265592a3cdcb54c53c`,
 baseline `4ac3337d487c2c23240f6a659fe54eb432928af1`, graphical source
@@ -37,6 +38,13 @@ their respective revisions.
 - The initial [documentation-only run](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/49901026306)
   passed Tests and Graphics but failed before service tests when the runner
   could not pull PostgreSQL. The sealed commit requires its own green run.
+- The first seal attempt `886aac9167009dc2b57bafdb19a21ab9168f22c2`
+  passed Tests and Graphics, but [run 49904865195](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/49904865195)
+  and two service retries failed at Docker Hub authentication before any
+  PostgreSQL tests ran. The service now uses the public mirror of the same
+  official `postgres:17-alpine` image, pinned to OCI index digest
+  `sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428`.
+  Both registries returned this digest. Test and migration commands are unchanged.
 - The owner requested a tag on `dungeon` only. No merge to `master` or new
   Pages deployment is part of this seal. The last verified deployed revision
   remains `9b81eb50170195542836c43dcf9f27ed84ba1480`; its rollback reference
@@ -120,7 +128,7 @@ The preceding local pinned-runtime matrix at integrated `6b6d9a8` passed native 
 | **M9-14 Optional gameplay/live-service extensions:** Do not add paid offers, daily rewards, cosmetics systems, seasonal/challenge modes, durability, injuries, or other unapproved extensions. | No V1.0 implementation is authorized. | Owner-approved M9 scope in [M9](m9-release-qualification.md). | **Deferred / out of scope.** No payment provider, paid entitlement, native distribution, or optional progression dependency. |
 | **M9-15 Website/W1:** Preserve the existing route into the Pyodide game. W1 remains independent except for a specific release-access defect. | Existing site and Pyodide play route. | [Candidate CI](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/49839111149) passed browser build and entry smoke. The [PR #52 deployment check](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/pull/52#issuecomment-7758570286) verified the public Play link at the earlier production revision. Historical website timings are not current evidence. | W1 remains **independent / nonblocking**. No new production deployment is claimed for the source tag. |
 | **M9-16 Pinned runtime and platform qualification:** Preserve supported Python behavior and accepted MicroPython limits. | Shared Python runtime and docs/probe.md qualification contract. | The corrected probe at dedfc1f7cc54130fbb77ca8d8819eb9c77fc4bb6 passed native and forced-overlay CPython, pinned MicroPython and semantic parity; 1488 KiB stable 3/3 and 1216 KiB expected limit 3/3, plus fixed 6/6 batches. Earlier failures remain recorded above. | **Qualified.** Thresholds unchanged; no production save or gameplay changes in the correction. |
-| **M9-17 Exact-SHA hosted qualification:** Root/web/content/compile/build/Playwright, Graphics, PostgreSQL, migrations and rolling export. | Qualified implementation dedfc1f7cc54130fbb77ca8d8819eb9c77fc4bb6; subsequent release changes are documentation, showcase images and website version labels. | [CI 49886209666](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/49886209666) and [export 49886209320](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/49886209320) passed on the implementation. The v1.0 release notes identify the tagged commit's own hosted runs. | **Gate 5:** publish only after the tagged SHA's required jobs pass. |
+| **M9-17 Exact-SHA hosted qualification:** Root/web/content/compile/build/Playwright, Graphics, PostgreSQL, migrations and rolling export. | Qualified implementation dedfc1f7cc54130fbb77ca8d8819eb9c77fc4bb6; subsequent release changes are documentation, showcase images, website version labels and the qualification-service registry pin. | [CI 49886209666](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/49886209666) and [export 49886209320](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/49886209320) passed on the implementation. The v1.0 release notes identify the tagged commit's own hosted runs. | **Gate 5:** publish only after the tagged SHA's required jobs pass. |
 | **M9-18 Release publication:** Version labels, player documentation, license, package contents, clean build and rollback reference. | Release documentation, browser builder and GitHub release. | README, changelog and public version labels reconciled. Local browser build passed (192 files, 261.77 MiB uncompressed); the builder packages referenced assets. [License](../../../LICENSE.md) retained. The previous deployment 9b81eb50170195542836c43dcf9f27ed84ba1480 remains the rollback reference. | **Source release authorized on dungeon.** The GitHub tag/release identifies the sealed source. No master merge or new Pages deployment is authorized by this release action. |
 
 ## Gate 5 Closure Summary
