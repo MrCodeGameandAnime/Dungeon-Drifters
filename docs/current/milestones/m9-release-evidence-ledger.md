@@ -10,6 +10,8 @@ The integrated `6b6d9a8479fea9ebf74717664dcbd5cc3aa6f04e` build still required `
 
 The targeted built-site check `root/tests_graphics/production_entry_smoke.mjs` passed locally in Chromium: desktop new game/combat/save/continue, Classic continuation, landscape touch/fullscreen, selector compatibility and unsupported-route Classic fallback. The cumulative Classic smoke now explicitly selects Classic. Hosted qualification and public deployment verification are tracked separately from the accepted G4 campaign evidence. M9 remains open.
 
+The implementation at `401b6e600dcd0c8b571416831b922dc34f73be68` passed exact-SHA [Tests, Graphics and Profile Service](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/49710371015), including cumulative browser smoke, PostgreSQL integration, migration-from-zero and Alembic parity. The [rolling export](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/49710370974) also passed. The protected [production PR](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/pull/52) requires its own checks; deployed `/play/` verification follows the Pages deployment. The documentation-only follow-up does not change the qualified browser or Python runtime.
+
 The preceding local pinned-runtime matrix at integrated `6b6d9a8` passed native and forced-overlay CPython and semantic parity, but the 1488 KiB stable profile passed only 2/3. A separate diagnostic batch passed 1/3 at 1488 KiB and 3/3 at the 1216 KiB expected limit. The stable profile is therefore not qualified on that tree. This browser-only correction does not change the Python runtime; final M9 runtime qualification remains open and thresholds are unchanged.
 
 ## Disposition Key
