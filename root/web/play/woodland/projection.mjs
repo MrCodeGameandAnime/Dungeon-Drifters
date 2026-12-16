@@ -19,10 +19,30 @@ export function sceneAvailable(eligibility) {
 
 export function woodlandExploration(view) {
   const {route_id, route_node_id, lead_drifter_id} = view;
-  if (route_id !== "surface" || !Object.hasOwn(catalog.battleScenes, route_node_id) ||
+
+  if (route_id !== "surface" ||
       !Object.hasOwn(catalog.actors, lead_drifter_id)) return null;
-  const actor = {instance_id: "explorer", content_id: lead_drifter_id, side: "drifter"};
-  return {sceneId: catalog.battleScenes[route_node_id], actors: actorLayout({combatants: [actor]})};
+
+  let sceneId = null;
+
+  if (Object.hasOwn(catalog.battleScenes, route_node_id)) {
+    sceneId = catalog.battleScenes[route_node_id];
+  } else if (view.screen === "main" || view.screen === "rest") {
+    sceneId = routeSceneForLocation(view);
+  }
+
+  if (!sceneId) return null;
+
+  const actor = {
+    instance_id: "explorer",
+    content_id: lead_drifter_id,
+    side: "drifter"
+  };
+
+  return {
+    sceneId,
+    actors: actorLayout({combatants: [actor]})
+  };
 }
 
 export function routeSceneAfter(eligibility, view) {
