@@ -9,6 +9,8 @@ extern "C" {
 
 /* One VM at a time, owned and called by the thread that opens it. */
 int dd_vm_open(const char *package_root, void *stack_top, size_t heap_bytes);
+/* Configure the host-owned profile file before opening a game VM. */
+int dd_storage_set_path(const char *path);
 int dd_vm_exec(const char *source);
 int dd_vm_collect(void);
 typedef struct {
@@ -31,6 +33,8 @@ enum dd_vm_status {
 };
 /* A successful request is executed once. Read may be repeated until it fits. */
 int dd_vm_request(const char *request, size_t length);
+/* The playable client uses a separate dispatcher from the N0 diagnostics. */
+int dd_vm_game_request(const char *request, size_t length);
 int dd_vm_read(char *output, size_t capacity, size_t *required);
 void dd_vm_close(void);
 

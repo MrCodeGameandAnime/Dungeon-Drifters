@@ -125,7 +125,7 @@ int dd_vm_sample_memory(dd_vm_memory *sample) {
     return 1;
 }
 
-int dd_vm_request(const char *request, size_t length) {
+static int request_module(const char *module_name, const char *request, size_t length) {
     if (!dd_heap || dd_faulted || !request || !length || length > 16 * 1024 * 1024) {
         return DD_VM_ERROR;
     }
@@ -134,7 +134,7 @@ int dd_vm_request(const char *request, size_t length) {
     }
     nlr_buf_t nlr;
     if (nlr_push(&nlr) == 0) {
-        mp_obj_t module = mp_import_name(qstr_from_str("dd_native_bridge"),
+        mp_obj_t module = mp_import_name(qstr_from_str(module_name),
             mp_const_none, MP_OBJ_NEW_SMALL_INT(0));
         mp_obj_t dispatch = mp_load_attr(module, qstr_from_str("dispatch"));
         mp_obj_t argument = mp_obj_new_str(request, length);
@@ -149,6 +149,14 @@ int dd_vm_request(const char *request, size_t length) {
     dd_faulted = 1;
     mp_obj_print_exception(&mp_plat_print, (mp_obj_t)nlr.ret_val);
     return DD_VM_ERROR;
+}
+
+int dd_vm_request(const char *request, size_t length) {
+    return request_module("dd_native_bridge", request, length);
+}
+
+int dd_vm_game_request(const char *request, size_t length) {
+    return request_module("dd_native_game", request, length);
 }
 
 int dd_vm_read(char *output, size_t capacity, size_t *required) {

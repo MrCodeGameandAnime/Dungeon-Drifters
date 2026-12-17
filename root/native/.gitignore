@@ -5,3 +5,7 @@
 /platform/android/**/build/
 /platform/android/**/.cxx/
 /platform/android/local.properties
+/platform/android-game/.gradle/
+/platform/android-game/**/build/
+/platform/android-game/**/.cxx/
+/platform/android-game/local.properties

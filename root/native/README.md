@@ -1,8 +1,9 @@
 # Native N0 diagnostic host
 
-This is a diagnostic, not a distributable game. It embeds MicroPython in-process
-and uses the existing DD session, battle operations and save codec. No SDL3,
-graphical game, account service or release packaging is included. The N0
+This section describes the N0 diagnostic host. It embeds MicroPython in-process
+and uses the existing DD session, battle operations and save codec. The separate
+[native game guide](GAME.md) covers the SDL3 Approach candidate and packaging.
+The N0 diagnostic does not include a graphical game or account service. The N0
 qualification record describes the completed local checks and remaining limits;
 the candidate is awaiting owner review.
 

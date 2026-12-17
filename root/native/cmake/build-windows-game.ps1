@@ -1,0 +1,28 @@
+param(
+    [string]$VisualStudio = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\18\BuildTools",
+    [string]$Build = "out/windows-game-ndk-clang18",
+    [string]$Clang = "$env:LOCALAPPDATA\Android\Sdk\ndk\27.0.12077973\toolchains\llvm\prebuilt\windows-x86_64\bin\clang-cl.exe"
+)
+
+$ErrorActionPreference = "Stop"
+$native = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+$tools = Join-Path $VisualStudio "Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
+Import-Module $tools
+Enter-VsDevShell -VsInstallPath $VisualStudio -SkipAutomaticLocation -DevCmdArguments "-arch=x64 -host_arch=x64"
+$cmake = Join-Path $VisualStudio "Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe"
+$ninja = Join-Path $VisualStudio "Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe"
+$compiler = (Resolve-Path $Clang).Path
+$linker = (Get-Command link.exe).Source
+Push-Location $native
+try {
+    & $cmake -S . -B $Build -G Ninja "-DCMAKE_MAKE_PROGRAM=$ninja" `
+        "-DCMAKE_C_COMPILER=$compiler" "-DCMAKE_CXX_COMPILER=$compiler" `
+        "-DCMAKE_CXX_FLAGS=/EHsc /D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH /D_MSVC_STL_USE_ABORT_AS_DOOM_FUNCTION" `
+        "-DCMAKE_LINKER=$linker" -DCMAKE_BUILD_TYPE=Release -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded `
+        -DSDL_FORCE_STATIC_VCRT=ON -DDD_BUILD_GAME=ON -DDD_BUILD_GAME_TESTS=ON
+    if ($LASTEXITCODE -ne 0) { throw "Native game configuration failed" }
+    & $cmake --build $Build --parallel 8
+    if ($LASTEXITCODE -ne 0) { throw "Native game build failed" }
+} finally {
+    Pop-Location
+}

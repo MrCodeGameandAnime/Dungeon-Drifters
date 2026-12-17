@@ -1,0 +1,55 @@
+plugins {
+    id 'com.android.application'
+}
+
+def nativeRoot = rootProject.file('../..')
+def sdlRoot = new File(nativeRoot, 'out/vendor/SDL3-3.4.22')
+def gameData = project.findProperty('ddGameData') ? file(project.property('ddGameData')) :
+    new File(nativeRoot, 'out/game-data-v1')
+def assetStage = layout.buildDirectory.dir('generated/dd-assets')
+
+android {
+    namespace 'org.dungeondrifters.nativegame'
+    compileSdk 35
+    buildToolsVersion '35.0.0'
+    ndkVersion '27.0.12077973'
+    defaultConfig {
+        applicationId 'org.dungeondrifters.nativegame'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0-native-dev'
+        ndk { abiFilters 'arm64-v8a', 'x86_64' }
+        externalNativeBuild {
+            cmake {
+                arguments '-DDD_BUILD_GAME=ON', '-DANDROID_STL=c++_static',
+                          '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON',
+                          "-DMICROPYTHON_SOURCE=${nativeRoot}/out/vendor/micropython"
+                targets 'main'
+            }
+        }
+    }
+    externalNativeBuild {
+        cmake { path new File(nativeRoot, 'CMakeLists.txt'); version '3.22.1' }
+    }
+    sourceSets.main {
+        java.srcDirs += [new File(sdlRoot, 'android-project/app/src/main/java')]
+        assets.srcDirs = [assetStage]
+    }
+    // The authored catalog includes _shared directories; AAPT's default filter drops them.
+    androidResources {
+        ignoreAssetsPattern = '!.svn:!.git:!.DS_Store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~'
+    }
+    packaging { jniLibs { useLegacyPackaging = false } }
+}
+
+tasks.register('stageGameAssets', Sync) {
+    from gameData
+    into assetStage.map { it.dir('dd-game') }
+    doFirst {
+        if (!new File(gameData, 'game-manifest.json').isFile()) {
+            throw new GradleException('Build the native game data package first')
+        }
+    }
+}
+tasks.named('preBuild').configure { dependsOn 'stageGameAssets' }

@@ -7,25 +7,26 @@ import shutil
 from pathlib import Path
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--output", required=True, type=Path)
-    args = parser.parse_args()
+def build_package(output, *, game=False):
     root = Path(__file__).resolve().parents[2]
-    output = args.output.resolve()
+    output = output.resolve()
     if output.exists():
-        parser.error("output must not already exist; choose a new build directory")
+        raise ValueError("output must not already exist; choose a new build directory")
     sources = (
         (root / "src" / "app", Path("app")),
         (root / "portability" / "micropython", Path("compat")),
         (root / "native" / "python", Path(".")),
-        (root / "native" / "tests", Path("diagnostics")),
     )
+    if not game:
+        sources += ((root / "native" / "tests", Path("diagnostics")),)
     manifest = {}
     for source_root, destination in sources:
         for source in sorted(source_root.rglob("*.py")):
             if source.is_symlink() or "__pycache__" in source.parts:
                 continue
+            if game and source_root.name == "python" and source.parent == source_root:
+                if source.name not in ("dd_native_game.py", "dd_native_bootstrap.py", "dd_native_storage.py", "dd_native_json.py", "dd_native_re.py"):
+                    continue
             relative = destination / source.relative_to(source_root)
             name = relative.as_posix()
             if name in manifest:
@@ -40,6 +41,17 @@ def main():
         json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     print("DD_NATIVE|PACKAGE|", len(manifest), "files")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--game", action="store_true")
+    args = parser.parse_args()
+    try:
+        build_package(args.output, game=args.game)
+    except ValueError as error:
+        parser.error(str(error))
 
 
 if __name__ == "__main__":

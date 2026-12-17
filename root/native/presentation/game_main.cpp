@@ -1,0 +1,1026 @@
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>
+#include "game_client.hpp"
+#include "scene_renderer.hpp"
+#include "text_renderer.hpp"
+#include "dd_vm.h"
+
+#include <algorithm>
+#include <cmath>
+#include <string>
+#include <vector>
+
+namespace {
+constexpr SDL_Color ink = {19, 22, 21, 238};
+constexpr SDL_Color panel = {30, 32, 29, 246};
+constexpr SDL_Color gold = {220, 185, 112, 255};
+constexpr SDL_Color ivory = {242, 234, 213, 255};
+constexpr SDL_Color muted = {163, 170, 162, 255};
+constexpr SDL_Color edge = {105, 94, 71, 255};
+
+std::string str(const Json &obj, const char *key) {
+    return obj.is_object() && obj.contains(key) && obj[key].is_string()
+        ? obj[key].get<std::string>() : "";
+}
+
+int number(const Json &obj, const char *key) {
+    return obj.is_object() && obj.contains(key) && obj[key].is_number_integer()
+        ? obj[key].get<int>() : 0;
+}
+
+std::string profile_path(const std::string &directory, int slot) {
+    return directory + (slot == 1 ? "/profile.json" : "/profile-" + std::to_string(slot) + ".json");
+}
+
+void fill(SDL_Renderer *renderer, SDL_FRect rect, SDL_Color color) {
+    SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, color.a);
+    SDL_RenderFillRect(renderer, &rect);
+}
+
+void border(SDL_Renderer *renderer, SDL_FRect rect, SDL_Color color) {
+    SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, color.a);
+    SDL_RenderRect(renderer, &rect);
+}
+
+struct AudioLoop {
+    SDL_AudioStream *stream = nullptr;
+    Uint8 *data = nullptr;
+    Uint32 length = 0, offset = 0;
+    bool enabled = true, suspended = false;
+
+    static void SDLCALL feed(void *userdata, SDL_AudioStream *stream, int additional, int) {
+        auto &self = *static_cast<AudioLoop *>(userdata);
+        while (additional > 0 && self.length) {
+            Uint32 count = std::min<Uint32>(self.length - self.offset, additional);
+            if (!SDL_PutAudioStreamData(stream, self.data + self.offset, int(count))) return;
+            self.offset = (self.offset + count) % self.length;
+            additional -= int(count);
+        }
+    }
+    void open(const std::string &path) {
+        SDL_AudioSpec spec;
+        if (!SDL_LoadWAV(path.c_str(), &spec, &data, &length)) return;
+        stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, feed, this);
+        update();
+    }
+    void update() {
+        if (!stream) return;
+        if (enabled && !suspended) SDL_ResumeAudioStreamDevice(stream);
+        else SDL_PauseAudioStreamDevice(stream);
+    }
+    ~AudioLoop() {
+        if (stream) SDL_DestroyAudioStream(stream);
+        if (data) SDL_free(data);
+    }
+};
+
+struct Entry {
+    std::string label;
+    Json command;
+    bool enabled;
+};
+struct Button { SDL_FRect rect; int index; };
+struct Step { Json event; uint64_t duration; };
+
+class Game {
+public:
+    Game(SDL_Window *window, SDL_Renderer *renderer, const std::string &data,
+         const std::string &profile_directory, void *stack)
+        : window_(window), renderer_(renderer), scenes_(renderer, data + "/art"), text_(renderer),
+          profile_directory_(profile_directory) {
+        ready_ = scenes_.load() && text_.load(data + "/art/NotoSans-Regular.ttf") &&
+            client_.open(data + "/python", stack);
+        if (!ready_) { notice_ = "Native game data or runtime could not be opened."; return; }
+        Json response;
+        if (!client_.request({{"op", "view"}}, response) || !response.value("ok", false)) {
+            ready_ = false; notice_ = client_.error(); return;
+        }
+        state_ = shown_ = response;
+        if (SDL_InitSubSystem(SDL_INIT_AUDIO)) audio_.open(data + "/art/theme.wav");
+        epoch_ = SDL_GetTicks();
+    }
+
+    bool ready() const { return ready_; }
+    bool running() const { return running_; }
+    bool suspended() const { return suspended_; }
+    void stop() { running_ = false; }
+    void update_suspension() {
+        const bool suspended = app_background_ || focus_lost_;
+        if (suspended_ == suspended) return;
+        suspended_ = suspended; audio_.suspended = suspended; audio_.update();
+        if (suspended) paused_at_ = SDL_GetTicks();
+        else {
+            if (playback_start_) playback_start_ += SDL_GetTicks() - paused_at_;
+            paused_at_ = 0;
+        }
+    }
+    void event(SDL_Event &event) {
+        if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) {
+            stop(); return;
+        }
+        if (event.type == SDL_EVENT_WILL_ENTER_BACKGROUND) { app_background_ = true; update_suspension(); return; }
+        if (event.type == SDL_EVENT_DID_ENTER_FOREGROUND) { app_background_ = false; update_suspension(); return; }
+        if (event.type == SDL_EVENT_WINDOW_FOCUS_LOST) { focus_lost_ = true; update_suspension(); return; }
+        if (event.type == SDL_EVENT_WINDOW_FOCUS_GAINED) { focus_lost_ = false; update_suspension(); return; }
+        if (event.type == SDL_EVENT_RENDER_DEVICE_RESET) { scenes_.reset(); return; }
+        if (suspended_) return;
+        if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat) {
+            switch (event.key.key) {
+            case SDLK_UP: move(-1); break;
+            case SDLK_DOWN: move(1); break;
+            case SDLK_LEFT: move(-1); break;
+            case SDLK_RIGHT: move(1); break;
+            case SDLK_RETURN: case SDLK_SPACE: activate(); break;
+            case SDLK_ESCAPE: case SDLK_BACKSPACE: back(); break;
+            case SDLK_F11: fullscreen(); break;
+            default: break;
+            }
+        } else if (event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
+            switch (event.gbutton.button) {
+            case SDL_GAMEPAD_BUTTON_DPAD_UP: case SDL_GAMEPAD_BUTTON_DPAD_LEFT: move(-1); break;
+            case SDL_GAMEPAD_BUTTON_DPAD_DOWN: case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: move(1); break;
+            case SDL_GAMEPAD_BUTTON_SOUTH: activate(); break;
+            case SDL_GAMEPAD_BUTTON_EAST: back(); break;
+            default: break;
+            }
+        } else if (event.type == SDL_EVENT_GAMEPAD_ADDED) {
+            if (SDL_IsGamepad(event.gdevice.which)) {
+                SDL_Gamepad *pad = SDL_OpenGamepad(event.gdevice.which);
+                if (pad) pads_.push_back(pad);
+            }
+        } else if (event.type == SDL_EVENT_GAMEPAD_REMOVED) {
+            for (auto it = pads_.begin(); it != pads_.end(); ++it) {
+                if (SDL_GetGamepadID(*it) == event.gdevice.which) {
+                    SDL_CloseGamepad(*it); pads_.erase(it); break;
+                }
+            }
+        } else if (event.type == SDL_EVENT_MOUSE_WHEEL) {
+            scroll(-int(event.wheel.y));
+        } else if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_LEFT &&
+                   event.button.which != SDL_TOUCH_MOUSEID) {
+            SDL_ConvertEventToRenderCoordinates(renderer_, &event);
+            click(event.button.x, event.button.y);
+        } else if (event.type == SDL_EVENT_FINGER_DOWN && event.tfinger.touchID != SDL_MOUSE_TOUCHID) {
+            SDL_ConvertEventToRenderCoordinates(renderer_, &event);
+            finger_ = event.tfinger.fingerID; finger_y_ = finger_start_y_ = event.tfinger.y;
+            finger_drag_ = false;
+        } else if (event.type == SDL_EVENT_FINGER_MOTION && event.tfinger.fingerID == finger_) {
+            SDL_ConvertEventToRenderCoordinates(renderer_, &event);
+            if (std::abs(event.tfinger.y - finger_start_y_) > 22) finger_drag_ = true;
+            if (finger_drag_) {
+                finger_scroll_ += finger_y_ - event.tfinger.y;
+                int rows = int(finger_scroll_ / 65.0f);
+                if (rows) { scroll(rows); finger_scroll_ -= rows * 65.0f; }
+            }
+            finger_y_ = event.tfinger.y;
+        } else if (event.type == SDL_EVENT_FINGER_UP && event.tfinger.fingerID == finger_) {
+            SDL_ConvertEventToRenderCoordinates(renderer_, &event);
+            if (!finger_drag_) click(event.tfinger.x, event.tfinger.y);
+            finger_ = 0; finger_scroll_ = 0;
+        }
+    }
+
+    void draw() {
+        uint64_t now = suspended_ ? paused_at_ : SDL_GetTicks();
+        advance_playback(now);
+        entries_.clear(); buttons_.clear();
+        static const Json empty;
+        const Json &view = shown_.contains("view") ? shown_["view"] : empty;
+        const Json &combat = shown_.contains("combat") ? shown_["combat"] : empty;
+        bool title = !view.is_object();
+        std::string preview;
+        if (title && shown_.contains("roster") && !shown_["roster"].empty())
+            preview = str(shown_["roster"][std::min<size_t>(roster_index_, shown_["roster"].size()-1)], "id");
+        else preview = str(view, "lead_drifter_id");
+        std::string scene = title ? "woodland-road" : scenes_.scene_for(view, combat);
+        SDL_SetRenderDrawColor(renderer_, 15, 23, 22, 255);
+        SDL_RenderClear(renderer_);
+        const Json *event = steps_.empty() ? nullptr : &steps_[step_].event;
+        bool art = !scene.empty() && scenes_.draw(scene, combat, preview, now - epoch_, event,
+            event ? now - playback_start_ : 0);
+        safe_bounds();
+        std::string heading = title ? "Dungeon Drifters" : str(view, "location_label");
+        if (combat.is_object()) heading = str(view, "encounter_label");
+        if (heading.empty()) heading = str(view, "screen");
+        if (heading.empty()) heading = "Dungeon Drifters";
+        fill(renderer_, {left_, top_, std::min(720.0f, text_.width(heading, .72f) + 54), 60}, ink);
+        text_.draw(heading, left_ + 18, top_ + 5, .72f, gold);
+        draw_settings_button();
+        if (!ready_) { text_.paragraph(notice_, left_ + 20, top_ + 90, 1200, .72f, ivory, 4); return; }
+        if (settings_) draw_settings();
+        else if (title && confirm_new_) draw_confirm_new();
+        else if (title) draw_title();
+        else if (combat.is_object()) draw_combat(view, combat);
+        else draw_overworld(view);
+        if (!art && !scene.empty()) notice_ = "Artwork unavailable; gameplay remains available.";
+        if (!notice_.empty()) {
+            fill(renderer_, {left_, top_ + 68, std::min(900.0f, right_ - left_), 52}, ink);
+            text_.draw(notice_, left_ + 16, top_ + 70, .6f, ivory);
+        }
+    }
+
+#ifdef DD_GAME_SMOKE
+    bool check_list_layout() {
+        if (list_rows_for(245, 925) != 7 || list_rows_for(16, 1060) != 10 || entries_.size() < 2)
+            return false;
+        const int previous_scroll = scroll_;
+        scroll_ = std::max(0, int(entries_.size()) - 1 - list_rows_for(top_, bottom_));
+        draw();
+        bool last_visible = false, in_bounds = true;
+        for (const auto &button : buttons_) {
+            const auto &rect = button.rect;
+            in_bounds &= rect.x >= left_ && rect.y >= top_ && rect.x + rect.w <= right_ &&
+                         rect.y + rect.h <= bottom_;
+            last_visible |= button.index == int(entries_.size()) - 1;
+        }
+        scroll_ = previous_scroll;
+        draw();
+        return last_visible && in_bounds;
+    }
+
+    bool check_title_layout() {
+        if (!shown_.contains("roster") || !shown_["roster"].is_array()) return false;
+        const size_t count = shown_["roster"].size();
+        for (size_t i = 0; i < count; ++i) {
+            draw();
+            const Button *roster_button = nullptr;
+            for (size_t a = 0; a < buttons_.size(); ++a) {
+                const auto &button = buttons_[a];
+                const auto &rect = button.rect;
+                if (rect.x < left_ || rect.y < top_ || rect.x + rect.w > right_ ||
+                    rect.y + rect.h > bottom_) return false;
+                for (size_t b = a + 1; b < buttons_.size(); ++b) {
+                    const auto &other = buttons_[b].rect;
+                    if (rect.x < other.x + other.w && other.x < rect.x + rect.w &&
+                        rect.y < other.y + other.h && other.y < rect.y + rect.h) return false;
+                }
+                const auto &command = entries_.at(button.index).command;
+                if (str(command, "local") == "roster" && command.at("index").get<size_t>() == i)
+                    roster_button = &button;
+            }
+            if (!roster_button) return false;
+            const SDL_FRect rect = roster_button->rect;
+            click(rect.x + rect.w / 2, rect.y + rect.h / 2);
+            if (roster_index_ != i) return false;
+        }
+        roster_index_ = 0; selected_ = 1;
+        SDL_Log("DD_NATIVE|TITLE_LAYOUT|PASS|%d", int(count));
+        return count == 4;
+    }
+
+    bool check_suspended_playback() {
+        const Json state = state_, shown = shown_;
+        const size_t step = step_, count = steps_.size();
+        const int selected = selected_;
+        const uint64_t start = playback_start_;
+        SDL_Event e{};
+        e.type = SDL_EVENT_WINDOW_FOCUS_LOST; event(e);
+        if (!suspended_ || playback_start_ != start) return false;
+        const uint64_t paused = paused_at_;
+        e.type = SDL_EVENT_WILL_ENTER_BACKGROUND; event(e);
+        e.type = SDL_EVENT_WINDOW_FOCUS_GAINED; event(e);
+        if (!suspended_ || paused_at_ != paused) return false;
+        e.type = SDL_EVENT_KEY_DOWN; e.key.key = SDLK_RETURN; event(e);
+        SDL_Delay(10);
+        e.type = SDL_EVENT_DID_ENTER_FOREGROUND; event(e);
+        if (suspended_ || paused_at_ || playback_start_ < start + 10) return false;
+        const uint64_t resumed = playback_start_;
+        event(e);
+        return !suspended_ && playback_start_ == resumed && state_ == state && shown_ == shown &&
+               step_ == step && steps_.size() == count && selected_ == selected;
+    }
+
+    static int smoke_move_score(const std::string &move, bool conserving) {
+        if (move == "Crestgrave Reaping" || move == "Scepter Sweep" ||
+            move == "Mournpoint Verdict" || move == "Bring the Horse to Water") return 110;
+        if (move == "Ironwake Dismemberment") return 125;
+        if (move == "Third Gate Obsequy" || move == "Starless Meridian Obsequy" ||
+            move == "Coagulated Torrent") return 240;
+        if (move == "Scepter Strike") return 80;
+        if (conserving) return 5;
+        if (move == "Gloamweight Sepulcher" || move == "Hollowstring Trine" ||
+            move == "Tempest Surge") return 135;
+        if (move == "Mournglass Bloom" || move == "Hydro Whip" || move == "Lightning Palm" ||
+            move == "Cinderlung Vesper" || move == "Infused Barb") return 120;
+        return 40;
+    }
+
+    bool journey(const std::string &starter, const std::string &captures) {
+        if (!check_title_layout()) {
+            SDL_Log("DD_NATIVE|TITLE_LAYOUT|FAIL"); return false;
+        }
+        if (!dd_vm_exec("import random; random.seed(431)")) return false;
+        std::string last_node, growth_node, battle_id, attempt_node;
+        int growth_stage = 0, points_spent = 0, frost_casts = 0, attempts = 0;
+        bool lifecycle_checked = false, list_checked = false;
+        std::vector<double> frame_times;
+        std::vector<std::string> captured;
+        size_t peak_heap = 0, min_free = static_cast<size_t>(-1);
+        uint64_t peak_textures = 0;
+        for (int turn = 0; turn < 1800; ++turn) {
+            const uint64_t frame_begin = SDL_GetPerformanceCounter();
+            draw();
+            if (!captures.empty()) {
+                std::string phase = "title";
+                if (shown_.contains("combat") && shown_["combat"].is_object()) phase = "battle";
+                else if (shown_.contains("view") && shown_["view"].is_object()) {
+                    std::string screen = str(shown_["view"], "screen");
+                    phase = screen == "rest" || screen == "hub" ? screen : "overworld";
+                }
+                if (std::find(captured.begin(), captured.end(), phase) == captured.end()) {
+                    const std::string path = captures + "/" + starter + "-" + phase + ".png";
+                    SDL_Surface *surface = SDL_RenderReadPixels(renderer_, nullptr);
+                    bool saved = surface && SDL_SavePNG(surface, path.c_str());
+                    if (surface) SDL_DestroySurface(surface);
+                    if (!saved) { SDL_Log("Capture failed: %s", path.c_str()); return false; }
+                    captured.push_back(phase);
+                }
+            }
+            SDL_RenderPresent(renderer_);
+            frame_times.push_back(1000.0 * (SDL_GetPerformanceCounter() - frame_begin) /
+                                  SDL_GetPerformanceFrequency());
+            peak_textures = std::max(peak_textures, scenes_.texture_bytes());
+            if (turn % 25 == 0) {
+                dd_vm_memory memory;
+                if (dd_vm_sample_memory(&memory)) {
+                    peak_heap = std::max(peak_heap, memory.used_bytes);
+                    min_free = std::min(min_free, memory.largest_free_bytes);
+                }
+            }
+            if (!steps_.empty()) {
+                if (!lifecycle_checked) {
+                    if (!check_suspended_playback()) return false;
+                    lifecycle_checked = true;
+                    SDL_Log("DD_NATIVE|SUSPENDED_PLAYBACK|PASS");
+                }
+                skip(); continue;
+            }
+            int choice = -1;
+            if (confirm_new_) {
+                for (size_t j = 1; j < entries_.size(); ++j)
+                    if (str(entries_[j].command, "local") == "confirm_new") choice = int(j);
+            } else if (!shown_.contains("view")) {
+                const auto &roster = shown_.at("roster");
+                for (size_t i = 0; i < roster.size(); ++i) {
+                    if (str(roster[i], "id") != starter) continue;
+                    if (roster_index_ != i) {
+                        for (size_t j = 1; j < entries_.size(); ++j)
+                            if (str(entries_[j].command, "local") == "roster" &&
+                                entries_[j].command.at("index") == i) choice = int(j);
+                    } else {
+                        for (size_t j = 1; j < entries_.size(); ++j)
+                            if (str(entries_[j].command, "op") == "start") choice = int(j);
+                    }
+                    break;
+                }
+            } else {
+                const auto &view = shown_.at("view");
+                std::string screen = str(view, "screen");
+                std::string node = str(view, "route_node_id");
+                if (screen == "hub") {
+                    std::sort(frame_times.begin(), frame_times.end());
+                    SDL_Log("DD_NATIVE|JOURNEY_METRICS|%s|render_p95_ms=%.2f|max_ms=%.2f|"
+                            "sampled_heap_peak=%llu|min_largest_free=%llu|textures_peak=%llu|upload_max_ms=%.2f",
+                            starter.c_str(), frame_times[(frame_times.size() - 1) * 95 / 100], frame_times.back(),
+                            (unsigned long long)peak_heap, (unsigned long long)min_free,
+                            (unsigned long long)peak_textures, scenes_.max_upload_ms());
+                    SDL_Log("DD_NATIVE|JOURNEY|%s|HUB|turns=%d", starter.c_str(), turn);
+                    return true;
+                }
+                bool battle = shown_.contains("combat") && shown_.at("combat").is_object();
+                if (battle) {
+                    if (!list_checked) {
+                        if (!check_list_layout()) {
+                            SDL_Log("DD_NATIVE|ACTION_LIST_LAYOUT|FAIL"); return false;
+                        }
+                        list_checked = true;
+                        SDL_Log("DD_NATIVE|ACTION_LIST_LAYOUT|PASS");
+                    }
+                    std::string current = str(shown_.at("combat"), "battle_id");
+                    if (current != battle_id) {
+                        battle_id = current; frost_casts = 0;
+                        std::string node_id = str(shown_.at("combat"), "route_node_id");
+                        attempts = node_id == attempt_node ? attempts + 1 : 1;
+                        attempt_node = node_id;
+                        if (attempts > 30) {
+                            SDL_Log("DD_NATIVE|JOURNEY_RETRY_LIMIT|%s|%s", starter.c_str(), node_id.c_str());
+                            return false;
+                        }
+                    }
+                }
+                std::string context = battle ? str(shown_.at("combat"), "route_node_id") : node;
+                if (context != last_node) {
+                    SDL_Log("DD_NATIVE|JOURNEY_NODE|%s|%s|turn=%d", starter.c_str(), context.c_str(), turn);
+                    last_node = context;
+                }
+                if (!battle && screen == "main" && !node.empty() && node != growth_node) {
+                    growth_node = node; growth_stage = 1;
+                }
+                int best = -1000;
+                for (size_t j = 1; j < entries_.size(); ++j) {
+                    if (!entries_[j].enabled) continue;
+                    const auto &cmd = entries_[j].command;
+                    if (!battle && (str(cmd, "op") == "enter" || str(cmd, "op") == "retry")) {
+                        if (best < 30) { best = 30; choice = int(j); }
+                        continue;
+                    }
+                    if (!cmd.contains("command")) continue;
+                    const auto &input = cmd.at("command");
+                    std::string kind = str(input, "kind");
+                    int score = -1000;
+                    if (battle && kind == "battle_intent") {
+                        std::string action = str(input, "action");
+                        if (action == "move") {
+                            const auto &combat = shown_.at("combat");
+                            int mana = 0;
+                            for (const auto &actor : combat.at("combatant_states"))
+                                if (str(actor, "instance_id") == str(combat, "actor_instance_id")) {
+                                    mana = number(actor, "mana_current");
+                                }
+                            score = smoke_move_score(str(input, "move_key"), mana < 4);
+                            if (starter == "azhvielle") {
+                                std::string move = str(input, "move_key");
+                                if (move == "Mournglass Bloom") score = frost_casts < 3 ? 150 : -20;
+                                else if (move != "Scepter Sweep") score = -20;
+                            }
+                            Json intent = input;
+                            intent.erase("kind");
+                            for (const auto &offer : combat.at("offers")) {
+                                if (str(offer, "resource_type") == "super" &&
+                                    offer.at("intent") == intent) score = 250;
+                            }
+                        }
+                        else if (action == "super") score = 200;
+                        else if (action == "heal" || action == "potion") {
+                            const auto &combat = shown_.at("combat");
+                            for (const auto &actor : combat.at("combatant_states"))
+                                if (str(actor, "instance_id") == str(combat, "actor_instance_id") &&
+                                    number(actor, "health_current") * 2 < number(actor, "health_maximum")) score = 180;
+                        }
+                        else if (action == "defend") score = -10;
+                        std::string target = str(input, "target_instance_id");
+                        if (!target.empty()) for (const auto &actor : shown_["combat"]["combatant_states"])
+                            if (str(actor, "instance_id") == target && str(actor, "side") == "enemy")
+                                score -= std::min(3, number(actor, "health_current") / 50);
+                    } else if (!battle && kind == "overworld_action") {
+                        std::string action = str(input, "action");
+                        if (action == "enter_encounter" || action == "ready" || action == "retry") score = 30;
+                        else if (action == "rest") score = 40;
+                        else if (action == "skip_rest" || action == "continue" || action == "return_to_hub") score = 20;
+                        if (growth_stage == 1 && screen == "main" && action == "character") score = 1000;
+                        if (growth_stage == 1 && screen == "character" && action == "skills") score = 1000;
+                        if (growth_stage == 2 && screen == "skills" && action == "back") score = 10;
+                        if (growth_stage == 3 && screen == "character" && action == "back") score = 1000;
+                    } else if (!battle && growth_stage == 2 && screen == "skills" && kind == "stat_increase") {
+                        std::string stat = str(input, "stat_name");
+                        bool offensive = stat == (starter == "branoc" ? "strength" :
+                            starter == "azhvielle" ? "intelligence" : "dexterity");
+                        if ((points_spent % 2 == 0 && stat == "constitution") ||
+                            (points_spent % 2 != 0 && offensive)) score = 1000;
+                    } else if (!battle && growth_stage == 2 && screen == "skills" && kind == "advancement_purchase") {
+                        std::string skill = str(input, "skill_id");
+                        if (skill.size() >= 4 && (skill.substr(skill.size() - 4) == "_a01" ||
+                                                 skill.substr(skill.size() - 4) == "_p01")) score = 1100;
+                    }
+                    if (score > best) { best = score; choice = int(j); }
+                }
+                if (turn % 100 == 0)
+                    SDL_Log("DD_NATIVE|JOURNEY_STEP|%s|%d|%s|%s", starter.c_str(), turn, screen.c_str(), node.c_str());
+            }
+            if (choice < 1) {
+                SDL_Log("DD_NATIVE|JOURNEY_BLOCKED|%s|%d|%s", starter.c_str(), turn, notice_.c_str());
+                return false;
+            }
+            selected_ = choice;
+            if (entries_[choice].command.contains("command") &&
+                str(entries_[choice].command.at("command"), "move_key") == "Mournglass Bloom") ++frost_casts;
+            if (shown_.contains("combat") && shown_["combat"].is_object() && turn % 100 == 0) {
+                const auto &combat = shown_.at("combat");
+                SDL_Log("DD_NATIVE|JOURNEY_ACTION|%s|turn=%d|revision=%d|command=%s|actors=%s",
+                    starter.c_str(), turn, number(combat, "revision"),
+                    entries_[choice].command.dump().c_str(), combat.at("combatant_states").dump().c_str());
+            }
+            if (growth_stage && entries_[choice].command.contains("command")) {
+                const auto &input = entries_[choice].command.at("command");
+                if (str(input, "action") == "skills") growth_stage = 2;
+                else if (growth_stage == 2 && str(input, "action") == "back") growth_stage = 3;
+                else if (growth_stage == 3 && str(input, "action") == "back") growth_stage = 0;
+                else if (str(input, "kind") == "stat_increase") ++points_spent;
+            }
+            activate();
+            if (!notice_.empty()) {
+                SDL_Log("DD_NATIVE|JOURNEY_REJECTED|%s|%d|%s", starter.c_str(), turn, notice_.c_str());
+                return false;
+            }
+        }
+        SDL_Log("DD_NATIVE|JOURNEY_LIMIT|%s", starter.c_str());
+        return false;
+    }
+#endif
+
+    ~Game() { for (auto *pad : pads_) SDL_CloseGamepad(pad); }
+
+private:
+    void safe_bounds() {
+        SDL_Rect safe;
+        if (SDL_GetWindowSafeArea(window_, &safe)) {
+            float x1, y1, x2, y2;
+            if (SDL_RenderCoordinatesFromWindow(renderer_, float(safe.x), float(safe.y), &x1, &y1) &&
+                SDL_RenderCoordinatesFromWindow(renderer_, float(safe.x + safe.w), float(safe.y + safe.h), &x2, &y2)) {
+                left_ = std::max(22.0f, x1 + 16); top_ = std::max(16.0f, y1 + 12);
+                right_ = std::min(1898.0f, x2 - 16); bottom_ = std::min(1060.0f, y2 - 12);
+            }
+        }
+    }
+    int add(std::string label, Json command, bool enabled = true) {
+        entries_.push_back({std::move(label), std::move(command), enabled});
+        return int(entries_.size()) - 1;
+    }
+    void button(int index, SDL_FRect rect) {
+        const auto &entry = entries_.at(index);
+        bool active = index == selected_ && entry.enabled;
+        fill(renderer_, rect, active ? SDL_Color{64, 57, 40, 248} : panel);
+        border(renderer_, rect, active ? gold : edge);
+        float scale = .62f;
+        while (scale > .40f && text_.width(entry.label, scale) > rect.w - 26) scale -= .025f;
+        text_.draw(entry.label, rect.x + 14, rect.y + (rect.h - 48 * scale) / 2 - 2,
+                   scale, entry.enabled ? ivory : muted);
+        buttons_.push_back({rect, index});
+    }
+    void draw_settings_button() {
+        int index = add("Settings", {{"local", "settings"}});
+        button(index, {right_ - 175, top_, 175, 60});
+    }
+    void draw_settings() {
+        int sound = add(audio_.enabled ? "Music: on" : "Music: off", {{"local", "sound"}});
+        int full = add("Toggle fullscreen", {{"local", "fullscreen"}});
+        int close = add("Close", {{"local", "settings"}});
+        fill(renderer_, {right_ - 580, top_ + 70, 580, 265}, ink);
+        button(sound, {right_ - 560, top_ + 90, 540, 65});
+        button(full, {right_ - 560, top_ + 165, 540, 65});
+        button(close, {right_ - 560, top_ + 240, 540, 65});
+    }
+    void draw_title() {
+        const auto &roster = shown_.at("roster");
+        if (roster.empty()) return;
+        const auto &person = roster.at(roster_index_);
+        for (int slot = 1; slot <= 3; ++slot) {
+            int index = add("Profile " + std::to_string(slot) + (slot == profile_slot_ ? " (active)" : ""),
+                            {{"local", "profile"}, {"slot", slot}});
+            button(index, {left_ + 18 + (slot - 1) * 195.0f, top_ + 76, 185, 60});
+        }
+        if (str(shown_, "profile_status") == "invalid") {
+            fill(renderer_, {left_ + 18, top_ + 150, 550, 100}, ink);
+            text_.paragraph("This profile could not be read. Choose another profile; the file was not changed.",
+                            left_ + 30, top_ + 156, 525, .50f, ivory, 3);
+        }
+        fill(renderer_, {right_ - 610, top_ + 95, 610, bottom_ - top_ - 95}, ink);
+        text_.draw("Choose a Drifter", right_ - 575, top_ + 112, .83f, gold);
+        text_.draw(str(person, "name") + " / " + str(person, "archetype"),
+                   right_ - 575, top_ + 172, .60f, ivory);
+        text_.paragraph(str(person, "summary"), right_ - 575, top_ + 215, 530, .51f, muted, 4);
+        const float y = top_ + 330;
+        for (size_t i = 0; i < roster.size(); ++i) {
+            int index = add(str(roster[i], "name"), {{"local", "roster"}, {"index", i}});
+            button(index, {right_ - 575 + float(i % 2) * 278, y + float(i / 2) * 78, 262, 68});
+        }
+        const float actions_y = y + float((roster.size() + 1) / 2) * 78 + 8;
+        int start = add("Begin Approach", {{"op", "start"}, {"drifter_id", str(person, "id")}});
+        button(start, {right_ - 575, actions_y, 540, 68});
+        if (shown_.value("can_continue", false)) {
+            int resume = add("Continue", {{"op", "continue"}});
+            button(resume, {right_ - 575, actions_y + 78, 540, 68});
+        }
+    }
+    void draw_confirm_new() {
+        fill(renderer_, {right_ - 610, top_ + 95, 610, bottom_ - top_ - 95}, ink);
+        text_.draw("Start a new journey?", right_ - 575, top_ + 115, .75f, gold);
+        text_.paragraph("Saving this journey will replace the existing save.",
+                        right_ - 575, top_ + 182, 530, .55f, ivory, 3);
+        int confirm = add("Begin new journey", {{"local", "confirm_new"}});
+        int cancel = add("Cancel", {{"local", "cancel_new"}});
+        button(confirm, {right_ - 575, top_ + 320, 540, 72});
+        button(cancel, {right_ - 575, top_ + 405, 540, 72});
+    }
+    Json overworld_command(const std::string &action) {
+        if (action == "enter_encounter") return {{"op", "enter"}};
+        if (action == "retry") return {{"op", "retry"}};
+        return {{"op", "command"}, {"command", {{"kind", "overworld_action"}, {"action", action}}}};
+    }
+    void draw_overworld(const Json &view) {
+        std::string screen = str(view, "screen");
+        bool primary = screen == "main" || screen == "rest" || screen == "hub";
+        if (!primary) {
+            draw_details(view, screen);
+            add_screen_choices(view, screen);
+        }
+        if (view.contains("contextual_route_option") && view["contextual_route_option"].is_object()) {
+            const auto &o = view["contextual_route_option"];
+            add(str(o, "label"), overworld_command(str(o, "action")), o.value("enabled", false));
+        }
+        if (view.contains("options")) for (const auto &o : view["options"])
+            add(str(o, "label"), overworld_command(str(o, "action")), o.value("enabled", false));
+        std::string description = str(view, "notice");
+        if (description.empty()) description = str(view, "adventure_text");
+        if (primary) {
+            float width = right_ - left_;
+            fill(renderer_, {left_, bottom_ - 125, width, 125}, ink);
+            text_.paragraph(description, left_ + 18, bottom_ - 121, width - 36, .55f, ivory, 1);
+            if (entries_.size() > 1) {
+                size_t count = entries_.size() - 1;
+                float w = (width - 10 * float(count - 1)) / float(count);
+                for (size_t i = 0; i < count; ++i)
+                    button(int(i + 1), {left_ + i * (w + 10), bottom_ - 64, w, 60});
+            }
+        } else {
+            draw_list(screen.empty() ? "Menu" : screen);
+        }
+    }
+    void add_screen_choices(const Json &view, const std::string &screen) {
+        const char *section = screen == "character" ? "character" : screen == "skills" ? "skills" : nullptr;
+        if (section && view.contains(section) && view[section].is_object()) {
+            const auto &model = view[section];
+            if (model.contains("targets")) for (const auto &target : model["targets"])
+                add(str(target, "display_name"), {{"op", "command"}, {"command", {
+                    {"kind", "character_target"}, {"drifter_id", str(target, "drifter_id")}}}});
+            if (screen == "skills") {
+                if (model.contains("stats")) for (const auto &stat : model["stats"])
+                    if (stat.value("increase_visible", false))
+                        add("+1 " + str(stat, "label") + " (" + std::to_string(number(stat, "value")) + ")",
+                            {{"op", "command"}, {"command", {{"kind", "stat_increase"},
+                             {"stat_name", str(stat, "stat_name")}}}}, stat.value("increase_enabled", false));
+                if (model.contains("advancement_options")) for (const auto &skill : model["advancement_options"])
+                    if (!skill.value("purchased", false))
+                        add("Buy " + str(skill, "name"), {{"op", "command"}, {"command", {
+                            {"kind", "advancement_purchase"}, {"drifter_id", str(model, "selected_target_id")},
+                            {"skill_id", str(skill, "skill_id")}}}}, skill.value("can_purchase", false));
+            }
+        }
+        if (screen == "items" && view.contains("inventory") && view["inventory"].is_object()) {
+            const auto &inventory = view["inventory"];
+            if (inventory.contains("items")) for (const auto &item : inventory["items"])
+                add(str(item, "display_name") + " x" + std::to_string(number(item, "quantity")),
+                    {{"op", "command"}, {"command", {{"kind", "overworld_item"},
+                     {"selection_key", str(item, "selection_key")}}}});
+        }
+        if (screen == "healing_targets" && view.contains("healing_targets"))
+            for (const auto &target : view["healing_targets"])
+                add(str(target, "display_name"), {{"op", "command"}, {"command", {
+                    {"kind", "overworld_healing_target"}, {"drifter_id", str(target, "drifter_id")}}}});
+        if (view.contains("companion_choices")) for (const auto &target : view["companion_choices"])
+            add(str(target, "display_name"), {{"op", "command"}, {"command", {{"kind", "companion"},
+                {"drifter_id", str(target, "drifter_id")}, {"event_id", str(target, "event_id")}}}},
+                target.value("enabled", false));
+    }
+    void draw_details(const Json &view, const std::string &screen) {
+        if (screen == "map" && view.contains("route_map") && view["route_map"].is_object()) {
+            const auto &nodes = view["route_map"].at("nodes");
+            fill(renderer_, {left_, top_ + 85, 645, bottom_ - top_ - 85}, ink);
+            text_.draw("Approach map", left_ + 22, top_ + 98, .8f, gold);
+            float y = top_ + 166;
+            const float spacing = std::min(49.0f, (bottom_ - top_ - 200) /
+                float(std::max<size_t>(1, nodes.size() > 0 ? nodes.size() - 1 : 0)));
+            for (const auto &node : nodes) {
+                text_.draw(str(node, "state") + "  |  " + str(node, "display_label"),
+                           left_ + 22, y, .49f, str(node, "state") == "current" ? gold : ivory);
+                y += spacing;
+            }
+        } else if (screen == "character" && view["character"].is_object()) {
+            const auto &c = view["character"];
+            fill(renderer_, {left_, top_ + 85, 600, 505}, ink);
+            text_.draw(str(c, "display_name"), left_ + 22, top_ + 100, .63f, gold);
+            text_.draw("Level " + std::to_string(number(c, "level")) + "  |  HP " +
+                std::to_string(number(c, "hp_current")) + "/" + std::to_string(number(c, "hp_maximum")),
+                left_ + 22, top_ + 156, .55f, ivory);
+            float y = top_ + 215;
+            if (c.contains("stats")) for (const auto &stat : c["stats"]) {
+                text_.draw(str(stat, "label") + ": " + std::to_string(number(stat, "value")),
+                           left_ + 22, y, .52f, ivory); y += 49;
+            }
+        } else if (screen == "items") {
+            fill(renderer_, {left_, top_ + 85, 600, 110}, ink);
+            text_.draw("Inventory", left_ + 22, top_ + 98, .75f, gold);
+            if (view["inventory"].is_object() && view["inventory"].value("items", Json::array()).empty())
+                text_.draw("No items carried.", left_ + 22, top_ + 150, .52f, ivory);
+        } else if (screen == "item_inspect" && view.contains("inventory") && view["inventory"].is_object()) {
+            const auto &item = view["inventory"]["inspected_item"];
+            if (item.is_object()) {
+                fill(renderer_, {left_, top_ + 85, 600, 220}, ink);
+                text_.draw(str(item, "display_name"), left_ + 22, top_ + 100, .75f, gold);
+                text_.paragraph(str(item, "description"), left_ + 22, top_ + 155, 550, .52f, ivory, 3);
+            }
+        } else if (screen == "map_inspect" && view.contains("encounter_inspection")) {
+            const auto &inspection = view["encounter_inspection"];
+            if (inspection.is_object()) {
+                fill(renderer_, {left_, top_ + 85, 600, 350}, ink);
+                text_.draw(str(inspection, "encounter_label"), left_ + 22, top_ + 100, .75f, gold);
+                float y = top_ + 165;
+                if (inspection.contains("composition")) for (const auto &enemy : inspection["composition"]) {
+                    if (enemy.is_string()) text_.draw(enemy.get<std::string>(), left_ + 22, y, .52f, ivory);
+                    y += 49;
+                }
+            }
+        } else if (screen == "skills" && view.contains("skills") && view["skills"].is_object()) {
+            const auto &skills = view["skills"];
+            fill(renderer_, {left_, top_ + 85, 600, 115}, ink);
+            text_.draw("Growth Points: " + std::to_string(number(skills, "growth_points_available")),
+                       left_ + 22, top_ + 100, .68f, gold);
+        }
+    }
+    void draw_combat(const Json &view, const Json &combat) {
+        const auto &states = combat.at("combatant_states");
+        float x = left_, y = top_ + 68;
+        for (const auto &member : states) {
+            std::string id = str(member, "instance_id"), label = id;
+            for (const auto &actor : combat.at("combatants")) if (str(actor, "instance_id") == id) {
+                const auto content = str(actor, "content_id");
+                const auto &actors = scenes_.catalog().at("actors");
+                if (actors.contains(content)) label = str(actors.at(content), "label");
+            }
+            fill(renderer_, {x, y, 530, 67}, ink);
+            text_.draw(label + "  HP " + std::to_string(number(member, "health_current")) + "/" +
+                std::to_string(number(member, "health_maximum")), x + 12, y + 1, .53f, ivory);
+            std::string detail;
+            if (str(member, "side") == "drifter") {
+                detail = "MP " + std::to_string(number(member, "mana_current")) + "/" +
+                    std::to_string(number(member, "mana_maximum")) + "  Super " +
+                    std::to_string(number(member, "super_current")) + "/" +
+                    std::to_string(number(member, "super_maximum"));
+            }
+            if (member.contains("statuses")) for (const auto &status : member["statuses"]) {
+                std::string name = status.is_string() ? status.get<std::string>() : str(status, "label");
+                if (!name.empty()) detail += (detail.empty() ? "" : "  |  ") + name;
+            }
+            text_.paragraph(detail, x + 12, y + 36, 505, .40f, muted, 1);
+            y += 71;
+        }
+        if (!steps_.empty()) {
+            int skip = add("Skip playback", {{"local", "skip"}});
+            button(skip, {right_ - 280, bottom_ - 75, 280, 70});
+            return;
+        }
+        if (combat.contains("offers")) for (const auto &offer : combat["offers"]) {
+            const auto &intent = offer.at("intent");
+            std::string label = str(intent, "move_key");
+            if (label.empty()) label = str(intent, "action");
+            std::string target = str(intent, "target_instance_id");
+            for (const auto &actor : combat.at("combatants")) if (str(actor, "instance_id") == target &&
+                    str(actor, "side") == "enemy") {
+                auto content = str(actor, "content_id");
+                label += " / " + content + " " + std::to_string(number(actor, "ordinal"));
+            }
+            Json command = intent; command["kind"] = "battle_intent";
+            add(label, {{"op", "command"}, {"command", command}}, offer.value("enabled", false));
+        }
+        draw_list("Combat actions");
+        if (combat.value("complete", false) || view.value("settlement_pending", false)) {
+            int recover = add("Retry settlement", {{"op", "recover"}});
+            button(recover, {right_ - 560, bottom_ - 75, 560, 70});
+        }
+    }
+    static int list_rows_for(float top, float bottom) {
+        return std::clamp(1 + int(std::max(0.0f, bottom - top - 222) / 73), 1, 10);
+    }
+    void draw_list(const std::string &heading) {
+        if (entries_.size() <= 1) return;
+        float x = right_ - 580, y = top_ + 90;
+        fill(renderer_, {x, y, 580, bottom_ - y}, ink);
+        text_.draw(heading, x + 20, y + 8, .73f, gold);
+        const int rows = list_rows_for(top_, bottom_);
+        int count = int(entries_.size()) - 1;
+        scroll_ = std::clamp(scroll_, 0, std::max(0, count - rows));
+        for (int row = 0; row < rows && row + scroll_ < count; ++row)
+            button(1 + row + scroll_, {x + 18, y + 67 + row * 73, 544, 65});
+    }
+    void request(const Json &command) {
+        Json response;
+        if (!client_.request(command, response)) { notice_ = client_.error(); return; }
+        if (!response.value("ok", false) || !response.value("accepted", true)) {
+            notice_ = str(response, "reason");
+            if (notice_.empty()) notice_ = "Action unavailable.";
+            return;
+        }
+        Json previous = shown_;
+        state_ = response; shown_ = response;
+        selected_ = 1; scroll_ = 0; notice_.clear(); steps_.clear(); step_ = 0;
+        if (response.contains("batch") && response["batch"].contains("events")) {
+            for (const auto &event : response["batch"]["events"]) {
+                if (str(event, "action_content_id").empty()) continue;
+                uint64_t duration = 700;
+                const auto &catalog = scenes_.catalog();
+                std::string action = str(event, "action_content_id");
+                if (catalog.at("actions").contains(action)) {
+                    const auto &clip = catalog.at("actions").at(action).at("clip").get<std::string>();
+                    if (catalog.at("clips").contains(clip)) {
+                        duration = 0;
+                        for (const auto &t : catalog.at("clips").at(clip).at("times")) duration += t.get<uint64_t>();
+                        duration = std::max<uint64_t>(duration, 300);
+                    }
+                }
+                if (!steps_.empty() && str(steps_.back().event, "actor_instance_id") == str(event, "actor_instance_id") &&
+                    str(steps_.back().event, "action_content_id") == action) continue;
+                steps_.push_back({event, duration});
+            }
+        }
+        if (!steps_.empty()) {
+            if (previous.contains("combat") && previous["combat"].is_object()) shown_ = previous;
+            playback_start_ = SDL_GetTicks();
+        }
+    }
+    void advance_playback(uint64_t now) {
+        if (suspended_ || steps_.empty()) return;
+        while (now - playback_start_ >= steps_[step_].duration) {
+            playback_start_ += steps_[step_].duration;
+            if (++step_ == steps_.size()) { skip(); return; }
+        }
+    }
+    void skip() { steps_.clear(); step_ = 0; playback_start_ = 0; shown_ = state_; selected_ = 1; }
+    void fullscreen() {
+        SDL_WindowFlags flags = SDL_GetWindowFlags(window_);
+        SDL_SetWindowFullscreen(window_, !(flags & SDL_WINDOW_FULLSCREEN));
+    }
+    void select_profile(int slot) {
+        if (slot < 1 || slot > 3 || slot == profile_slot_) return;
+        if (!dd_storage_set_path(profile_path(profile_directory_, slot).c_str())) {
+            notice_ = "Could not select that profile."; return;
+        }
+        Json response;
+        if (!client_.request({{"op", "profile_changed"}}, response) || !response.value("ok", false)) {
+            dd_storage_set_path(profile_path(profile_directory_, profile_slot_).c_str());
+            notice_ = "Could not select that profile."; return;
+        }
+        profile_slot_ = slot;
+        state_ = shown_ = response;
+        notice_.clear(); selected_ = 1;
+    }
+    void run_entry(int index) {
+        if (index < 0 || index >= int(entries_.size()) || !entries_[index].enabled) return;
+        Json command = entries_[index].command;
+        buttons_.clear();
+        entries_.clear();
+        if (command.contains("local")) {
+            std::string local = str(command, "local");
+            if (local == "settings") { settings_ = !settings_; selected_ = 1; }
+            else if (local == "sound") { audio_.enabled = !audio_.enabled; audio_.update(); }
+            else if (local == "fullscreen") fullscreen();
+            else if (local == "skip") skip();
+            else if (local == "roster") { roster_index_ = command.at("index").get<size_t>(); selected_ = index; }
+            else if (local == "profile") select_profile(command.at("slot").get<int>());
+            else if (local == "cancel_new") { confirm_new_ = false; selected_ = 1; }
+            else if (local == "confirm_new") {
+                confirm_new_ = false;
+                request({{"op", "start"}, {"drifter_id", str(shown_.at("roster").at(roster_index_), "id")}});
+            }
+            return;
+        }
+        if (!steps_.empty()) return;
+        if (str(command, "op") == "start" && shown_.value("can_continue", false)) {
+            confirm_new_ = true; selected_ = 1; return;
+        }
+        request(command);
+    }
+    void click(float x, float y) {
+        const SDL_FPoint point = {x, y};
+        for (const auto &button : buttons_) if (SDL_PointInRectFloat(&point, &button.rect)) {
+            run_entry(button.index); return;
+        }
+    }
+    void move(int direction) {
+        if (!steps_.empty()) return;
+        if (entries_.size() < 2) return;
+        int next = selected_;
+        for (size_t tries = 0; tries < entries_.size(); ++tries) {
+            next = 1 + ((next - 1 + direction + int(entries_.size()) - 1) % (int(entries_.size()) - 1));
+            if (entries_[next].enabled) break;
+        }
+        selected_ = next;
+        if (selected_ - 1 < scroll_) scroll_ = selected_ - 1;
+        const int rows = list_rows_for(top_, bottom_);
+        if (selected_ - 1 >= scroll_ + rows) scroll_ = selected_ - rows;
+    }
+    void scroll(int amount) { scroll_ = std::max(0, scroll_ + amount); }
+    void activate() {
+        if (!steps_.empty()) { skip(); return; }
+        run_entry(selected_);
+    }
+    void back() {
+        if (!steps_.empty()) { skip(); return; }
+        if (settings_) { settings_ = false; return; }
+        for (size_t i = 1; i < entries_.size(); ++i) {
+            if (str(entries_[i].command, "op") == "command" && entries_[i].command.contains("command") &&
+                str(entries_[i].command["command"], "action") == "back") { run_entry(int(i)); return; }
+        }
+        settings_ = true;
+    }
+
+    SDL_Window *window_;
+    SDL_Renderer *renderer_;
+    SceneRenderer scenes_;
+    TextRenderer text_;
+    GameClient client_;
+    AudioLoop audio_;
+    std::string profile_directory_;
+    Json state_, shown_;
+    std::vector<Entry> entries_;
+    std::vector<Button> buttons_;
+    std::vector<Step> steps_;
+    std::vector<SDL_Gamepad *> pads_;
+    std::string notice_;
+    bool ready_ = false, running_ = true, settings_ = false, suspended_ = false, confirm_new_ = false;
+    bool app_background_ = false, focus_lost_ = false;
+    SDL_FingerID finger_ = 0;
+    float finger_y_ = 0, finger_start_y_ = 0, finger_scroll_ = 0;
+    bool finger_drag_ = false;
+    size_t roster_index_ = 0, step_ = 0;
+    int selected_ = 1, scroll_ = 0, profile_slot_ = 1;
+    uint64_t epoch_ = 0, playback_start_ = 0, paused_at_ = 0;
+    float left_ = 22, top_ = 16, right_ = 1898, bottom_ = 1060;
+};
+}
+
+int main(int argc, char **argv) {
+    std::string data;
+    std::string capture;
+    std::string profile_directory;
+#ifdef DD_GAME_SMOKE
+    std::string smoke_starter;
+    std::string smoke_captures;
+#endif
+    bool fullscreen = false;
+    for (int i = 1; i < argc; ++i) {
+        std::string arg = argv[i];
+        if (arg == "--data" && i + 1 < argc) data = argv[++i];
+        else if (arg == "--capture" && i + 1 < argc) capture = argv[++i];
+        else if (arg == "--profile-dir" && i + 1 < argc) profile_directory = argv[++i];
+#ifdef DD_GAME_SMOKE
+        else if (arg == "--journey" && i + 1 < argc) smoke_starter = argv[++i];
+        else if (arg == "--capture-dir" && i + 1 < argc) smoke_captures = argv[++i];
+#endif
+        else if (arg == "--fullscreen") fullscreen = true;
+    }
+#ifdef __ANDROID__
+    SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+#endif
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) { SDL_Log("SDL init: %s", SDL_GetError()); return 1; }
+    if (profile_directory.empty()) {
+        char *pref = SDL_GetPrefPath("DungeonDrifters", "DungeonDrifters");
+        if (pref) { profile_directory = pref; SDL_free(pref); }
+    }
+    if (profile_directory.empty() || !dd_storage_set_path(profile_path(profile_directory, 1).c_str())) {
+        SDL_Log("Could not configure the game save location."); SDL_Quit(); return 1;
+    }
+    if (data.empty()) {
+#ifdef __ANDROID__
+        const char *base = SDL_GetAndroidInternalStoragePath();
+        if (base) data = std::string(base) + "/dd-game";
+#else
+        const char *base = SDL_GetBasePath();
+        if (base) data = std::string(base) + "game-data";
+#endif
+    }
+    SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
+#ifdef __ANDROID__
+    flags |= SDL_WINDOW_FULLSCREEN;
+#endif
+    if (fullscreen) flags |= SDL_WINDOW_FULLSCREEN;
+    SDL_Window *window = SDL_CreateWindow("Dungeon Drifters", 1280, 720, flags);
+    SDL_Renderer *renderer = window ? SDL_CreateRenderer(window, nullptr) : nullptr;
+    if (!renderer) { SDL_Log("SDL renderer: %s", SDL_GetError()); if (window) SDL_DestroyWindow(window); SDL_Quit(); return 1; }
+    SDL_SetRenderLogicalPresentation(renderer, 1920, 1080, SDL_LOGICAL_PRESENTATION_LETTERBOX);
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderVSync(renderer, 1);
+    int stack_top = 0, result = 0;
+    {
+        Game game(window, renderer, data, profile_directory, &stack_top);
+        if (!game.ready()) result = 1;
+#ifdef DD_GAME_SMOKE
+        if (!result && !smoke_starter.empty()) {
+            result = game.journey(smoke_starter, smoke_captures) ? 0 : 1;
+            game.stop();
+        }
+#endif
+        while (game.running() && !result) {
+            const uint64_t frame_start = SDL_GetTicks();
+            SDL_Event event;
+            while (SDL_PollEvent(&event)) game.event(event);
+            if (game.suspended()) { SDL_Delay(50); continue; }
+            game.draw();
+            if (!capture.empty()) {
+                SDL_Surface *surface = SDL_RenderReadPixels(renderer, nullptr);
+                if (!surface || !SDL_SavePNG(surface, capture.c_str())) result = 1;
+                if (surface) SDL_DestroySurface(surface);
+                break;
+            }
+            SDL_RenderPresent(renderer);
+#ifdef __ANDROID__
+            // Bound CPU use when the Android renderer cannot provide vsync.
+            const uint64_t elapsed = SDL_GetTicks() - frame_start;
+            if (elapsed < 33) SDL_Delay(static_cast<Uint32>(33 - elapsed));
+#else
+            (void)frame_start;
+#endif
+        }
+    }
+    SDL_DestroyRenderer(renderer); SDL_DestroyWindow(window); SDL_Quit();
+    return result;
+}

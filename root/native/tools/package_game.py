@@ -1,0 +1,110 @@
+"""Stage the shared native runtime and the authored Dungeon Approach artwork."""
+
+import argparse
+import hashlib
+import json
+import shutil
+import struct
+import subprocess
+import sys
+from pathlib import Path
+
+from package import build_package
+
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from build_browser_site import _resolve_environment_scenes
+
+
+def png_size(path):
+    with path.open("rb") as image:
+        header = image.read(24)
+    if len(header) != 24 or header[:16] != b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR":
+        raise ValueError("not a PNG: " + str(path))
+    return struct.unpack(">II", header[16:])
+
+
+def approach_catalog():
+    catalog = json.loads((ROOT / "web/play/woodland/catalog.json").read_text("utf-8"))
+    _resolve_environment_scenes(catalog, ROOT / "res/environments")
+    catalog["scenes"].pop("hub-portal")
+    keys = set()
+    for scene in catalog["scenes"].values():
+        for layer in scene["before"] + scene["after"]:
+            keys.add(layer["clip"])
+        if "standard" in scene:
+            keys.add(scene["standard"])
+    for actor in catalog["actors"].values():
+        keys.update(value for name, value in actor.items() if name != "label")
+    for action in catalog["actions"].values():
+        keys.add(action["clip"])
+        keys.update(layer["clip"] for layer in action.get("layers", ()))
+    catalog["clips"] = {key: catalog["clips"][key] for key in sorted(keys)}
+    return catalog
+
+
+def stage(output, ffmpeg):
+    output = output.resolve()
+    if output.exists():
+        raise ValueError("output must not exist; choose a new build directory")
+    output.mkdir(parents=True)
+    build_package(output / "python", game=True)
+    catalog = approach_catalog()
+    for clip in catalog["clips"].values():
+        relative = Path(clip["path"])
+        if relative.is_absolute() or ".." in relative.parts:
+            raise ValueError("invalid artwork path: " + str(relative))
+        source = ROOT / "res" / relative
+        width, height = png_size(source)
+        cell_width, cell_height = clip["cell"]
+        columns = clip["columns"]
+        if (cell_width <= 0 or cell_height <= 0 or columns <= 0 or
+                width < columns * cell_width or height % cell_height or
+                len(clip["times"]) > columns * (height // cell_height)):
+            raise ValueError("invalid artwork sheet: " + str(relative))
+        # AAPT does not reliably flag UTF-8 ZIP names. Keep packaged paths ASCII.
+        staged = relative.as_posix()
+        if not staged.isascii():
+            staged = "_encoded/" + hashlib.sha256(staged.encode("utf-8")).hexdigest() + ".png"
+            clip["path"] = staged
+        destination = output / "art" / staged
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, destination)
+    (output / "art").mkdir(exist_ok=True)
+    (output / "art/catalog.json").write_text(
+        json.dumps(catalog, separators=(",", ":"), ensure_ascii=True), "utf-8"
+    )
+    vendor = ROOT / "native/out/vendor"
+    for name in ("NotoSans-Regular.ttf", "Noto-LICENSE.txt"):
+        shutil.copyfile(vendor / name, output / "art" / name)
+    licenses = output / "licenses"
+    licenses.mkdir()
+    shutil.copyfile(vendor / "SDL3-3.4.22/LICENSE.txt", licenses / "SDL3.txt")
+    shutil.copyfile(vendor / "micropython/LICENSE", licenses / "MicroPython.txt")
+    shutil.copyfile(ROOT / "native/THIRD_PARTY_NOTICES.txt", licenses / "Notices.txt")
+    subprocess.run([
+        ffmpeg, "-nostdin", "-v", "error", "-i", str(ROOT / "res/music/theme.m4a"),
+        "-map_metadata", "-1", "-ac", "2", "-ar", "44100", "-c:a", "pcm_s16le",
+        str(output / "art/theme.wav"),
+    ], check=True)
+    manifest = {
+        path.relative_to(output).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in sorted(output.rglob("*")) if path.is_file()
+    }
+    (output / "game-manifest.json").write_text(
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n", "utf-8"
+    )
+    print("DD_NATIVE|GAME_PACKAGE|", len(manifest), "files")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--ffmpeg", default="ffmpeg")
+    args = parser.parse_args()
+    stage(args.output, args.ffmpeg)
+
+
+if __name__ == "__main__":
+    main()

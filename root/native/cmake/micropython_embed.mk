@@ -1,7 +1,8 @@
 MICROPYTHON_TOP ?= out/vendor/micropython
 CFLAGS += -Iruntime
 ifeq ($(DD_ANDROID),1)
-CFLAGS += --target=aarch64-linux-android26
+DD_ANDROID_ABI ?= aarch64
+CFLAGS += --target=$(DD_ANDROID_ABI)-linux-android26
 else ifeq ($(OS),Windows_NT)
 CFLAGS += -Iruntime/win_compat
 endif
