@@ -536,12 +536,11 @@ def _validate_hub_economy(state, *, party, player):
         )
         _require_exact_keys(record, expected_keys, path)
         sale_id = record["sale_id"]
+        sale_number = sale_id[5:] if isinstance(sale_id, str) and sale_id.startswith("sale_") else ""
         if (
-            not isinstance(sale_id, str)
-            or not sale_id.startswith("sale_")
-            or not sale_id.removeprefix("sale_").isdigit()
-            or int(sale_id.removeprefix("sale_")) < 1
-            or int(sale_id.removeprefix("sale_")) > state["transaction_sequence"]
+            not sale_number.isdigit()
+            or int(sale_number) < 1
+            or int(sale_number) > state["transaction_sequence"]
             or sale_id in sale_ids
         ):
             raise SaveStateValidationError(f"{path}.sale_id is invalid or duplicated")
@@ -589,12 +588,11 @@ def _validate_hub_economy(state, *, party, player):
             path,
         )
         sale_id = entry["sale_id"]
+        sale_number = sale_id[5:] if isinstance(sale_id, str) and sale_id.startswith("sale_") else ""
         if (
-            not isinstance(sale_id, str)
-            or not sale_id.startswith("sale_")
-            or not sale_id.removeprefix("sale_").isdigit()
-            or int(sale_id.removeprefix("sale_")) < 1
-            or int(sale_id.removeprefix("sale_")) > state["transaction_sequence"]
+            not sale_number.isdigit()
+            or int(sale_number) < 1
+            or int(sale_number) > state["transaction_sequence"]
             or sale_id in sale_ids
         ):
             raise SaveStateValidationError(f"{path}.sale_id is invalid or duplicated")
@@ -647,12 +645,10 @@ def _validate_hub_economy(state, *, party, player):
             )
     for field in ("last_settled_outing_id", "last_replenished_outing_id"):
         value = state[field]
-        if value is not None and (
-            not isinstance(value, str)
-            or not value.startswith("outing_")
-            or not value.removeprefix("outing_").isdigit()
-            or int(value.removeprefix("outing_")) > outing_sequence
-        ):
+        if value is None:
+            continue
+        suffix = value[7:] if isinstance(value, str) and value.startswith("outing_") else ""
+        if not suffix.isdigit() or int(suffix) > outing_sequence:
             raise SaveStateValidationError(
                 f"party.hub_economy.{field} is invalid"
             )

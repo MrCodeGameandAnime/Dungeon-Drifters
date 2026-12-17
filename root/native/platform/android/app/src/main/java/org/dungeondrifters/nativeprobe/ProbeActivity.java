@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.content.res.AssetManager;
 import android.os.Bundle;
 import android.os.Debug;
+import android.util.Base64;
+import android.view.WindowManager;
 import android.widget.TextView;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -21,20 +23,30 @@ import org.json.JSONObject;
 public final class ProbeActivity extends Activity {
     private static final ExecutorService VM = Executors.newSingleThreadExecutor();
     static { System.loadLibrary("dd_native_android"); }
-    private static native int runProbe(String packagePath, String tracePath, boolean soak);
+    private static native int runProbe(String packagePath, String tracePath, boolean soak,
+                                       boolean settlement, boolean missingModule, boolean extended,
+                                       String restoreRequest);
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         TextView status = new TextView(this);
         status.setText("Running DD native N0 probe...");
         setContentView(status);
         boolean soak = getIntent().getBooleanExtra("soak", false);
+        boolean settlement = getIntent().getBooleanExtra("settlement", false);
+        boolean missingModule = getIntent().getBooleanExtra("missing_module", false);
+        boolean extended = getIntent().getBooleanExtra("extended", false);
+        String restoreB64 = getIntent().getStringExtra("restore_b64");
         VM.execute(() -> {
             String result;
             try {
                 File root = unpack();
                 File trace = new File(getFilesDir(), "n0-reference.trace");
-                int code = runProbe(root.getAbsolutePath(), trace.getAbsolutePath(), soak);
+                String restoreRequest = restoreB64 == null ? null : new String(
+                    Base64.decode(restoreB64, Base64.DEFAULT), java.nio.charset.StandardCharsets.UTF_8);
+                int code = runProbe(root.getAbsolutePath(), trace.getAbsolutePath(), soak,
+                    settlement, missingModule, extended, restoreRequest);
                 Debug.MemoryInfo memory = new Debug.MemoryInfo();
                 Debug.getMemoryInfo(memory);
                 try (FileOutputStream out = new FileOutputStream(trace, true)) {
@@ -47,7 +59,10 @@ public final class ProbeActivity extends Activity {
                 result = "N0 probe failed: " + error.getClass().getSimpleName() + ": " + error.getMessage();
             }
             final String message = result;
-            runOnUiThread(() -> status.setText(message));
+            runOnUiThread(() -> {
+                status.setText(message);
+                getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            });
         });
     }
 

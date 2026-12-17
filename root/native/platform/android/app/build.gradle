@@ -30,6 +30,8 @@ android {
             version '3.22.1'
         }
     }
-    sourceSets { main { assets.srcDirs = [new File(nativeRoot, 'out/android-package')] } }
+    def packageRoot = project.findProperty('ddNativePackage') ?
+        new File(project.property('ddNativePackage')) : new File(nativeRoot, 'out/android-package')
+    sourceSets { main { assets.srcDirs = [packageRoot] } }
     buildTypes { debug { debuggable true } }
 }
