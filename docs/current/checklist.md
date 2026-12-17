@@ -1,12 +1,12 @@
 # Dungeon Drifters v1.0 Release Checklist
 
-This checklist tracks final v1.0 release readiness. Completed milestone
-qualification is recorded below where applicable; it does not by itself close
-the separate final release-candidate qualification.
+This checklist records the sealed v1.0 source release. Wider graphical work
+remains separately tracked; completed qualification is recorded in the linked
+milestone records.
 
 ## 1. Architecture & milestone closure
 
-- [x] M1-M8 implementation and qualification, including the finite M8 campaign; [M8 closure record](milestones/m8-region-content-loop.md), final SHA `745ea4fd91f1affeb5ee2d7c6b11afc1ebfca747`
+- [x] M1-M8 implementation and qualification, including the finite M8 campaign; [M8 closure record](../old/milestones/m8-region-content-loop.md), final SHA `745ea4fd91f1affeb5ee2d7c6b11afc1ebfca747`
 - [x] R0–R12 architectural refinement
 - [x] Independent architectural review
 - [x] Exact-SHA CI qualification
@@ -25,7 +25,7 @@ the separate final release-candidate qualification.
 - [x] Deliver 47 approved encounter packages and preserve the eight Surface packages
 - [x] Establish the approved faction and campaign bosses
 - [x] Verify progression and historical save compatibility
-- [x] Qualify and seal B1 at `0ec9ac9dd971a8c8d9905073c544ecb7cdfb5ebf`; exact-SHA hosted CI and pinned runtime results are in the [B1 record](milestones/b1-enemy-roster-and-encounters.md)
+- [x] Qualify and seal B1 at `0ec9ac9dd971a8c8d9905073c544ecb7cdfb5ebf`; exact-SHA hosted CI and pinned runtime results are in the [B1 record](../old/milestones/b1-enemy-roster-and-encounters.md)
 
 ## 3. Enemy artwork
 
@@ -89,7 +89,7 @@ V1.0 blockers unless needed to make the approved Approach slice playable.
 B2.1–B2.4A measurement and integrated qualification are complete. B2.5 was
 accepted by the owner on 2026-12-12; B2 is **CLOSED**, and the existing
 production balance configuration is accepted for V1.0. See the [B2
-record](milestones/b2-integrated-campaign-balance.md). The independent
+record](../old/milestones/b2-integrated-campaign-balance.md). The independent
 [Crafting Progression Balance Review](../future/crafting-progression-balance.md)
 remains explicitly deferred from M9 and separate from B2. M9 is CLOSED AND
 SEALED for the V1.0 source release. The owner-approved
@@ -109,7 +109,7 @@ value changes require explicit owner approval.
 - [x] Measure gold economy and material acquisition
 - [x] Exercise and measure crafting, armor and consumable costs
 - [x] Measure representative expedition and replay behavior
-- [x] Capture integrated B2.4 campaign evidence in the [qualification archive](milestones/b2-4-integrated-campaign-qualification.json.gz)
+- [x] Capture integrated B2.4 campaign evidence in the [qualification archive](../old/milestones/b2-4-integrated-campaign-qualification.json.gz)
 - [x] Complete B2.5 independent review and record owner acceptance; B2 closed
 
 ## 8. Release candidate qualification

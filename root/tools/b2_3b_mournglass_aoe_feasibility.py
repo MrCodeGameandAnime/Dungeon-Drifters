@@ -1125,7 +1125,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--output",
-        default="docs/current/milestones/b2-3b-mournglass-aoe-feasibility.json.gz",
+        default="docs/old/milestones/b2-3b-mournglass-aoe-feasibility.json.gz",
     )
     parser.add_argument("--storage-root", default=None)
     args = parser.parse_args(argv)

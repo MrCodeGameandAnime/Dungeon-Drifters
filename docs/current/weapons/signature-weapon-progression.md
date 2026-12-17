@@ -3,7 +3,7 @@
 This document records the current authored design direction for a permanent
 signature-weapon system. Open decisions remain listed below.
 
-For implementation, [signature-weapon-implementation.md](signature-weapon-implementation.md)
+For implementation, [signature-weapon-implementation.md](../../old/weapons/signature-weapon-implementation.md)
 is the more specific contract where it deliberately resolves an ambiguity in
 this broader design. Decisions not resolved there remain open as indicated
 below.

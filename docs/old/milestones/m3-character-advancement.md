@@ -12,11 +12,11 @@
 
 ## Authority, Dependencies, And Non-Goals
 
-- [Roadmap](development-roadmap.md), M3 and shared constraints; [M1](m1-permanent-roster.md) exact roster identity; [M2](m2-preparation-trading-escape.md) supply/payout contracts where implemented.
+- [Roadmap](../../current/milestones/development-roadmap.md), M3 and shared constraints; [M1](m1-permanent-roster.md) exact roster identity; [M2](m2-preparation-trading-escape.md) supply/payout contracts where implemented.
 - [Character growth](../../future/character-growth-and-stat-scaling.md), sole authority for individual advancement, prototype curves, and unresolved formulas.
 - [M3 advancement blueprint](m3-advancement-blueprint.md), shared mechanical purpose for all 24 skill slots and character-specific authoring rules.
 - [M3 Drifter skill content](m3-drifter-skill-content.md), authored names and conceptual purposes for all four 24-skill trees.
-- [Economy](../../future/dungeon-progression-difficulty-and-economy.md), sole authority for securing/losing XP; [weapon design](../weapons/signature-weapon-progression.md), independent weapon investment/learned-technique contract.
+- [Economy](../../future/dungeon-progression-difficulty-and-economy.md), sole authority for securing/losing XP; [weapon design](../../current/weapons/signature-weapon-progression.md), independent weapon investment/learned-technique contract.
 
 Do not reimplement six stats, the Level 1 60-point budget, permanent caps, automatic HP/mana growth, levels, Growth Points, or stat spending. Non-goals: a new leveling architecture, resetting legacy builds, armor, Momentum, arbitrary campaign discovery placement, or weapon respec/refunds. The source's old milestone language does not authorize stripping existing kits.
 

@@ -10,7 +10,7 @@
 
 - [Party and Expedition Core Loop](../../future/party-and-expedition-core-loop.md) owns roster deployment and expedition design.
 - [Dungeon Progression, Difficulty, and Economy](../../future/dungeon-progression-difficulty-and-economy.md) owns dungeon risk and the expedition energy economy.
-- [Development Roadmap](development-roadmap.md) sets milestone dependencies.
+- [Development Roadmap](../../current/milestones/development-roadmap.md) sets milestone dependencies.
 - [M1 roster](m1-permanent-roster.md), [M2 supplies and exits](m2-preparation-trading-escape.md), [M3 advancement](m3-character-advancement.md), [M4 enemy progression](m4-enemy-progression.md), and [M5 equipment](m5-armor-accessories.md) remain implementation authorities for their sealed behavior.
 
 M6 becomes available only after the existing M4 Floor III clear/full-roster gate and four permanent recruits. This unlock condition is unchanged. Destination eligibility is separate: an expedition can target only a floor whose authoritative completion state is already true. No Floor IV route or proof route is part of M6.

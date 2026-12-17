@@ -25,11 +25,11 @@ from app.content.catalog import get_route_node_spec
 
 QUALIFIED_B2_3G_SHA = "0508a2edf886be96f3714a4cb8a30e16837914a5"
 STARTING_HEAD_SHA = "ee2edba5ce82175ef312d8a6bd25cd706288ecbf"
-B2_3G_ARCHIVE = REPO_ROOT / "docs/current/milestones/b2-3g-production-qualification.json.gz"
+B2_3G_ARCHIVE = REPO_ROOT / "docs/old/milestones/b2-3g-production-qualification.json.gz"
 B2_3G_ARCHIVE_SHA256 = "39b6f31849a8a351446b1f10258acfa52301c5c21d030a8de0e739accf8b9ca0"
-BRANOC_TRACE_ARCHIVE = REPO_ROOT / "docs/current/milestones/b2-full-campaign-evidence.json.gz"
+BRANOC_TRACE_ARCHIVE = REPO_ROOT / "docs/old/milestones/b2-full-campaign-evidence.json.gz"
 BRANOC_TRACE_SHA256 = "a14ee8830d00446349e9230f3ba93f0042e1b5e26f8d56d6d676cc5072f9a9f1"
-OUTPUT_ARCHIVE = REPO_ROOT / "docs/current/milestones/b2-4-integrated-campaign-qualification.json.gz"
+OUTPUT_ARCHIVE = REPO_ROOT / "docs/old/milestones/b2-4-integrated-campaign-qualification.json.gz"
 RUNTIME_PATHS = (
     "root/src",
     "root/portability/micropython",

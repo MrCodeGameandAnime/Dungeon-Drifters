@@ -8,7 +8,7 @@
 
 **Tech Stack:** Existing Python game/runtime and generated content catalog, dataclass state/snapshots, pytest, terminal Overworld UI, browser Python bridge and JavaScript renderer, profile API contract, static browser build, and the pinned MicroPython qualification tools.
 
-**Spec:** [signature-weapon-progression.md](signature-weapon-progression.md).
+**Spec:** [signature-weapon-progression.md](../../current/weapons/signature-weapon-progression.md).
 
 This plan is the implementation contract where it resolves an ambiguity in the
 broader design spec. Unresolved questions not explicitly settled here remain

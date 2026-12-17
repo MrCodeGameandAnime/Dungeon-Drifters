@@ -43,7 +43,7 @@ and Enchanting use separate progression.
 Sources: [`PartyState`](../../root/src/app/game/party_state.py),
 [`WeaponProgressionService`](../../root/src/app/game/weapon_progression.py),
 [`weapon_progression_spec.py`](../../root/src/app/content/weapon_progression_spec.py),
-and the [M8.2 weapon-grade contract](../current/milestones/m8-02-weapon-grade-expansion.md).
+and the [M8.2 weapon-grade contract](../old/milestones/m8-02-weapon-grade-expansion.md).
 
 ## Pace Observations
 

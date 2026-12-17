@@ -249,7 +249,7 @@ def test_historical_b2_3b_summary_is_loaded_from_the_unchanged_archive():
     archive_path = (
         ROOT.parent
         / "docs"
-        / "current"
+        / "old"
         / "milestones"
         / "b2-3b-mournglass-aoe-feasibility.json.gz"
     )
@@ -277,7 +277,7 @@ def test_current_policy_aggregates_are_separate_from_historical_reference():
     archive_path = (
         ROOT.parent
         / "docs"
-        / "current"
+        / "old"
         / "milestones"
         / "b2-3c-mournglass-policy-reassessment.json.gz"
     )

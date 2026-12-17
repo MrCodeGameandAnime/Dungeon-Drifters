@@ -1,5 +1,8 @@
 # Development Roadmap
 
+Completed milestone and graphics gate records are preserved in the
+[documentation archive](../../old/README.md).
+
 **Current status:** Updated 2026-12-14. M1-M8 are closed and sealed; R0-R12 is sealed. Operations Architecture O0-O9 are accepted and closed at qualified reference `2b0e7d4ae1030ad02db3fd904afd1cd1bc21f2e0`. O9 exact-SHA hosted Tests/Profile Service [48470621123](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48470621123) and rolling export [48470621335](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48470621335) passed; the detailed qualification record and limitations are retained below and in `docs/probe.md`. B1 remains sealed. B2.5 was accepted and B2 is CLOSED; its existing production balance configuration is accepted for V1.0. The separate Crafting Progression Balance Review is deferred from M9. M9 Gate 0 scope is reconciled and frozen: the Pyodide release includes the graphical Approach through first Hub arrival, excludes graphical Hub and later graphic-campaign coverage, preserves Classic/full-campaign functionality, and retains the B2 balance. M9 is CLOSED AND SEALED for the V1.0 source release; the [M9 plan](m9-release-qualification.md) and [evidence ledger](m9-release-evidence-ledger.md) record qualification and the tag boundary.
 
 **Historical planning baseline:** The inventory and sequencing notes below were drafted against `hub` at `8099b895f0d6f2e7d0415909d3d98e83216a2f0f` on 2026-10-29. They are retained as planning history, not as a description of the current implementation. Current behavior and closed contracts are owned by the linked milestone records and `docs/probe.md`.
@@ -13,12 +16,12 @@
 | Milestone | Current status | Authority |
 | --- | --- | --- |
 | M1-M6.5 | Closed and sealed | Their current milestone records and exact-SHA qualification history |
-| M7 | Closed and sealed | [M7 Momentum](m7-momentum.md) |
-| M8 | Closed and sealed; owner acceptance recorded | [M8 region and content loop](m8-region-content-loop.md), final record `745ea4fd91f1affeb5ee2d7c6b11afc1ebfca747`, hosted run [46138482393](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46138482393) |
+| M7 | Closed and sealed | [M7 Momentum](../../old/milestones/m7-momentum.md) |
+| M8 | Closed and sealed; owner acceptance recorded | [M8 region and content loop](../../old/milestones/m8-region-content-loop.md), final record `745ea4fd91f1affeb5ee2d7c6b11afc1ebfca747`, hosted run [46138482393](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46138482393) |
 | R0-R12 architectural refinement | Closed and accepted | `0ca551a281d4a7a0f5d58908ffeb80227be9f3ad`; hosted CI [46296216765](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46296216765) |
-| Operations Architecture O0-O9 | Accepted and closed at qualified reference `2b0e7d4ae1030ad02db3fd904afd1cd1bc21f2e0`. O9 exact-SHA Tests/Profile Service [48470621123](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48470621123) and rolling export [48470621335](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48470621335) passed; preserved details and limitations are in the [Operations Architecture Roadmap](../operations-architecture-roadmap.md) and `docs/probe.md`. The engine operation surface is ready for graphical integration; G2 is separately governed and unstarted. Standalone engine extraction is not authorized. | [Operations Architecture Roadmap](../operations-architecture-roadmap.md) |
-| B1 Enemy Roster and Encounters | CLOSED AND SEALED at `0ec9ac9`; owner acceptance recorded | [B1 Enemy Roster and Encounter](b1-enemy-roster-and-encounters.md); exact-SHA CI and approved runtime profile recorded there |
-| B2.1-B2.4A Balance and campaign qualification | Measurement and integrated qualification complete; B2.5 accepted; B2 CLOSED and production configuration accepted for V1.0 | [B2 Integrated Campaign Balance](b2-integrated-campaign-balance.md); [B2.4 evidence archive](b2-4-integrated-campaign-qualification.json.gz); B2.4A exact-SHA hosted run [47405657632](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/47405657632), export [47405657365](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/47405657365) |
+| Operations Architecture O0-O9 | Accepted and closed at qualified reference `2b0e7d4ae1030ad02db3fd904afd1cd1bc21f2e0`. O9 exact-SHA Tests/Profile Service [48470621123](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48470621123) and rolling export [48470621335](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/48470621335) passed; preserved details and limitations are in the [Operations Architecture Roadmap](../operations-architecture-roadmap.md) and `docs/probe.md`. The separately governed [G2-G4 graphical Approach](../graphics/development-roadmap.md) was subsequently accepted for V1.0. Standalone engine extraction is not authorized. | [Operations Architecture Roadmap](../operations-architecture-roadmap.md) |
+| B1 Enemy Roster and Encounters | CLOSED AND SEALED at `0ec9ac9`; owner acceptance recorded | [B1 Enemy Roster and Encounter](../../old/milestones/b1-enemy-roster-and-encounters.md); exact-SHA CI and approved runtime profile recorded there |
+| B2.1-B2.4A Balance and campaign qualification | Measurement and integrated qualification complete; B2.5 accepted; B2 CLOSED and production configuration accepted for V1.0 | [B2 Integrated Campaign Balance](../../old/milestones/b2-integrated-campaign-balance.md); [B2.4 evidence archive](../../old/milestones/b2-4-integrated-campaign-qualification.json.gz); B2.4A exact-SHA hosted run [47405657632](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/47405657632), export [47405657365](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/47405657365) |
 | Crafting Progression Balance Review | Deferred from M9; remains an outstanding independent balance campaign and does not reopen B2 | [Crafting Progression Balance Review](../../future/crafting-progression-balance.md) |
 | M9 | CLOSED AND SEALED for V1.0 source release. Graphical Approach through first Hub arrival; Classic retains the full campaign. B2 balance retained, Crafting balance deferred. | [M9 release qualification](m9-release-qualification.md) and [release evidence ledger](m9-release-evidence-ledger.md); v1.0 tags the sealed dungeon commit. |
 
@@ -36,9 +39,9 @@ Explicit exclusions: `docs/future/longterm.md` and everything under `docs/future
 | [Dungeon Progression, Difficulty, and Economy](../../future/dungeon-progression-difficulty-and-economy.md) | M2 supplies/extraction, M4 pressure, M5 equipment, M6 energy, M6.5 vendor ownership plus persistent professions, affix discovery, and finite vendor inventory, M8 content, M9 verification of the accepted non-Crafting baseline |
 | [Character Growth and Stat Scaling](../../future/character-growth-and-stat-scaling.md) | M3 advancement, M7 Momentum interaction, M8 permanent discoveries; M9 preserves the B2-accepted baseline |
 | [Enemy Archetypes, Scaling, and Capability Progression](../../future/enemy-archetypes-scaling-and-capability-progression.md) | M4 enemy systems, M8 encounters/bosses/visual content |
-| [Momentum](../../future/momentum.md) | M7 temporary combat mechanic |
+| [Momentum](../../old/design/momentum.md) | M7 temporary combat mechanic |
 | [Armor](../../future/armor.md) | M5 armor/accessories/ownership/upgrade loop |
-| [Website Profile Report](../../future/website-profile-report.md) | W1 independent website delivery and measurement lane |
+| [Website Profile Report](../../old/design/website-profile-report.md) | W1 independent website delivery and measurement lane |
 
 The website report is a September measurement, not a current performance result. Armor is included because it is present locally, regardless of its current Git tracking status.
 
@@ -189,7 +192,7 @@ M1 owns the roster architecture that makes this staged growth possible. It does 
 1. Audit existing curves/callers against the design and preserve working formulas. Add independently scaled physical/magical/elemental/alchemical damage components where actually needed, with explicit mitigation and rounding order.
 2. Complete Intuition special potency, secured-XP handling, and discovery integration. A helper function alone is not a finished mechanic; discovery waits for a real reward/search consumer in M4/M8.
 3. Preserve existing one-GP permanent stat spending. Add authored passive and active-skill purchases per Drifter at the approved flat prices: 2 GP per single-purchase passive skill and 3 GP per active skill, without tier or skill-type premiums.
-4. Author 24 new skills per Drifter from the shared P1-P18/A1-A6 slot blueprint in [M3 Advancement Blueprint](m3-advancement-blueprint.md): 18 passives and six actives (four mana techniques, one free/non-mana normal move, and one additional Super). Use level gates I-V at Levels 1/25/50/75/100 with passive counts 5/4/4/4/1; place the Super at Level 50. Base skill identity on primary/secondary stats derived from each Drifter's authored Level 1 permanent stats, as defined in the Character Growth authority. Keep the additional Super outside four normal-move slots. Distinguish GP-purchased skills from permanently learned weapon techniques and preserve legacy kits.
+4. Author 24 new skills per Drifter from the shared P1-P18/A1-A6 slot blueprint in [M3 Advancement Blueprint](../../old/milestones/m3-advancement-blueprint.md): 18 passives and six actives (four mana techniques, one free/non-mana normal move, and one additional Super). Use level gates I-V at Levels 1/25/50/75/100 with passive counts 5/4/4/4/1; place the Super at Level 50. Base skill identity on primary/secondary stats derived from each Drifter's authored Level 1 permanent stats, as defined in the Character Growth authority. Keep the additional Super outside four normal-move slots. Distinguish GP-purchased skills from permanently learned weapon techniques and preserve legacy kits.
 5. Add the approved respec service, with explicit refund/prerequisite rules and no refunds or resets to weapon investment.
 6. Support permanent resource discoveries with unique award identity and repeat-claim prevention; author their actual locations in M8.
 
@@ -211,7 +214,7 @@ M1 owns the roster architecture that makes this staged growth possible. It does 
 
 **Proof:** The same archetype scales without gaining unauthorized capability; enemy instances remain independent; illegal actions cannot be selected; a prepared pair can counter the new threat; rewards enter unsecured state and bank only under the correct return rule.
 
-**Gate 0 approved:** See [M4 Enemy Progression](m4-enemy-progression.md) for M4-D1 through D7 and [the bounded Floor II implementation plan](m4-floor-ii-implementation.md) for M4A. Delivery remains M4A -> M5 -> M4B; initial authored values are tunable, and formations/boss phases are deferred.
+**Gate 0 approved:** See [M4 Enemy Progression](../../old/milestones/m4-enemy-progression.md) for M4-D1 through D7 and [the bounded Floor II implementation plan](../../old/milestones/m4-floor-ii-implementation.md) for M4A. Delivery remains M4A -> M5 -> M4B; initial authored values are tunable, and formations/boss phases are deferred.
 
 ## M5 - Persistent Armor And Accessories
 
@@ -243,7 +246,7 @@ M1 owns the roster architecture that makes this staged growth possible. It does 
 
 **Proof:** After the existing Floor III gate, select an active pair, launch one eligible completed-floor assignment for its complement, continue ordinary play without an energy requirement, terminate the outing, reunite, and claim once. Prove all six pair combinations on routes compatible with unchanged M4 boss requirements; prove all target-floor flags independently. Also prove save/load, UTC rollback/offline regeneration and discarded overflow, the 20-minute boundary, no-energy play, death/early outing settlement, unavailable-category explanations, source eligibility, Floor II proxy isolation, both sides of the Floor III coexistence guard, and no duplicate rewards.
 
-**Gate 0 closed:** The final product decisions and technical repository audit are recorded in [the M6 plan](m6-expeditions.md). No additional product approval is required for the resolved Gate 0 holds. The 20% XP value remains a balance target to validate during implementation/qualification. M6 does not include payment or refills; gameplay implementation requires its normal authorization.
+**Gate 0 closed:** The final product decisions and technical repository audit are recorded in [the M6 plan](../../old/milestones/m6-expeditions.md). No additional product approval is required for the resolved Gate 0 holds. The 20% XP value remains a balance target to validate during implementation/qualification. M6 does not include payment or refills; gameplay implementation requires its normal authorization.
 
 ## M7 - Momentum
 
@@ -257,13 +260,13 @@ M1 owns the roster architecture that makes this staged growth possible. It does 
 
 **Proof:** Deterministic shared-state changes, active-defense reduction, opposing-faction DoT aggregation and suppression preservation through duration advancement, and dynamic advantage timing match the approved event matrix; current single-hit/single-target sequencing is covered and future attack shapes are explicitly gated; +3/+5 bonuses are symmetric with approved integer-floor ordering; state resets after every encounter; no persistent save-state or unrelated resource changes.
 
-**Design status:** The shared contested model supersedes the individual model. The integer scale, 1/2-tick damage contributions, 10% threshold, active Defend/Brace reduction, split-component aggregation, opposing-faction mixed-source DoT rule, suppression-preserving start-of-turn timing, critical progression/cap, +3/+5 arithmetic, and shared-meter presentation are approved planning contracts. Gate 0 is closed for planning; implementation remains a separate next step. See [M7 plan](m7-momentum.md) and [Momentum design](../../future/momentum.md).
+**Design status:** The shared contested model supersedes the individual model. The integer scale, 1/2-tick damage contributions, 10% threshold, active Defend/Brace reduction, split-component aggregation, opposing-faction mixed-source DoT rule, suppression-preserving start-of-turn timing, critical progression/cap, +3/+5 arithmetic, and shared-meter presentation are approved planning contracts. Gate 0 is closed for planning; implementation remains a separate next step. See [M7 plan](../../old/milestones/m7-momentum.md) and [Momentum design](../../old/design/momentum.md).
 
 ## M8 - Finish The Region, Story, And Content Loop
 
 **Depends on:** M1-M7 and sealed M6.5. M7 and M6.5 are present in the current `dungeon` tree and are regression-protected inputs to M8; M8 does not make their inclusion optional.
 
-1. Implement the approved finite Floors IV-V/Region 2 manifest in [the M8 master plan](m8-region-content-loop.md); do not add destinations, encounters, reward sources, or mechanics beyond that manifest.
+1. Implement the approved finite Floors IV-V/Region 2 manifest in [the M8 master plan](../../old/milestones/m8-region-content-loop.md); do not add destinations, encounters, reward sources, or mechanics beyond that manifest.
 2. Add the approved destination selection and Unknown/Rumored/Confirmed knowledge flow. Preserve all six ordinary active pairs; only the approved reunion requires all four Drifters. Use only the manifest's authored discovery/reveal sources.
 3. Author the approved optional pair dialogue and Azhvielle archive scene. No relationship meter, pair lock, combo attack, or combat synergy is approved.
 4. Reuse the four-Drifter combat capability first proven by the Floor 3 boss for later major dungeon/region reunion bosses, with explicit targets/resources/initiative, party-wide effects where authored, and no simultaneous expedition assignment. Preserve the existing two-person Floor I boss unless changed by design.
@@ -326,15 +329,15 @@ The links below point to milestone records, not a queue of currently authorized 
 
 | Milestone | Implementation document | Entry dependency |
 | --- | --- | --- |
-| M1 | [Permanent roster](m1-permanent-roster.md) | Accepted M0 boundary and M1 entry decisions |
-| M2 | [Preparation, trading, and escape](m2-preparation-trading-escape.md) | M1 |
-| M3 | [Character advancement](m3-character-advancement.md) | M1; integrate M2 reward/supply contracts |
-| M4 | [Enemy progression](m4-enemy-progression.md) | M2/M3 for M4A; M5 for the M4B Floor III readiness proof |
-| M5 | [Armor and accessories](m5-armor-accessories.md) | M1-M3 and accepted M4A |
-| M6 | [Expeditions](m6-expeditions.md) | M5 and accepted M4B, including the first four-Drifter boss |
-| M6.5 | [Hub vendor specialization](m6-5-hub-vendors.md) | Closed and sealed; independent of M7-M9 |
-| M7 | [Momentum](m7-momentum.md) | Stable M3/M4 combat contracts; may precede M6 |
-| M8 | [Region and content loop](m8-region-content-loop.md) | CLOSED AND SEALED at `745ea4fd91f1affeb5ee2d7c6b11afc1ebfca747`; exact-SHA CI [46138482393](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46138482393), pinned runtime matrix on `4eef22af3b87067fe22a48ec3ee58627a7f71f74`, and owner acceptance recorded |
+| M1 | [Permanent roster](../../old/milestones/m1-permanent-roster.md) | Accepted M0 boundary and M1 entry decisions |
+| M2 | [Preparation, trading, and escape](../../old/milestones/m2-preparation-trading-escape.md) | M1 |
+| M3 | [Character advancement](../../old/milestones/m3-character-advancement.md) | M1; integrate M2 reward/supply contracts |
+| M4 | [Enemy progression](../../old/milestones/m4-enemy-progression.md) | M2/M3 for M4A; M5 for the M4B Floor III readiness proof |
+| M5 | [Armor and accessories](../../old/milestones/m5-armor-accessories.md) | M1-M3 and accepted M4A |
+| M6 | [Expeditions](../../old/milestones/m6-expeditions.md) | M5 and accepted M4B, including the first four-Drifter boss |
+| M6.5 | [Hub vendor specialization](../../old/milestones/m6-5-hub-vendors.md) | Closed and sealed; independent of M7-M9 |
+| M7 | [Momentum](../../old/milestones/m7-momentum.md) | Stable M3/M4 combat contracts; may precede M6 |
+| M8 | [Region and content loop](../../old/milestones/m8-region-content-loop.md) | CLOSED AND SEALED at `745ea4fd91f1affeb5ee2d7c6b11afc1ebfca747`; exact-SHA CI [46138482393](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46138482393), pinned runtime matrix on `4eef22af3b87067fe22a48ec3ee58627a7f71f74`, and owner acceptance recorded |
 | M9 | [Release qualification](m9-release-qualification.md) | Accepted finite release manifest and preceding playable loops |
 
 **Historical Floor III delivery handoff:** M4A/M4B split the original delivery into a Floor II proving slice followed by the Floor III full-party boss needed by M6. That work is complete. The M4 and M6 closure records govern current recruitment, boss, and expedition behavior; this paragraph is retained for the sequence's history.
