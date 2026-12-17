@@ -327,7 +327,8 @@ def _validate_route_party_relationship(
 
 def _validate_expedition_relationships(expedition, player, party, overworld):
     assignment = expedition["active_assignment"]
-    roster = [player, *party["companions"]]
+    roster = [player]
+    roster.extend(party["companions"])
     roster_ids = tuple(_canonical_profile(member).drifter_id for member in roster)
     roster_set = set(roster_ids)
     for report in expedition["reports"]:

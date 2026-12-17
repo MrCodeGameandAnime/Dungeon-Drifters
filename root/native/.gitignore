@@ -1,0 +1,7 @@
+/out/
+/build/
+/dist/
+/platform/android/.gradle/
+/platform/android/**/build/
+/platform/android/**/.cxx/
+/platform/android/local.properties
