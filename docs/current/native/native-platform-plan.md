@@ -1,10 +1,10 @@
-# Dungeon Drifters | Native platform working plan for X
+# Dungeon Drifters | Native platform 
 
-16 December 2026 · Engineering handoff · N0–N5 · Proposed, no native results claimed
+16 December 2026 · N0–N5 
 
-## X — Autonomous implementation order for this branch
+## Implementation order for this branch
 
-When the owner hands you this file to execute, implement **N0 through its evidence report**. Start work immediately. The earlier “first return” below is a progress checkpoint, not a pause. Continue through all independent N0 tasks and fix failures you can reproduce. N1–N5 and PS5 are planning context for later branches. Deliver real code, tests and run evidence. Do not stop after writing another proposal.
+Implement **N0 through its evidence report**. Start work immediately. The earlier “first return” below is a progress checkpoint, not a pause. Continue through all independent N0 tasks and fix failures you can reproduce. N1–N5 and PS5 are planning context for later branches. Deliver real code, tests and run evidence. Do not stop after writing another proposal.
 
 ### 1. Isolate the work
 
@@ -47,7 +47,7 @@ Resume a verified native checkout after inspecting local changes. If native alre
 
 ### 2. Establish the build environment and evidence record
 
-- [ ] Start a local run log under the sibling `.Dungeon Drifters/.codex/native-n0/` with a unique run ID. Record commands, exit codes, inputs, hashes, failures and fixes. Keep source-controlled build instructions in `root/native/README.md`.
+- [ ] Start a local run log in the sibling folder with name `native-n0/` including a unique run ID. Record commands, exit codes, inputs, hashes, failures and fixes. Keep source-controlled build instructions in `root/native/README.md`.
 - [ ] Discover tools on PATH and in installed Visual Studio, Android Studio, SDK, NDK and JDK locations. Check Python, C/C++, linker, CMake, Ninja, Make, Gradle and adb. Use isolated build directories and a worktree-local test environment. Prefer project-local pinned dependencies from official sources. Avoid global environment changes. Follow actual permission prompts. Never silently accept an SDK license or bypass device authorization.
 - [ ] Locate the historical MicroPython probe executable and verify SHA-256 `6345EFFEE0DE9B5F8B1F7291C12F464D719900E5B1B703708B4591D22D78FDEA` against the ledger. Keep it separate from the new embedded library. If absent, record the unverified reference run and proceed with CPython, source provenance research and host work. The existing matrix success marker is `MYP20|RESULT|CLOSURE_COMPLETE`.
 - [ ] Check physical device availability immediately with `adb devices -l` when available. Use only the owner's designated test device. Use a distinct debug application ID and synthetic profiles. If no device is authorized, continue Windows qualification, Android compilation, package inspection and available emulator checks. Report the physical run as pending with the exact command to resume.
@@ -224,7 +224,7 @@ Tibor demonstrates a shipped MicroPython game hosted through Unreal Engine 5. SD
 | Measurements | Cold/warm launch, trial counts, median and p95 when supported, worst GC and frame stalls, heap and process peaks, retained growth, package size |
 | Disposition | Per-target pass, fail or untested, evidence paths, remaining risks, next smallest experiment and decision to proceed or revise |
 
-Set production budgets from observed target hardware and agreed player experience. Distinguish a tested limitation from a hypothesis. Keep the existing qualification matrix and CI coverage intact. Record which boundaries were actually reused on two hosts for eventual 404 Engine consideration.
+Set production tp observed target hardware and agreed player experience. Distinguish a tested limitation from a hypothesis. Keep the existing qualification matrix and CI coverage intact. Record which boundaries were actually reused on two hosts for eventual 404 Engine consideration.
 
 ## Public engineering references
 
