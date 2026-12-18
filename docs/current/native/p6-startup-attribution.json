@@ -1,0 +1,585 @@
+{
+  "baseline": "ade4033feae9d24afe7635ee5d7cbeffc1ae060b",
+  "browser": {
+    "conditions": "Fresh contexts, shared browser process, no-store local HTTP; DOM readiness, not scanout.",
+    "controls": [
+      {
+        "action_complete_ms": 3225.60000000149,
+        "arm": "legacy",
+        "feedback_ms": 1758.6000000014901,
+        "first_pose_ms": 209.69999999552965,
+        "ready_ms": 275.79999999701977
+      },
+      {
+        "action_complete_ms": 3220.10000000149,
+        "arm": "proof",
+        "feedback_ms": 1757.3000000044703,
+        "first_pose_ms": 212.30000000447035,
+        "ready_ms": 318
+      },
+      {
+        "action_complete_ms": 3218.7999999970198,
+        "arm": "proof",
+        "feedback_ms": 1758,
+        "first_pose_ms": 221.60000000149012,
+        "ready_ms": 286.79999999701977
+      },
+      {
+        "action_complete_ms": 3200.89999999851,
+        "arm": "legacy",
+        "feedback_ms": 1739.6999999955297,
+        "first_pose_ms": 200.09999999403954,
+        "ready_ms": 272
+      },
+      {
+        "action_complete_ms": 3227,
+        "arm": "legacy",
+        "feedback_ms": 1764.6000000014901,
+        "first_pose_ms": 235.30000000447035,
+        "ready_ms": 288
+      },
+      {
+        "action_complete_ms": 3198.7999999970198,
+        "arm": "proof",
+        "feedback_ms": 1734.0999999940395,
+        "first_pose_ms": 198.79999999701977,
+        "ready_ms": 449.70000000298023
+      },
+      {
+        "action_complete_ms": 3203.6999999955297,
+        "arm": "proof",
+        "feedback_ms": 1741.7999999970198,
+        "first_pose_ms": 208.69999999552965,
+        "ready_ms": 289.6000000014901
+      },
+      {
+        "action_complete_ms": 3213.7999999970198,
+        "arm": "legacy",
+        "feedback_ms": 1752.3999999985099,
+        "first_pose_ms": 213.59999999403954,
+        "ready_ms": 291.40000000596046
+      },
+      {
+        "action_complete_ms": 3225.89999999851,
+        "arm": "legacy",
+        "feedback_ms": 1759.8000000044703,
+        "first_pose_ms": 219.20000000298023,
+        "ready_ms": 287.3999999985099
+      },
+      {
+        "action_complete_ms": 3212.3000000044703,
+        "arm": "proof",
+        "feedback_ms": 1750.8000000044703,
+        "first_pose_ms": 219.89999999850988,
+        "ready_ms": 312.79999999701977
+      }
+    ],
+    "duplicate_requests": {
+      "/presentation-proof/present.mjs": 2
+    },
+    "faults": [
+      {
+        "fault": "fetch",
+        "first_pose_ms": 212.59999999403954,
+        "injected": true
+      },
+      {
+        "fault": "decode",
+        "first_pose_ms": 211.39999999850988,
+        "injected": true
+      },
+      {
+        "fault": "plan",
+        "first_pose_ms": 201.70000000298023,
+        "injected": true
+      },
+      {
+        "fault": "paint",
+        "first_pose_ms": 270.59999999403954,
+        "injected": true
+      },
+      {
+        "fault": "first-action",
+        "first_pose_ms": 286.70000000298023,
+        "injected": true
+      }
+    ],
+    "historical_cold": [
+      {
+        "mode": "legacy",
+        "moduleMs": 30.600000001490116,
+        "sceneMs": 278.8999999985099,
+        "totalMs": 309.5
+      },
+      {
+        "mode": "wasm",
+        "moduleMs": 229,
+        "sceneMs": 170.60000000149012,
+        "totalMs": 399.6000000014901
+      },
+      {
+        "mode": "wasm",
+        "moduleMs": 183.10000000149012,
+        "sceneMs": 123.59999999403954,
+        "totalMs": 306.69999999552965
+      },
+      {
+        "mode": "legacy",
+        "moduleMs": 27,
+        "sceneMs": 303.3999999985099,
+        "totalMs": 330.3999999985099
+      },
+      {
+        "mode": "legacy",
+        "moduleMs": 29.100000001490116,
+        "sceneMs": 257.20000000298023,
+        "totalMs": 286.30000000447035
+      },
+      {
+        "mode": "wasm",
+        "moduleMs": 229.60000000149012,
+        "sceneMs": 128.89999999850988,
+        "totalMs": 358.5
+      },
+      {
+        "mode": "wasm",
+        "moduleMs": 191.59999999403954,
+        "sceneMs": 139.10000000149012,
+        "totalMs": 330.69999999552965
+      },
+      {
+        "mode": "legacy",
+        "moduleMs": 31.5,
+        "sceneMs": 295.59999999403954,
+        "totalMs": 327.09999999403954
+      },
+      {
+        "mode": "legacy",
+        "moduleMs": 24.200000002980232,
+        "sceneMs": 252.39999999850988,
+        "totalMs": 276.6000000014901
+      },
+      {
+        "mode": "wasm",
+        "moduleMs": 183.89999999850988,
+        "sceneMs": 99.5,
+        "totalMs": 283.3999999985099
+      }
+    ],
+    "integrity": {
+      "executed_unverified": true,
+      "rejected": true
+    },
+    "probe_ready_ms": [
+      281.80000000447035,
+      294,
+      299.6000000014901,
+      289.20000000298023,
+      275.29999999701977
+    ],
+    "span_sums_overlap": {
+      "body": {
+        "count": 5,
+        "sum_ms": 32.099999994039536
+      },
+      "compile": {
+        "count": 1,
+        "sum_ms": 2.1999999955296516
+      },
+      "decode": {
+        "count": 12,
+        "sum_ms": 2035.4999999925494
+      },
+      "digest": {
+        "count": 4,
+        "sum_ms": 1.2999999970197678
+      },
+      "fetch": {
+        "count": 5,
+        "sum_ms": 305.80000000447035
+      },
+      "first-action": {
+        "count": 1,
+        "sum_ms": 0.10000000149011612
+      },
+      "instantiate": {
+        "count": 1,
+        "sum_ms": 0.20000000298023224
+      },
+      "module.import": {
+        "count": 1,
+        "sum_ms": 19.700000002980232
+      },
+      "paint": {
+        "count": 13,
+        "sum_ms": 0.4000000059604645
+      },
+      "parse": {
+        "count": 3,
+        "sum_ms": 0.30000000447034836
+      },
+      "plan": {
+        "count": 2,
+        "sum_ms": 4.0
+      },
+      "runtime.load": {
+        "count": 1,
+        "sum_ms": 120.29999999701977
+      },
+      "scene.start": {
+        "count": 1,
+        "sum_ms": 260.30000000447035
+      }
+    },
+    "variants": [
+      {
+        "name": "module",
+        "prewarm_ms": 44.900000005960464,
+        "scene_ms": 311.19999999552965
+      },
+      {
+        "name": "bundle",
+        "prewarm_ms": 6.5,
+        "scene_ms": 302.1000000014901
+      },
+      {
+        "decode_ms": 244,
+        "first_paint_ms": 0.7000000029802322,
+        "name": "decoded",
+        "note": "Decoded sources and resident DOM; browser GPU residency is not observable",
+        "prepare_ms": 0.10000000149011612,
+        "repeat_paint_ms": 0.29999999701976776
+      },
+      {
+        "decode_ms": 248.29999999701977,
+        "first_paint_ms": 0.6000000014901161,
+        "name": "resident",
+        "note": "Decoded sources and resident DOM; browser GPU residency is not observable",
+        "prepare_ms": 0.19999999552965164,
+        "repeat_paint_ms": 0.29999999701976776
+      }
+    ],
+    "version": "153.0.8010.12"
+  },
+  "raw_sha256": {
+    "browser": "dfee33af888b64eb9bcf5737793f3a9f9200c72482dd75dffc659e43408673cb",
+    "diagnostics": "9f9107ef2833e66718b05d9e6ef76853bfbb98964c959548cd3499b3911c906a",
+    "historical_browser": "a3ce21b06cb2ebc9bf4016e3448700fb09f5263737db5741bb9a19312b9e4d1f",
+    "windows": "58c66b2e6de412b1308403858ed60a90e5033d22aed9f0172437e978c4d83680"
+  },
+  "schema": 1,
+  "windows": {
+    "conditions": "Fresh SDL processes, hidden windows, OS disk cache not flushed",
+    "controls": [
+      {
+        "first_action_ms": 41.2672,
+        "first_scene_ms": 442.4919,
+        "mode": "legacy",
+        "probe": false,
+        "texture_bytes": 62630400
+      },
+      {
+        "first_action_ms": 39.697,
+        "first_scene_ms": 447.0837,
+        "mode": "legacy",
+        "probe": true,
+        "texture_bytes": 62630400
+      },
+      {
+        "first_action_ms": 148.7526,
+        "first_scene_ms": 455.3471,
+        "mode": "proof",
+        "probe": false,
+        "texture_bytes": 93956608
+      },
+      {
+        "first_action_ms": 152.8932,
+        "first_scene_ms": 435.6305,
+        "mode": "proof",
+        "probe": true,
+        "texture_bytes": 93956608
+      },
+      {
+        "first_action_ms": 153.7782,
+        "first_scene_ms": 451.9139,
+        "mode": "proof",
+        "probe": true,
+        "texture_bytes": 93956608
+      },
+      {
+        "first_action_ms": 146.278,
+        "first_scene_ms": 457.9626,
+        "mode": "proof",
+        "probe": false,
+        "texture_bytes": 93956608
+      },
+      {
+        "first_action_ms": 40.5896,
+        "first_scene_ms": 441.6773,
+        "mode": "legacy",
+        "probe": true,
+        "texture_bytes": 62630400
+      },
+      {
+        "first_action_ms": 41.7759,
+        "first_scene_ms": 446.884,
+        "mode": "legacy",
+        "probe": false,
+        "texture_bytes": 62630400
+      },
+      {
+        "first_action_ms": 41.6674,
+        "first_scene_ms": 464.9992,
+        "mode": "legacy",
+        "probe": false,
+        "texture_bytes": 62630400
+      },
+      {
+        "first_action_ms": 42.4713,
+        "first_scene_ms": 483.379,
+        "mode": "legacy",
+        "probe": true,
+        "texture_bytes": 62630400
+      },
+      {
+        "first_action_ms": 147.9031,
+        "first_scene_ms": 444.8881,
+        "mode": "proof",
+        "probe": false,
+        "texture_bytes": 93956608
+      },
+      {
+        "first_action_ms": 150.2331,
+        "first_scene_ms": 454.7936,
+        "mode": "proof",
+        "probe": true,
+        "texture_bytes": 93956608
+      },
+      {
+        "first_action_ms": 150.0454,
+        "first_scene_ms": 444.3071,
+        "mode": "proof",
+        "probe": true,
+        "texture_bytes": 93956608
+      },
+      {
+        "first_action_ms": 150.0967,
+        "first_scene_ms": 453.1582,
+        "mode": "proof",
+        "probe": false,
+        "texture_bytes": 93956608
+      },
+      {
+        "first_action_ms": 39.7345,
+        "first_scene_ms": 456.8667,
+        "mode": "legacy",
+        "probe": true,
+        "texture_bytes": 62630400
+      },
+      {
+        "first_action_ms": 39.0463,
+        "first_scene_ms": 444.9465,
+        "mode": "legacy",
+        "probe": false,
+        "texture_bytes": 62630400
+      },
+      {
+        "first_action_ms": 38.8968,
+        "first_scene_ms": 453.7513,
+        "mode": "legacy",
+        "probe": false,
+        "texture_bytes": 62630400
+      },
+      {
+        "first_action_ms": 50.0214,
+        "first_scene_ms": 477.27,
+        "mode": "legacy",
+        "probe": true,
+        "texture_bytes": 62630400
+      },
+      {
+        "first_action_ms": 164.0707,
+        "first_scene_ms": 459.0316,
+        "mode": "proof",
+        "probe": false,
+        "texture_bytes": 93956608
+      },
+      {
+        "first_action_ms": 153.6351,
+        "first_scene_ms": 445.5462,
+        "mode": "proof",
+        "probe": true,
+        "texture_bytes": 93956608
+      }
+    ],
+    "device": {
+      "device_id": 6422,
+      "name": "Intel(R) HD Graphics 520",
+      "software": false,
+      "vendor_id": 32902
+    },
+    "exclusive_ms": [
+      [
+        "decode",
+        378.4860999999999
+      ],
+      [
+        "renderer.create",
+        59.311899999999994
+      ],
+      [
+        "sdl.init",
+        50.9662
+      ],
+      [
+        "upload",
+        40.26830000000004
+      ],
+      [
+        "window.create",
+        38.7885
+      ],
+      [
+        "read",
+        11.94059999999996
+      ],
+      [
+        "scene.first",
+        3.0504000000000815
+      ],
+      [
+        "textures.prepare",
+        1.7128999999999905
+      ],
+      [
+        "catalog.parse",
+        1.280399999999986
+      ],
+      [
+        "bundle.parse",
+        0.819500000000005
+      ],
+      [
+        "first-action",
+        0.6432000000000357
+      ],
+      [
+        "catalog.load",
+        0.42610000000001946
+      ],
+      [
+        "plan",
+        0.26439999999999486
+      ],
+      [
+        "bundle.read",
+        0.22929999999999495
+      ],
+      [
+        "bundle.load",
+        0.14209999999999923
+      ],
+      [
+        "plan.serialize",
+        0.048299999999983356
+      ],
+      [
+        "scene.load",
+        0.018799999999998818
+      ]
+    ],
+    "faults": [
+      {
+        "fault": "read",
+        "first_action_ms": 146.7164,
+        "injected": true
+      },
+      {
+        "fault": "decode",
+        "first_action_ms": 155.6417,
+        "injected": true
+      },
+      {
+        "fault": "plan",
+        "first_action_ms": 149.8479,
+        "injected": true
+      },
+      {
+        "fault": "upload",
+        "first_action_ms": 147.1805,
+        "injected": true
+      },
+      {
+        "fault": "first-action",
+        "first_action_ms": 202.4927,
+        "injected": true
+      }
+    ],
+    "historical_first_present_ms": [
+      {
+        "first_present_ms": 455.7533,
+        "mode": "legacy"
+      },
+      {
+        "first_present_ms": 655.6112,
+        "mode": "proof"
+      },
+      {
+        "first_present_ms": 640.8649,
+        "mode": "proof"
+      },
+      {
+        "first_present_ms": 602.0662,
+        "mode": "legacy"
+      },
+      {
+        "first_present_ms": 512.1125,
+        "mode": "legacy"
+      },
+      {
+        "first_present_ms": 772.0461,
+        "mode": "proof"
+      },
+      {
+        "first_present_ms": 875.956,
+        "mode": "proof"
+      },
+      {
+        "first_present_ms": 705.2395,
+        "mode": "legacy"
+      },
+      {
+        "first_present_ms": 516.9399,
+        "mode": "legacy"
+      },
+      {
+        "first_present_ms": 626.8139,
+        "mode": "proof"
+      }
+    ],
+    "missing_end_rejected": true,
+    "variants": [
+      {
+        "first_action_ms": 153.164,
+        "first_scene_ms": 288.2939,
+        "prewarm_ms": 2.7093,
+        "texture_bytes": 93956608,
+        "warm": "bundle"
+      },
+      {
+        "first_action_ms": 27.5022,
+        "first_scene_ms": 41.7989,
+        "prewarm_ms": 867.1733,
+        "texture_bytes": 93956608,
+        "warm": "decoded"
+      },
+      {
+        "first_action_ms": 10.6992,
+        "first_scene_ms": 15.6111,
+        "prewarm_ms": 443.4295,
+        "texture_bytes": 93956608,
+        "warm": "resident"
+      }
+    ]
+  }
+}

@@ -1,6 +1,9 @@
 #include "portable_scene.hpp"
 
 #include <fstream>
+#ifdef DD_PRESENTATION_TRACE
+#include "../tests_game/p6_trace.hpp"
+#endif
 
 PortableScene::~PortableScene() {
     stop();
@@ -8,11 +11,26 @@ PortableScene::~PortableScene() {
 }
 
 bool PortableScene::load(const std::string &path) {
+#ifdef DD_PRESENTATION_TRACE
+    p6::Span load("bundle.load");
+#endif
     std::ifstream file(path, std::ios::binary);
     if (!file || bundle_) return false;
     try {
+#ifdef DD_PRESENTATION_TRACE
+        std::string bytes;
+        {
+            p6::Span read("bundle.read");
+            bytes.assign(std::istreambuf_iterator<char>(file), {});
+        }
+        {
+            p6::Span parse("bundle.parse", "bundle.json", bytes.size());
+            bundle_ = dd_load(bytes.data(), bytes.size());
+        }
+#else
         const std::string bytes((std::istreambuf_iterator<char>(file)), {});
         bundle_ = dd_load(bytes.data(), bytes.size());
+#endif
         return bundle_ != nullptr;
     } catch (const Json::exception &) { return false; }
 }
@@ -26,8 +44,21 @@ PortableScene::Json PortableScene::roster(const Json &combat, const std::string 
 bool PortableScene::prepare(const std::string &scene, const Json &actors, const Json &events, bool playing) {
     if (!bundle_) return false;
     const Json input = {{"scene", scene}, {"actors", actors}, {"events", events}};
+#ifdef DD_PRESENTATION_TRACE
+    std::string wire;
+    {
+        p6::Span serialize("plan.serialize");
+        wire = input.dump();
+    }
+    DD_Plan *next;
+    {
+        p6::Span plan("plan", scene, wire.size());
+        next = dd_prepare(bundle_, wire.data(), wire.size());
+    }
+#else
     const std::string wire = input.dump();
     DD_Plan *next = dd_prepare(bundle_, wire.data(), wire.size());
+#endif
     if (!next) return false;
     // The evaluator owns the dependency list as well as the picture decisions.
     std::array<uint32_t, DD_MAX_CLIPS> ids{};

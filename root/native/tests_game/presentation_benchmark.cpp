@@ -1,4 +1,5 @@
 #include "scene_renderer.hpp"
+#include "p6_trace.hpp"
 
 #include <algorithm>
 #include <fstream>
@@ -62,7 +63,8 @@ int main(int argc, char **argv) {
     std::string data, fixture, mode = "proof", capture, case_name = "branoc";
     int seconds = 60, width = 1280, height = 720, sample_ms = 0;
     float shift_actor_px = 0;
-    bool visible = false;
+    bool visible = false, trace = false, startup = false;
+    std::string fault, warm;
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
         if (arg == "--data" && i + 1 < argc) data = argv[++i];
@@ -76,6 +78,10 @@ int main(int argc, char **argv) {
         else if (arg == "--shift-actor-px" && i + 1 < argc) shift_actor_px = std::stof(argv[++i]);
         else if (arg == "--capture" && i + 1 < argc) capture = argv[++i];
         else if (arg == "--visible") visible = true;
+        else if (arg == "--trace") { trace = true; startup = true; }
+        else if (arg == "--startup") startup = true;
+        else if (arg == "--fault" && i + 1 < argc) fault = argv[++i];
+        else if (arg == "--warm" && i + 1 < argc) { warm = argv[++i]; trace = true; startup = true; }
         else return 2;
     }
     if (data.empty() || fixture.empty() || seconds < 0 || seconds > 600 || sample_ms < 0 ||
@@ -92,16 +98,82 @@ int main(int argc, char **argv) {
     const Json combat = rest ? Json() : Json{{"combatants", case_->at("combatants")}};
     const Json events = rest ? Json::array() : Json::array({case_->at("event")});
     if (rest && mode == "replay") return 2;
-    const auto start = SDL_GetPerformanceCounter();
-    if (!SDL_Init(SDL_INIT_VIDEO)) return 3;
-    SDL_Window *window = SDL_CreateWindow("Presentation benchmark", width, height,
-        visible ? SDL_WINDOW_RESIZABLE : SDL_WINDOW_HIDDEN);
-    SDL_Renderer *renderer = window ? SDL_CreateRenderer(window, nullptr) : nullptr;
+    if (!fault.empty() && !trace) return 2;
+    if (!warm.empty() && (mode != "proof" || rest || (warm != "bundle" && warm != "decoded" && warm != "resident"))) return 2;
+    if (trace) p6::start(fault);
+    auto start = SDL_GetPerformanceCounter();
+    bool initialized;
+    { p6::Span span("sdl.init"); initialized = SDL_Init(SDL_INIT_VIDEO); }
+    if (!initialized) return 3;
+    SDL_Window *window;
+    { p6::Span span("window.create");
+      window = SDL_CreateWindow("Presentation benchmark", width, height,
+          visible ? SDL_WINDOW_RESIZABLE : SDL_WINDOW_HIDDEN); }
+    SDL_Renderer *renderer;
+    { p6::Span span("renderer.create"); renderer = window ? SDL_CreateRenderer(window, nullptr) : nullptr; }
     if (!renderer) { if (window) SDL_DestroyWindow(window); SDL_Quit(); return 3; }
     SDL_SetRenderLogicalPresentation(renderer, 1920, 1080, SDL_LOGICAL_PRESENTATION_LETTERBOX);
     const bool vsync = SDL_SetRenderVSync(renderer, 1);
     int result = 0;
     Json report;
+    if (startup) {
+        std::unique_ptr<SceneRenderer> warmed;
+        double warm_ms = 0;
+        if (!warm.empty()) {
+            const auto warming = SDL_GetPerformanceCounter();
+            warmed = std::make_unique<SceneRenderer>(renderer, data + "/art");
+            if (!warmed->load()) result = 4;
+            if (warm != "bundle" && !result) {
+                if (!warmed->draw(scene_id, combat, case_name, 0, nullptr, 0) ||
+                    !warmed->begin_proof(scene_id, combat, case_name, events) ||
+                    !warmed->draw(scene_id, combat, case_name, 0, &events.at(0), 0)) result = 4;
+                if (warm == "decoded" && !result) {
+                    for (const auto &row : p6::rows) if (row.at("name") == "decode") {
+                        const std::string key = row.at("resource");
+                        const auto &clip = warmed->catalog().at("clips").at(key);
+                        const auto path = data + "/art/" + clip.at("path").get<std::string>();
+                        SDL_Surface *surface = SDL_LoadPNG(path.c_str());
+                        if (!surface) { result = 4; break; }
+                        p6::decoded.emplace(key, surface);
+                    }
+                    warmed.reset();
+                } else if (warm == "resident") warmed->end_proof();
+            }
+            warm_ms = ms(SDL_GetPerformanceCounter() - warming);
+            p6::start(fault);
+            start = SDL_GetPerformanceCounter();
+        }
+        const auto scene_start = SDL_GetPerformanceCounter();
+        uint64_t first_scene = 0, first_action = 0;
+        {
+            if (!warmed) warmed = std::make_unique<SceneRenderer>(renderer, data + "/art");
+            SceneRenderer &scene = *warmed;
+            { p6::Span span("scene.load");
+              if (mode == "legacy") scene.benchmark_legacy();
+              if ((warm.empty() || warm == "decoded") && !scene.load()) result = 4; }
+            { p6::Span span("scene.first");
+              if (!result && !scene.draw(scene_id, combat, case_name, 0, nullptr, 0)) result = 4;
+              if (!result && !SDL_RenderPresent(renderer)) result = 3;
+              first_scene = SDL_GetPerformanceCounter(); }
+            { p6::Span span("first-action");
+              if (!rest && mode != "legacy" && !scene.begin_proof(scene_id, combat, case_name, events)) result = 4;
+              if (!result && !scene.draw(scene_id, combat, case_name, 0, rest ? nullptr : &events.at(0), 0)) result = 4;
+              if (!result && !SDL_RenderPresent(renderer)) result = 3;
+              first_action = SDL_GetPerformanceCounter(); }
+            report = {{"mode", mode}, {"case", case_name}, {"visible", visible},
+                      {"renderer", SDL_GetRendererName(renderer)}, {"device", renderer_device(renderer)},
+                      {"first_scene_ms", ms(first_scene - start)},
+                      {"first_action_ms", ms(first_action - first_scene)},
+                      {"scene_setup_ms", ms(first_scene - scene_start)},
+                      {"warm", warm}, {"prewarm_ms", warm_ms},
+                      {"texture_bytes", scene.texture_bytes()}, {"trace", p6::rows},
+                      {"fault", fault}, {"injected", p6::injected}};
+        }
+        warmed.reset(); p6::release_decoded();
+        SDL_DestroyRenderer(renderer); SDL_DestroyWindow(window); SDL_Quit();
+        if (result || (!fault.empty() && !p6::injected)) return result ? result : 7;
+        std::cout << report.dump() << '\n'; return 0;
+    }
     {
         SceneRenderer scene(renderer, data + "/art");
         scene.benchmark_shift_actor(shift_actor_px);

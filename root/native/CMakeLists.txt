@@ -110,7 +110,7 @@ if(DD_BUILD_GAME_TESTS AND NOT ANDROID)
                 presentation/scene_renderer.cpp presentation/portable_scene.cpp)
             target_compile_features(dd-native-presentation-benchmark PRIVATE cxx_std_17)
             target_compile_definitions(dd-native-presentation-benchmark PRIVATE
-                DD_PRESENTATION_PROOF=1 DD_PRESENTATION_BENCHMARK=1)
+                DD_PRESENTATION_PROOF=1 DD_PRESENTATION_BENCHMARK=1 DD_PRESENTATION_TRACE=1)
             target_include_directories(dd-native-presentation-benchmark PRIVATE "${DD_VENDOR_DIR}" presentation)
             target_link_libraries(dd-native-presentation-benchmark PRIVATE SDL3::SDL3 dd_present)
             if(WIN32)

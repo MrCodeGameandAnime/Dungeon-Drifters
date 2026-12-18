@@ -3,6 +3,9 @@
 #include <algorithm>
 #include <cmath>
 #include <vector>
+#ifdef DD_PRESENTATION_TRACE
+#include "../tests_game/p6_trace.hpp"
+#endif
 #ifdef DD_PRESENTATION_PROOF
 #include "portable_scene.hpp"
 #include <limits>
@@ -26,10 +29,18 @@ SceneRenderer::SceneRenderer(SDL_Renderer *renderer, const std::string &art_root
 SceneRenderer::~SceneRenderer() { reset(); }
 
 bool SceneRenderer::load() {
+#ifdef DD_PRESENTATION_TRACE
+    p6::Span loading("catalog.load");
+#endif
     size_t length = 0;
     char *data = static_cast<char *>(SDL_LoadFile((root_ + "/catalog.json").c_str(), &length));
     if (!data) return false;
-    try { catalog_ = Json::parse(data, data + length); }
+    try {
+#ifdef DD_PRESENTATION_TRACE
+        p6::Span parsing("catalog.parse", "catalog.json", length);
+#endif
+        catalog_ = Json::parse(data, data + length);
+    }
     catch (const Json::exception &error) {
         SDL_Log("Invalid native artwork catalog: %s", error.what());
         SDL_free(data);
@@ -61,6 +72,9 @@ void SceneRenderer::reset() {
 bool SceneRenderer::prepare_proof_textures() {
     if (!proof_) return false;
     if (prepared_generation_ == proof_->generation()) return true;
+#ifdef DD_PRESENTATION_TRACE
+    p6::Span preparing("textures.prepare");
+#endif
     for (const auto &clip : proof_->dependencies()) if (!texture(clip)) return false;
     prepared_generation_ = proof_->generation();
     return true;
@@ -199,7 +213,32 @@ SDL_Texture *SceneRenderer::texture(const std::string &clip) {
     if (!clips.contains(clip)) return nullptr;
     std::string path = root_ + "/" + clips.at(clip).at("path").get<std::string>();
     uint64_t start = SDL_GetPerformanceCounter();
-    SDL_Surface *surface = SDL_LoadPNG(path.c_str());
+    SDL_Surface *surface = nullptr;
+#ifdef DD_PRESENTATION_TRACE
+    if (p6::active) {
+        // Separate reads and decode only in the instrumented benchmark. The
+        // uninstrumented path below retains SDL_LoadPNG's normal ownership.
+        auto cached = p6::decoded.find(clip);
+        if (cached != p6::decoded.end()) {
+            surface = cached->second;
+            p6::decoded.erase(cached);
+        } else {
+        size_t size = 0;
+        void *data = nullptr;
+        { p6::Span read("read", clip); data = SDL_LoadFile(path.c_str(), &size); read.bytes(size); }
+        if (data) {
+            { p6::Span decode("decode", clip, size);
+              SDL_IOStream *io = SDL_IOFromConstMem(data, size);
+              if (io) surface = SDL_LoadPNG_IO(io, true); }
+            SDL_free(data);
+        }
+        }
+    } else
+#endif
+    surface = SDL_LoadPNG(path.c_str());
+#ifdef DD_PRESENTATION_TRACE
+    p6::Span upload("upload", clip, surface ? uint64_t(surface->w) * surface->h * 4 : 0);
+#endif
     SDL_Texture *image = surface ? SDL_CreateTextureFromSurface(renderer_, surface) : nullptr;
     uint64_t bytes = surface ? uint64_t(surface->w) * surface->h * 4 : 0;
     if (surface) SDL_DestroySurface(surface);
