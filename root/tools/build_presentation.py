@@ -5,6 +5,8 @@ import hashlib
 import json
 import math
 import struct
+import subprocess
+from functools import lru_cache
 from pathlib import Path, PurePosixPath
 
 from build_browser_site import _resolve_environment_scenes
@@ -33,6 +35,13 @@ def load_catalog():
     authored_clips = set(catalog["clips"])
     _resolve_environment_scenes(catalog, ROOT / "res/environments")
     return catalog, authored_clips
+
+
+@lru_cache(maxsize=1)
+def load_formations():
+    result = subprocess.run(["node", str(ROOT / "presentation/extract_formations.mjs")],
+                            check=True, capture_output=True, text=True, encoding="utf-8")
+    return json.loads(result.stdout)
 
 
 def png_dimensions(path):
@@ -172,8 +181,17 @@ def compile_bundle(catalog, authored_clips, asset_root):
     indices = {kind: {key: index for index, key in enumerate(sorted(records))}
                for kind, records in (("clips", clips), ("actors", actors),
                                      ("actions", actions), ("scenes", scenes))}
+    formations = load_formations()
+    for side, groups in formations.items():
+        for count, slots in groups.items():
+            if len(slots) != int(count):
+                raise ValueError("Incomplete formation: " + side + "/" + count)
+            for slot in slots:
+                pair(slot, side + " formation")
+    source_map["formations"] = "web/play/woodland/projection.mjs#actorLayout"
     bundle = {"schema": 1, "canvas": [1920, 1080], "clips": clips, "actors": actors,
-              "actions": actions, "scenes": scenes, "footprints": footprints, "indices": indices}
+              "actions": actions, "scenes": scenes, "footprints": footprints,
+              "formations": formations, "indices": indices}
     bundle["digest"] = digest(encode(bundle))
     return bundle, {"browser": browser_map, "native": native_map}, source_map
 

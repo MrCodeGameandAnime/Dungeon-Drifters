@@ -77,9 +77,9 @@ From `root/`: `python -m unittest discover -s presentation/tests -p test_compile
 
 **Handoff:** one native evaluator that samples the selected slices and emits ordered pictures and cues. Compare against the captured browser output, not just another build of the evaluator. Stop at the first unexplained divergence; retain the fixture and diagnostic.
 
-- [ ] Add proposed `root/presentation/CMakeLists.txt`, `include/dd_present.h`, `src/` and `tests/`. Keep this target independent of SDL, Python, DOM, storage and wall time. Use the existing native build's C++ standard and pinned dependencies where portable. Keep tests independently runnable.
-- [ ] Implement bundle validation and immutable scene creation first. Add pure clip lookup, placement and ordered output. Pass Woodland Rest before combat. Then port formation, contact search and movement from projection.mjs and scene.mjs. Preserve deterministic candidate enumeration and overlap escape. Add timed effects, hit, terminal poses and reconciliation last.
-- [ ] Expose a small C ABI. Suggested operations follow. Use fixed-width fields, documented offsets, explicit lengths, error codes and opaque handles. Reject invalid handles, oversized inputs and incompatible layouts.
+- [x] Add `root/presentation/CMakeLists.txt`, `include/dd_present.h`, `src/` and `tests/`. Keep this target independent of SDL, Python, DOM, storage and wall time. Use the existing native build's C++ standard and pinned dependencies where portable. Keep tests independently runnable.
+- [x] Implement bundle validation and immutable scene creation first. Add pure clip lookup, placement and ordered output. Pass Woodland Rest before combat. Then port formation, contact search and movement from projection.mjs and scene.mjs. Preserve deterministic candidate enumeration and overlap escape. Add timed effects, hit, terminal poses and reconciliation last.
+- [x] Expose a small C ABI. Use fixed-width fields, documented offsets, explicit lengths, error codes and opaque handles. Reject null handles, oversized inputs and incompatible layouts; callers must not pass freed pointers.
 
 ~~~text
 load(bundle_bytes) -> bundle
@@ -100,6 +100,20 @@ ctest --test-dir native/out/presentation-proof -C Release --no-tests=error --out
 ~~~
 
 **Pass** when the native headless sampler reproduces the pinned browser cases below, including the mutation suite. Do not accept only an agreement between two builds of the new code.
+
+### P2 evidence
+
+**PASS.** The Windows Clang 18 / Visual Studio linker build passed both CTest entries:
+68 pinned browser samples and 3 cues (maximum coordinate difference 0.004697 px),
+plus 18 independent browser route comparisons covering detours, overlap escape,
+reverse movement and no-reach cases. Tests reject changed cells, pivot, order,
+opacity and missing pictures; cue tests cover buffer exhaustion, duplicate IDs,
+silent skips, cancellation and 30/60/120 Hz schedules. The build-time formation
+extractor calls the existing browser layout function. The resulting bundle digest
+is `e9c4154acc724e7cebc4e57bebc7745628a03600739f51ce1d36fdc667a4328d`.
+The first configure attempt selected an incompatible linker; the established
+Visual Studio linker resolved it. The ABI and reproducible build are documented
+in `root/presentation/README.md`.
 
 ## P3 — Prove browser integration before widening the native port
 

@@ -1,0 +1,166 @@
+#include "dd_present.h"
+#include "model.hpp"
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <fstream>
+#include <iostream>
+#include <memory>
+#include <stdexcept>
+
+using dd::Json;
+namespace {
+void check(bool ok, const std::string &message) { if (!ok) throw std::runtime_error(message); }
+std::string read(const char *path) {
+    std::ifstream f(path,std::ios::binary); check(bool(f),std::string("cannot read ")+path);
+    return {std::istreambuf_iterator<char>(f),std::istreambuf_iterator<char>()};
+}
+double maximum_error=0;
+void near(double a, double b, const std::string &label) {
+    double error=std::abs(a-b); maximum_error=std::max(maximum_error,error);
+    check(error<=.05,label+" expected "+std::to_string(b)+" actual "+std::to_string(a));
+}
+void compare_pictures(const DD_Plan *plan, const DD_Bundle *bundle, const Json &data,
+                      const std::array<DD_Picture,128> &out, int count, const Json &expected,
+                      const std::string &label) {
+    check(count==int(expected.size()),label+" count: "+dd_error());
+    for (int i=0;i<count;++i) {
+        const auto &a=out[size_t(i)];
+        const auto &e=expected.at(i);
+        std::string at=label+" picture "+std::to_string(i);
+        check(e.at("id")==dd_name(plan,a.id),at+" id "+dd_name(plan,a.id));
+        std::string clip=dd_clip_name(bundle,a.clip);
+        check(e.at("clip")==clip,at+" clip "+clip);
+        check(e.at("order")==a.order,at+" order");
+        const auto &c=data.at("clips").at(clip), &src=e.at("src"), &rect=e.at("rect");
+        int columns=c.at("columns").get<int>();
+        double w=c.at("cell").at(0), h=c.at("cell").at(1);
+        near((a.frame%columns)*w,src.at(0),at+" source x");
+        near((a.frame/columns)*h,src.at(1),at+" source y");
+        near(w,src.at(2),at+" source w"); near(h,src.at(3),at+" source h");
+        near(a.x,rect.at(0),at+" x"); near(a.y,rect.at(1),at+" y");
+        near(a.width,rect.at(2),at+" width"); near(a.height,rect.at(3),at+" height");
+        check(std::abs(a.opacity-e.at("opacity").get<double>())<=1./255,at+" opacity");
+    }
+}
+void compare(const DD_Plan *plan, const DD_Bundle *bundle, const Json &data, uint32_t time,
+             const Json &expected, const std::string &label) {
+    std::array<DD_Picture,128> out; uint32_t required=0;
+    check(dd_sample(plan,time,time,nullptr,0,&required)==DD_CAPACITY && required==expected.size(),label+" capacity");
+    int count=dd_sample(plan,time,time,out.data(),out.size(),&required);
+    compare_pictures(plan,bundle,data,out,count,expected,label);
+}
+void negative_controls(const DD_Plan *p, const DD_Bundle *b, const Json &data, const Json &expected, uint32_t ms) {
+    std::array<DD_Picture,128> good; uint32_t need=0;
+    int n=dd_sample(p,ms,ms,good.data(),good.size(),&need);
+    check(n>1,"negative control sample");
+    auto rejected=[&](std::array<DD_Picture,128> bad, int count, const char *label) {
+        bool failed=false;
+        try { compare_pictures(p,b,data,bad,count,expected,label); } catch (const std::runtime_error &) { failed=true; }
+        check(failed,std::string("negative control passed: ")+label);
+    };
+    auto bad=good; bad[0].frame++; rejected(bad,n,"sheet cell");
+    bad=good; bad[0].x+=2; rejected(bad,n,"pivot");
+    bad=good; std::swap(bad[0],bad[1]); rejected(bad,n,"draw order");
+    bad=good; rejected(bad,n-1,"missing picture");
+    bad=good; bad[0].opacity=.1; rejected(bad,n,"opacity");
+}
+void cursor_checks(const DD_Bundle *bundle, const Json &request) {
+    auto open=[&](const Json &r) {
+        auto s=r.dump(); auto p=dd_prepare(bundle,s.data(),s.size()); check(p,dd_error()); return p;
+    };
+    Json multiple=request;
+    Json first=multiple.at("event"), second=first;
+    second["event_id"]="second-target-event";
+    Json extra=multiple.at("actors").at(1); extra["instance_id"]="enemy:2";
+    multiple["actors"].push_back(extra); second["target_instance_id"]="enemy:2";
+    multiple.erase("event"); multiple["events"]={first,second};
+    std::unique_ptr<DD_Plan,decltype(&dd_release_plan)> p(open(multiple),dd_release_plan);
+    uint32_t need=0; std::array<DD_Cue,4> out;
+    check(dd_advance(p.get(),UINT32_MAX,0,out.data(),1,&need)==DD_CAPACITY && need==2,"short cue buffer");
+    check(dd_advance(p.get(),UINT32_MAX,0,out.data(),out.size(),&need)==2,"ordered cues");
+    check(std::string(dd_name(p.get(),out[0].event))==first.at("event_id") &&
+          std::string(dd_name(p.get(),out[1].event))==second.at("event_id") && out[0].ms<out[1].ms,"distinct targets");
+    check(dd_advance(p.get(),0,0,out.data(),out.size(),&need)==DD_INVALID,"backward cursor");
+    p.reset(open(multiple));
+    check(dd_advance(p.get(),UINT32_MAX,1,nullptr,0,&need)==0 && need==0,"silent skip");
+    check(dd_advance(p.get(),UINT32_MAX,0,out.data(),out.size(),&need)==0,"skip replay");
+    for (uint32_t hz:{30,60,120}) {
+        p.reset(open(multiple)); int count=0;
+        for (uint32_t tick=0;tick<=uint32_t(hz*8);++tick) {
+            int n=dd_advance(p.get(),tick*1000/hz,0,out.data(),out.size(),&need);
+            check(n>=0,"scheduled cue error"); count+=n;
+        }
+        check(count==2,"refresh-dependent cues");
+    }
+    multiple["events"][1]["event_id"]=first.at("event_id");
+    auto bad=multiple.dump(); check(!dd_prepare(bundle,bad.data(),bad.size()),"duplicate event accepted");
+    multiple=request; multiple["actors"].push_back(multiple["actors"].at(0));
+    bad=multiple.dump(); check(!dd_prepare(bundle,bad.data(),bad.size()),"duplicate actor accepted");
+}
+void routes() {
+    Json j; std::cin>>j;
+    std::vector<dd::Actor> actors;
+    for (const auto &v:j.at("actors")) {
+        auto fp=v.at("footprint");
+        dd::Actor a;
+        a.id=v.at("instance_id"); a.content=v.at("content_id"); a.side=v.at("side");
+        a.anchor=v.at("anchor").get<dd::Point>(); a.alive=true;
+        a.footprint={fp.at(0),fp.at(1),fp.at(2),{}};
+        if (fp.size()>3) for (const auto &band:fp.at(3)) a.footprint.bands.push_back(band.get<dd::Point>());
+        actors.push_back(a);
+    }
+    auto r=dd::melee_route(actors.at(j.at("actor").get<size_t>()),actors.at(j.at("target").get<size_t>()),
+                           actors,j.at("reach"),j.at("height"));
+    std::cout<<Json{{"points",r.points},{"distances",r.distances},{"length",r.length}}.dump();
+}
+}
+int main(int argc, char **argv) {
+    try {
+        if (argc==2 && std::string(argv[1])=="--route") {routes(); return 0;}
+        check(argc==4,"usage: dd-present-check bundle reference inputs");
+        auto bytes=read(argv[1]); auto data=Json::parse(bytes);
+        auto reference=Json::parse(read(argv[2])), inputs=Json::parse(read(argv[3]));
+        std::unique_ptr<DD_Bundle,decltype(&dd_release_bundle)> b(dd_load(bytes.data(),bytes.size()),dd_release_bundle);
+        check(bool(b),dd_error());
+        size_t samples=0, cues=0;
+        for (const auto &c:reference.at("cases")) {
+            std::string name=c.at("name"); const Json *input=nullptr;
+            for (const auto &i:inputs.at("inputs")) if (i.at("name")==name) input=&i;
+            check(input,"missing input "+name);
+            Json actors=input->contains("combatants") ? input->at("combatants") : c.at("actors");
+            Json request={{"scene",c.at("sceneId")},{"actors",actors}};
+            if (input->contains("event")) request["event"]=input->at("event");
+            auto encoded=request.dump();
+            std::unique_ptr<DD_Plan,decltype(&dd_release_plan)> p(dd_prepare(b.get(),encoded.data(),encoded.size()),dd_release_plan);
+            check(bool(p),name+": "+dd_error());
+            for (const auto &s:c.at("samples")) {
+                uint32_t time=s.at("time");
+                compare(p.get(),b.get(),data,time,s.at("pictures"),name+" @"+std::to_string(time)); ++samples;
+            }
+            if (name=="branoc") {
+                const auto &s=c.at("samples").at(0);
+                negative_controls(p.get(),b.get(),data,s.at("pictures"),s.at("time"));
+                cursor_checks(b.get(),request);
+            }
+            uint32_t need=0; std::array<DD_Cue,256> out;
+            if (!c.at("cues").empty()) {
+                check(dd_advance(p.get(),UINT32_MAX,0,nullptr,0,&need)==DD_CAPACITY && need==c.at("cues").size(),"cue capacity");
+                int n=dd_advance(p.get(),UINT32_MAX,0,out.data(),out.size(),&need);
+                check(n==int(c.at("cues").size()),name+" cue count");
+                for (int i=0;i<n;++i) {
+                    const auto &expected=c.at("cues").at(i);
+                    check(expected.at("time")==out[size_t(i)].ms && expected.at("id")==dd_name(p.get(),out[size_t(i)].event),name+" cue"); ++cues;
+                }
+                check(dd_advance(p.get(),UINT32_MAX,0,out.data(),out.size(),&need)==0,"duplicate cue");
+            }
+            dd_cancel(p.get());
+            check(dd_sample(p.get(),0,0,nullptr,0,&need)==DD_CANCELLED,"cancel sample");
+            check(dd_advance(p.get(),UINT32_MAX,0,out.data(),out.size(),&need)==DD_CANCELLED || c.at("cues").empty(),"cancel advance");
+        }
+        check(!dd_load("{}",2),"invalid bundle accepted");
+        check(!dd_prepare(b.get(),"{}",2),"invalid plan accepted");
+        std::cout<<"PASS "<<samples<<" browser samples, "<<cues<<" cues, max coordinate error "<<maximum_error<<" px\n";
+        return 0;
+    } catch (const std::exception &e) {std::cerr<<e.what()<<'\n'; return 1;}
+}
