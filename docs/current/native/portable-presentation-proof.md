@@ -157,12 +157,93 @@ No production default was switched. Reproduce with the commands in
 
 **Handoff:** opt-in Windows and Android builds consuming the same evaluator and bundle. Record matching packets, representative device captures, interruption behavior and real hardware measurements. Preserve playtest saves and the existing native candidate. Mark unavailable physical checks pending rather than substituting emulator results.
 
-- [ ] Link the same evaluator into `root/native/CMakeLists.txt` and the actual Android CMake build path. Trace Gradle to the active target before editing. Adapt `presentation/game_main.cpp` to pass the intact accepted batch with the prior roster and final view. Keep state_ and shown_ distinct. Preserve terminal events even after settlement. Never dispatch a command from a visual cue.
-- [ ] Add a packet consumer in `presentation/scene_renderer.cpp`. Reuse texture management, supply source/target rectangles directly and bypass per-actor clamps for migrated draws. Preload dependencies outside sampling. Test reset with a live packet. Match browser world space before composing for the real panel. Project selection markers and inverse pointer coordinates with the same transform.
+- [x] Link the same evaluator into `root/native/CMakeLists.txt` and the actual Android CMake build path. Trace Gradle to the active target before editing. Adapt `presentation/game_main.cpp` to pass the intact accepted batch with the prior roster and final view. Keep state_ and shown_ distinct. Preserve terminal events even after settlement. Never dispatch a command from a visual cue.
+- [x] Add a packet consumer in `presentation/scene_renderer.cpp`. Reuse texture management, supply source/target rectangles directly and bypass per-actor clamps for migrated draws. Preload dependencies outside sampling. Test reset with a live packet. Match browser world space before composing for the real panel. Project selection markers and inverse pointer coordinates with the same transform.
 - [ ] Follow `root/native/GAME.md` for Windows and Android builds, including staging and package verification. Run a real controller journey on Windows and a touch journey on physical Android. Use isolated test profiles. Preserve installed playtest saves and signing arrangements. Do not count emulator-only results as a device pass.
-- [ ] Verify skip, held input, overlapping pause reasons, resume, renderer loss and stale callbacks. Record the gameplay bridge call count during idle and playback, excluding explicit user commands and documented reconciliation reads. There must be zero per-frame VM calls.
+- [x] Verify skip, held input, overlapping pause reasons, resume, renderer loss and stale callbacks. Record the gameplay bridge call count during idle and playback, excluding explicit user commands and documented reconciliation reads. There must be zero per-frame VM calls.
 
 **Pass** when all three actual adapters consume equivalent instructions, real outcomes agree and device captures show valid target alignment. Mark unavailable targets pending and finish remaining independent checks.
+
+### P4 evidence
+
+**Partial: physical controller and Android touch qualification remain pending.**
+The Windows opt-in build and separate Android `.proof` package use the same C ABI
+and bundle as the browser. The normal native build and installed playtest profiles
+are unchanged. Windows SDL journeys completed the Surface with Branoc and Zhaivra;
+8 batches each, 62/63 samples and 3/4 cues. Pause, overlapping suspension, renderer
+reset, skip and no-resubmission checks passed. No per-frame gameplay requests were
+observed. A user-operated controller journey has not been recorded.
+
+The API 35 emulator displayed the corrected combat rail and target ring; a touch
+swipe moved the offer range from 1-4 to 2-5. The 16 KB API 36 emulator reported
+16,384-byte pages but its system UI became unresponsive during launch. Neither run
+qualifies physical Android, touch latency or phone performance. The previous
+right-panel obstruction is tracked in #59; the pre-existing legacy native terminal
+event loss is tracked separately in #58.
+
+At 1920x1080 and 1280x720, scene-only browser/SDL captures cover Branoc impact,
+Zhaivra projectile and Woodland Rest. RGB mean absolute error ranges from 0.020 to
+0.563 on the 0-255 scale; filtering and alpha differences are visible mainly at
+sprite edges. No actor is masked. The test-only two-displayed-pixel SDL actor shift
+increases the Branoc contact-region error from 2.164 to 6.841 without changing the
+evaluator packet. Capture and amplified difference images are in ignored
+`root/native/out/presentation-proof-p4-*` directories.
+
+From the repository root, reproduce the visual comparison after capturing the
+browser and SDL frames at the timestamps in the test vectors:
+
+~~~powershell
+node root/tests_graphics/presentation_visual_compare.mjs <browser-captures> <sdl-prefix> <new-diff-dir> <shifted-png>
+~~~
+
+The final Windows executable SHA-256 was
+`44699193473636840a2f2b60f0b13365d1819381bad1e307b9465190224ada70`;
+the Android APK was `a2cce737e6bf2dff82813be08ef83ba8d2a9742dd6553dffffce006022ed8745`.
+The packaged bundle remains `079779fe6e3ae5aac18c0bac037dafa9ff0c0b45e0ea76301ef299dc61091da5`.
+The APK contains arm64 and x86_64 native libraries and passes 16 KB zip alignment.
+
+Five alternating 60-second pairs and five cold processes per mode ran on an
+Intel HD Graphics 520 D3D11 adapter, identified by DXGI as non-software. These
+were hidden windows with a 60 Hz software pacing target, not physical scanout.
+The bounded Branoc first-beat workload was the same input for both paths; the
+legacy renderer does less choreography. A separate ten-second cached replay
+measured equal-packet drawing. Raw run summaries are in
+[portable-presentation-p4-sdl.json](portable-presentation-p4-sdl.json).
+
+| Median of run metrics | Legacy | Proof |
+| --- | ---: | ---: |
+| Cold first present, ms | 429.0 | 614.0 |
+| Warm frame p50 / p95 / p99, ms | 16.675 / 16.693 / 16.890 | 16.675 / 16.693 / 16.763 |
+| Sample and bridge p95, ms | n/a | 0.0052 |
+| Sample and draw p95, ms | 0.0909 | 0.0506 |
+| Present p95, ms | 8.675 | 4.127 |
+| Synthetic SDL input to next present p95, ms | 16.798 | 16.813 |
+| Total setup / begin-and-preload, ms | 1.60 / 0.0001 | 438.5 / 434.9 |
+| Peak working set, bytes | 151,498,752 | 227,131,392 |
+| Texture allocation estimate, bytes | 56,338,944 | 93,956,608 |
+
+Cold first present regressed by 43.1%, above the 10% screen. The proof prepares
+and uploads the beat's dependencies before playback; its setup includes this
+work while the legacy path loads lazily. This also makes first-action latency a
+concern, tracked in [#60](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/60).
+Synthetic event-to-present does not measure physical input feedback.
+The equal-packet replay draw p95 was 0.0487 ms. Scheduled intervals over 25 ms
+were 2 legacy and 1 proof across the five runs; these are not measured vblanks.
+No physical-phone performance result is available.
+
+Reproduce from the repository root with a new output path:
+
+~~~powershell
+python root/native/tests_game/run_presentation_benchmark.py `
+  --exe root/native/out/windows-proof/dd-native-presentation-benchmark.exe `
+  --data root/native/out/game-data-presentation-proof `
+  --fixture root/presentation/tests/fixtures/browser-reference.inputs.json `
+  --output <new-json-path>
+~~~
+
+`--visible` additionally opens windows; use it for display-path measurements
+when the desktop is available. Physical controller and phone checks remain
+separate from either mode.
 
 ## Test vectors and acceptance
 

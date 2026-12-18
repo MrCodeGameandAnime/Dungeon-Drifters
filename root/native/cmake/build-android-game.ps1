@@ -5,7 +5,8 @@ param(
     [string]$GradleUserHome = $env:GRADLE_USER_HOME,
     [string]$Data = "",
     [switch]$GenerateOnly,
-    [switch]$Release
+    [switch]$Release,
+    [switch]$PresentationProof
 )
 
 $ErrorActionPreference = "Stop"
@@ -38,5 +39,6 @@ $project = Join-Path $native "platform/android-game"
 $task = if ($Release) { ":app:assembleRelease" } else { ":app:assembleDebug" }
 $args = @("-p", $project, $task)
 if ($Data) { $args += "-PddGameData=$((Resolve-Path $Data).Path)" }
+if ($PresentationProof) { $args += '-PddPresentationProof=true' }
 & $gradleExe @args
 if ($LASTEXITCODE -ne 0) { throw "Android game build failed" }

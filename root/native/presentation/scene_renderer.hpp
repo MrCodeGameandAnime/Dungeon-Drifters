@@ -4,6 +4,14 @@
 #include <cstdint>
 #include <string>
 #include <unordered_map>
+#ifdef DD_PRESENTATION_PROOF
+#include <memory>
+#include <vector>
+class PortableScene;
+#endif
+#ifdef DD_PRESENTATION_BENCHMARK
+#include "dd_present.h"
+#endif
 #include "json.hpp"
 
 using Json = nlohmann::json;
@@ -16,7 +24,25 @@ public:
     const Json &catalog() const { return catalog_; }
     std::string scene_for(const Json &view, const Json &combat) const;
     bool draw(const std::string &scene, const Json &combat, const std::string &preview,
-              uint64_t time_ms, const Json *event, uint64_t event_ms);
+              uint64_t time_ms, const Json *event, uint64_t event_ms, const std::string &target = "");
+#ifdef DD_PRESENTATION_PROOF
+    bool begin_proof(const std::string &scene, const Json &combat, const std::string &preview, const Json &events);
+    uint32_t proof_duration() const;
+    void advance_proof(uint32_t ms, bool silent);
+    void end_proof();
+    std::string target_at(float x, float y) const;
+#ifdef DD_GAME_SMOKE
+    uint64_t proof_samples() const { return proof_samples_; }
+    uint64_t proof_cues() const { return proof_cues_; }
+#endif
+#endif
+#ifdef DD_PRESENTATION_BENCHMARK
+    void benchmark_legacy();
+    bool benchmark_cache();
+    void benchmark_replay(bool enabled) { replay_ = enabled; }
+    void benchmark_shift_actor(float pixels) { shift_actor_ = pixels; }
+    double benchmark_sample_ms() const { return sample_ms_; }
+#endif
     uint64_t texture_bytes() const { return bytes_; }
     double max_upload_ms() const { return max_upload_ms_; }
     void reset();
@@ -35,4 +61,21 @@ private:
     std::unordered_map<std::string, Texture> textures_;
     uint64_t frame_ = 0, bytes_ = 0;
     double max_upload_ms_ = 0;
+#ifdef DD_PRESENTATION_PROOF
+    bool prepare_proof_textures();
+    bool draw_proof(uint64_t time_ms, uint64_t beat_ms, const std::string &target, bool combat);
+    struct Marker { std::string id; SDL_FRect rect; };
+    std::unique_ptr<PortableScene> proof_;
+    std::vector<Marker> markers_;
+    uint64_t prepared_generation_ = 0;
+#ifdef DD_GAME_SMOKE
+    uint64_t proof_samples_ = 0, proof_cues_ = 0;
+#endif
+#ifdef DD_PRESENTATION_BENCHMARK
+    float shift_actor_ = 0;
+    std::vector<std::vector<DD_Picture>> replay_frames_;
+    bool replay_ = false, skip_proof_ = false;
+    double sample_ms_ = 0;
+#endif
+#endif
 };

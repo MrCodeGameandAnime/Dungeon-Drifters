@@ -16,7 +16,7 @@ static_assert(sizeof(DD_Cue)==8, "cue ABI");
 namespace {
 using namespace dd;
 constexpr double scale=.72;
-constexpr size_t max_input=8*1024*1024, max_pictures=128;
+constexpr size_t max_input=8*1024*1024, max_pictures=128, max_clips=DD_MAX_CLIPS;
 std::string error_text;
 void require(bool ok, const char *message) { if (!ok) throw std::runtime_error(message); }
 Point point(const Json &v) {
@@ -140,7 +140,7 @@ int role(const Json &v, const char *key, const DD_Bundle &b) {
 }
 void read_bundle(DD_Bundle &b, const Json &j) {
     require(j.at("schema")==1 && j.at("canvas")==Json({1920,1080}), "unsupported bundle schema");
-    require(j.at("clips").is_object() && j.at("clips").size()<=512, "invalid clips");
+    require(j.at("clips").is_object() && j.at("clips").size()<=max_clips, "invalid clips");
     for (auto it=j.at("clips").begin();it!=j.at("clips").end();++it) {
         const Json &v=it.value(); Clip c;
         c.name=it.key(); c.cell=point(v.at("cell")); c.pivot=point(v.at("pivot"));
@@ -429,6 +429,33 @@ const char *dd_name(const DD_Plan *p, uint32_t i) {
     return p && i<p->names.size() ? p->names[i].c_str() : nullptr;
 }
 uint32_t dd_duration(const DD_Plan *p) { return p ? p->duration : 0; }
+int32_t dd_required_clips(const DD_Plan *p, uint32_t *output, uint32_t capacity, uint32_t *required) {
+    if (!p || !required) return DD_INVALID;
+    if (p->cancelled) return DD_CANCELLED;
+    std::array<bool,max_clips> used{};
+    const auto add=[&](int clip) { if (clip>=0) used[size_t(clip)]=true; };
+    for (const auto &layer:p->scene->before) add(layer.clip);
+    for (const auto &layer:p->scene->after) add(layer.clip);
+    for (const auto &actor:p->actors) add(p->bundle->actors.at(actor.content).idle);
+    for (int clip:p->final_held) add(clip);
+    for (const auto &beat:p->beats) {
+        for (int clip:beat.held) add(clip);
+        for (int clip:beat.terminal_poses) add(clip);
+        add(beat.hit); add(beat.approach.clip); add(beat.retreat.clip);
+        const Action *action=action_for(beat);
+        if (action) {
+            add(action->clip);
+            for (const auto &layer:action->layers) add(layer.clip);
+        }
+    }
+    uint32_t count=0;
+    for (bool present:used) if (present) ++count;
+    *required=count;
+    if (capacity<count || (!output && count)) return DD_CAPACITY;
+    uint32_t index=0;
+    for (uint32_t i=0;i<used.size();++i) if (used[i]) output[index++]=i;
+    return int32_t(count);
+}
 int32_t dd_sample(const DD_Plan *p, uint32_t scene_ms, uint32_t beat_ms,
                   DD_Picture *output, uint32_t capacity, uint32_t *required) {
     if (!p || !required) return DD_INVALID;

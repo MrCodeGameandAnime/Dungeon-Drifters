@@ -3,6 +3,10 @@
 #include <algorithm>
 #include <cmath>
 #include <vector>
+#ifdef DD_PRESENTATION_PROOF
+#include "portable_scene.hpp"
+#include <limits>
+#endif
 
 namespace {
 using Point = std::pair<float, float>;
@@ -32,6 +36,14 @@ bool SceneRenderer::load() {
         return false;
     }
     SDL_free(data);
+#ifdef DD_PRESENTATION_PROOF
+#ifdef DD_PRESENTATION_BENCHMARK
+    if (skip_proof_) return catalog_.contains("scenes") && catalog_.contains("clips");
+#endif
+    auto proof = std::make_unique<PortableScene>();
+    if (proof->load(root_ + "/../presentation-proof/bundle.json")) proof_ = std::move(proof);
+    else SDL_Log("Portable presentation unavailable; retaining the existing renderer.");
+#endif
     return catalog_.contains("scenes") && catalog_.contains("clips");
 }
 
@@ -40,7 +52,132 @@ void SceneRenderer::reset() {
     textures_.clear();
     bytes_ = 0;
     scene_.clear();
+#ifdef DD_PRESENTATION_PROOF
+    prepared_generation_ = 0; markers_.clear();
+#endif
 }
+
+#ifdef DD_PRESENTATION_PROOF
+bool SceneRenderer::prepare_proof_textures() {
+    if (!proof_) return false;
+    if (prepared_generation_ == proof_->generation()) return true;
+    for (const auto &clip : proof_->dependencies()) if (!texture(clip)) return false;
+    prepared_generation_ = proof_->generation();
+    return true;
+}
+
+bool SceneRenderer::begin_proof(const std::string &scene, const Json &combat, const std::string &preview,
+                                const Json &events) {
+    if (!proof_ || !proof_->begin(scene, combat, preview, events)) return false;
+    if (scene != scene_) { reset(); scene_ = scene; }
+    if (!prepare_proof_textures()) { proof_->stop(); return false; }
+    return true;
+}
+uint32_t SceneRenderer::proof_duration() const { return proof_ ? proof_->duration() : 0; }
+void SceneRenderer::advance_proof(uint32_t ms, bool silent) {
+    if (proof_) {
+        const int count = proof_->advance(ms, silent);
+#ifdef DD_GAME_SMOKE
+        if (!silent && count > 0) proof_cues_ += count;
+#else
+        (void)count;
+#endif
+    }
+}
+void SceneRenderer::end_proof() { if (proof_) proof_->stop(); markers_.clear(); }
+
+#ifdef DD_PRESENTATION_BENCHMARK
+void SceneRenderer::benchmark_legacy() { skip_proof_ = true; proof_.reset(); }
+
+bool SceneRenderer::benchmark_cache() {
+    if (!proof_ || !proof_->playing()) return false;
+    const uint32_t duration = proof_->duration();
+    if (!duration || duration > 30000) return false;
+    replay_frames_.clear();
+    for (uint32_t t = 0; t < duration; t += 16) {
+        const int count = proof_->sample(t, t);
+        if (count < 0) return false;
+        auto &frame = replay_frames_.emplace_back();
+        for (int i = 0; i < count; ++i) frame.push_back(proof_->picture(i));
+    }
+    return true;
+}
+#endif
+
+std::string SceneRenderer::target_at(float x, float y) const {
+    const SDL_FPoint p = {x, y};
+    for (const auto &marker : markers_) if (SDL_PointInRectFloat(&p, &marker.rect)) return marker.id;
+    return "";
+}
+
+bool SceneRenderer::draw_proof(uint64_t time_ms, uint64_t beat_ms, const std::string &target, bool combat) {
+    constexpr auto max_ms = std::numeric_limits<uint32_t>::max();
+    const std::vector<DD_Picture> *cached = nullptr;
+    int count;
+#ifdef DD_PRESENTATION_BENCHMARK
+    if (replay_ && !replay_frames_.empty() && time_ms == beat_ms && beat_ms % 16 == 0 &&
+        beat_ms / 16 < replay_frames_.size()) {
+        cached = &replay_frames_[beat_ms / 16];
+        count = int(cached->size());
+        sample_ms_ = 0;
+    } else {
+        const auto start = SDL_GetPerformanceCounter();
+#endif
+        count = proof_->sample(uint32_t(time_ms % max_ms), uint32_t(std::min<uint64_t>(beat_ms, max_ms)));
+#ifdef DD_PRESENTATION_BENCHMARK
+        sample_ms_ = 1000.0 * (SDL_GetPerformanceCounter() - start) / SDL_GetPerformanceFrequency();
+    }
+#endif
+    if (count < 0) return false;
+#ifdef DD_GAME_SMOKE
+    ++proof_samples_;
+#endif
+    markers_.clear();
+#ifdef DD_PRESENTATION_BENCHMARK
+    bool shifted = false;
+    int output_width = 0, output_height = 0;
+    if (shift_actor_ && !SDL_GetRenderOutputSize(renderer_, &output_width, &output_height)) return false;
+#endif
+    for (int i = 0; i < count; ++i) {
+        const auto &p = cached ? (*cached)[i] : proof_->picture(i);
+        const char *name = proof_->clip(p.clip);
+        if (!name || !catalog_.at("clips").contains(name)) return false;
+        const auto &spec = catalog_.at("clips").at(name);
+        SDL_Texture *image = texture(name);
+        if (!image) return false;
+        const float w = spec.at("cell").at(0).get<float>(), h = spec.at("cell").at(1).get<float>();
+        const unsigned columns = spec.at("columns").get<unsigned>();
+        SDL_FRect src = {float(p.frame % columns) * w, float(p.frame / columns) * h, w, h};
+        SDL_FRect dst = {float(p.x), float(p.y), float(p.width), float(p.height)};
+        const char *id = proof_->name(p.id);
+#ifdef DD_PRESENTATION_BENCHMARK
+        if (shift_actor_ && !shifted && output_width > 0 && proof_->actor(id)) {
+            dst.x += shift_actor_ * 1920.0f / output_width;
+            shifted = true;
+        }
+#endif
+        SDL_SetTextureAlphaMod(image, Uint8(255 * std::clamp(p.opacity, 0.0, 1.0)));
+        if (!SDL_RenderTexture(renderer_, image, &src, &dst)) return false;
+        if (combat && !proof_->playing() && proof_->actor(id)) {
+            const float x = dst.x + spec.at("pivot").at(0).get<float>() * dst.w / w;
+            const float y = dst.y + spec.at("pivot").at(1).get<float>() * dst.h / h;
+            markers_.push_back({id, {x - 55, y - 24, 110, 38}});
+        }
+    }
+    for (const auto &marker : markers_) if (marker.id == target) {
+        SDL_FPoint ring[33];
+        const auto &r = marker.rect;
+        for (int i = 0; i <= 32; ++i) {
+            const double a = i * (6.283185307179586 / 32);
+            ring[i] = {r.x + r.w / 2 + float(std::cos(a)) * r.w / 2,
+                       r.y + r.h / 2 + float(std::sin(a)) * r.h / 2};
+        }
+        SDL_SetRenderDrawColor(renderer_, 232, 193, 115, 255);
+        SDL_RenderLines(renderer_, ring, 33);
+    }
+    return true;
+}
+#endif
 
 std::string SceneRenderer::scene_for(const Json &view, const Json &combat) const {
     const Json &context = combat.is_object() ? combat : view;
@@ -118,6 +255,10 @@ void SceneRenderer::trim() {
         auto oldest = textures_.end();
         for (auto it = textures_.begin(); it != textures_.end(); ++it) {
             if (it->second.used == frame_ || !it->second.ptr) continue;
+#ifdef DD_PRESENTATION_PROOF
+            if (proof_ && prepared_generation_ == proof_->generation() &&
+                std::find(proof_->dependencies().begin(), proof_->dependencies().end(), it->first) != proof_->dependencies().end()) continue;
+#endif
             if (oldest == textures_.end() || it->second.used < oldest->second.used) oldest = it;
         }
         if (oldest == textures_.end()) break;
@@ -128,10 +269,22 @@ void SceneRenderer::trim() {
 }
 
 bool SceneRenderer::draw(const std::string &scene, const Json &combat, const std::string &preview,
-                         uint64_t time_ms, const Json *event, uint64_t event_ms) {
+                         uint64_t time_ms, const Json *event, uint64_t event_ms, const std::string &selected_target) {
     if (!catalog_.at("scenes").contains(scene)) return false;
     if (scene != scene_) { reset(); scene_ = scene; }
     ++frame_;
+#ifdef DD_PRESENTATION_PROOF
+    if (proof_ && proof_->idle(scene, combat, preview)) {
+        if (prepare_proof_textures() && draw_proof(time_ms, event_ms, selected_target, combat.is_object())) {
+            trim(); return true;
+        }
+        // A lost renderer must not switch choreography halfway through a batch.
+        if (proof_->playing()) return false;
+    }
+    markers_.clear();
+#else
+    (void)selected_target;
+#endif
     const auto &scenery = catalog_.at("scenes").at(scene);
     bool ok = true;
     auto layers = [&](const Json &items) {

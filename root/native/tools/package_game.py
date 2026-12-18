@@ -44,7 +44,7 @@ def approach_catalog():
     return catalog
 
 
-def stage(output, ffmpeg):
+def stage(output, ffmpeg, proof=None):
     output = output.resolve()
     if output.exists():
         raise ValueError("output must not exist; choose a new build directory")
@@ -75,6 +75,22 @@ def stage(output, ffmpeg):
     (output / "art/catalog.json").write_text(
         json.dumps(catalog, separators=(",", ":"), ensure_ascii=True), "utf-8"
     )
+    if proof:
+        bundle = json.loads((proof / "bundle.json").read_text("utf-8"))
+        assets = json.loads((proof / "assets.native.json").read_text("utf-8"))
+        if bundle.get("schema") != 1 or set(bundle["clips"]) != set(assets):
+            raise ValueError("Invalid presentation proof package")
+        for key, asset in assets.items():
+            clip = catalog["clips"][key]
+            if clip["path"] != asset["path"] and clip["path"] != (
+                    "_encoded/" + hashlib.sha256(asset["path"].encode("utf-8")).hexdigest() + ".png"):
+                raise ValueError("Presentation path mismatch: " + key)
+            digest = hashlib.sha256((output / "art" / clip["path"]).read_bytes()).hexdigest()
+            if digest != asset["sha256"] or digest != bundle["clips"][key]["sha256"]:
+                raise ValueError("Presentation artwork mismatch: " + key)
+        (output / "presentation-proof").mkdir()
+        for name in ("bundle.json", "assets.native.json"):
+            shutil.copyfile(proof / name, output / "presentation-proof" / name)
     vendor = ROOT / "native/out/vendor"
     for name in ("NotoSans-Regular.ttf", "Noto-LICENSE.txt"):
         shutil.copyfile(vendor / name, output / "art" / name)
@@ -102,8 +118,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--ffmpeg", default="ffmpeg")
+    parser.add_argument("--presentation-proof", type=Path, help="Include the opt-in portable proof bundle")
     args = parser.parse_args()
-    stage(args.output, args.ffmpeg)
+    stage(args.output, args.ffmpeg, args.presentation_proof)
 
 
 if __name__ == "__main__":

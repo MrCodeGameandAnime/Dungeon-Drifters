@@ -7,6 +7,11 @@ def sdlRoot = new File(nativeRoot, 'out/vendor/SDL3-3.4.22')
 def gameData = project.findProperty('ddGameData') ? file(project.property('ddGameData')) :
     new File(nativeRoot, 'out/game-data-v1')
 def assetStage = layout.buildDirectory.dir('generated/dd-assets')
+def presentationProof = project.hasProperty('ddPresentationProof') && project.property('ddPresentationProof') == 'true'
+if (presentationProof) {
+    layout.buildDirectory.set(new File(nativeRoot, 'out/android-presentation-proof/app'))
+    assetStage = layout.buildDirectory.dir('generated/dd-assets')
+}
 
 android {
     namespace 'org.dungeondrifters.nativegame'
@@ -14,7 +19,7 @@ android {
     buildToolsVersion '35.0.0'
     ndkVersion '27.0.12077973'
     defaultConfig {
-        applicationId 'org.dungeondrifters.nativegame'
+        applicationId(presentationProof ? 'org.dungeondrifters.nativegame.proof' : 'org.dungeondrifters.nativegame')
         minSdk 26
         targetSdk 35
         versionCode 1
@@ -24,13 +29,17 @@ android {
             cmake {
                 arguments '-DDD_BUILD_GAME=ON', '-DANDROID_STL=c++_static',
                           '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON',
+                          "-DDD_PRESENTATION_PROOF=${presentationProof ? 'ON' : 'OFF'}",
                           "-DMICROPYTHON_SOURCE=${nativeRoot}/out/vendor/micropython"
                 targets 'main'
             }
         }
     }
     externalNativeBuild {
-        cmake { path new File(nativeRoot, 'CMakeLists.txt'); version '3.22.1' }
+        cmake {
+            path new File(nativeRoot, 'CMakeLists.txt'); version '3.22.1'
+            if (presentationProof) buildStagingDirectory new File(nativeRoot, 'out/android-presentation-proof/cxx')
+        }
     }
     sourceSets.main {
         java.srcDirs += [new File(sdlRoot, 'android-project/app/src/main/java')]

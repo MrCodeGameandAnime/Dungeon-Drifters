@@ -1,0 +1,1064 @@
+{
+  "exe_sha256": "760973587c2349bf2b0a2e0f4b89efa896ae48b9f340f9dda11fed18533a212a",
+  "fixture_sha256": "6f65840767c224bf121c92261fa1bd1a0c3e878de7657b500638b840d77f673b",
+  "visible": false,
+  "cold": [
+    {
+      "case": "branoc",
+      "device": {
+        "device_id": 6422,
+        "name": "Intel(R) HD Graphics 520",
+        "software": false,
+        "vendor_id": 32902
+      },
+      "first_present_ms": 445.9674,
+      "frame_ms": null,
+      "frames": 1,
+      "input_feedback_ms": null,
+      "max_upload_ms": 84.7318,
+      "mode": "legacy",
+      "peak_working_set_bytes": 149254144,
+      "plan_ms": 0.0002,
+      "present_ms": {
+        "max": 2.9636,
+        "median": 2.9636,
+        "p95": 2.9636,
+        "p99": 2.9636
+      },
+      "renderer": "direct3d11",
+      "sample_and_draw_ms": {
+        "max": 269.4551,
+        "median": 269.4551,
+        "p95": 269.4551,
+        "p99": 269.4551
+      },
+      "sample_bridge_ms": {
+        "max": 0.0,
+        "median": 0.0,
+        "p95": 0.0,
+        "p99": 0.0
+      },
+      "scheduled_late_frames": 0,
+      "setup_ms": 2.0326,
+      "size": [
+        1280,
+        720
+      ],
+      "texture_bytes": 56338944,
+      "visible": false,
+      "vsync": true
+    },
+    {
+      "case": "branoc",
+      "device": {
+        "device_id": 6422,
+        "name": "Intel(R) HD Graphics 520",
+        "software": false,
+        "vendor_id": 32902
+      },
+      "first_present_ms": 630.7026,
+      "frame_ms": null,
+      "frames": 1,
+      "input_feedback_ms": null,
+      "max_upload_ms": 81.8829,
+      "mode": "proof",
+      "peak_working_set_bytes": 224825344,
+      "plan_ms": 449.5128,
+      "present_ms": {
+        "max": 16.3333,
+        "median": 16.3333,
+        "p95": 16.3333,
+        "p99": 16.3333
+      },
+      "renderer": "direct3d11",
+      "sample_and_draw_ms": {
+        "max": 0.1179,
+        "median": 0.1179,
+        "p95": 0.1179,
+        "p99": 0.1179
+      },
+      "sample_bridge_ms": {
+        "max": 0.0431,
+        "median": 0.0431,
+        "p95": 0.0431,
+        "p99": 0.0431
+      },
+      "scheduled_late_frames": 0,
+      "setup_ms": 452.29,
+      "size": [
+        1280,
+        720
+      ],
+      "texture_bytes": 93956608,
+      "visible": false,
+      "vsync": true
+    },
+    {
+      "case": "branoc",
+      "device": {
+        "device_id": 6422,
+        "name": "Intel(R) HD Graphics 520",
+        "software": false,
+        "vendor_id": 32902
+      },
+      "first_present_ms": 613.963,
+      "frame_ms": null,
+      "frames": 1,
+      "input_feedback_ms": null,
+      "max_upload_ms": 80.6167,
+      "mode": "proof",
+      "peak_working_set_bytes": 224841728,
+      "plan_ms": 436.0957,
+      "present_ms": {
+        "max": 17.569,
+        "median": 17.569,
+        "p95": 17.569,
+        "p99": 17.569
+      },
+      "renderer": "direct3d11",
+      "sample_and_draw_ms": {
+        "max": 0.0972,
+        "median": 0.0972,
+        "p95": 0.0972,
+        "p99": 0.0972
+      },
+      "sample_bridge_ms": {
+        "max": 0.0207,
+        "median": 0.0207,
+        "p95": 0.0207,
+        "p99": 0.0207
+      },
+      "scheduled_late_frames": 0,
+      "setup_ms": 438.6517,
+      "size": [
+        1280,
+        720
+      ],
+      "texture_bytes": 93956608,
+      "visible": false,
+      "vsync": true
+    },
+    {
+      "case": "branoc",
+      "device": {
+        "device_id": 6422,
+        "name": "Intel(R) HD Graphics 520",
+        "software": false,
+        "vendor_id": 32902
+      },
+      "first_present_ms": 448.2596,
+      "frame_ms": null,
+      "frames": 1,
+      "input_feedback_ms": null,
+      "max_upload_ms": 84.5563,
+      "mode": "legacy",
+      "peak_working_set_bytes": 149184512,
+      "plan_ms": 0.0002,
+      "present_ms": {
+        "max": 3.1988,
+        "median": 3.1988,
+        "p95": 3.1988,
+        "p99": 3.1988
+      },
+      "renderer": "direct3d11",
+      "sample_and_draw_ms": {
+        "max": 286.4562,
+        "median": 286.4562,
+        "p95": 286.4562,
+        "p99": 286.4562
+      },
+      "sample_bridge_ms": {
+        "max": 0.0,
+        "median": 0.0,
+        "p95": 0.0,
+        "p99": 0.0
+      },
+      "scheduled_late_frames": 0,
+      "setup_ms": 1.6318,
+      "size": [
+        1280,
+        720
+      ],
+      "texture_bytes": 56338944,
+      "visible": false,
+      "vsync": true
+    },
+    {
+      "case": "branoc",
+      "device": {
+        "device_id": 6422,
+        "name": "Intel(R) HD Graphics 520",
+        "software": false,
+        "vendor_id": 32902
+      },
+      "first_present_ms": 425.3171,
+      "frame_ms": null,
+      "frames": 1,
+      "input_feedback_ms": null,
+      "max_upload_ms": 83.9161,
+      "mode": "legacy",
+      "peak_working_set_bytes": 149221376,
+      "plan_ms": 0.0002,
+      "present_ms": {
+        "max": 2.8694,
+        "median": 2.8694,
+        "p95": 2.8694,
+        "p99": 2.8694
+      },
+      "renderer": "direct3d11",
+      "sample_and_draw_ms": {
+        "max": 271.1027,
+        "median": 271.1027,
+        "p95": 271.1027,
+        "p99": 271.1027
+      },
+      "sample_bridge_ms": {
+        "max": 0.0,
+        "median": 0.0,
+        "p95": 0.0,
+        "p99": 0.0
+      },
+      "scheduled_late_frames": 0,
+      "setup_ms": 2.1086,
+      "size": [
+        1280,
+        720
+      ],
+      "texture_bytes": 56338944,
+      "visible": false,
+      "vsync": true
+    },
+    {
+      "case": "branoc",
+      "device": {
+        "device_id": 6422,
+        "name": "Intel(R) HD Graphics 520",
+        "software": false,
+        "vendor_id": 32902
+      },
+      "first_present_ms": 610.6407,
+      "frame_ms": null,
+      "frames": 1,
+      "input_feedback_ms": null,
+      "max_upload_ms": 81.9264,
+      "mode": "proof",
+      "peak_working_set_bytes": 224825344,
+      "plan_ms": 439.0222,
+      "present_ms": {
+        "max": 16.1161,
+        "median": 16.1161,
+        "p95": 16.1161,
+        "p99": 16.1161
+      },
+      "renderer": "direct3d11",
+      "sample_and_draw_ms": {
+        "max": 0.0842,
+        "median": 0.0842,
+        "p95": 0.0842,
+        "p99": 0.0842
+      },
+      "sample_bridge_ms": {
+        "max": 0.0185,
+        "median": 0.0185,
+        "p95": 0.0185,
+        "p99": 0.0185
+      },
+      "scheduled_late_frames": 0,
+      "setup_ms": 441.6255,
+      "size": [
+        1280,
+        720
+      ],
+      "texture_bytes": 93956608,
+      "visible": false,
+      "vsync": true
+    },
+    {
+      "case": "branoc",
+      "device": {
+        "device_id": 6422,
+        "name": "Intel(R) HD Graphics 520",
+        "software": false,
+        "vendor_id": 32902
+      },
+      "first_present_ms": 614.9591,
+      "frame_ms": null,
+      "frames": 1,
+      "input_feedback_ms": null,
+      "max_upload_ms": 83.0059,
+      "mode": "proof",
+      "peak_working_set_bytes": 224907264,
+      "plan_ms": 439.5044,
+      "present_ms": {
+        "max": 17.2529,
+        "median": 17.2529,
+        "p95": 17.2529,
+        "p99": 17.2529
+      },
+      "renderer": "direct3d11",
+      "sample_and_draw_ms": {
+        "max": 0.1159,
+        "median": 0.1159,
+        "p95": 0.1159,
+        "p99": 0.1159
+      },
+      "sample_bridge_ms": {
+        "max": 0.0217,
+        "median": 0.0217,
+        "p95": 0.0217,
+        "p99": 0.0217
+      },
+      "scheduled_late_frames": 0,
+      "setup_ms": 442.1342,
+      "size": [
+        1280,
+        720
+      ],
+      "texture_bytes": 93956608,
+      "visible": false,
+      "vsync": true
+    },
+    {
+      "case": "branoc",
+      "device": {
+        "device_id": 6422,
+        "name": "Intel(R) HD Graphics 520",
+        "software": false,
+        "vendor_id": 32902
+      },
+      "first_present_ms": 428.1093,
+      "frame_ms": null,
+      "frames": 1,
+      "input_feedback_ms": null,
+      "max_upload_ms": 83.7652,
+      "mode": "legacy",
+      "peak_working_set_bytes": 149168128,
+      "plan_ms": 0.0002,
+      "present_ms": {
+        "max": 3.044,
+        "median": 3.044,
+        "p95": 3.044,
+        "p99": 3.044
+      },
+      "renderer": "direct3d11",
+      "sample_and_draw_ms": {
+        "max": 271.916,
+        "median": 271.916,
+        "p95": 271.916,
+        "p99": 271.916
+      },
+      "sample_bridge_ms": {
+        "max": 0.0,
+        "median": 0.0,
+        "p95": 0.0,
+        "p99": 0.0
+      },
+      "scheduled_late_frames": 0,
+      "setup_ms": 1.5079,
+      "size": [
+        1280,
+        720
+      ],
+      "texture_bytes": 56338944,
+      "visible": false,
+      "vsync": true
+    },
+    {
+      "case": "branoc",
+      "device": {
+        "device_id": 6422,
+        "name": "Intel(R) HD Graphics 520",
+        "software": false,
+        "vendor_id": 32902
+      },
+      "first_present_ms": 428.9572,
+      "frame_ms": null,
+      "frames": 1,
+      "input_feedback_ms": null,
+      "max_upload_ms": 86.1549,
+      "mode": "legacy",
+      "peak_working_set_bytes": 149184512,
+      "plan_ms": 0.0001,
+      "present_ms": {
+        "max": 3.0723,
+        "median": 3.0723,
+        "p95": 3.0723,
+        "p99": 3.0723
+      },
+      "renderer": "direct3d11",
+      "sample_and_draw_ms": {
+        "max": 272.7799,
+        "median": 272.7799,
+        "p95": 272.7799,
+        "p99": 272.7799
+      },
+      "sample_bridge_ms": {
+        "max": 0.0,
+        "median": 0.0,
+        "p95": 0.0,
+        "p99": 0.0
+      },
+      "scheduled_late_frames": 0,
+      "setup_ms": 1.4885,
+      "size": [
+        1280,
+        720
+      ],
+      "texture_bytes": 56338944,
+      "visible": false,
+      "vsync": true
+    },
+    {
+      "case": "branoc",
+      "device": {
+        "device_id": 6422,
+        "name": "Intel(R) HD Graphics 520",
+        "software": false,
+        "vendor_id": 32902
+      },
+      "first_present_ms": 599.5754,
+      "frame_ms": null,
+      "frames": 1,
+      "input_feedback_ms": null,
+      "max_upload_ms": 82.1961,
+      "mode": "proof",
+      "peak_working_set_bytes": 224808960,
+      "plan_ms": 430.6209,
+      "present_ms": {
+        "max": 15.828,
+        "median": 15.828,
+        "p95": 15.828,
+        "p99": 15.828
+      },
+      "renderer": "direct3d11",
+      "sample_and_draw_ms": {
+        "max": 0.1239,
+        "median": 0.1239,
+        "p95": 0.1239,
+        "p99": 0.1239
+      },
+      "sample_bridge_ms": {
+        "max": 0.0278,
+        "median": 0.0278,
+        "p95": 0.0278,
+        "p99": 0.0278
+      },
+      "scheduled_late_frames": 0,
+      "setup_ms": 433.1564,
+      "size": [
+        1280,
+        720
+      ],
+      "texture_bytes": 93956608,
+      "visible": false,
+      "vsync": true
+    }
+  ],
+  "warm": [
+    {
+      "case": "branoc",
+      "device": {
+        "device_id": 6422,
+        "name": "Intel(R) HD Graphics 520",
+        "software": false,
+        "vendor_id": 32902
+      },
+      "first_present_ms": 424.3498,
+      "frame_ms": {
+        "max": 22.4256,
+        "median": 16.6751,
+        "p95": 16.6932,
+        "p99": 17.0821
+      },
+      "frames": 3596,
+      "input_feedback_ms": {
+        "max": 17.076,
+        "median": 16.6922,
+        "p95": 16.8625,
+        "p99": 17.0468
+      },
+      "max_upload_ms": 85.049,
+      "mode": "legacy",
+      "peak_working_set_bytes": 151478272,
+      "plan_ms": 0.0001,
+      "present_ms": {
+        "max": 20.7383,
+        "median": 0.36,
+        "p95": 7.6929,
+        "p99": 10.0117
+      },
+      "renderer": "direct3d11",
+      "sample_and_draw_ms": {
+        "max": 0.5296,
+        "median": 0.0641,
+        "p95": 0.0909,
+        "p99": 0.143
+      },
+      "sample_bridge_ms": {
+        "max": 0.0,
+        "median": 0.0,
+        "p95": 0.0,
+        "p99": 0.0
+      },
+      "scheduled_late_frames": 0,
+      "setup_ms": 1.5345,
+      "size": [
+        1280,
+        720
+      ],
+      "texture_bytes": 56338944,
+      "visible": false,
+      "vsync": true
+    },
+    {
+      "case": "branoc",
+      "device": {
+        "device_id": 6422,
+        "name": "Intel(R) HD Graphics 520",
+        "software": false,
+        "vendor_id": 32902
+      },
+      "first_present_ms": 606.957,
+      "frame_ms": {
+        "max": 19.6071,
+        "median": 16.6749,
+        "p95": 16.6968,
+        "p99": 17.0192
+      },
+      "frames": 3597,
+      "input_feedback_ms": {
+        "max": 18.2083,
+        "median": 16.667,
+        "p95": 16.9923,
+        "p99": 17.324
+      },
+      "max_upload_ms": 81.1657,
+      "mode": "proof",
+      "peak_working_set_bytes": 227131392,
+      "plan_ms": 430.449,
+      "present_ms": {
+        "max": 19.367,
+        "median": 1.0209,
+        "p95": 9.1053,
+        "p99": 10.7518
+      },
+      "renderer": "direct3d11",
+      "sample_and_draw_ms": {
+        "max": 0.5677,
+        "median": 0.0351,
+        "p95": 0.053,
+        "p99": 0.0927
+      },
+      "sample_bridge_ms": {
+        "max": 0.1842,
+        "median": 0.004,
+        "p95": 0.0053,
+        "p99": 0.0152
+      },
+      "scheduled_late_frames": 0,
+      "setup_ms": 433.0403,
+      "size": [
+        1280,
+        720
+      ],
+      "texture_bytes": 93956608,
+      "visible": false,
+      "vsync": true
+    },
+    {
+      "case": "branoc",
+      "device": {
+        "device_id": 6422,
+        "name": "Intel(R) HD Graphics 520",
+        "software": false,
+        "vendor_id": 32902
+      },
+      "first_present_ms": 610.3932,
+      "frame_ms": {
+        "max": 17.5976,
+        "median": 16.6746,
+        "p95": 16.6901,
+        "p99": 16.7306
+      },
+      "frames": 3599,
+      "input_feedback_ms": {
+        "max": 16.8663,
+        "median": 16.6887,
+        "p95": 16.7576,
+        "p99": 16.8047
+      },
+      "max_upload_ms": 81.0072,
+      "mode": "proof",
+      "peak_working_set_bytes": 227127296,
+      "plan_ms": 427.4346,
+      "present_ms": {
+        "max": 5.9715,
+        "median": 0.3127,
+        "p95": 4.1267,
+        "p99": 5.5786
+      },
+      "renderer": "direct3d11",
+      "sample_and_draw_ms": {
+        "max": 0.3176,
+        "median": 0.0332,
+        "p95": 0.0497,
+        "p99": 0.0836
+      },
+      "sample_bridge_ms": {
+        "max": 0.1869,
+        "median": 0.0038,
+        "p95": 0.0052,
+        "p99": 0.0122
+      },
+      "scheduled_late_frames": 0,
+      "setup_ms": 430.0558,
+      "size": [
+        1280,
+        720
+      ],
+      "texture_bytes": 93956608,
+      "visible": false,
+      "vsync": true
+    },
+    {
+      "case": "branoc",
+      "device": {
+        "device_id": 6422,
+        "name": "Intel(R) HD Graphics 520",
+        "software": false,
+        "vendor_id": 32902
+      },
+      "first_present_ms": 425.239,
+      "frame_ms": {
+        "max": 28.6869,
+        "median": 16.6754,
+        "p95": 16.6974,
+        "p99": 17.2436
+      },
+      "frames": 3594,
+      "input_feedback_ms": {
+        "max": 16.9092,
+        "median": 16.6701,
+        "p95": 16.7979,
+        "p99": 16.8379
+      },
+      "max_upload_ms": 82.122,
+      "mode": "legacy",
+      "peak_working_set_bytes": 151437312,
+      "plan_ms": 0.0001,
+      "present_ms": {
+        "max": 11.6768,
+        "median": 0.4104,
+        "p95": 9.6238,
+        "p99": 11.2364
+      },
+      "renderer": "direct3d11",
+      "sample_and_draw_ms": {
+        "max": 1.8413,
+        "median": 0.0668,
+        "p95": 0.0949,
+        "p99": 0.1583
+      },
+      "sample_bridge_ms": {
+        "max": 0.0,
+        "median": 0.0,
+        "p95": 0.0,
+        "p99": 0.0
+      },
+      "scheduled_late_frames": 2,
+      "setup_ms": 1.4638,
+      "size": [
+        1280,
+        720
+      ],
+      "texture_bytes": 56338944,
+      "visible": false,
+      "vsync": true
+    },
+    {
+      "case": "branoc",
+      "device": {
+        "device_id": 6422,
+        "name": "Intel(R) HD Graphics 520",
+        "software": false,
+        "vendor_id": 32902
+      },
+      "first_present_ms": 430.1285,
+      "frame_ms": {
+        "max": 21.5741,
+        "median": 16.6754,
+        "p95": 16.6945,
+        "p99": 16.8898
+      },
+      "frames": 3597,
+      "input_feedback_ms": {
+        "max": 17.0574,
+        "median": 16.6904,
+        "p95": 16.8956,
+        "p99": 17.0237
+      },
+      "max_upload_ms": 86.0847,
+      "mode": "legacy",
+      "peak_working_set_bytes": 151449600,
+      "plan_ms": 0.0001,
+      "present_ms": {
+        "max": 10.7961,
+        "median": 0.386,
+        "p95": 7.1655,
+        "p99": 10.14
+      },
+      "renderer": "direct3d11",
+      "sample_and_draw_ms": {
+        "max": 0.7368,
+        "median": 0.0638,
+        "p95": 0.0922,
+        "p99": 0.1381
+      },
+      "sample_bridge_ms": {
+        "max": 0.0,
+        "median": 0.0,
+        "p95": 0.0,
+        "p99": 0.0
+      },
+      "scheduled_late_frames": 0,
+      "setup_ms": 1.704,
+      "size": [
+        1280,
+        720
+      ],
+      "texture_bytes": 56338944,
+      "visible": false,
+      "vsync": true
+    },
+    {
+      "case": "branoc",
+      "device": {
+        "device_id": 6422,
+        "name": "Intel(R) HD Graphics 520",
+        "software": false,
+        "vendor_id": 32902
+      },
+      "first_present_ms": 601.817,
+      "frame_ms": {
+        "max": 17.7165,
+        "median": 16.6746,
+        "p95": 16.6915,
+        "p99": 16.7437
+      },
+      "frames": 3599,
+      "input_feedback_ms": {
+        "max": 17.1103,
+        "median": 16.6645,
+        "p95": 16.7704,
+        "p99": 16.9282
+      },
+      "max_upload_ms": 80.9324,
+      "mode": "proof",
+      "peak_working_set_bytes": 227106816,
+      "plan_ms": 434.9308,
+      "present_ms": {
+        "max": 10.4977,
+        "median": 0.3317,
+        "p95": 8.272,
+        "p99": 9.7782
+      },
+      "renderer": "direct3d11",
+      "sample_and_draw_ms": {
+        "max": 0.7197,
+        "median": 0.0331,
+        "p95": 0.0484,
+        "p99": 0.0744
+      },
+      "sample_bridge_ms": {
+        "max": 0.0542,
+        "median": 0.0037,
+        "p95": 0.005,
+        "p99": 0.0079
+      },
+      "scheduled_late_frames": 0,
+      "setup_ms": 438.4994,
+      "size": [
+        1280,
+        720
+      ],
+      "texture_bytes": 93956608,
+      "visible": false,
+      "vsync": true
+    },
+    {
+      "case": "branoc",
+      "device": {
+        "device_id": 6422,
+        "name": "Intel(R) HD Graphics 520",
+        "software": false,
+        "vendor_id": 32902
+      },
+      "first_present_ms": 657.4434,
+      "frame_ms": {
+        "max": 17.9624,
+        "median": 16.6752,
+        "p95": 16.6925,
+        "p99": 16.7628
+      },
+      "frames": 3598,
+      "input_feedback_ms": {
+        "max": 17.5112,
+        "median": 16.683,
+        "p95": 16.813,
+        "p99": 16.8527
+      },
+      "max_upload_ms": 97.1906,
+      "mode": "proof",
+      "peak_working_set_bytes": 227098624,
+      "plan_ms": 483.4144,
+      "present_ms": {
+        "max": 4.2581,
+        "median": 0.3637,
+        "p95": 2.8764,
+        "p99": 3.7804
+      },
+      "renderer": "direct3d11",
+      "sample_and_draw_ms": {
+        "max": 0.1621,
+        "median": 0.0339,
+        "p95": 0.0506,
+        "p99": 0.0719
+      },
+      "sample_bridge_ms": {
+        "max": 0.0821,
+        "median": 0.0041,
+        "p95": 0.0053,
+        "p99": 0.0125
+      },
+      "scheduled_late_frames": 0,
+      "setup_ms": 486.2051,
+      "size": [
+        1280,
+        720
+      ],
+      "texture_bytes": 93956608,
+      "visible": false,
+      "vsync": true
+    },
+    {
+      "case": "branoc",
+      "device": {
+        "device_id": 6422,
+        "name": "Intel(R) HD Graphics 520",
+        "software": false,
+        "vendor_id": 32902
+      },
+      "first_present_ms": 422.7554,
+      "frame_ms": {
+        "max": 17.5934,
+        "median": 16.6748,
+        "p95": 16.6916,
+        "p99": 16.7621
+      },
+      "frames": 3599,
+      "input_feedback_ms": {
+        "max": 16.7714,
+        "median": 16.6591,
+        "p95": 16.7181,
+        "p99": 16.7481
+      },
+      "max_upload_ms": 82.5905,
+      "mode": "legacy",
+      "peak_working_set_bytes": 151482368,
+      "plan_ms": 0.0001,
+      "present_ms": {
+        "max": 11.1033,
+        "median": 0.4253,
+        "p95": 8.6752,
+        "p99": 10.4304
+      },
+      "renderer": "direct3d11",
+      "sample_and_draw_ms": {
+        "max": 0.3572,
+        "median": 0.0638,
+        "p95": 0.0902,
+        "p99": 0.1361
+      },
+      "sample_bridge_ms": {
+        "max": 0.0,
+        "median": 0.0,
+        "p95": 0.0,
+        "p99": 0.0
+      },
+      "scheduled_late_frames": 0,
+      "setup_ms": 1.5979,
+      "size": [
+        1280,
+        720
+      ],
+      "texture_bytes": 56338944,
+      "visible": false,
+      "vsync": true
+    },
+    {
+      "case": "branoc",
+      "device": {
+        "device_id": 6422,
+        "name": "Intel(R) HD Graphics 520",
+        "software": false,
+        "vendor_id": 32902
+      },
+      "first_present_ms": 430.7458,
+      "frame_ms": {
+        "max": 19.4613,
+        "median": 16.6748,
+        "p95": 16.6922,
+        "p99": 16.8393
+      },
+      "frames": 3598,
+      "input_feedback_ms": {
+        "max": 19.5802,
+        "median": 16.6618,
+        "p95": 16.785,
+        "p99": 17.0408
+      },
+      "max_upload_ms": 83.3446,
+      "mode": "legacy",
+      "peak_working_set_bytes": 151498752,
+      "plan_ms": 0.0002,
+      "present_ms": {
+        "max": 11.2486,
+        "median": 0.4207,
+        "p95": 8.7058,
+        "p99": 10.7813
+      },
+      "renderer": "direct3d11",
+      "sample_and_draw_ms": {
+        "max": 1.0033,
+        "median": 0.0671,
+        "p95": 0.0875,
+        "p99": 0.1335
+      },
+      "sample_bridge_ms": {
+        "max": 0.0,
+        "median": 0.0,
+        "p95": 0.0,
+        "p99": 0.0
+      },
+      "scheduled_late_frames": 0,
+      "setup_ms": 2.5044,
+      "size": [
+        1280,
+        720
+      ],
+      "texture_bytes": 56338944,
+      "visible": false,
+      "vsync": true
+    },
+    {
+      "case": "branoc",
+      "device": {
+        "device_id": 6422,
+        "name": "Intel(R) HD Graphics 520",
+        "software": false,
+        "vendor_id": 32902
+      },
+      "first_present_ms": 658.8305,
+      "frame_ms": {
+        "max": 27.1204,
+        "median": 16.6748,
+        "p95": 16.701,
+        "p99": 17.2903
+      },
+      "frames": 3594,
+      "input_feedback_ms": {
+        "max": 16.848,
+        "median": 16.6851,
+        "p95": 16.8357,
+        "p99": 16.8446
+      },
+      "max_upload_ms": 89.7043,
+      "mode": "proof",
+      "peak_working_set_bytes": 227086336,
+      "plan_ms": 481.5759,
+      "present_ms": {
+        "max": 20.7071,
+        "median": 0.4088,
+        "p95": 2.9481,
+        "p99": 4.0577
+      },
+      "renderer": "direct3d11",
+      "sample_and_draw_ms": {
+        "max": 6.404,
+        "median": 0.0353,
+        "p95": 0.0532,
+        "p99": 0.0922
+      },
+      "sample_bridge_ms": {
+        "max": 2.5227,
+        "median": 0.0041,
+        "p95": 0.0049,
+        "p99": 0.0147
+      },
+      "scheduled_late_frames": 1,
+      "setup_ms": 484.6833,
+      "size": [
+        1280,
+        720
+      ],
+      "texture_bytes": 93956608,
+      "visible": false,
+      "vsync": true
+    }
+  ],
+  "equal_packet_replay": {
+    "case": "branoc",
+    "device": {
+      "device_id": 6422,
+      "name": "Intel(R) HD Graphics 520",
+      "software": false,
+      "vendor_id": 32902
+    },
+    "first_present_ms": 696.9347,
+    "frame_ms": {
+      "max": 76.2737,
+      "median": 16.6749,
+      "p95": 16.6945,
+      "p99": 17.1399
+    },
+    "frames": 597,
+    "input_feedback_ms": {
+      "max": 16.7523,
+      "median": 16.6455,
+      "p95": 16.7514,
+      "p99": 16.7514
+    },
+    "max_upload_ms": 99.1523,
+    "mode": "replay",
+    "peak_working_set_bytes": 227074048,
+    "plan_ms": 494.6388,
+    "present_ms": {
+      "max": 76.2325,
+      "median": 6.0689,
+      "p95": 11.3629,
+      "p99": 12.4963
+    },
+    "renderer": "direct3d11",
+    "sample_and_draw_ms": {
+      "max": 0.7777,
+      "median": 0.0329,
+      "p95": 0.0487,
+      "p99": 0.0635
+    },
+    "sample_bridge_ms": {
+      "max": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+    },
+    "scheduled_late_frames": 1,
+    "setup_ms": 497.3315,
+    "size": [
+      1280,
+      720
+    ],
+    "texture_bytes": 93956608,
+    "visible": false,
+    "vsync": true
+  }
+}

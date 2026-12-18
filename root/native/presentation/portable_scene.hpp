@@ -1,0 +1,41 @@
+#pragma once
+
+#include "dd_present.h"
+#include "json.hpp"
+#include <array>
+#include <string>
+#include <vector>
+
+// Owns one evaluator bundle and one current plan. It never calls the game runtime.
+class PortableScene {
+public:
+    using Json = nlohmann::json;
+    ~PortableScene();
+    bool load(const std::string &path);
+    bool idle(const std::string &scene, const Json &combat, const std::string &preview);
+    bool begin(const std::string &scene, const Json &combat, const std::string &preview, const Json &events);
+    void stop();
+    bool playing() const { return playing_; }
+    uint64_t generation() const { return generation_; }
+    uint32_t duration() const;
+    int sample(uint32_t scene_ms, uint32_t beat_ms);
+    int advance(uint32_t beat_ms, bool silent);
+    const DD_Picture &picture(int i) const { return pictures_[i]; }
+    const char *clip(uint32_t id) const;
+    const char *name(uint32_t id) const;
+    bool actor(const char *id) const;
+    const std::vector<std::string> &dependencies() const { return dependencies_; }
+
+private:
+    Json roster(const Json &combat, const std::string &preview) const;
+    bool prepare(const std::string &scene, const Json &actors, const Json &events, bool playing);
+    DD_Bundle *bundle_ = nullptr;
+    DD_Plan *plan_ = nullptr;
+    Json actors_;
+    std::string scene_;
+    std::array<DD_Picture, 128> pictures_{};
+    std::array<DD_Cue, 256> cues_{};
+    std::vector<std::string> dependencies_;
+    bool playing_ = false;
+    uint64_t generation_ = 0;
+};

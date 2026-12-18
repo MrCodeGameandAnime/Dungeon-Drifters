@@ -1,0 +1,84 @@
+#include "portable_scene.hpp"
+
+#include <fstream>
+
+PortableScene::~PortableScene() {
+    stop();
+    if (bundle_) dd_release_bundle(bundle_);
+}
+
+bool PortableScene::load(const std::string &path) {
+    std::ifstream file(path, std::ios::binary);
+    if (!file || bundle_) return false;
+    try {
+        const std::string bytes((std::istreambuf_iterator<char>(file)), {});
+        bundle_ = dd_load(bytes.data(), bytes.size());
+        return bundle_ != nullptr;
+    } catch (const Json::exception &) { return false; }
+}
+
+PortableScene::Json PortableScene::roster(const Json &combat, const std::string &preview) const {
+    if (combat.is_object() && combat.contains("combatants")) return combat.at("combatants");
+    return Json::array({{{"instance_id", "explorer"}, {"content_id", preview},
+                          {"side", "drifter"}, {"alive", true}}});
+}
+
+bool PortableScene::prepare(const std::string &scene, const Json &actors, const Json &events, bool playing) {
+    if (!bundle_) return false;
+    const Json input = {{"scene", scene}, {"actors", actors}, {"events", events}};
+    const std::string wire = input.dump();
+    DD_Plan *next = dd_prepare(bundle_, wire.data(), wire.size());
+    if (!next) return false;
+    // The evaluator owns the dependency list as well as the picture decisions.
+    std::array<uint32_t, DD_MAX_CLIPS> ids{};
+    uint32_t required = 0;
+    const int count = dd_required_clips(next, ids.data(), ids.size(), &required);
+    if (count < 0) { dd_release_plan(next); return false; }
+    std::vector<std::string> clips;
+    for (int i = 0; i < count; ++i) {
+        const char *name = dd_clip_name(bundle_, ids[size_t(i)]);
+        if (!name) { dd_release_plan(next); return false; }
+        clips.emplace_back(name);
+    }
+    stop();
+    plan_ = next; scene_ = scene; actors_ = actors; playing_ = playing; ++generation_;
+    dependencies_ = std::move(clips);
+    return true;
+}
+
+bool PortableScene::idle(const std::string &scene, const Json &combat, const std::string &preview) {
+    if (playing_) return true;
+    if (plan_ && scene_ == scene) {
+        if (combat.is_object() && combat.contains("combatants") && actors_ == combat.at("combatants")) return true;
+        if (!combat.is_object() && actors_.is_array() && actors_.size() == 1 &&
+            actors_.at(0).at("content_id") == preview) return true;
+    }
+    const Json actors = roster(combat, preview);
+    return prepare(scene, actors, Json::array(), false);
+}
+
+bool PortableScene::begin(const std::string &scene, const Json &combat, const std::string &preview, const Json &events) {
+    return events.is_array() && !events.empty() && prepare(scene, roster(combat, preview), events, true);
+}
+
+void PortableScene::stop() {
+    if (plan_) dd_release_plan(plan_);
+    plan_ = nullptr; playing_ = false; scene_.clear(); actors_ = nullptr; dependencies_.clear();
+}
+
+uint32_t PortableScene::duration() const { return dd_duration(plan_); }
+int PortableScene::sample(uint32_t scene_ms, uint32_t beat_ms) {
+    uint32_t required = 0;
+    return dd_sample(plan_, scene_ms, beat_ms, pictures_.data(), uint32_t(pictures_.size()), &required);
+}
+int PortableScene::advance(uint32_t beat_ms, bool silent) {
+    uint32_t required = 0;
+    return dd_advance(plan_, beat_ms, silent ? 1 : 0, cues_.data(), uint32_t(cues_.size()), &required);
+}
+const char *PortableScene::clip(uint32_t id) const { return dd_clip_name(bundle_, id); }
+const char *PortableScene::name(uint32_t id) const { return dd_name(plan_, id); }
+bool PortableScene::actor(const char *id) const {
+    if (!id || !actors_.is_array()) return false;
+    for (const auto &a : actors_) if (a.at("instance_id") == id) return true;
+    return false;
+}

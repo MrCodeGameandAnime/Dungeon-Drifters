@@ -46,6 +46,10 @@ and silent advancement consumes cues without emitting them. Cancellation
 invalidates both operations. Hosts own generation, scheduling, drawing, input,
 audio and fallback; none of these calls may submit a gameplay command.
 
+`dd_required_clips` returns a sorted, unique, conservative list of clip IDs for
+preloading a plan. A short buffer reports the required count without writing.
+The list includes all clips the plan may sample, not just the first frame.
+
 ## Browser proof
 
 Build into a new directory with Emscripten 7.0.5 at revision

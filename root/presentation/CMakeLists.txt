@@ -12,7 +12,7 @@ target_include_directories(dd_present PUBLIC include PRIVATE "${DD_JSON_INCLUDE_
 set_target_properties(dd_present PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 include(CTest)
-if(BUILD_TESTING AND NOT EMSCRIPTEN)
+if(BUILD_TESTING AND NOT EMSCRIPTEN AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     add_executable(dd-present-check tests/check.cpp)
     target_include_directories(dd-present-check PRIVATE "${DD_JSON_INCLUDE_DIR}" src)
     target_link_libraries(dd-present-check PRIVATE dd_present)

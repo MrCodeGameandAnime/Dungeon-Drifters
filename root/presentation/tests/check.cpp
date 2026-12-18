@@ -50,6 +50,28 @@ void compare(const DD_Plan *plan, const DD_Bundle *bundle, const Json &data, uin
     int count=dd_sample(plan,time,time,out.data(),out.size(),&required);
     compare_pictures(plan,bundle,data,out,count,expected,label);
 }
+void dependency_checks(const DD_Plan *plan) {
+    std::array<uint32_t,DD_MAX_CLIPS> clips;
+    clips.fill(UINT32_MAX);
+    uint32_t required=0;
+    check(dd_required_clips(plan,clips.data(),0,&required)==DD_CAPACITY && required>0 &&
+          clips[0]==UINT32_MAX,"short dependency buffer");
+    const int n=dd_required_clips(plan,clips.data(),clips.size(),&required);
+    check(n==int(required) && n>0,"dependency count");
+    std::array<bool,DD_MAX_CLIPS> used{};
+    for (int i=0;i<n;++i) {
+        check(clips[i]<used.size() && (!i || clips[i]>clips[i-1]),"dependency order");
+        used[clips[i]]=true;
+    }
+    std::array<DD_Picture,128> pictures;
+    auto sample=[&](uint32_t time) {
+        const int count=dd_sample(plan,time,time,pictures.data(),pictures.size(),&required);
+        check(count>=0,"dependency sample");
+        for (int i=0;i<count;++i) check(pictures[i].clip<used.size() && used[pictures[i].clip],"missing dependency");
+    };
+    for (uint32_t t=0;t<=dd_duration(plan);++t) sample(t);
+    sample(UINT32_MAX);
+}
 void negative_controls(const DD_Plan *p, const DD_Bundle *b, const Json &data, const Json &expected, uint32_t ms) {
     std::array<DD_Picture,128> good; uint32_t need=0;
     int n=dd_sample(p,ms,ms,good.data(),good.size(),&need);
@@ -76,6 +98,7 @@ void cursor_checks(const DD_Bundle *bundle, const Json &request) {
     multiple["actors"].push_back(extra); second["target_instance_id"]="enemy:2";
     multiple.erase("event"); multiple["events"]={first,second};
     std::unique_ptr<DD_Plan,decltype(&dd_release_plan)> p(open(multiple),dd_release_plan);
+    dependency_checks(p.get());
     uint32_t need=0; std::array<DD_Cue,4> out;
     check(dd_advance(p.get(),UINT32_MAX,0,out.data(),1,&need)==DD_CAPACITY && need==2,"short cue buffer");
     check(dd_advance(p.get(),UINT32_MAX,0,out.data(),out.size(),&need)==2,"ordered cues");
@@ -150,6 +173,7 @@ int main(int argc, char **argv) {
             auto encoded=request.dump();
             std::unique_ptr<DD_Plan,decltype(&dd_release_plan)> p(dd_prepare(b.get(),encoded.data(),encoded.size()),dd_release_plan);
             check(bool(p),name+": "+dd_error());
+            dependency_checks(p.get());
             for (const auto &s:c.at("samples")) {
                 uint32_t time=s.at("time");
                 compare(p.get(),b.get(),data,time,s.at("pictures"),name+" @"+std::to_string(time)); ++samples;
@@ -171,6 +195,7 @@ int main(int argc, char **argv) {
                 check(dd_advance(p.get(),UINT32_MAX,0,out.data(),out.size(),&need)==0,"duplicate cue");
             }
             dd_cancel(p.get());
+            check(dd_required_clips(p.get(),nullptr,0,&need)==DD_CANCELLED,"cancel dependencies");
             check(dd_sample(p.get(),0,0,nullptr,0,&need)==DD_CANCELLED,"cancel sample");
             check(dd_advance(p.get(),UINT32_MAX,0,out.data(),out.size(),&need)==DD_CANCELLED || c.at("cues").empty(),"cancel advance");
         }

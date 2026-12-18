@@ -1,0 +1,193 @@
+#include "scene_renderer.hpp"
+
+#include <algorithm>
+#include <fstream>
+#include <iostream>
+#include <vector>
+#ifdef _WIN32
+#define NOMINMAX
+#include <windows.h>
+#include <d3d11.h>
+#include <dxgi1_2.h>
+#include <psapi.h>
+#endif
+
+namespace {
+double ms(uint64_t ticks) {
+    return 1000.0 * ticks / SDL_GetPerformanceFrequency();
+}
+
+Json summary(std::vector<double> values) {
+    if (values.empty()) return nullptr;
+    std::sort(values.begin(), values.end());
+    const auto at = [&](size_t p) { return values[(values.size() - 1) * p / 100]; };
+    return {{"median", at(50)}, {"p95", at(95)}, {"p99", at(99)}, {"max", values.back()}};
+}
+
+uint64_t peak_memory() {
+#ifdef _WIN32
+    PROCESS_MEMORY_COUNTERS counters{};
+    if (GetProcessMemoryInfo(GetCurrentProcess(), &counters, sizeof(counters))) return counters.PeakWorkingSetSize;
+#endif
+    return 0;
+}
+
+Json renderer_device(SDL_Renderer *renderer) {
+#ifdef _WIN32
+    auto *device = static_cast<ID3D11Device *>(SDL_GetPointerProperty(
+        SDL_GetRendererProperties(renderer), SDL_PROP_RENDERER_D3D11_DEVICE_POINTER, nullptr));
+    IDXGIDevice *dxgi = nullptr;
+    IDXGIAdapter *adapter = nullptr;
+    IDXGIAdapter1 *adapter1 = nullptr;
+    DXGI_ADAPTER_DESC1 desc{};
+    const bool ok = device && SUCCEEDED(device->QueryInterface(__uuidof(IDXGIDevice), reinterpret_cast<void **>(&dxgi)))
+        && SUCCEEDED(dxgi->GetAdapter(&adapter))
+        && SUCCEEDED(adapter->QueryInterface(__uuidof(IDXGIAdapter1), reinterpret_cast<void **>(&adapter1)))
+        && SUCCEEDED(adapter1->GetDesc1(&desc));
+    if (adapter1) adapter1->Release();
+    if (adapter) adapter->Release();
+    if (dxgi) dxgi->Release();
+    if (ok) {
+        char name[512]{};
+        WideCharToMultiByte(CP_UTF8, 0, desc.Description, -1, name, sizeof(name), nullptr, nullptr);
+        return {{"name", name}, {"software", bool(desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE)},
+                {"vendor_id", desc.VendorId}, {"device_id", desc.DeviceId}};
+    }
+#endif
+    return nullptr;
+}
+}
+
+int main(int argc, char **argv) {
+    std::string data, fixture, mode = "proof", capture, case_name = "branoc";
+    int seconds = 60, width = 1280, height = 720, sample_ms = 0;
+    float shift_actor_px = 0;
+    bool visible = false;
+    for (int i = 1; i < argc; ++i) {
+        const std::string arg = argv[i];
+        if (arg == "--data" && i + 1 < argc) data = argv[++i];
+        else if (arg == "--fixture" && i + 1 < argc) fixture = argv[++i];
+        else if (arg == "--mode" && i + 1 < argc) mode = argv[++i];
+        else if (arg == "--case" && i + 1 < argc) case_name = argv[++i];
+        else if (arg == "--seconds" && i + 1 < argc) seconds = std::stoi(argv[++i]);
+        else if (arg == "--width" && i + 1 < argc) width = std::stoi(argv[++i]);
+        else if (arg == "--height" && i + 1 < argc) height = std::stoi(argv[++i]);
+        else if (arg == "--sample-ms" && i + 1 < argc) sample_ms = std::stoi(argv[++i]);
+        else if (arg == "--shift-actor-px" && i + 1 < argc) shift_actor_px = std::stof(argv[++i]);
+        else if (arg == "--capture" && i + 1 < argc) capture = argv[++i];
+        else if (arg == "--visible") visible = true;
+        else return 2;
+    }
+    if (data.empty() || fixture.empty() || seconds < 0 || seconds > 600 || sample_ms < 0 ||
+        (mode != "legacy" && mode != "proof" && mode != "replay")) return 2;
+    std::ifstream input(fixture, std::ios::binary);
+    Json reference;
+    try { input >> reference; } catch (const Json::exception &) { return 2; }
+    if (!reference.contains("inputs") || reference["inputs"].empty()) return 2;
+    const Json *case_ = nullptr;
+    for (const auto &input : reference.at("inputs")) if (input.at("name") == case_name) case_ = &input;
+    if (!case_ || (case_name != "branoc" && case_name != "zhaivra" && case_name != "woodland-rest")) return 2;
+    const bool rest = case_name == "woodland-rest";
+    const std::string scene_id = rest ? "woodland-rest" : "woodland-road";
+    const Json combat = rest ? Json() : Json{{"combatants", case_->at("combatants")}};
+    const Json events = rest ? Json::array() : Json::array({case_->at("event")});
+    if (rest && mode == "replay") return 2;
+    const auto start = SDL_GetPerformanceCounter();
+    if (!SDL_Init(SDL_INIT_VIDEO)) return 3;
+    SDL_Window *window = SDL_CreateWindow("Presentation benchmark", width, height,
+        visible ? SDL_WINDOW_RESIZABLE : SDL_WINDOW_HIDDEN);
+    SDL_Renderer *renderer = window ? SDL_CreateRenderer(window, nullptr) : nullptr;
+    if (!renderer) { if (window) SDL_DestroyWindow(window); SDL_Quit(); return 3; }
+    SDL_SetRenderLogicalPresentation(renderer, 1920, 1080, SDL_LOGICAL_PRESENTATION_LETTERBOX);
+    const bool vsync = SDL_SetRenderVSync(renderer, 1);
+    int result = 0;
+    Json report;
+    {
+        SceneRenderer scene(renderer, data + "/art");
+        scene.benchmark_shift_actor(shift_actor_px);
+        const auto plan_start = SDL_GetPerformanceCounter();
+        if (mode == "legacy") scene.benchmark_legacy();
+        if (!scene.load()) result = 4;
+        const auto plan_only_start = SDL_GetPerformanceCounter();
+        if (!rest && mode != "legacy" && !scene.begin_proof(scene_id, combat, case_name, events)) result = 4;
+        const auto plan_end = SDL_GetPerformanceCounter();
+        const double plan_ms = ms(plan_end - plan_only_start), setup_ms = ms(plan_end - plan_start);
+        const uint32_t duration = rest ? 5121 : (mode == "legacy" ? 3000 : scene.proof_duration());
+        if (!duration || uint32_t(sample_ms) >= duration) result = 4;
+        if (!result && mode == "replay" && !scene.benchmark_cache()) result = 4;
+        if (mode == "replay") scene.benchmark_replay(true);
+        std::vector<double> frames, samples, draws, presents, feedback;
+        uint64_t peak_textures = 0, late = 0, first = 0;
+        uint64_t input_start = 0;
+        double next_input_ms = 0;
+        bool input_seen = false;
+        const auto run_start = SDL_GetPerformanceCounter();
+        uint64_t record_start = 0;
+        auto previous = run_start;
+        while (!result) {
+            SDL_Event event;
+            while (SDL_PollEvent(&event)) {
+                if (event.type == SDL_EVENT_QUIT) result = 5;
+                if (event.type == SDL_EVENT_USER && event.user.code == 404) input_seen = true;
+            }
+            const auto frame_start = SDL_GetPerformanceCounter();
+            const auto elapsed = ms(frame_start - run_start);
+            if (!record_start && (seconds == 0 || !capture.empty() || elapsed >= 2000)) {
+                record_start = frame_start;
+                previous = frame_start;
+            }
+            const uint32_t t = capture.empty() ? (uint32_t(elapsed) % duration / 16) * 16 : uint32_t(sample_ms);
+            const Json *action = rest ? nullptr : &events.at(0);
+            if (!scene.draw(scene_id, combat, rest ? "branoc" : case_name, t, action, t)) { result = 4; break; }
+            const auto drawn = SDL_GetPerformanceCounter();
+            if (!capture.empty()) {
+                SDL_Surface *surface = SDL_RenderReadPixels(renderer, nullptr);
+                if (!surface || !SDL_SavePNG(surface, capture.c_str())) result = 6;
+                if (surface) SDL_DestroySurface(surface);
+            }
+            if (!SDL_RenderPresent(renderer)) { result = 3; break; }
+            const auto presented = SDL_GetPerformanceCounter();
+            if (!first) first = presented;
+            if (record_start) {
+                draws.push_back(ms(drawn - frame_start));
+                samples.push_back(scene.benchmark_sample_ms());
+                presents.push_back(ms(presented - drawn));
+                if (input_seen && input_start) {
+                    feedback.push_back(ms(presented - input_start));
+                    input_start = 0; input_seen = false;
+                }
+                const double recording_ms = ms(presented - record_start);
+                if (seconds && !input_start && recording_ms >= next_input_ms && recording_ms + 100 < seconds * 1000) {
+                    SDL_Event input{}; input.type = SDL_EVENT_USER; input.user.code = 404;
+                    input_start = SDL_GetPerformanceCounter();
+                    if (!SDL_PushEvent(&input)) { result = 5; break; }
+                    next_input_ms += 1000;
+                }
+            }
+            peak_textures = std::max(peak_textures, scene.texture_bytes());
+            if (!capture.empty() || !seconds || (record_start && ms(presented - record_start) >= seconds * 1000.0)) break;
+            const auto target = frame_start + SDL_GetPerformanceFrequency() / 60;
+            const auto now = SDL_GetPerformanceCounter();
+            if (now < target) SDL_DelayPrecise((target - now) * 1000000000ull / SDL_GetPerformanceFrequency());
+            const auto end = SDL_GetPerformanceCounter();
+            const double interval = ms(end - previous);
+            if (record_start) {
+                frames.push_back(interval);
+                if (interval > 25) ++late;
+            }
+            previous = end;
+        }
+        if (!result) report = {{"mode", mode}, {"case", case_name}, {"renderer", SDL_GetRendererName(renderer)},
+            {"device", renderer_device(renderer)}, {"visible", visible}, {"vsync", vsync}, {"size", {width, height}},
+            {"frames", draws.size()}, {"scheduled_late_frames", late}, {"frame_ms", summary(frames)},
+            {"sample_bridge_ms", summary(samples)}, {"sample_and_draw_ms", summary(draws)},
+            {"present_ms", summary(presents)}, {"input_feedback_ms", summary(feedback)},
+            {"plan_ms", plan_ms}, {"setup_ms", setup_ms},
+            {"first_present_ms", first ? ms(first - start) : 0}, {"peak_working_set_bytes", peak_memory()},
+            {"texture_bytes", peak_textures}, {"max_upload_ms", scene.max_upload_ms()}};
+    }
+    SDL_DestroyRenderer(renderer); SDL_DestroyWindow(window); SDL_Quit();
+    if (result) return result;
+    std::cout << report.dump() << '\n';
+    return 0;
+}

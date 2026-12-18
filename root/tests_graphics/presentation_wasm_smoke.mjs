@@ -202,6 +202,25 @@ try {
   assert.equal(result.samples,68); assert.equal(result.cues,3);
   console.log("DD_PRESENTATION|WASM_PARITY|PASS|"+JSON.stringify(result));
 
+  // Scene-only captures share timestamps and dimensions with the SDL proof.
+  for (const viewport of [{width:1920,height:1080},{width:1280,height:720}]) {
+    await page.setViewportSize(viewport);
+    for (const [name,time] of [["branoc",1540],["zhaivra",730],["woodland-rest",0]]) {
+      await page.evaluate(async({reference,inputs,name,time})=>{
+        const {loadPresentation,createPacketPainter}=await import("/woodland/presentation_wasm.mjs");
+        const rt=await loadPresentation(new URL("/proof/",location.href));
+        const c=reference.cases.find(x=>x.name===name), source=inputs.inputs.find(x=>x.name===name);
+        const plan=rt.createPlan({scene:c.sceneId,actors:source.combatants??c.actors,
+          ...(source.event?{event:source.event}:{})});
+        const painter=createPacketPainter(document.querySelector("#stage"),rt), pictures=plan.sample(time,time);
+        await painter.prepare([...new Set(pictures.map(x=>x.clip))]); painter.paint(pictures);
+        window.__disposeProof=()=>{painter.dispose();plan.dispose();rt.dispose();};
+      },{reference,inputs,name,time});
+      await page.screenshot({path:path.join(evidence,`scene-${name}-${viewport.width}x${viewport.height}.png`)});
+      await page.evaluate(()=>window.__disposeProof());
+    }
+  }
+
   // Capture actual painted packets at desktop and landscape touch sizes.
   for (const viewport of [{width:1920,height:1080},{width:1280,height:720},{width:844,height:390}]) {
     await page.setViewportSize(viewport);
