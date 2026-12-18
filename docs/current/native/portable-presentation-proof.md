@@ -1,6 +1,6 @@
 # Portable presentation | Execution plan for the parity proof
 
-17 December 2026 · Proposed work after separate implementation authorization
+17 December 2026 · Implementation authorized through P5
 
 Read the [architecture assessment](portable-presentation-architecture.md) first. The deliverable is a decision backed by a runnable, reversible comparison on browser, Windows and physical Android. Stop at the decision. Do not expand to the campaign, extract 404 Engine, implement Studio, change gameplay or publish packages.
 
@@ -59,11 +59,17 @@ node tests_graphics/presentation_reference.mjs <built-site> presentation/tests/f
 
 **Handoff:** deterministic, versioned bundle and target resource maps for the selected slices, with source pointers and validation diagnostics. Stop if the same authored edit cannot reach both target packages or an unsupported feature is silently discarded.
 
-- [ ] Add `root/tools/build_presentation.py` and `root/presentation/tests/test_compiler.py`. Initially call the existing environment resolver on a private copy. Compare its output against the browser and native package catalogs by logical ID. Avoid a second environmental implementation. Limit roots to the chosen encounters and Woodland Rest, plus transitive dependencies.
-- [ ] Emit versioned debug JSON, source pointers, per-clip cumulative ends, static cell mapping, stable numeric IDs, instance order and logical bindings. Keep path remapping in target packagers. Preserve the distinction between artPivot and the resolved top-left placement. Include the native test pack only through an opt-in build.
-- [ ] Reject missing required IDs, duplicate instance keys, bad grid bounds, zero animated durations, malformed stride windows, unsupported major version and unknown required features. Compile twice and compare digests. Modify one copied pivot and one timing value separately. Both candidate clients must see the change without hand-editing either runtime. The baseline fixtures remain unchanged.
+- [x] Add `root/tools/build_presentation.py` and `root/presentation/tests/test_compiler.py`. Initially call the existing environment resolver on a private copy. Compare its output against the browser and native package catalogs by logical ID. Avoid a second environmental implementation. Limit roots to the chosen encounters and Woodland Rest, plus transitive dependencies.
+- [x] Emit versioned debug JSON, source pointers, per-clip cumulative ends, static cell mapping, stable numeric IDs, instance order and logical bindings. Keep path remapping in target packagers. Preserve the distinction between artPivot and the resolved top-left placement. Include the native test pack only through an opt-in build.
+- [x] Reject missing required IDs, duplicate instance keys, bad grid bounds, zero animated durations, malformed stride windows, unsupported major version and unknown required features. Compile twice and compare digests. Modify one copied pivot and one timing value separately. Both candidate clients must see the change without hand-editing either runtime. The baseline fixtures remain unchanged.
 
 **Pass** when both targets agree on semantic hashes for the selected subset, every validation mutation fails for the intended reason and target hashes resolve all assets.
+
+### P1 evidence
+
+**PASS.** The five compiler tests passed. Two fresh builds produced four byte-identical files with bundle digest `596c80993f74cd7dc926f9d93d303cd9c0b4e584d5d99a96dc5105af55d7b489`. The browser and native resource maps bind the same logical clips; target runtime propagation is verified at P3/P4. No generated bundle or artwork is committed.
+
+From `root/`: `python -m unittest discover -s presentation/tests -p test_compiler.py` and `python tools/build_presentation.py --output native/out/presentation-proof-p1-fresh`.
 
 ## P2 — Build one headless evaluator
 
