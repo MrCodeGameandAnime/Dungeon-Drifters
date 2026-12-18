@@ -70,3 +70,19 @@ recorded inputs. `test_p6.py` checks percentile, bootstrap and span validation;
 the full presentation and client controls are still required at later gates.
 The detected DualSense is not a completed controller journey; no physical Android
 device was connected during attribution.
+
+## Legacy playback correction (#58)
+
+The original queue regression reproduced a missing `battle-1:result:8:2`
+victory. The corrected queue retains ordered events, including terminal kinds
+without an action key and repeated actions on distinct targets. It rejects
+duplicate IDs, gaps, foreign battles and the immediately repeated batch. The
+renderer uses the actor's win/down clips for terminal poses. The queue never
+submits gameplay commands.
+
+Separate non-proof SDL builds completed Branoc and Zhaivra to the Hub with
+94/84 batches and eight terminal events each. The proof builds also reached the
+Hub, but a diagnostic found that the original bounded P5 bundle rejects
+unlisted actions and scenes. Its eight accepted batches are not evidence of
+complete Approach playback; this limitation must be accounted for before P6
+adoption. The original frozen binaries remain unchanged.

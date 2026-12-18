@@ -371,7 +371,12 @@ bool SceneRenderer::draw(const std::string &scene, const Json &combat, const std
         SDL_FPoint anchor = {actor.anchor.x, actor.anchor.y};
         uint64_t animation = time_ms;
         bool loop = true;
-        if (event && actor.id == string_or(*event, "actor_instance_id")) {
+        const auto kind = event ? string_or(*event, "event_type") : "";
+        if (kind == "victory" || kind == "defeat") {
+            const bool winner = actor.side == (kind == "victory" ? "drifter" : "enemy");
+            clip = spec.at(winner && actor.alive ? "win" : "down");
+            animation = event_ms; loop = false;
+        } else if (event && actor.id == string_or(*event, "actor_instance_id")) {
             std::string action = string_or(*event, "action_content_id");
             if (catalog_.at("actions").contains(action)) {
                 const auto &move = catalog_.at("actions").at(action);
@@ -383,7 +388,7 @@ bool SceneRenderer::draw(const std::string &scene, const Json &combat, const std
                     anchor.x += (contact - anchor.x) * progress;
                     anchor.y += (target->anchor.y - anchor.y) * progress;
                 }
-            } else if (spec.contains("defend")) {
+            } else if (kind == "defend" && spec.contains("defend")) {
                 clip = spec.at("defend"); animation = event_ms; loop = false;
             }
         }

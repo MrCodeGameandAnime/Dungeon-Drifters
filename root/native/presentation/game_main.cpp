@@ -1,13 +1,13 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include "game_client.hpp"
+#include "legacy_playback.hpp"
 #include "scene_renderer.hpp"
 #include "text_renderer.hpp"
 #include "dd_vm.h"
 
 #include <algorithm>
 #include <cmath>
-#include <set>
 #include <string>
 #include <vector>
 
@@ -81,7 +81,6 @@ struct Entry {
     bool enabled;
 };
 struct Button { SDL_FRect rect; int index; };
-struct Step { Json event; uint64_t duration; };
 
 class Game {
 public:
@@ -419,6 +418,13 @@ public:
                 std::string screen = str(view, "screen");
                 std::string node = str(view, "route_node_id");
                 if (screen == "hub") {
+#if defined(DD_GAME_SMOKE) && !defined(DD_PRESENTATION_PROOF)
+                    if (!legacy_batches_ || !legacy_terminals_) {
+                        SDL_Log("DD_PRESENTATION|LEGACY_PLAYBACK|FAIL"); return false;
+                    }
+                    SDL_Log("DD_PRESENTATION|LEGACY_PLAYBACK|PASS|batches=%llu|terminals=%llu",
+                        (unsigned long long)legacy_batches_, (unsigned long long)legacy_terminals_);
+#endif
 #ifdef DD_PRESENTATION_PROOF
                     if (!proof_checked || !proof_terminal_) {
                         SDL_Log("DD_PRESENTATION|SDL_PLAYBACK|FAIL|checked=%d|terminal=%d", proof_checked, proof_terminal_);
@@ -898,52 +904,36 @@ private:
         Json previous = shown_;
         state_ = response; shown_ = response;
         selected_ = 1; scroll_ = 0; notice_.clear(); steps_.clear(); step_ = 0;
+        const Json &context = previous.contains("combat") && previous["combat"].is_object() ? previous : response;
+        const bool valid = response.contains("batch") && context.contains("combat") &&
+            context["combat"].is_object() && context.contains("view") &&
+            legacy_playback::valid_batch(response["batch"], context["combat"], last_playback_batch_);
+        if (!response.contains("batch")) last_playback_batch_.clear();
 #ifdef DD_PRESENTATION_PROOF
-        if (response.contains("batch") && response["batch"].is_object()) {
-            const Json &context = previous.contains("combat") && previous["combat"].is_object() ? previous : response;
-            if (context.contains("combat") && context["combat"].is_object() && context.contains("view")) {
-                const auto &combat = context["combat"], &batch = response["batch"];
-                bool valid = str(batch, "battle_id") == str(combat, "battle_id") && batch.contains("events") &&
-                    batch["events"].is_array() && !str(batch, "batch_id").empty();
-                size_t sequence = 0;
-                std::set<std::string> ids;
-                if (valid) for (const auto &event : batch["events"]) {
-                    const auto id = str(event, "event_id");
-                    if (number(event, "sequence") != int(++sequence) || id.empty() || !ids.insert(id).second) {
-                        valid = false; break;
-                    }
-                }
-                const auto scene = scenes_.scene_for(context["view"], combat);
-                if (valid && scenes_.begin_proof(scene, combat, str(context["view"], "lead_drifter_id"), batch["events"])) {
+        if (valid) {
+            const auto &combat = context["combat"], &batch = response["batch"];
+            const auto scene = scenes_.scene_for(context["view"], combat);
+            if (scenes_.begin_proof(scene, combat, str(context["view"], "lead_drifter_id"), batch["events"])) {
+                last_playback_batch_ = str(batch, "batch_id");
 #ifdef DD_GAME_SMOKE
-                    ++proof_batches_;
-                    for (const auto &event : batch["events"])
-                        if (str(event, "event_type") == "victory" || str(event, "event_type") == "defeat") proof_terminal_ = true;
+                ++proof_batches_;
+                for (const auto &event : batch["events"])
+                    if (str(event, "event_type") == "victory" || str(event, "event_type") == "defeat") proof_terminal_ = true;
 #endif
-                    if (previous.contains("combat") && previous["combat"].is_object()) shown_ = previous;
-                    proof_playback_ = true; playback_start_ = SDL_GetTicks(); return;
-                }
+                if (previous.contains("combat") && previous["combat"].is_object()) shown_ = previous;
+                proof_playback_ = true; playback_start_ = SDL_GetTicks(); return;
             }
         }
 #endif
-        if (response.contains("batch") && response["batch"].contains("events")) {
-            for (const auto &event : response["batch"]["events"]) {
-                if (str(event, "action_content_id").empty()) continue;
-                uint64_t duration = 700;
-                const auto &catalog = scenes_.catalog();
-                std::string action = str(event, "action_content_id");
-                if (catalog.at("actions").contains(action)) {
-                    const auto &clip = catalog.at("actions").at(action).at("clip").get<std::string>();
-                    if (catalog.at("clips").contains(clip)) {
-                        duration = 0;
-                        for (const auto &t : catalog.at("clips").at(clip).at("times")) duration += t.get<uint64_t>();
-                        duration = std::max<uint64_t>(duration, 300);
-                    }
-                }
-                if (!steps_.empty() && str(steps_.back().event, "actor_instance_id") == str(event, "actor_instance_id") &&
-                    str(steps_.back().event, "action_content_id") == action) continue;
-                steps_.push_back({event, duration});
-            }
+        if (valid) {
+            last_playback_batch_ = str(response["batch"], "batch_id");
+            steps_ = legacy_playback::make_steps(response["batch"], scenes_.catalog());
+#if defined(DD_GAME_SMOKE) && !defined(DD_PRESENTATION_PROOF)
+            ++legacy_batches_;
+            for (const auto &step : steps_)
+                if (str(step.event, "event_type") == "victory" || str(step.event, "event_type") == "defeat")
+                    ++legacy_terminals_;
+#endif
         }
         if (!steps_.empty()) {
             if (previous.contains("combat") && previous["combat"].is_object()) shown_ = previous;
@@ -1083,11 +1073,14 @@ private:
     Json state_, shown_;
     std::vector<Entry> entries_;
     std::vector<Button> buttons_;
-    std::vector<Step> steps_;
+    std::vector<legacy_playback::Step> steps_;
     std::vector<SDL_Gamepad *> pads_;
-    std::string notice_;
+    std::string notice_, last_playback_batch_;
     bool ready_ = false, running_ = true, settings_ = false, suspended_ = false, confirm_new_ = false;
     bool app_background_ = false, focus_lost_ = false;
+#if defined(DD_GAME_SMOKE) && !defined(DD_PRESENTATION_PROOF)
+    uint64_t legacy_batches_ = 0, legacy_terminals_ = 0;
+#endif
 #ifdef DD_PRESENTATION_PROOF
     bool proof_playback_ = false;
 #ifdef DD_GAME_SMOKE

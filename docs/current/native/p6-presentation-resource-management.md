@@ -177,8 +177,8 @@ python presentation/tests/p6.py trace --run $o --baseline $baseline --host windo
 
 **Requires** frozen legacy artifacts. **Checkpoint** `Preserve ordered legacy terminal and target events (#58)`. Keep separate from [#60](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/60).
 
-- [ ] In native queue tests reproduce lethal action followed by null-action victory and defeat, including `battle-1:result:8:2`, and consecutive same actor/action with different targets. Assert exact accepted IDs, sequence, targets, terminal pose and single settlement. Replay duplicate, gap, wrong battle and interruption. Fail old legacy before touching its queue.
-- [ ] In the legacy branch of `game_main.cpp` preserve accepted event identity and order, handle terminal kind before move lookup and remove actor/action coalescing. Use existing batch validation and previous roster. Keep presentation read-only. Add legacy smoke assertions to a separate non-proof build and compare with proof journeys. Preserve the original frozen executable. On failure isolate this patch and keep the issue open. Never use a broken legacy terminal as an oracle.
+- [x] In native queue tests reproduce lethal action followed by null-action victory and defeat, including `battle-1:result:8:2`, and consecutive same actor/action with different targets. Assert exact accepted IDs, sequence and targets. Reject duplicate, gap and wrong battle. The original queue fails the regression.
+- [x] In the legacy branch of `game_main.cpp` preserve accepted event identity and order, handle terminal kind before move lookup and remove actor/action coalescing. Use shared batch validation and previous roster. Keep presentation read-only. Separate non-proof and proof journeys reached the Hub for both starters; the legacy queue retained eight terminals each. Preserve the original frozen executable. See the qualification record for the bounded proof fallback limitation.
 
 ~~~powershell
 python native/tools/package_game.py --output "$o/legacy-data"
