@@ -82,7 +82,7 @@ jobs:
           source_path = os.environ["SOURCE_ARCHIVE"]
           output_path = os.environ["OUTPUT_ARCHIVE"]
           markdown_suffixes = {".md", ".markdown"}
-          measurement_archive_prefix = "docs/current/milestones/"
+          measurement_archive_prefix = "docs/old/milestones/b2-"
           measurement_archive_suffix = ".json.gz"
           excluded_measurement_archives = 0
 

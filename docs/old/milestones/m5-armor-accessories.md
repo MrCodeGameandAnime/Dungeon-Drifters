@@ -17,7 +17,7 @@
 - This plan expands the former bounded authored-equipment slice. It retains the approved ownership, transfer, security, and deterministic-upgrade contracts except where the new rarity direction explicitly refines the old assumption that early and late pieces must have identical total endgame power.
 - [Armor design](../../future/armor.md) supplies the permanent-viability and equipment-identity principles. This M5 plan is the more specific implementation contract for procedural armor, rarity, modifiers, and static accessories.
 - [Dungeon economy](../../future/dungeon-progression-difficulty-and-economy.md) remains authoritative for secured/unsecured rewards, exits, and the Ring/Pendant slots. This plan narrows its generic accessory-dismantling direction: accessories cannot be modifier-extracted/disenchanted.
-- [Roadmap](development-roadmap.md) owns milestone order. M5 consumes M1-M4A ownership, trade, progression, and event contracts. It does not implement M4B, Floor III, or later floor encounters.
+- [Roadmap](../../current/milestones/development-roadmap.md) owns milestone order. M5 consumes M1-M4A ownership, trade, progression, and event contracts. It does not implement M4B, Floor III, or later floor encounters.
 - M5 defines a ten-floor rarity-policy/data contract and tests it across floors 1-10. Actual future-floor enemy/source placements remain owned by the milestones that author those floors.
 
 Non-goals: signature-weapon redesign, armor sets, transmog, cosmetics, degradation, PvP normalization, new damage/resistance systems, broad balance tuning, and authoring future-floor encounter content.

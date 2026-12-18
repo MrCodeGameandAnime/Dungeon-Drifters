@@ -56,7 +56,7 @@ The corrections and talisman guard are hosted-qualified on exact SHA `a48903f245
 
 **Tech stack:** Existing Python domain/content/session/persistence and terminal/browser clients, authored catalog generation/validation, pytest, Playwright, and the pinned MicroPython qualification.
 
-**Authority:** [M4 decisions](m4-enemy-progression.md), [M1 roster](m1-permanent-roster.md), [M2 supplies and exit rules](m2-preparation-trading-escape.md), [M3 advancement/discovery](m3-character-advancement.md), and [weapon components/materials](../weapons/component.md).
+**Authority:** [M4 decisions](m4-enemy-progression.md), [M1 roster](m1-permanent-roster.md), [M2 supplies and exit rules](m2-preparation-trading-escape.md), [M3 advancement/discovery](m3-character-advancement.md), and [weapon components/materials](../../current/weapons/component.md).
 
 ## Scope
 

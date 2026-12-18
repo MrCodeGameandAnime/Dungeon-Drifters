@@ -24,7 +24,7 @@ from app.content.catalog import get_encounter_spec, get_enemy_spec
 
 TOOL_PATH = Path(__file__).resolve()
 BASELINE_SHA = "8ceb955dc6b11e925a27f686cbe2942156b24fc4"
-B2_2D_ARCHIVE_PATH = Path("docs/current/milestones/b2-2d-surface-advancement-relic-experiment.json.gz")
+B2_2D_ARCHIVE_PATH = Path("docs/old/milestones/b2-2d-surface-advancement-relic-experiment.json.gz")
 B2_2D_ARCHIVE_SHA256 = "D42D6A0EAFB17F4B868F91B130E6BA09413CA6DDDA11A913FA28B121C38BCEA5"
 SEEDS = (20261201, 20261202, 20261203)
 RELICS = ("none", "protection")

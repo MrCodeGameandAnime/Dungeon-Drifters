@@ -1607,7 +1607,7 @@ def build_evidence(*, storage_root):
     ]
     if len(scenarios) != 24:
         raise RuntimeError("B2.3D must produce exactly 24 journeys")
-    historical_dir = REPO_DIR / "docs/current/milestones"
+    historical_dir = REPO_DIR / "docs/old/milestones"
     b2_3c_path = historical_dir / "b2-3c-mournglass-policy-reassessment.json.gz"
     b2_2g_path = historical_dir / "b2-2g-surface-difficulty-refinement.json.gz"
     b2_3c = json.loads(gzip.decompress(b2_3c_path.read_bytes()))
@@ -1704,7 +1704,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--output",
-        default=str(REPO_DIR / "docs/current/milestones/b2-3d-combat-policy-reassessment.json.gz"),
+        default=str(REPO_DIR / "docs/old/milestones/b2-3d-combat-policy-reassessment.json.gz"),
     )
     parser.add_argument("--storage-root", default=None)
     args = parser.parse_args(argv)
