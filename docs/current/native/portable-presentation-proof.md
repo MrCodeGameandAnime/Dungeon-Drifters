@@ -277,3 +277,57 @@ Use exact boundary samples at t−1, t, t+1 ms for every clip, marker, transitio
 Return exact revisions, compiler and bundle identity, reproduction commands, a per-target matrix, traces, mutation failures, visual comparisons and measurements. Record the files changed for one authored adjustment and any duplicated runtime rules. A shared implementation with two hidden choreography fallbacks fails the reuse objective.
 
 **Proceed** only with full correctness evidence and acceptable measured cost. **Revise** when numerical, deployment or performance deltas remain. **Hold** broader migration when physical evidence or parity is missing. Keep the legacy scene selectable at mount and restore it on the next generation if the proof is disabled. Never switch evaluators halfway through a beat. Preserve latest authoritative state across fallback. A passing proof authorizes a recommendation for staged adoption only.
+
+### P5 decision and handoff
+
+**REVISE the startup cost; HOLD broader adoption.** The bounded browser, Windows SDL
+and Android emulator paths consume the shared evaluator and bundle. The legacy
+production defaults remain unchanged. Physical Android touch and performance were
+not qualified. A DualSense was detected, but the isolated Windows proof recorded
+no controller input and closed with `INCOMPLETE`; scripted SDL journeys are not
+physical-controller evidence. The API 36 emulator's unresponsive system UI is
+also not a device pass.
+
+| Package | Exact revision | Disposition |
+| --- | --- | --- |
+| P0 | `8170a687c5784e3216fc0f5ffcadf3cd9126494b` | Reference pinned; live Branoc/Zhaivra commands 7/5 |
+| P1 | `c1800c0f5056e179cc4015b60460692053428f01` | Compiler and validation pass |
+| P2 | `885b336b046eaad03368d34e35167d3f1e66ed23` | 68 samples, 3 cues and 18 route comparisons pass |
+| P3 | `7efa31bf299b466fa2c2181a63c72ea52b9ecd74` | Browser/Wasm parity and fallback pass; cold startup flagged |
+| P4 | `d37a4f8b4b1edf60ae09dcfb071b98dcf26f9f17` | SDL scripted journeys and visual comparison pass; physical checks pending |
+
+The pinned Emscripten revision, Wasm SHA, bundle and binary hashes, commands,
+mutation checks, screenshot comparisons and raw benchmark summaries are recorded
+in P0-P4 above. The shared bundle is
+`079779fe6e3ae5aac18c0bac037dafa9ff0c0b45e0ea76301ef299dc61091da5`.
+The browser control/proof cold medians were 296.1/375.4 ms (+26.8%); hidden-window
+SDL first-present medians were 429.0/614.0 ms (+43.1%). Both exceed the 10%
+screen. The SDL proof's peak working set rose from 151,498,752 to 227,131,392
+bytes; texture estimates rose from 56,338,944 to 93,956,608 bytes. Warm SDL
+p95 was 16.693 ms for both; proof sample/bridge p95 was 0.0052 ms. These are
+not physical display or input-latency measurements. Startup work and texture
+preload, rather than per-frame evaluation, are the first areas to revisit in
+[#60](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/60).
+
+The one-edit control in `root/presentation/tests/test_compiler.py` changes a
+private copy of the authored Branoc idle pivot or timings, recompiles the same
+catalog and checks the changed bundle and unchanged target bindings. P3 also
+checks edited output in native/Wasm, and P4 consumes the same evaluator through
+SDL. `root/tools/build_presentation.py` owns compilation;
+`root/presentation/src/evaluator.cpp` owns runtime choreography. The browser
+Wasm adapter and SDL renderer consume its packets rather than implementing a
+second choreography path. Legacy renderers remain intentionally available as
+controls and fallback, not as a hidden proof-mode substitute.
+
+For rollback, leave the default browser and native paths selected. Do not opt
+into the browser proof or build/package with `--presentation-proof` or
+`-PresentationProof`; the separate Android `.proof` application does not replace
+the normal installation or its saves. If a proof generation fails, retain the
+latest authoritative state and use the legacy scene on the next generation,
+never switch mid-beat or resubmit gameplay. Keep
+[#58](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/58) open for
+the unchanged legacy native terminal-event path. The proof's corrected action
+rail is recorded in [#59](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/59).
+No campaign-wide migration or production default switch is authorized by this
+decision. Reassess only after startup/memory work and physical input/device
+qualification, using the same pinned controls and thresholds.
