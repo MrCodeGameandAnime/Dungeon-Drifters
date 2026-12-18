@@ -68,16 +68,41 @@ The embedded MicroPython source is v1.29.0, pinned to
   repeatedly crashed independently of the game; this is not a clean device
   stability or performance qualification.
 
+## Owner playtests and scope decisions
+
+The following results are owner-reported physical playtests, not automated or
+independently captured device traces:
+
+- Windows: a PS5 controller completed the Approach to first Hub arrival. The
+  game was closed and reopened, and Continue restored progress. The supplied
+  desktop screenshot shows the first Hub.
+- Android: the Approach was completed on a phone. Touch controls worked, with
+  no major issues reported. Closing and reopening restored progress through
+  Continue; backgrounding and returning also worked without a notable issue.
+- The owner described animation and presentation as rough but the game as
+  working. No specific presentation corrections were requested in this report.
+- The development PC is accepted for Windows testing; a clean Windows machine
+  or sandbox is not required. A packaged launch from outside the repository was
+  tested, but absence of Python or the repository was not independently tested.
+- Physical DualSense reconnect remains unverified and is nonblocking for this
+  Windows candidate. The owner accepted this disposition; forced battery drain
+  or disabling Bluetooth is not required. This is not PS5 console qualification.
+- The owner deferred the Android signed-upgrade test for now. It is not passed
+  or evidence of production distribution readiness.
+
 ## Interpretation and remaining checks
 
 Heap values are sampled after collection, not continuous high-water marks.
 Texture byte counts are the renderer's estimated retained textures, not measured
 GPU VRAM. Frame and upload timings from dummy/software rendering on a loaded
 development machine are diagnostic only, not hardware performance claims.
-The emulator is not a physical Android device. Physical touch, controller-only
-Windows play, physical Android upgrade/resume and clean-machine Windows testing
-remain required for N2/N3/N5 acceptance. No production signing key, store
-submission, cloud synchronization or graphical Hub progression is included.
+The emulator is not a physical Android device. The owner reports above cover
+practical play and resume, not a captured video/trace or a signed upgrade.
+Android upgrade retention remains deferred and unverified. When resumed, use
+two builds with the same retained test key and package identity in an isolated
+test installation, without removing the owner's playtest app. No production
+signing key, store submission, cloud synchronization or graphical Hub
+progression is included.
 
 Use the commands in [GAME.md](GAME.md) for builds and contract checks. Keep
 signing keys outside the repository and use disposable test profiles.
