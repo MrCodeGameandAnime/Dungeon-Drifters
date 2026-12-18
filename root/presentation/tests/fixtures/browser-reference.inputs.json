@@ -1,0 +1,1979 @@
+{
+  "schema": 1,
+  "inputs": [
+    {
+      "name": "branoc",
+      "node": "surface_goblin_solo",
+      "combatants": [
+        {
+          "instance_id": "battle-1:drifter:1",
+          "side": "drifter",
+          "ordinal": 1,
+          "alive": true,
+          "active": true,
+          "content_id": "branoc"
+        },
+        {
+          "instance_id": "battle-1:enemy:1",
+          "side": "enemy",
+          "ordinal": 1,
+          "alive": true,
+          "active": false,
+          "content_id": "goblin"
+        }
+      ],
+      "intent": {
+        "kind": "battle_intent",
+        "battle_id": "battle-1",
+        "expected_revision": 1,
+        "actor_instance_id": "battle-1:drifter:1",
+        "action": "move",
+        "move_key": "Crestgrave Reaping",
+        "target_instance_id": "battle-1:enemy:1",
+        "item_id": null,
+        "inventory_action_id": null
+      },
+      "batch": {
+        "battle_id": "battle-1",
+        "batch_id": "battle-1:result:2",
+        "action_revision": 1,
+        "events": [
+          {
+            "event_id": "battle-1:result:2:1",
+            "sequence": 1,
+            "event_type": "damage",
+            "actor_instance_id": "battle-1:drifter:1",
+            "target_instance_id": "battle-1:enemy:1",
+            "action_key": "Crestgrave Reaping",
+            "accepted": true,
+            "hit": true,
+            "critical": false,
+            "damage": 11,
+            "healing": 0,
+            "resource_spent": 0,
+            "resource_changes": [
+              {
+                "combatant_instance_id": "battle-1:enemy:1",
+                "resource_type": "health",
+                "amount": -11
+              },
+              {
+                "combatant_instance_id": "battle-1:drifter:1",
+                "resource_type": "super",
+                "amount": 10
+              }
+            ],
+            "statuses_applied": [],
+            "outcomes": [],
+            "initiative_order": [],
+            "action_name": "Crestgrave Reaping",
+            "action_content_id": "branoc_starting_crestgrave_reaping"
+          },
+          {
+            "event_id": "battle-1:result:2:2",
+            "sequence": 2,
+            "event_type": "miss",
+            "actor_instance_id": "battle-1:enemy:1",
+            "target_instance_id": "battle-1:drifter:1",
+            "action_key": "jumping slash",
+            "accepted": true,
+            "hit": false,
+            "critical": false,
+            "damage": 0,
+            "healing": 0,
+            "resource_spent": 0,
+            "resource_changes": [],
+            "statuses_applied": [],
+            "outcomes": [],
+            "initiative_order": [],
+            "action_name": "jumping slash",
+            "action_content_id": "enemy_goblin_move_jumping_slash"
+          }
+        ]
+      },
+      "event": {
+        "event_id": "battle-1:result:2:1",
+        "sequence": 1,
+        "event_type": "damage",
+        "actor_instance_id": "battle-1:drifter:1",
+        "target_instance_id": "battle-1:enemy:1",
+        "action_key": "Crestgrave Reaping",
+        "accepted": true,
+        "hit": true,
+        "critical": false,
+        "damage": 11,
+        "healing": 0,
+        "resource_spent": 0,
+        "resource_changes": [
+          {
+            "combatant_instance_id": "battle-1:enemy:1",
+            "resource_type": "health",
+            "amount": -11
+          },
+          {
+            "combatant_instance_id": "battle-1:drifter:1",
+            "resource_type": "super",
+            "amount": 10
+          }
+        ],
+        "statuses_applied": [],
+        "outcomes": [],
+        "initiative_order": [],
+        "action_name": "Crestgrave Reaping",
+        "action_content_id": "branoc_starting_crestgrave_reaping"
+      }
+    },
+    {
+      "name": "terminal",
+      "node": "surface_goblin_solo",
+      "combatants": [
+        {
+          "instance_id": "battle-1:drifter:1",
+          "side": "drifter",
+          "ordinal": 1,
+          "alive": true,
+          "active": true,
+          "content_id": "branoc"
+        },
+        {
+          "instance_id": "battle-1:enemy:1",
+          "side": "enemy",
+          "ordinal": 1,
+          "alive": true,
+          "active": false,
+          "content_id": "goblin"
+        }
+      ],
+      "intent": {
+        "kind": "battle_intent",
+        "battle_id": "battle-1",
+        "expected_revision": 7,
+        "actor_instance_id": "battle-1:drifter:1",
+        "action": "move",
+        "move_key": "Crestgrave Reaping",
+        "target_instance_id": "battle-1:enemy:1",
+        "item_id": null,
+        "inventory_action_id": null
+      },
+      "batch": {
+        "battle_id": "battle-1",
+        "batch_id": "battle-1:result:8",
+        "action_revision": 7,
+        "events": [
+          {
+            "event_id": "battle-1:result:8:1",
+            "sequence": 1,
+            "event_type": "damage",
+            "actor_instance_id": "battle-1:drifter:1",
+            "target_instance_id": "battle-1:enemy:1",
+            "action_key": "Crestgrave Reaping",
+            "accepted": true,
+            "hit": true,
+            "critical": false,
+            "damage": 5,
+            "healing": 0,
+            "resource_spent": 0,
+            "resource_changes": [
+              {
+                "combatant_instance_id": "battle-1:enemy:1",
+                "resource_type": "health",
+                "amount": -5
+              },
+              {
+                "combatant_instance_id": "battle-1:drifter:1",
+                "resource_type": "super",
+                "amount": 10
+              }
+            ],
+            "statuses_applied": [],
+            "outcomes": [],
+            "initiative_order": [],
+            "action_name": "Crestgrave Reaping",
+            "action_content_id": "branoc_starting_crestgrave_reaping"
+          },
+          {
+            "event_id": "battle-1:result:8:2",
+            "sequence": 2,
+            "event_type": "victory",
+            "actor_instance_id": "battle-1:drifter:1",
+            "target_instance_id": null,
+            "action_key": "Goblin",
+            "accepted": null,
+            "hit": null,
+            "critical": false,
+            "damage": 0,
+            "healing": 0,
+            "resource_spent": 0,
+            "resource_changes": [],
+            "statuses_applied": [],
+            "outcomes": [],
+            "initiative_order": [],
+            "action_name": "Goblin",
+            "action_content_id": null
+          }
+        ]
+      },
+      "event": {
+        "event_id": "battle-1:result:8:2",
+        "sequence": 2,
+        "event_type": "victory",
+        "actor_instance_id": "battle-1:drifter:1",
+        "target_instance_id": null,
+        "action_key": "Goblin",
+        "accepted": null,
+        "hit": null,
+        "critical": false,
+        "damage": 0,
+        "healing": 0,
+        "resource_spent": 0,
+        "resource_changes": [],
+        "statuses_applied": [],
+        "outcomes": [],
+        "initiative_order": [],
+        "action_name": "Goblin",
+        "action_content_id": null
+      }
+    },
+    {
+      "name": "zhaivra",
+      "node": "surface_goblin_solo",
+      "combatants": [
+        {
+          "instance_id": "battle-1:drifter:1",
+          "side": "drifter",
+          "ordinal": 1,
+          "alive": true,
+          "active": true,
+          "content_id": "zhaivra"
+        },
+        {
+          "instance_id": "battle-1:enemy:1",
+          "side": "enemy",
+          "ordinal": 1,
+          "alive": true,
+          "active": false,
+          "content_id": "goblin"
+        }
+      ],
+      "intent": {
+        "kind": "battle_intent",
+        "battle_id": "battle-1",
+        "expected_revision": 1,
+        "actor_instance_id": "battle-1:drifter:1",
+        "action": "move",
+        "move_key": "Mournpoint Verdict",
+        "target_instance_id": "battle-1:enemy:1",
+        "item_id": null,
+        "inventory_action_id": null
+      },
+      "batch": {
+        "battle_id": "battle-1",
+        "batch_id": "battle-1:result:2",
+        "action_revision": 1,
+        "events": [
+          {
+            "event_id": "battle-1:result:2:1",
+            "sequence": 1,
+            "event_type": "damage",
+            "actor_instance_id": "battle-1:drifter:1",
+            "target_instance_id": "battle-1:enemy:1",
+            "action_key": "Mournpoint Verdict",
+            "accepted": true,
+            "hit": true,
+            "critical": true,
+            "damage": 19,
+            "healing": 0,
+            "resource_spent": 0,
+            "resource_changes": [
+              {
+                "combatant_instance_id": "battle-1:enemy:1",
+                "resource_type": "health",
+                "amount": -19
+              },
+              {
+                "combatant_instance_id": "battle-1:drifter:1",
+                "resource_type": "super",
+                "amount": 10
+              }
+            ],
+            "statuses_applied": [],
+            "outcomes": [],
+            "initiative_order": [],
+            "action_name": "Mournpoint Verdict",
+            "action_content_id": "zhaivra_starting_mournpoint_verdict"
+          },
+          {
+            "event_id": "battle-1:result:2:2",
+            "sequence": 2,
+            "event_type": "miss",
+            "actor_instance_id": "battle-1:enemy:1",
+            "target_instance_id": "battle-1:drifter:1",
+            "action_key": "jumping slash",
+            "accepted": true,
+            "hit": false,
+            "critical": false,
+            "damage": 0,
+            "healing": 0,
+            "resource_spent": 0,
+            "resource_changes": [],
+            "statuses_applied": [],
+            "outcomes": [],
+            "initiative_order": [],
+            "action_name": "jumping slash",
+            "action_content_id": "enemy_goblin_move_jumping_slash"
+          }
+        ]
+      },
+      "event": {
+        "event_id": "battle-1:result:2:1",
+        "sequence": 1,
+        "event_type": "damage",
+        "actor_instance_id": "battle-1:drifter:1",
+        "target_instance_id": "battle-1:enemy:1",
+        "action_key": "Mournpoint Verdict",
+        "accepted": true,
+        "hit": true,
+        "critical": true,
+        "damage": 19,
+        "healing": 0,
+        "resource_spent": 0,
+        "resource_changes": [
+          {
+            "combatant_instance_id": "battle-1:enemy:1",
+            "resource_type": "health",
+            "amount": -19
+          },
+          {
+            "combatant_instance_id": "battle-1:drifter:1",
+            "resource_type": "super",
+            "amount": 10
+          }
+        ],
+        "statuses_applied": [],
+        "outcomes": [],
+        "initiative_order": [],
+        "action_name": "Mournpoint Verdict",
+        "action_content_id": "zhaivra_starting_mournpoint_verdict"
+      }
+    },
+    {
+      "name": "woodland-rest",
+      "rest": true
+    }
+  ],
+  "live_evidence": [
+    {
+      "id": "branoc",
+      "seed": 431,
+      "cues": [
+        {
+          "eventId": "battle-1:result:1:1",
+          "contentId": null,
+          "sequence": 1
+        },
+        {
+          "eventId": "battle-1:result:1:2",
+          "contentId": null,
+          "sequence": 2
+        },
+        {
+          "eventId": "battle-1:result:1:3",
+          "contentId": "enemy_goblin_move_slash",
+          "sequence": 3
+        },
+        {
+          "eventId": "battle-1:result:2:1",
+          "contentId": "branoc_starting_crestgrave_reaping",
+          "sequence": 1
+        },
+        {
+          "eventId": "battle-1:result:2:2",
+          "contentId": "enemy_goblin_move_jumping_slash",
+          "sequence": 2
+        },
+        {
+          "eventId": "battle-1:result:3:1",
+          "contentId": "branoc_starting_crestgrave_reaping",
+          "sequence": 1
+        },
+        {
+          "eventId": "battle-1:result:3:2",
+          "contentId": "enemy_goblin_move_slash",
+          "sequence": 2
+        },
+        {
+          "eventId": "battle-1:result:4:1",
+          "contentId": "branoc_starting_crestgrave_reaping",
+          "sequence": 1
+        },
+        {
+          "eventId": "battle-1:result:4:2",
+          "contentId": "enemy_goblin_move_slash",
+          "sequence": 2
+        },
+        {
+          "eventId": "battle-1:result:5:1",
+          "contentId": "branoc_starting_crestgrave_reaping",
+          "sequence": 1
+        },
+        {
+          "eventId": "battle-1:result:5:2",
+          "contentId": "enemy_goblin_move_slash",
+          "sequence": 2
+        },
+        {
+          "eventId": "battle-1:result:6:1",
+          "contentId": "branoc_starting_crestgrave_reaping",
+          "sequence": 1
+        },
+        {
+          "eventId": "battle-1:result:6:2",
+          "contentId": "enemy_goblin_move_slash",
+          "sequence": 2
+        },
+        {
+          "eventId": "battle-1:result:7:1",
+          "contentId": "branoc_starting_crestgrave_reaping",
+          "sequence": 1
+        },
+        {
+          "eventId": "battle-1:result:7:2",
+          "contentId": "enemy_goblin_move_slash",
+          "sequence": 2
+        },
+        {
+          "eventId": "battle-1:result:8:1",
+          "contentId": "branoc_starting_crestgrave_reaping",
+          "sequence": 1
+        },
+        {
+          "eventId": "battle-1:result:8:2",
+          "contentId": null,
+          "sequence": 2
+        }
+      ],
+      "opening": {
+        "eligibility": {
+          "battle_id": "battle-1",
+          "revision": 1,
+          "route_id": "surface",
+          "route_node_id": "surface_goblin_solo",
+          "encounter_id": "surface_goblin_solo",
+          "actor_instance_id": "battle-1:drifter:1",
+          "combatants": [
+            {
+              "instance_id": "battle-1:drifter:1",
+              "side": "drifter",
+              "ordinal": 1,
+              "alive": true,
+              "active": true,
+              "content_id": "branoc"
+            },
+            {
+              "instance_id": "battle-1:enemy:1",
+              "side": "enemy",
+              "ordinal": 1,
+              "alive": true,
+              "active": false,
+              "content_id": "goblin"
+            }
+          ]
+        },
+        "batch": {
+          "battle_id": "battle-1",
+          "batch_id": "battle-1:result:1",
+          "action_revision": 0,
+          "events": [
+            {
+              "event_id": "battle-1:result:1:1",
+              "sequence": 1,
+              "event_type": "encounter_start",
+              "actor_instance_id": null,
+              "target_instance_id": null,
+              "action_key": "Goblin",
+              "accepted": null,
+              "hit": null,
+              "critical": false,
+              "damage": 0,
+              "healing": 0,
+              "resource_spent": 0,
+              "resource_changes": [],
+              "statuses_applied": [],
+              "outcomes": [],
+              "initiative_order": [],
+              "action_name": "Goblin",
+              "action_content_id": null
+            },
+            {
+              "event_id": "battle-1:result:1:2",
+              "sequence": 2,
+              "event_type": "initiative",
+              "actor_instance_id": "battle-1:enemy:1",
+              "target_instance_id": null,
+              "action_key": null,
+              "accepted": null,
+              "hit": null,
+              "critical": false,
+              "damage": 0,
+              "healing": 0,
+              "resource_spent": 0,
+              "resource_changes": [],
+              "statuses_applied": [],
+              "outcomes": [],
+              "initiative_order": [
+                "battle-1:enemy:1",
+                "battle-1:drifter:1"
+              ],
+              "action_name": null,
+              "action_content_id": null
+            },
+            {
+              "event_id": "battle-1:result:1:3",
+              "sequence": 3,
+              "event_type": "miss",
+              "actor_instance_id": "battle-1:enemy:1",
+              "target_instance_id": "battle-1:drifter:1",
+              "action_key": "slash",
+              "accepted": true,
+              "hit": false,
+              "critical": false,
+              "damage": 0,
+              "healing": 0,
+              "resource_spent": 0,
+              "resource_changes": [],
+              "statuses_applied": [],
+              "outcomes": [],
+              "initiative_order": [],
+              "action_name": "slash",
+              "action_content_id": "enemy_goblin_move_slash"
+            }
+          ]
+        }
+      },
+      "commands": [
+        {
+          "intent": {
+            "kind": "battle_intent",
+            "battle_id": "battle-1",
+            "expected_revision": 1,
+            "actor_instance_id": "battle-1:drifter:1",
+            "action": "move",
+            "move_key": "Crestgrave Reaping",
+            "target_instance_id": "battle-1:enemy:1",
+            "item_id": null,
+            "inventory_action_id": null
+          },
+          "before": {
+            "battle_id": "battle-1",
+            "revision": 1,
+            "route_id": "surface",
+            "route_node_id": "surface_goblin_solo",
+            "encounter_id": "surface_goblin_solo",
+            "actor_instance_id": "battle-1:drifter:1",
+            "combatants": [
+              {
+                "instance_id": "battle-1:drifter:1",
+                "side": "drifter",
+                "ordinal": 1,
+                "alive": true,
+                "active": true,
+                "content_id": "branoc"
+              },
+              {
+                "instance_id": "battle-1:enemy:1",
+                "side": "enemy",
+                "ordinal": 1,
+                "alive": true,
+                "active": false,
+                "content_id": "goblin"
+              }
+            ]
+          },
+          "batch": {
+            "battle_id": "battle-1",
+            "batch_id": "battle-1:result:2",
+            "action_revision": 1,
+            "events": [
+              {
+                "event_id": "battle-1:result:2:1",
+                "sequence": 1,
+                "event_type": "damage",
+                "actor_instance_id": "battle-1:drifter:1",
+                "target_instance_id": "battle-1:enemy:1",
+                "action_key": "Crestgrave Reaping",
+                "accepted": true,
+                "hit": true,
+                "critical": false,
+                "damage": 11,
+                "healing": 0,
+                "resource_spent": 0,
+                "resource_changes": [
+                  {
+                    "combatant_instance_id": "battle-1:enemy:1",
+                    "resource_type": "health",
+                    "amount": -11
+                  },
+                  {
+                    "combatant_instance_id": "battle-1:drifter:1",
+                    "resource_type": "super",
+                    "amount": 10
+                  }
+                ],
+                "statuses_applied": [],
+                "outcomes": [],
+                "initiative_order": [],
+                "action_name": "Crestgrave Reaping",
+                "action_content_id": "branoc_starting_crestgrave_reaping"
+              },
+              {
+                "event_id": "battle-1:result:2:2",
+                "sequence": 2,
+                "event_type": "miss",
+                "actor_instance_id": "battle-1:enemy:1",
+                "target_instance_id": "battle-1:drifter:1",
+                "action_key": "jumping slash",
+                "accepted": true,
+                "hit": false,
+                "critical": false,
+                "damage": 0,
+                "healing": 0,
+                "resource_spent": 0,
+                "resource_changes": [],
+                "statuses_applied": [],
+                "outcomes": [],
+                "initiative_order": [],
+                "action_name": "jumping slash",
+                "action_content_id": "enemy_goblin_move_jumping_slash"
+              }
+            ]
+          },
+          "view": {
+            "interaction_phase": "actions",
+            "settlement_pending": false
+          }
+        },
+        {
+          "intent": {
+            "kind": "battle_intent",
+            "battle_id": "battle-1",
+            "expected_revision": 2,
+            "actor_instance_id": "battle-1:drifter:1",
+            "action": "move",
+            "move_key": "Crestgrave Reaping",
+            "target_instance_id": "battle-1:enemy:1",
+            "item_id": null,
+            "inventory_action_id": null
+          },
+          "before": {
+            "battle_id": "battle-1",
+            "revision": 2,
+            "route_id": "surface",
+            "route_node_id": "surface_goblin_solo",
+            "encounter_id": "surface_goblin_solo",
+            "actor_instance_id": "battle-1:drifter:1",
+            "combatants": [
+              {
+                "instance_id": "battle-1:drifter:1",
+                "side": "drifter",
+                "ordinal": 1,
+                "alive": true,
+                "active": true,
+                "content_id": "branoc"
+              },
+              {
+                "instance_id": "battle-1:enemy:1",
+                "side": "enemy",
+                "ordinal": 1,
+                "alive": true,
+                "active": false,
+                "content_id": "goblin"
+              }
+            ]
+          },
+          "batch": {
+            "battle_id": "battle-1",
+            "batch_id": "battle-1:result:3",
+            "action_revision": 2,
+            "events": [
+              {
+                "event_id": "battle-1:result:3:1",
+                "sequence": 1,
+                "event_type": "damage",
+                "actor_instance_id": "battle-1:drifter:1",
+                "target_instance_id": "battle-1:enemy:1",
+                "action_key": "Crestgrave Reaping",
+                "accepted": true,
+                "hit": true,
+                "critical": false,
+                "damage": 11,
+                "healing": 0,
+                "resource_spent": 0,
+                "resource_changes": [
+                  {
+                    "combatant_instance_id": "battle-1:enemy:1",
+                    "resource_type": "health",
+                    "amount": -11
+                  },
+                  {
+                    "combatant_instance_id": "battle-1:drifter:1",
+                    "resource_type": "super",
+                    "amount": 10
+                  }
+                ],
+                "statuses_applied": [],
+                "outcomes": [],
+                "initiative_order": [],
+                "action_name": "Crestgrave Reaping",
+                "action_content_id": "branoc_starting_crestgrave_reaping"
+              },
+              {
+                "event_id": "battle-1:result:3:2",
+                "sequence": 2,
+                "event_type": "damage",
+                "actor_instance_id": "battle-1:enemy:1",
+                "target_instance_id": "battle-1:drifter:1",
+                "action_key": "slash",
+                "accepted": true,
+                "hit": true,
+                "critical": false,
+                "damage": 1,
+                "healing": 0,
+                "resource_spent": 0,
+                "resource_changes": [
+                  {
+                    "combatant_instance_id": "battle-1:drifter:1",
+                    "resource_type": "health",
+                    "amount": -1
+                  }
+                ],
+                "statuses_applied": [],
+                "outcomes": [],
+                "initiative_order": [],
+                "action_name": "slash",
+                "action_content_id": "enemy_goblin_move_slash"
+              }
+            ]
+          },
+          "view": {
+            "interaction_phase": "actions",
+            "settlement_pending": false
+          }
+        },
+        {
+          "intent": {
+            "kind": "battle_intent",
+            "battle_id": "battle-1",
+            "expected_revision": 3,
+            "actor_instance_id": "battle-1:drifter:1",
+            "action": "move",
+            "move_key": "Crestgrave Reaping",
+            "target_instance_id": "battle-1:enemy:1",
+            "item_id": null,
+            "inventory_action_id": null
+          },
+          "before": {
+            "battle_id": "battle-1",
+            "revision": 3,
+            "route_id": "surface",
+            "route_node_id": "surface_goblin_solo",
+            "encounter_id": "surface_goblin_solo",
+            "actor_instance_id": "battle-1:drifter:1",
+            "combatants": [
+              {
+                "instance_id": "battle-1:drifter:1",
+                "side": "drifter",
+                "ordinal": 1,
+                "alive": true,
+                "active": true,
+                "content_id": "branoc"
+              },
+              {
+                "instance_id": "battle-1:enemy:1",
+                "side": "enemy",
+                "ordinal": 1,
+                "alive": true,
+                "active": false,
+                "content_id": "goblin"
+              }
+            ]
+          },
+          "batch": {
+            "battle_id": "battle-1",
+            "batch_id": "battle-1:result:4",
+            "action_revision": 3,
+            "events": [
+              {
+                "event_id": "battle-1:result:4:1",
+                "sequence": 1,
+                "event_type": "damage",
+                "actor_instance_id": "battle-1:drifter:1",
+                "target_instance_id": "battle-1:enemy:1",
+                "action_key": "Crestgrave Reaping",
+                "accepted": true,
+                "hit": true,
+                "critical": false,
+                "damage": 11,
+                "healing": 0,
+                "resource_spent": 0,
+                "resource_changes": [
+                  {
+                    "combatant_instance_id": "battle-1:enemy:1",
+                    "resource_type": "health",
+                    "amount": -11
+                  },
+                  {
+                    "combatant_instance_id": "battle-1:drifter:1",
+                    "resource_type": "super",
+                    "amount": 10
+                  }
+                ],
+                "statuses_applied": [],
+                "outcomes": [],
+                "initiative_order": [],
+                "action_name": "Crestgrave Reaping",
+                "action_content_id": "branoc_starting_crestgrave_reaping"
+              },
+              {
+                "event_id": "battle-1:result:4:2",
+                "sequence": 2,
+                "event_type": "damage",
+                "actor_instance_id": "battle-1:enemy:1",
+                "target_instance_id": "battle-1:drifter:1",
+                "action_key": "slash",
+                "accepted": true,
+                "hit": true,
+                "critical": false,
+                "damage": 1,
+                "healing": 0,
+                "resource_spent": 0,
+                "resource_changes": [
+                  {
+                    "combatant_instance_id": "battle-1:drifter:1",
+                    "resource_type": "health",
+                    "amount": -1
+                  }
+                ],
+                "statuses_applied": [],
+                "outcomes": [],
+                "initiative_order": [],
+                "action_name": "slash",
+                "action_content_id": "enemy_goblin_move_slash"
+              }
+            ]
+          },
+          "view": {
+            "interaction_phase": "actions",
+            "settlement_pending": false
+          }
+        },
+        {
+          "intent": {
+            "kind": "battle_intent",
+            "battle_id": "battle-1",
+            "expected_revision": 4,
+            "actor_instance_id": "battle-1:drifter:1",
+            "action": "move",
+            "move_key": "Crestgrave Reaping",
+            "target_instance_id": "battle-1:enemy:1",
+            "item_id": null,
+            "inventory_action_id": null
+          },
+          "before": {
+            "battle_id": "battle-1",
+            "revision": 4,
+            "route_id": "surface",
+            "route_node_id": "surface_goblin_solo",
+            "encounter_id": "surface_goblin_solo",
+            "actor_instance_id": "battle-1:drifter:1",
+            "combatants": [
+              {
+                "instance_id": "battle-1:drifter:1",
+                "side": "drifter",
+                "ordinal": 1,
+                "alive": true,
+                "active": true,
+                "content_id": "branoc"
+              },
+              {
+                "instance_id": "battle-1:enemy:1",
+                "side": "enemy",
+                "ordinal": 1,
+                "alive": true,
+                "active": false,
+                "content_id": "goblin"
+              }
+            ]
+          },
+          "batch": {
+            "battle_id": "battle-1",
+            "batch_id": "battle-1:result:5",
+            "action_revision": 4,
+            "events": [
+              {
+                "event_id": "battle-1:result:5:1",
+                "sequence": 1,
+                "event_type": "damage",
+                "actor_instance_id": "battle-1:drifter:1",
+                "target_instance_id": "battle-1:enemy:1",
+                "action_key": "Crestgrave Reaping",
+                "accepted": true,
+                "hit": true,
+                "critical": false,
+                "damage": 11,
+                "healing": 0,
+                "resource_spent": 0,
+                "resource_changes": [
+                  {
+                    "combatant_instance_id": "battle-1:enemy:1",
+                    "resource_type": "health",
+                    "amount": -11
+                  },
+                  {
+                    "combatant_instance_id": "battle-1:drifter:1",
+                    "resource_type": "super",
+                    "amount": 10
+                  }
+                ],
+                "statuses_applied": [],
+                "outcomes": [],
+                "initiative_order": [],
+                "action_name": "Crestgrave Reaping",
+                "action_content_id": "branoc_starting_crestgrave_reaping"
+              },
+              {
+                "event_id": "battle-1:result:5:2",
+                "sequence": 2,
+                "event_type": "damage",
+                "actor_instance_id": "battle-1:enemy:1",
+                "target_instance_id": "battle-1:drifter:1",
+                "action_key": "slash",
+                "accepted": true,
+                "hit": true,
+                "critical": false,
+                "damage": 1,
+                "healing": 0,
+                "resource_spent": 0,
+                "resource_changes": [
+                  {
+                    "combatant_instance_id": "battle-1:drifter:1",
+                    "resource_type": "health",
+                    "amount": -1
+                  }
+                ],
+                "statuses_applied": [],
+                "outcomes": [],
+                "initiative_order": [],
+                "action_name": "slash",
+                "action_content_id": "enemy_goblin_move_slash"
+              }
+            ]
+          },
+          "view": {
+            "interaction_phase": "actions",
+            "settlement_pending": false
+          }
+        },
+        {
+          "intent": {
+            "kind": "battle_intent",
+            "battle_id": "battle-1",
+            "expected_revision": 5,
+            "actor_instance_id": "battle-1:drifter:1",
+            "action": "move",
+            "move_key": "Crestgrave Reaping",
+            "target_instance_id": "battle-1:enemy:1",
+            "item_id": null,
+            "inventory_action_id": null
+          },
+          "before": {
+            "battle_id": "battle-1",
+            "revision": 5,
+            "route_id": "surface",
+            "route_node_id": "surface_goblin_solo",
+            "encounter_id": "surface_goblin_solo",
+            "actor_instance_id": "battle-1:drifter:1",
+            "combatants": [
+              {
+                "instance_id": "battle-1:drifter:1",
+                "side": "drifter",
+                "ordinal": 1,
+                "alive": true,
+                "active": true,
+                "content_id": "branoc"
+              },
+              {
+                "instance_id": "battle-1:enemy:1",
+                "side": "enemy",
+                "ordinal": 1,
+                "alive": true,
+                "active": false,
+                "content_id": "goblin"
+              }
+            ]
+          },
+          "batch": {
+            "battle_id": "battle-1",
+            "batch_id": "battle-1:result:6",
+            "action_revision": 5,
+            "events": [
+              {
+                "event_id": "battle-1:result:6:1",
+                "sequence": 1,
+                "event_type": "miss",
+                "actor_instance_id": "battle-1:drifter:1",
+                "target_instance_id": "battle-1:enemy:1",
+                "action_key": "Crestgrave Reaping",
+                "accepted": true,
+                "hit": false,
+                "critical": false,
+                "damage": 0,
+                "healing": 0,
+                "resource_spent": 0,
+                "resource_changes": [],
+                "statuses_applied": [],
+                "outcomes": [],
+                "initiative_order": [],
+                "action_name": "Crestgrave Reaping",
+                "action_content_id": "branoc_starting_crestgrave_reaping"
+              },
+              {
+                "event_id": "battle-1:result:6:2",
+                "sequence": 2,
+                "event_type": "damage",
+                "actor_instance_id": "battle-1:enemy:1",
+                "target_instance_id": "battle-1:drifter:1",
+                "action_key": "slash",
+                "accepted": true,
+                "hit": true,
+                "critical": false,
+                "damage": 1,
+                "healing": 0,
+                "resource_spent": 0,
+                "resource_changes": [
+                  {
+                    "combatant_instance_id": "battle-1:drifter:1",
+                    "resource_type": "health",
+                    "amount": -1
+                  }
+                ],
+                "statuses_applied": [],
+                "outcomes": [],
+                "initiative_order": [],
+                "action_name": "slash",
+                "action_content_id": "enemy_goblin_move_slash"
+              }
+            ]
+          },
+          "view": {
+            "interaction_phase": "actions",
+            "settlement_pending": false
+          }
+        },
+        {
+          "intent": {
+            "kind": "battle_intent",
+            "battle_id": "battle-1",
+            "expected_revision": 6,
+            "actor_instance_id": "battle-1:drifter:1",
+            "action": "move",
+            "move_key": "Crestgrave Reaping",
+            "target_instance_id": "battle-1:enemy:1",
+            "item_id": null,
+            "inventory_action_id": null
+          },
+          "before": {
+            "battle_id": "battle-1",
+            "revision": 6,
+            "route_id": "surface",
+            "route_node_id": "surface_goblin_solo",
+            "encounter_id": "surface_goblin_solo",
+            "actor_instance_id": "battle-1:drifter:1",
+            "combatants": [
+              {
+                "instance_id": "battle-1:drifter:1",
+                "side": "drifter",
+                "ordinal": 1,
+                "alive": true,
+                "active": true,
+                "content_id": "branoc"
+              },
+              {
+                "instance_id": "battle-1:enemy:1",
+                "side": "enemy",
+                "ordinal": 1,
+                "alive": true,
+                "active": false,
+                "content_id": "goblin"
+              }
+            ]
+          },
+          "batch": {
+            "battle_id": "battle-1",
+            "batch_id": "battle-1:result:7",
+            "action_revision": 6,
+            "events": [
+              {
+                "event_id": "battle-1:result:7:1",
+                "sequence": 1,
+                "event_type": "damage",
+                "actor_instance_id": "battle-1:drifter:1",
+                "target_instance_id": "battle-1:enemy:1",
+                "action_key": "Crestgrave Reaping",
+                "accepted": true,
+                "hit": true,
+                "critical": false,
+                "damage": 11,
+                "healing": 0,
+                "resource_spent": 0,
+                "resource_changes": [
+                  {
+                    "combatant_instance_id": "battle-1:enemy:1",
+                    "resource_type": "health",
+                    "amount": -11
+                  },
+                  {
+                    "combatant_instance_id": "battle-1:drifter:1",
+                    "resource_type": "super",
+                    "amount": 10
+                  }
+                ],
+                "statuses_applied": [],
+                "outcomes": [],
+                "initiative_order": [],
+                "action_name": "Crestgrave Reaping",
+                "action_content_id": "branoc_starting_crestgrave_reaping"
+              },
+              {
+                "event_id": "battle-1:result:7:2",
+                "sequence": 2,
+                "event_type": "damage",
+                "actor_instance_id": "battle-1:enemy:1",
+                "target_instance_id": "battle-1:drifter:1",
+                "action_key": "slash",
+                "accepted": true,
+                "hit": true,
+                "critical": false,
+                "damage": 1,
+                "healing": 0,
+                "resource_spent": 0,
+                "resource_changes": [
+                  {
+                    "combatant_instance_id": "battle-1:drifter:1",
+                    "resource_type": "health",
+                    "amount": -1
+                  }
+                ],
+                "statuses_applied": [],
+                "outcomes": [],
+                "initiative_order": [],
+                "action_name": "slash",
+                "action_content_id": "enemy_goblin_move_slash"
+              }
+            ]
+          },
+          "view": {
+            "interaction_phase": "actions",
+            "settlement_pending": false
+          }
+        },
+        {
+          "intent": {
+            "kind": "battle_intent",
+            "battle_id": "battle-1",
+            "expected_revision": 7,
+            "actor_instance_id": "battle-1:drifter:1",
+            "action": "move",
+            "move_key": "Crestgrave Reaping",
+            "target_instance_id": "battle-1:enemy:1",
+            "item_id": null,
+            "inventory_action_id": null
+          },
+          "before": {
+            "battle_id": "battle-1",
+            "revision": 7,
+            "route_id": "surface",
+            "route_node_id": "surface_goblin_solo",
+            "encounter_id": "surface_goblin_solo",
+            "actor_instance_id": "battle-1:drifter:1",
+            "combatants": [
+              {
+                "instance_id": "battle-1:drifter:1",
+                "side": "drifter",
+                "ordinal": 1,
+                "alive": true,
+                "active": true,
+                "content_id": "branoc"
+              },
+              {
+                "instance_id": "battle-1:enemy:1",
+                "side": "enemy",
+                "ordinal": 1,
+                "alive": true,
+                "active": false,
+                "content_id": "goblin"
+              }
+            ]
+          },
+          "batch": {
+            "battle_id": "battle-1",
+            "batch_id": "battle-1:result:8",
+            "action_revision": 7,
+            "events": [
+              {
+                "event_id": "battle-1:result:8:1",
+                "sequence": 1,
+                "event_type": "damage",
+                "actor_instance_id": "battle-1:drifter:1",
+                "target_instance_id": "battle-1:enemy:1",
+                "action_key": "Crestgrave Reaping",
+                "accepted": true,
+                "hit": true,
+                "critical": false,
+                "damage": 5,
+                "healing": 0,
+                "resource_spent": 0,
+                "resource_changes": [
+                  {
+                    "combatant_instance_id": "battle-1:enemy:1",
+                    "resource_type": "health",
+                    "amount": -5
+                  },
+                  {
+                    "combatant_instance_id": "battle-1:drifter:1",
+                    "resource_type": "super",
+                    "amount": 10
+                  }
+                ],
+                "statuses_applied": [],
+                "outcomes": [],
+                "initiative_order": [],
+                "action_name": "Crestgrave Reaping",
+                "action_content_id": "branoc_starting_crestgrave_reaping"
+              },
+              {
+                "event_id": "battle-1:result:8:2",
+                "sequence": 2,
+                "event_type": "victory",
+                "actor_instance_id": "battle-1:drifter:1",
+                "target_instance_id": null,
+                "action_key": "Goblin",
+                "accepted": null,
+                "hit": null,
+                "critical": false,
+                "damage": 0,
+                "healing": 0,
+                "resource_spent": 0,
+                "resource_changes": [],
+                "statuses_applied": [],
+                "outcomes": [],
+                "initiative_order": [],
+                "action_name": "Goblin",
+                "action_content_id": null
+              }
+            ]
+          },
+          "view": {
+            "screen": "main",
+            "route_id": "surface",
+            "route_node_id": "surface_goblin_pair"
+          }
+        }
+      ]
+    },
+    {
+      "id": "zhaivra",
+      "seed": 431,
+      "cues": [
+        {
+          "eventId": "battle-1:result:1:1",
+          "contentId": null,
+          "sequence": 1
+        },
+        {
+          "eventId": "battle-1:result:1:2",
+          "contentId": null,
+          "sequence": 2
+        },
+        {
+          "eventId": "battle-1:result:1:3",
+          "contentId": "enemy_goblin_move_slash",
+          "sequence": 3
+        },
+        {
+          "eventId": "battle-1:result:2:1",
+          "contentId": "zhaivra_starting_mournpoint_verdict",
+          "sequence": 1
+        },
+        {
+          "eventId": "battle-1:result:2:2",
+          "contentId": "enemy_goblin_move_jumping_slash",
+          "sequence": 2
+        },
+        {
+          "eventId": "battle-1:result:3:1",
+          "contentId": "zhaivra_starting_mournpoint_verdict",
+          "sequence": 1
+        },
+        {
+          "eventId": "battle-1:result:3:2",
+          "contentId": "enemy_goblin_move_slash",
+          "sequence": 2
+        },
+        {
+          "eventId": "battle-1:result:4:1",
+          "contentId": "zhaivra_starting_mournpoint_verdict",
+          "sequence": 1
+        },
+        {
+          "eventId": "battle-1:result:4:2",
+          "contentId": "enemy_goblin_move_slash",
+          "sequence": 2
+        },
+        {
+          "eventId": "battle-1:result:5:1",
+          "contentId": "zhaivra_starting_mournpoint_verdict",
+          "sequence": 1
+        },
+        {
+          "eventId": "battle-1:result:5:2",
+          "contentId": "enemy_goblin_move_slash",
+          "sequence": 2
+        },
+        {
+          "eventId": "battle-1:result:6:1",
+          "contentId": "zhaivra_starting_mournpoint_verdict",
+          "sequence": 1
+        },
+        {
+          "eventId": "battle-1:result:6:2",
+          "contentId": null,
+          "sequence": 2
+        }
+      ],
+      "opening": {
+        "eligibility": {
+          "battle_id": "battle-1",
+          "revision": 1,
+          "route_id": "surface",
+          "route_node_id": "surface_goblin_solo",
+          "encounter_id": "surface_goblin_solo",
+          "actor_instance_id": "battle-1:drifter:1",
+          "combatants": [
+            {
+              "instance_id": "battle-1:drifter:1",
+              "side": "drifter",
+              "ordinal": 1,
+              "alive": true,
+              "active": true,
+              "content_id": "zhaivra"
+            },
+            {
+              "instance_id": "battle-1:enemy:1",
+              "side": "enemy",
+              "ordinal": 1,
+              "alive": true,
+              "active": false,
+              "content_id": "goblin"
+            }
+          ]
+        },
+        "batch": {
+          "battle_id": "battle-1",
+          "batch_id": "battle-1:result:1",
+          "action_revision": 0,
+          "events": [
+            {
+              "event_id": "battle-1:result:1:1",
+              "sequence": 1,
+              "event_type": "encounter_start",
+              "actor_instance_id": null,
+              "target_instance_id": null,
+              "action_key": "Goblin",
+              "accepted": null,
+              "hit": null,
+              "critical": false,
+              "damage": 0,
+              "healing": 0,
+              "resource_spent": 0,
+              "resource_changes": [],
+              "statuses_applied": [],
+              "outcomes": [],
+              "initiative_order": [],
+              "action_name": "Goblin",
+              "action_content_id": null
+            },
+            {
+              "event_id": "battle-1:result:1:2",
+              "sequence": 2,
+              "event_type": "initiative",
+              "actor_instance_id": "battle-1:enemy:1",
+              "target_instance_id": null,
+              "action_key": null,
+              "accepted": null,
+              "hit": null,
+              "critical": false,
+              "damage": 0,
+              "healing": 0,
+              "resource_spent": 0,
+              "resource_changes": [],
+              "statuses_applied": [],
+              "outcomes": [],
+              "initiative_order": [
+                "battle-1:enemy:1",
+                "battle-1:drifter:1"
+              ],
+              "action_name": null,
+              "action_content_id": null
+            },
+            {
+              "event_id": "battle-1:result:1:3",
+              "sequence": 3,
+              "event_type": "miss",
+              "actor_instance_id": "battle-1:enemy:1",
+              "target_instance_id": "battle-1:drifter:1",
+              "action_key": "slash",
+              "accepted": true,
+              "hit": false,
+              "critical": false,
+              "damage": 0,
+              "healing": 0,
+              "resource_spent": 0,
+              "resource_changes": [],
+              "statuses_applied": [],
+              "outcomes": [],
+              "initiative_order": [],
+              "action_name": "slash",
+              "action_content_id": "enemy_goblin_move_slash"
+            }
+          ]
+        }
+      },
+      "commands": [
+        {
+          "intent": {
+            "kind": "battle_intent",
+            "battle_id": "battle-1",
+            "expected_revision": 1,
+            "actor_instance_id": "battle-1:drifter:1",
+            "action": "move",
+            "move_key": "Mournpoint Verdict",
+            "target_instance_id": "battle-1:enemy:1",
+            "item_id": null,
+            "inventory_action_id": null
+          },
+          "before": {
+            "battle_id": "battle-1",
+            "revision": 1,
+            "route_id": "surface",
+            "route_node_id": "surface_goblin_solo",
+            "encounter_id": "surface_goblin_solo",
+            "actor_instance_id": "battle-1:drifter:1",
+            "combatants": [
+              {
+                "instance_id": "battle-1:drifter:1",
+                "side": "drifter",
+                "ordinal": 1,
+                "alive": true,
+                "active": true,
+                "content_id": "zhaivra"
+              },
+              {
+                "instance_id": "battle-1:enemy:1",
+                "side": "enemy",
+                "ordinal": 1,
+                "alive": true,
+                "active": false,
+                "content_id": "goblin"
+              }
+            ]
+          },
+          "batch": {
+            "battle_id": "battle-1",
+            "batch_id": "battle-1:result:2",
+            "action_revision": 1,
+            "events": [
+              {
+                "event_id": "battle-1:result:2:1",
+                "sequence": 1,
+                "event_type": "damage",
+                "actor_instance_id": "battle-1:drifter:1",
+                "target_instance_id": "battle-1:enemy:1",
+                "action_key": "Mournpoint Verdict",
+                "accepted": true,
+                "hit": true,
+                "critical": true,
+                "damage": 19,
+                "healing": 0,
+                "resource_spent": 0,
+                "resource_changes": [
+                  {
+                    "combatant_instance_id": "battle-1:enemy:1",
+                    "resource_type": "health",
+                    "amount": -19
+                  },
+                  {
+                    "combatant_instance_id": "battle-1:drifter:1",
+                    "resource_type": "super",
+                    "amount": 10
+                  }
+                ],
+                "statuses_applied": [],
+                "outcomes": [],
+                "initiative_order": [],
+                "action_name": "Mournpoint Verdict",
+                "action_content_id": "zhaivra_starting_mournpoint_verdict"
+              },
+              {
+                "event_id": "battle-1:result:2:2",
+                "sequence": 2,
+                "event_type": "miss",
+                "actor_instance_id": "battle-1:enemy:1",
+                "target_instance_id": "battle-1:drifter:1",
+                "action_key": "jumping slash",
+                "accepted": true,
+                "hit": false,
+                "critical": false,
+                "damage": 0,
+                "healing": 0,
+                "resource_spent": 0,
+                "resource_changes": [],
+                "statuses_applied": [],
+                "outcomes": [],
+                "initiative_order": [],
+                "action_name": "jumping slash",
+                "action_content_id": "enemy_goblin_move_jumping_slash"
+              }
+            ]
+          },
+          "view": {
+            "interaction_phase": "actions",
+            "settlement_pending": false
+          }
+        },
+        {
+          "intent": {
+            "kind": "battle_intent",
+            "battle_id": "battle-1",
+            "expected_revision": 2,
+            "actor_instance_id": "battle-1:drifter:1",
+            "action": "move",
+            "move_key": "Mournpoint Verdict",
+            "target_instance_id": "battle-1:enemy:1",
+            "item_id": null,
+            "inventory_action_id": null
+          },
+          "before": {
+            "battle_id": "battle-1",
+            "revision": 2,
+            "route_id": "surface",
+            "route_node_id": "surface_goblin_solo",
+            "encounter_id": "surface_goblin_solo",
+            "actor_instance_id": "battle-1:drifter:1",
+            "combatants": [
+              {
+                "instance_id": "battle-1:drifter:1",
+                "side": "drifter",
+                "ordinal": 1,
+                "alive": true,
+                "active": true,
+                "content_id": "zhaivra"
+              },
+              {
+                "instance_id": "battle-1:enemy:1",
+                "side": "enemy",
+                "ordinal": 1,
+                "alive": true,
+                "active": false,
+                "content_id": "goblin"
+              }
+            ]
+          },
+          "batch": {
+            "battle_id": "battle-1",
+            "batch_id": "battle-1:result:3",
+            "action_revision": 2,
+            "events": [
+              {
+                "event_id": "battle-1:result:3:1",
+                "sequence": 1,
+                "event_type": "damage",
+                "actor_instance_id": "battle-1:drifter:1",
+                "target_instance_id": "battle-1:enemy:1",
+                "action_key": "Mournpoint Verdict",
+                "accepted": true,
+                "hit": true,
+                "critical": false,
+                "damage": 13,
+                "healing": 0,
+                "resource_spent": 0,
+                "resource_changes": [
+                  {
+                    "combatant_instance_id": "battle-1:enemy:1",
+                    "resource_type": "health",
+                    "amount": -13
+                  },
+                  {
+                    "combatant_instance_id": "battle-1:drifter:1",
+                    "resource_type": "super",
+                    "amount": 10
+                  }
+                ],
+                "statuses_applied": [],
+                "outcomes": [],
+                "initiative_order": [],
+                "action_name": "Mournpoint Verdict",
+                "action_content_id": "zhaivra_starting_mournpoint_verdict"
+              },
+              {
+                "event_id": "battle-1:result:3:2",
+                "sequence": 2,
+                "event_type": "damage",
+                "actor_instance_id": "battle-1:enemy:1",
+                "target_instance_id": "battle-1:drifter:1",
+                "action_key": "slash",
+                "accepted": true,
+                "hit": true,
+                "critical": false,
+                "damage": 3,
+                "healing": 0,
+                "resource_spent": 0,
+                "resource_changes": [
+                  {
+                    "combatant_instance_id": "battle-1:drifter:1",
+                    "resource_type": "health",
+                    "amount": -3
+                  }
+                ],
+                "statuses_applied": [],
+                "outcomes": [],
+                "initiative_order": [],
+                "action_name": "slash",
+                "action_content_id": "enemy_goblin_move_slash"
+              }
+            ]
+          },
+          "view": {
+            "interaction_phase": "actions",
+            "settlement_pending": false
+          }
+        },
+        {
+          "intent": {
+            "kind": "battle_intent",
+            "battle_id": "battle-1",
+            "expected_revision": 3,
+            "actor_instance_id": "battle-1:drifter:1",
+            "action": "move",
+            "move_key": "Mournpoint Verdict",
+            "target_instance_id": "battle-1:enemy:1",
+            "item_id": null,
+            "inventory_action_id": null
+          },
+          "before": {
+            "battle_id": "battle-1",
+            "revision": 3,
+            "route_id": "surface",
+            "route_node_id": "surface_goblin_solo",
+            "encounter_id": "surface_goblin_solo",
+            "actor_instance_id": "battle-1:drifter:1",
+            "combatants": [
+              {
+                "instance_id": "battle-1:drifter:1",
+                "side": "drifter",
+                "ordinal": 1,
+                "alive": true,
+                "active": true,
+                "content_id": "zhaivra"
+              },
+              {
+                "instance_id": "battle-1:enemy:1",
+                "side": "enemy",
+                "ordinal": 1,
+                "alive": true,
+                "active": false,
+                "content_id": "goblin"
+              }
+            ]
+          },
+          "batch": {
+            "battle_id": "battle-1",
+            "batch_id": "battle-1:result:4",
+            "action_revision": 3,
+            "events": [
+              {
+                "event_id": "battle-1:result:4:1",
+                "sequence": 1,
+                "event_type": "damage",
+                "actor_instance_id": "battle-1:drifter:1",
+                "target_instance_id": "battle-1:enemy:1",
+                "action_key": "Mournpoint Verdict",
+                "accepted": true,
+                "hit": true,
+                "critical": false,
+                "damage": 13,
+                "healing": 0,
+                "resource_spent": 0,
+                "resource_changes": [
+                  {
+                    "combatant_instance_id": "battle-1:enemy:1",
+                    "resource_type": "health",
+                    "amount": -13
+                  },
+                  {
+                    "combatant_instance_id": "battle-1:drifter:1",
+                    "resource_type": "super",
+                    "amount": 10
+                  }
+                ],
+                "statuses_applied": [],
+                "outcomes": [],
+                "initiative_order": [],
+                "action_name": "Mournpoint Verdict",
+                "action_content_id": "zhaivra_starting_mournpoint_verdict"
+              },
+              {
+                "event_id": "battle-1:result:4:2",
+                "sequence": 2,
+                "event_type": "damage",
+                "actor_instance_id": "battle-1:enemy:1",
+                "target_instance_id": "battle-1:drifter:1",
+                "action_key": "slash",
+                "accepted": true,
+                "hit": true,
+                "critical": false,
+                "damage": 3,
+                "healing": 0,
+                "resource_spent": 0,
+                "resource_changes": [
+                  {
+                    "combatant_instance_id": "battle-1:drifter:1",
+                    "resource_type": "health",
+                    "amount": -3
+                  }
+                ],
+                "statuses_applied": [],
+                "outcomes": [],
+                "initiative_order": [],
+                "action_name": "slash",
+                "action_content_id": "enemy_goblin_move_slash"
+              }
+            ]
+          },
+          "view": {
+            "interaction_phase": "actions",
+            "settlement_pending": false
+          }
+        },
+        {
+          "intent": {
+            "kind": "battle_intent",
+            "battle_id": "battle-1",
+            "expected_revision": 4,
+            "actor_instance_id": "battle-1:drifter:1",
+            "action": "move",
+            "move_key": "Mournpoint Verdict",
+            "target_instance_id": "battle-1:enemy:1",
+            "item_id": null,
+            "inventory_action_id": null
+          },
+          "before": {
+            "battle_id": "battle-1",
+            "revision": 4,
+            "route_id": "surface",
+            "route_node_id": "surface_goblin_solo",
+            "encounter_id": "surface_goblin_solo",
+            "actor_instance_id": "battle-1:drifter:1",
+            "combatants": [
+              {
+                "instance_id": "battle-1:drifter:1",
+                "side": "drifter",
+                "ordinal": 1,
+                "alive": true,
+                "active": true,
+                "content_id": "zhaivra"
+              },
+              {
+                "instance_id": "battle-1:enemy:1",
+                "side": "enemy",
+                "ordinal": 1,
+                "alive": true,
+                "active": false,
+                "content_id": "goblin"
+              }
+            ]
+          },
+          "batch": {
+            "battle_id": "battle-1",
+            "batch_id": "battle-1:result:5",
+            "action_revision": 4,
+            "events": [
+              {
+                "event_id": "battle-1:result:5:1",
+                "sequence": 1,
+                "event_type": "damage",
+                "actor_instance_id": "battle-1:drifter:1",
+                "target_instance_id": "battle-1:enemy:1",
+                "action_key": "Mournpoint Verdict",
+                "accepted": true,
+                "hit": true,
+                "critical": false,
+                "damage": 13,
+                "healing": 0,
+                "resource_spent": 0,
+                "resource_changes": [
+                  {
+                    "combatant_instance_id": "battle-1:enemy:1",
+                    "resource_type": "health",
+                    "amount": -13
+                  },
+                  {
+                    "combatant_instance_id": "battle-1:drifter:1",
+                    "resource_type": "super",
+                    "amount": 10
+                  }
+                ],
+                "statuses_applied": [],
+                "outcomes": [],
+                "initiative_order": [],
+                "action_name": "Mournpoint Verdict",
+                "action_content_id": "zhaivra_starting_mournpoint_verdict"
+              },
+              {
+                "event_id": "battle-1:result:5:2",
+                "sequence": 2,
+                "event_type": "damage",
+                "actor_instance_id": "battle-1:enemy:1",
+                "target_instance_id": "battle-1:drifter:1",
+                "action_key": "slash",
+                "accepted": true,
+                "hit": true,
+                "critical": false,
+                "damage": 3,
+                "healing": 0,
+                "resource_spent": 0,
+                "resource_changes": [
+                  {
+                    "combatant_instance_id": "battle-1:drifter:1",
+                    "resource_type": "health",
+                    "amount": -3
+                  }
+                ],
+                "statuses_applied": [],
+                "outcomes": [],
+                "initiative_order": [],
+                "action_name": "slash",
+                "action_content_id": "enemy_goblin_move_slash"
+              }
+            ]
+          },
+          "view": {
+            "interaction_phase": "actions",
+            "settlement_pending": false
+          }
+        },
+        {
+          "intent": {
+            "kind": "battle_intent",
+            "battle_id": "battle-1",
+            "expected_revision": 5,
+            "actor_instance_id": "battle-1:drifter:1",
+            "action": "move",
+            "move_key": "Mournpoint Verdict",
+            "target_instance_id": "battle-1:enemy:1",
+            "item_id": null,
+            "inventory_action_id": null
+          },
+          "before": {
+            "battle_id": "battle-1",
+            "revision": 5,
+            "route_id": "surface",
+            "route_node_id": "surface_goblin_solo",
+            "encounter_id": "surface_goblin_solo",
+            "actor_instance_id": "battle-1:drifter:1",
+            "combatants": [
+              {
+                "instance_id": "battle-1:drifter:1",
+                "side": "drifter",
+                "ordinal": 1,
+                "alive": true,
+                "active": true,
+                "content_id": "zhaivra"
+              },
+              {
+                "instance_id": "battle-1:enemy:1",
+                "side": "enemy",
+                "ordinal": 1,
+                "alive": true,
+                "active": false,
+                "content_id": "goblin"
+              }
+            ]
+          },
+          "batch": {
+            "battle_id": "battle-1",
+            "batch_id": "battle-1:result:6",
+            "action_revision": 5,
+            "events": [
+              {
+                "event_id": "battle-1:result:6:1",
+                "sequence": 1,
+                "event_type": "damage",
+                "actor_instance_id": "battle-1:drifter:1",
+                "target_instance_id": "battle-1:enemy:1",
+                "action_key": "Mournpoint Verdict",
+                "accepted": true,
+                "hit": true,
+                "critical": false,
+                "damage": 2,
+                "healing": 0,
+                "resource_spent": 0,
+                "resource_changes": [
+                  {
+                    "combatant_instance_id": "battle-1:enemy:1",
+                    "resource_type": "health",
+                    "amount": -2
+                  },
+                  {
+                    "combatant_instance_id": "battle-1:drifter:1",
+                    "resource_type": "super",
+                    "amount": 10
+                  }
+                ],
+                "statuses_applied": [],
+                "outcomes": [],
+                "initiative_order": [],
+                "action_name": "Mournpoint Verdict",
+                "action_content_id": "zhaivra_starting_mournpoint_verdict"
+              },
+              {
+                "event_id": "battle-1:result:6:2",
+                "sequence": 2,
+                "event_type": "victory",
+                "actor_instance_id": "battle-1:drifter:1",
+                "target_instance_id": null,
+                "action_key": "Goblin",
+                "accepted": null,
+                "hit": null,
+                "critical": false,
+                "damage": 0,
+                "healing": 0,
+                "resource_spent": 0,
+                "resource_changes": [],
+                "statuses_applied": [],
+                "outcomes": [],
+                "initiative_order": [],
+                "action_name": "Goblin",
+                "action_content_id": null
+              }
+            ]
+          },
+          "view": {
+            "screen": "main",
+            "route_id": "surface",
+            "route_node_id": "surface_goblin_pair"
+          }
+        }
+      ]
+    }
+  ]
+}

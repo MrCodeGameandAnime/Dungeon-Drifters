@@ -18,8 +18,8 @@ Keep generated bundles, captures and measurements in a fresh ignored output dire
 
 **Handoff:** pinned source identities, real offered-action inputs, ordered results and independent browser picture/cue expectations for the three slices. Record the capture method and any timing ambiguity. Stop before compiler work if two captures disagree or instrumentation changes behavior.
 
-- [ ] Confirm the integration checkout contains native ff664d4 or an agreed descendant. Record HEAD, clean/dirty state and hashes for the browser Woodland tree, environment manifest, native client and test sources. Preserve unrelated changes. Verify whether the updated native qualification report has landed. Read `root/native/GAME.md` and the [native plan](native-platform-plan.md). Use the existing host and its dependency pins.
-- [ ] Run the existing controls from root/. Use the project's configured interpreters and stop on unexpected failures.
+- [x] Confirm the integration checkout contains native ff664d4 or an agreed descendant. Record HEAD, clean/dirty state and hashes for the browser Woodland tree, environment manifest, native client and test sources. Preserve unrelated changes. Verify whether the updated native qualification report has landed. Read `root/native/GAME.md` and the [native plan](native-platform-plan.md). Use the existing host and its dependency pins.
+- [x] Run the existing controls from root/. Use the project's configured interpreters and stop on unexpected failures.
 
 ~~~powershell
 node --test tests_graphics/projection.test.mjs tests_graphics/movement.test.mjs
@@ -28,12 +28,30 @@ Push-Location native
 try { python -m unittest discover -s tests_game -p 'test_*.py' } finally { Pop-Location }
 ~~~
 
-- [ ] Use the existing browser builder and graphics runner with their documented dependencies. Build into a fresh output location. From root/ the browser build command is `python tools/build_browser_site.py --output web/dist` for a disposable distribution. Serve the built site and run `node tests_graphics/run.mjs <built-site-url> <fresh-evidence-directory>`. Preserve required CI, including Classic and platform checks.
-- [ ] Add a test-only reference capture under `root/tests_graphics/`. Intercept the reference module in the test harness or expose a narrow observer under a test entry point. Capture the actual browser picture list AND paint's final frame, source cell, destination transform, opacity and order. Capture woodland-result separately. Preserve production timing and logic. Use a controlled clock for performance.now, animation frames and timers, and finish asset decoding before starting the beat. Check an uninstrumented screenshot and emitted event IDs to guard against instrumentation drift.
-- [ ] Record real offered Branoc and Zhaivra commands from the Python-backed browser journey, prior roster, ordered response and final view. Capture a terminal result and an opening batch. Use existing seed controls or a documented legal starting save. Record route, roster, seed and content hashes. Keep synthetic geometry and malformed batches clearly marked as supplemental.
-- [ ] Save sanitized immutable fixtures under proposed `root/presentation/tests/fixtures/`. Store expected packets separately from source inputs. Generate expectations only from the pinned browser. Never regenerate them from the candidate. If live data differs from a derived example, diagnose and retain both before proceeding.
+- [x] Use the existing browser builder and graphics runner with their documented dependencies. Build into a fresh output location. From root/ the browser build command is `python tools/build_browser_site.py --output web/dist` for a disposable distribution. Serve the built site and run `node tests_graphics/run.mjs <built-site-url> <fresh-evidence-directory>`. Preserve required CI, including Classic and platform checks.
+- [x] Add a test-only reference capture under `root/tests_graphics/`. Intercept the reference module in the test harness or expose a narrow observer under a test entry point. Capture the actual browser picture list AND paint's final frame, source cell, destination transform, opacity and order. Capture woodland-result separately. Preserve production timing and logic. Use a controlled clock for performance.now, animation frames and timers, and finish asset decoding before starting the beat. Check an uninstrumented screenshot and emitted event IDs to guard against instrumentation drift.
+- [x] Record real offered Branoc and Zhaivra commands from the Python-backed browser journey, prior roster, ordered response and final view. Capture a terminal result and an opening batch. Use existing seed controls or a documented legal starting save. Record route, roster, seed and content hashes. Keep synthetic geometry and malformed batches clearly marked as supplemental.
+- [x] Save sanitized immutable fixtures under proposed `root/presentation/tests/fixtures/`. Store expected packets separately from source inputs. Generate expectations only from the pinned browser. Never regenerate them from the candidate. If live data differs from a derived example, diagnose and retain both before proceeding.
 
 **Pass** when two reference runs give identical normalized decisions and cue order, with explicit notes for any legacy scheduling ambiguity. Document raw, unrounded values. Capture a baseline discrepancy in the existing native path.
+
+### P0 evidence
+
+**PASS.** Reference source `c7ef4544ea2572bcc8744fe3cf93f34d277e2067` was clean and matched `origin/native`. The browser build used Python 3.14.6; the capture used Node 24.18.0 and Edge 160.0.4443.21. The seeded live journeys completed Branoc and Zhaivra's first encounters in 7 and 5 submitted commands. The input file includes opening batches, offered intents, ordered results and resulting view fields.
+
+`root/presentation/tests/fixtures/browser-reference.inputs.json` holds the inputs and live evidence. `browser-reference.json` holds independently sampled browser pictures, raw painter instructions and cue times. Each of the four cases was replayed twice; an additional live run produced the same normalized inputs and packets. The browser source, projection and resolved catalog hashes are pinned in the packet file. Reference capture uses a test-only clock and instrumentation of the served source; the live screenshots were taken with the production painter. Timer/RAF scheduling is normalized, not a claim about real-time browser latency.
+
+The source hashes for the native renderer and queue were `B4A0767635106E719F748C4E3D689F894104E5491769DEC3A00C6D7CE6FC985F` and `77E5FB23D46270A4BF29EAE2D52D8B089A7E46881070ECBBD58FADEF299F5DC6`; the environment manifest was `02C370FE36F6A72D4D5155F76B588824DCF8CF1208D504B97866452A85A923A9`. The Branoc beat reaches impact at 1540 ms and returns at 3000 ms; the native queue budgets 840 ms and drops the terminal event with a null move ID. The latter is tracked in [#58](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/issues/58).
+
+Controls passed: 10 projection/movement tests, 39 battle-operation tests, 8 native game-host tests, browser build and the complete graphics runner. The native host and browser controls were not evidence of shared-evaluator parity.
+
+To verify without changing fixtures, build a fresh site outside the repository and run from `root/`:
+
+~~~powershell
+node tests_graphics/presentation_reference.mjs <built-site> presentation/tests/fixtures/browser-reference.json c7ef4544ea2572bcc8744fe3cf93f34d277e2067 --verify
+~~~
+
+`--record` replaces both fixture files and runs real seeded gameplay; use it only for an intentional reference revision. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` for a local Chromium installation when not using Playwright's pinned browser.
 
 ## P1 — Compile a narrow data subset
 
