@@ -14,7 +14,7 @@
 
 - [Enemy design](../../future/enemy-archetypes-scaling-and-capability-progression.md), archetype/rank/tier/capability separation and Defend contracts.
 - [Economy](../../future/dungeon-progression-difficulty-and-economy.md), pressure, soft walls, rewards and death; [party design](../../future/party-and-expedition-core-loop.md), roster and convergence.
-- [Roadmap](development-roadmap.md), M4 and fixed recruitment; [M2](m2-preparation-trading-escape.md) supplies and escape; [M3](m3-character-advancement.md) damage/potency/discovery contracts; [component names](../weapons/component.md).
+- [Roadmap](../../current/milestones/development-roadmap.md), M4 and fixed recruitment; [M2](m2-preparation-trading-escape.md) supplies and escape; [M3](m3-character-advancement.md) damage/potency/discovery contracts; [component names](../../current/weapons/component.md).
 
 **Approved delivery sequence:** **M4A** delivered enemy systems and the bounded Floor II route. Its approved party correction adds the pre-boss temporary helper, pair-only Floor II XP, and independent Level 1 Hub recruitment for D3/D4; the later recruitment-timing, Rest-only helper, and replay-eligibility corrections are hosted-qualified on the exact SHA recorded above. M4A is closed. M5 follows the original M4A baseline and is complete. **M4B** delivers the bounded Floor III route and first live four-Drifter boss using four permanent roster members, with shared four-way boss XP. M4 is fully closed only after M4B is qualified. M5 depends on the M4A enemy/Floor II baseline, not M4B; this avoids a circular dependency. M8 completes region depth and later content rather than postponing these prerequisite recruitment/boss proofs.
 

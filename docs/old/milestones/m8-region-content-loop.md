@@ -14,13 +14,13 @@
 
 ## Authority And Dependencies
 
-- [Roadmap](development-roadmap.md), M8, fixed pacing and common qualification contract.
+- [Roadmap](../../current/milestones/development-roadmap.md), M8, fixed pacing and common qualification contract.
 - [Party design](../../future/party-and-expedition-core-loop.md), dungeon knowledge/restrictions, pair identity, reunion/boss/post-boss loop.
 - [Economy](../../future/dungeon-progression-difficulty-and-economy.md), pressure, secure/loss rules, preparation, trader/expedition roles and quest protections.
 - [Enemy design](../../future/enemy-archetypes-scaling-and-capability-progression.md), selected formations/phases/visuals and placement versus tier.
 - [Character growth](../../future/character-growth-and-stat-scaling.md), permanent discoveries and passive/move prerequisites.
-- [Armor](../../future/armor.md), viable owned rewards; [component catalog](../weapons/component.md) and [weapon design](../weapons/signature-weapon-progression.md), Grade I-IV/floor boundaries.
-- [M1-M7](development-roadmap.md) and [M6.5](m6-5-hub-vendors.md) are implemented and sealed in the inspected tree. M8 must preserve their current contracts, including M7 Momentum, M6.5 vendor/profession state, and M6's completed-floor/passive-expedition rules. M4 delivers Floor II/III, staged D3/D4 recruitment, and the first four-permanent-Drifter boss; M8 proposes extending those systems rather than treating them as future work.
+- [Armor](../../future/armor.md), viable owned rewards; [component catalog](../../current/weapons/component.md) and [weapon design](../../current/weapons/signature-weapon-progression.md), Grade I-IV/floor boundaries.
+- [M1-M7](../../current/milestones/development-roadmap.md) and [M6.5](m6-5-hub-vendors.md) are implemented and sealed in the inspected tree. M8 must preserve their current contracts, including M7 Momentum, M6.5 vendor/profession state, and M6's completed-floor/passive-expedition rules. M4 delivers Floor II/III, staged D3/D4 recruitment, and the first four-permanent-Drifter boss; M8 proposes extending those systems rather than treating them as future work.
 
 Non-goals: defining an unlimited campaign, reimplementing systems, redoing canonical first recruitment, forcing four-member parties into every boss, adopting every possible pair/combo/relationship mechanic, full graphical combat, payment integration, `longterm.md`, or executable packaging.
 

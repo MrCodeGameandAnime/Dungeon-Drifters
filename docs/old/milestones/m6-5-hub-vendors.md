@@ -57,7 +57,7 @@ The source/action audit and entry-baseline sections below are historical v0.7 sn
 
 - [M2 Preparation, Trading, And Escape](m2-preparation-trading-escape.md) owns the current secured inventory, purchase/sale transaction, item eligibility, supply preparation, and consumable Alchemy contracts. M6.5 explicitly revises M2's unlimited-stock policy and no-Alchemy-XP rule as described under [Contract reconciliation](#contract-reconciliation-m2-and-m5).
 - [M5 Armor And Accessories](m5-armor-accessories.md) owns armor/equipment identity, ownership, security, upgrades, rarity, modifier compatibility, destructive outcomes, confirmation, and atomicity. M6.5 changes which vendor offers several M5 services, not their established gameplay semantics.
-- [M6 Expeditions](m6-expeditions.md) and the [Development Roadmap](development-roadmap.md) establish the v0.7 baseline and milestone sequence.
+- [M6 Expeditions](m6-expeditions.md) and the [Development Roadmap](../../current/milestones/development-roadmap.md) establish the v0.7 baseline and milestone sequence.
 - The current repository remains implementation authority for existing behavior. Source/action ownership and persistence seams must be revalidated before implementation; this plan does not lock new APIs, schemas, data formats, or migration mechanics.
 
 M6.5 is a Hub systems side mission after the sealed v0.7 M1-M6 scope. It remains independent of M7-M9 progression, but its expanded persistent-state scope must be designed and qualified before implementation.

@@ -15,14 +15,14 @@ The qualified MicroPython identity is v1.29.0, 488,960 bytes, SHA-256 `6345EFFEE
 
 ## Evidence
 
-- [Compressed deterministic B1 measurement data](b2-b1-baseline-measurements.json.gz), including individual fight results, route sequences, source values, and policy metadata. SHA-256: `2bab4d7f0da22613fdddc936cdfc49507a90f306adcbed9f8db0eda35dc05cc6`.
+- [Compressed deterministic B1 measurement data](./b2-b1-baseline-measurements.json.gz), including individual fight results, route sequences, source values, and policy metadata. SHA-256: `2bab4d7f0da22613fdddc936cdfc49507a90f306adcbed9f8db0eda35dc05cc6`.
 - The uncompressed JSON representation was byte-verified against the archive before cleanup. SHA-256: `50908717d19052fa780c4db03a68b595b0a94806cb2367339214c7c9fc70f0d2`.
 - [Measurement harness](../../../root/tools/b2_campaign_audit.py), SHA-256 `8164ef5183cfeb4efc2d0126a11aa9f4e49e675ad95dc9a8b4b091ca48ab6947`; focused tests: `root/tests/test_b2_campaign_audit.py`.
 - Measurement code used the exact B1 runtime/content tree: the diff from qualified B1 `0ec9ac9` to pre-audit HEAD `7c4151fe778a7a64c807bed8bc65b72804d1c3cf` contained no changes under `root/src` or `root/content`.
-- [B2.2A chronological campaign evidence](b2-chronological-campaign-evidence.json.gz), SHA-256 `c2aafc2ab1058455440d151bbf68ba6521fb56ed4b911fc951e2a95532f5ccfa`. It contains the three fresh-start matrices, the detailed Branoc supply/extraction/replay/Floor I journey, and selected source cases for the corrected Level 25 count. Its metadata preserves the original harness SHA `ecb21719ebc9d51b95ab9c17a4ae4a69382fa3b4a07fdec2c13721942604c6cb` and test SHA `dfcbb9c25cd1de778374567f888646242251f2980ea77a6e8f8146e2228f1e10`.
+- [B2.2A chronological campaign evidence](./b2-chronological-campaign-evidence.json.gz), SHA-256 `c2aafc2ab1058455440d151bbf68ba6521fb56ed4b911fc951e2a95532f5ccfa`. It contains the three fresh-start matrices, the detailed Branoc supply/extraction/replay/Floor I journey, and selected source cases for the corrected Level 25 count. Its metadata preserves the original harness SHA `ecb21719ebc9d51b95ab9c17a4ae4a69382fa3b4a07fdec2c13721942604c6cb` and test SHA `dfcbb9c25cd1de778374567f888646242251f2980ea77a6e8f8146e2228f1e10`.
 - [Extended chronological audit harness](../../../root/tools/b2_chronological_campaign_audit.py), SHA-256 `709fef52e352c772e64afce6d16a4441337914f102717d60dc4b00eb5da947cf`; current focused test SHA `a46469e9ad008615b177aa513bc95b40f8dd80651e656c029ee669039c44747f` (10 passed).
-- B2.2B evidence: [current authored-boss policy search](b2-starting-viability-current-search.json.gz), SHA-256 `36e310f8d2fdb8a5c385b33761bba94fcb63af11819d8585e9e6e071a7eb4c5c`; [Azhvielle frost search](b2-azh-freeze-search.json.gz), SHA-256 `32c219ecad4d45f8a08e3c06b61e7771ef121468cf8a2d6eb09b34087c41a923`; [Zhaivra prepared-shot search](b2-zhaivra-current-search.json.gz), SHA-256 `9920ffe8c3ff049f132385d97ca0b266cd0cfee8be001b45db8b1c7a6a01a1ef`; and [Surface boss composition sensitivity](b2-surface-boss-sensitivity-current.json.gz), SHA-256 `1254ea2d6ed02984b760dc24f60eb6c3edde9024ca7c1cf2d59368af7c43a747`.
-- The separately retained [single-seed Floor V campaign trace](b2-full-campaign-evidence.json.gz), SHA-256 `a14ee8830d00446349e9230f3ba93f0042e1b5e26f8d56d6d676cc5072f9a9f1`, uses New Game and authoritative gameplay, but is supplementary only: the all-starter viability condition has not been met, so this does not substitute for the requested later chronological campaign measurement.
+- B2.2B evidence: [current authored-boss policy search](./b2-starting-viability-current-search.json.gz), SHA-256 `36e310f8d2fdb8a5c385b33761bba94fcb63af11819d8585e9e6e071a7eb4c5c`; [Azhvielle frost search](./b2-azh-freeze-search.json.gz), SHA-256 `32c219ecad4d45f8a08e3c06b61e7771ef121468cf8a2d6eb09b34087c41a923`; [Zhaivra prepared-shot search](./b2-zhaivra-current-search.json.gz), SHA-256 `9920ffe8c3ff049f132385d97ca0b266cd0cfee8be001b45db8b1c7a6a01a1ef`; and [Surface boss composition sensitivity](./b2-surface-boss-sensitivity-current.json.gz), SHA-256 `1254ea2d6ed02984b760dc24f60eb6c3edde9024ca7c1cf2d59368af7c43a747`.
+- The separately retained [single-seed Floor V campaign trace](./b2-full-campaign-evidence.json.gz), SHA-256 `a14ee8830d00446349e9230f3ba93f0042e1b5e26f8d56d6d676cc5072f9a9f1`, uses New Game and authoritative gameplay, but is supplementary only: the all-starter viability condition has not been met, so this does not substitute for the requested later chronological campaign measurement.
 - [Starting-viability audit harness](../../../root/tools/b2_starting_viability_audit.py), SHA-256 `d6d11c5989cbb31b3dd1998cc6d46820cc4135076c250640a06d237492b64a34`; focused test SHA `4ec577521d6075e86c9cf06799ae1b88a713741816a5ca370d452949dbbb552e` (24 passed).
 - Local cumulative verification on Python 3.14.6: `python -m pytest` — 2,917 passed. No production or authored gameplay files changed.
 - Current repository HEAD at measurement was `a618d093aeff0028c850eb65e546e87bea0eac23`; comparison from qualified B1 `0ec9ac9` to that HEAD again showed no changes under `root/src` or `root/content`. The working changes are measurement tooling, tests, and evidence only.
@@ -218,12 +218,12 @@ Joruun’s `storm_full` policy exercised Conductive/Turbulence setup and payoff:
 
 The evidence does not support a global HP, XP, Growth Point, enemy-tier, or Momentum-rule change. No encounter composition, starting item, equipment, currency, or Rest placement was changed. All-starter viability remains open, so the post-viability all-starter campaign measurement through Floor V has not started. The previously archived Branoc Floor V trace remains supplementary only.
 
-**Evidence:** [Compressed 180-scenario experiment archive](b2-2c-surface-momentum-mana-experiment.json.gz), SHA-256 `C4A29BAF19BDE8AEDE131C395FAB22733249CE754EC1CCA4CE448A2C09325B44`. It contains encounter turns/events, resource snapshots, rests, retries, Momentum trajectories, applied costs, strategy/seed/profile, baseline, runtime, and tool fingerprint. Recorded measurement-tool SHA-256: `0cb3bde3400d307a948f9a0570c4d52285182ee1e54860b62d08e5f17bf75bbd`.
+**Evidence:** [Compressed 180-scenario experiment archive](./b2-2c-surface-momentum-mana-experiment.json.gz), SHA-256 `C4A29BAF19BDE8AEDE131C395FAB22733249CE754EC1CCA4CE448A2C09325B44`. It contains encounter turns/events, resource snapshots, rests, retries, Momentum trajectories, applied costs, strategy/seed/profile, baseline, runtime, and tool fingerprint. Recorded measurement-tool SHA-256: `0cb3bde3400d307a948f9a0570c4d52285182ee1e54860b62d08e5f17bf75bbd`.
 
 The primary reproducible invocation is:
 
 ```powershell
-python root/tools/b2_starting_viability_audit.py --experiment --seeds 20261201,20261202,20261203 --growth-profiles constitution_first,specialist,balanced --retry-cap 8 --output docs/current/milestones/b2-2c-surface-momentum-mana-experiment.json.gz
+python root/tools/b2_starting_viability_audit.py --experiment --seeds 20261201,20261202,20261203 --growth-profiles constitution_first,specialist,balanced --retry-cap 8 --output docs/old/milestones/b2-2c-surface-momentum-mana-experiment.json.gz
 ```
 
 The original B2.2B reports and archives remain intact. Focused B2.2C regressions passed (57 tests). The cumulative root suite on the bundled Python 3.12.14 completed with 2,915 passed and 12 forced-overlay portability subprocess failures; all 12 stop because this interpreter lacks `annotationlib`, which is available in the project's Python 3.14 hosted test runtime. Exact-SHA hosted CI is triggered by the evidence push and is reported with this delivery.
@@ -485,9 +485,9 @@ The archive also records per-encounter entry/exit HP and Mana, Growth Point expe
 
 The archives were generated against B1 baseline `fdfa0a9b3ddc9dcf1ef41680ce411c35e4b1ff92` using Python 3.12.14 and paired seeds `20261201`, `20261202`, and `20261203`.
 
-- Main 360-run advancement/C0-C3/relic archive: `docs/current/milestones/b2-2d-surface-advancement-relic-experiment.json.gz`; SHA-256 `D42D6A0EAFB17F4B868F91B130E6BA09413CA6DDDA11A913FA28B121C38BCEA5`.
-- Fixed-policy combined Vitality+Protection follow-up: `docs/current/milestones/b2-2d-azh-vitality-protection-followup.json.gz`; SHA-256 `7EE733D165166E4423B9BBE29C4431EC0569AEC73E10EA7DDC82A86B58624E07`.
-- Expanded policy/retry follow-up: `docs/current/milestones/b2-2d-azh-vitality-protection-policy-followup.json.gz`; SHA-256 `3E67216AAA7C4FDB7DA84B7F60713E5E81BF25C38A1870BBEDEB2D2921EC72F7`.
+- Main 360-run advancement/C0-C3/relic archive: `docs/old/milestones/b2-2d-surface-advancement-relic-experiment.json.gz`; SHA-256 `D42D6A0EAFB17F4B868F91B130E6BA09413CA6DDDA11A913FA28B121C38BCEA5`.
+- Fixed-policy combined Vitality+Protection follow-up: `docs/old/milestones/b2-2d-azh-vitality-protection-followup.json.gz`; SHA-256 `7EE733D165166E4423B9BBE29C4431EC0569AEC73E10EA7DDC82A86B58624E07`.
+- Expanded policy/retry follow-up: `docs/old/milestones/b2-2d-azh-vitality-protection-policy-followup.json.gz`; SHA-256 `3E67216AAA7C4FDB7DA84B7F60713E5E81BF25C38A1870BBEDEB2D2921EC72F7`.
 
 The supplemental archive embeds the exact generator/harness SHA-256 values, source archive digest, run command, runtime version, scenario summaries, and full traces. Measurement changes are confined to audit tools, their tests, this report, and generated evidence; no gameplay or authored numerical source changed. MicroPython qualification is not applicable because the shared runtime and production code were untouched.
 
@@ -548,9 +548,9 @@ Further work should stay Surface-local and focus on the remaining starter-specif
 
 ### Evidence
 
-- Deterministic full-trace archive: `docs/current/milestones/b2-2e-surface-encounter-pressure.json.gz`; SHA-256 `15E24A78FF5516954F81353A911CD9C2A4FBB718BFE0BAB924E94387AF5974FA`.
+- Deterministic full-trace archive: `docs/old/milestones/b2-2e-surface-encounter-pressure.json.gz`; SHA-256 `15E24A78FF5516954F81353A911CD9C2A4FBB718BFE0BAB924E94387AF5974FA`.
 - 258 scenarios; three paired seeds; eight failures per encounter; Python 3.12.14.
-- Reproduction: `python root/tools/b2_2e_surface_encounter_pressure.py --output docs/current/milestones/b2-2e-surface-encounter-pressure.json.gz`.
+- Reproduction: `python root/tools/b2_2e_surface_encounter_pressure.py --output docs/old/milestones/b2-2e-surface-encounter-pressure.json.gz`.
 - The archive records the exact measurement-tool and harness digests, scenario settings, progression, battles, retries, actual reward settlements, recruitment eligibility, and Azhvielle spell/Arcane traces.
 - Focused audit tests: 35 passed. No MicroPython matrix was required because production/shared-runtime files were not changed.
 
@@ -599,9 +599,9 @@ This is a severe Surface-only reduction and leaves a meaningful limitation: it d
 
 ### Evidence and Qualification
 
-- Deterministic evidence archive: `docs/current/milestones/b2-2f-surface-difficulty-calibration.json.gz`; SHA-256 `07ADF6F81E7DF7CE2710158BDBA81DEB1F3679D44EBF0E5DF281FF7C1CC44CCD` (10,458,581 bytes).
+- Deterministic evidence archive: `docs/old/milestones/b2-2f-surface-difficulty-calibration.json.gz`; SHA-256 `07ADF6F81E7DF7CE2710158BDBA81DEB1F3679D44EBF0E5DF281FF7C1CC44CCD` (10,458,581 bytes).
 - Scope: 144 damage-only journeys and 108 HP-only journeys; paired seeds `20261201`-`20261203`; Python 3.14.6.
-- Reproduction: `python root/tools/b2_2f_surface_difficulty_calibration.py --output docs/current/milestones/b2-2f-surface-difficulty-calibration.json.gz`.
+- Reproduction: `python root/tools/b2_2f_surface_difficulty_calibration.py --output docs/old/milestones/b2-2f-surface-difficulty-calibration.json.gz`.
 - The archive includes per-seed full session traces, encounter outcomes, progression, recruitment eligibility, local HP overrides, damage application evidence, and tool/harness digests.
 - Focused B2.2 regression suites: 48 passed. No MicroPython matrix is applicable because production/shared-runtime code was not modified.
 
@@ -643,9 +643,9 @@ The 50% Surface damage candidate now has repeatable evidence for one ordinary mi
 
 ### Follow-up Evidence and Qualification
 
-- Deterministic trace archive: `docs/current/milestones/b2-2f-mixed-advancement-followup.json.gz`; SHA-256 `849D8DF358715F434CF55197394051F3D52298E6ECA37C90A194AC1CB01BA64C` (2,986,891 bytes).
+- Deterministic trace archive: `docs/old/milestones/b2-2f-mixed-advancement-followup.json.gz`; SHA-256 `849D8DF358715F434CF55197394051F3D52298E6ECA37C90A194AC1CB01BA64C` (2,986,891 bytes).
 - 96 scenarios: two mixed policies × four Drifters × twelve paired seeds; Python 3.14.6.
-- Reproduction: `python root/tools/b2_2f_mixed_advancement_followup.py --output docs/current/milestones/b2-2f-mixed-advancement-followup.json.gz`.
+- Reproduction: `python root/tools/b2_2f_mixed_advancement_followup.py --output docs/old/milestones/b2-2f-mixed-advancement-followup.json.gz`.
 - Focused follow-up tests: 4 passed. The complete root suite is recorded with the final implementation commit and hosted CI.
 - The archive includes every seed's skill purchases, attribute expenditures, encounters, defeats/retries, recruitment offer and balance, damage application evidence, full gameplay traces, and source digests.
 
@@ -706,9 +706,9 @@ No setting from 65% through 75% provided credible all-starter Hub access under t
 
 ### Evidence and Qualification
 
-- Deterministic full-trace archive: `docs/current/milestones/b2-2g-surface-difficulty-refinement.json.gz`; SHA-256 `6BF257005858BD40AF40306E44053EA4DCB4765774D2DDBFF141CD5F4DEDCACA` (9,802,833 bytes).
+- Deterministic full-trace archive: `docs/old/milestones/b2-2g-surface-difficulty-refinement.json.gz`; SHA-256 `6BF257005858BD40AF40306E44053EA4DCB4765774D2DDBFF141CD5F4DEDCACA` (9,802,833 bytes).
 - 228 journeys: 192 core and 36 paired Azhvielle cost experiments; twelve seeds; Python 3.14.6.
-- Reproduction: `python root/tools/b2_2g_surface_difficulty_refinement.py --output docs/current/milestones/b2-2g-surface-difficulty-refinement.json.gz`.
+- Reproduction: `python root/tools/b2_2g_surface_difficulty_refinement.py --output docs/old/milestones/b2-2g-surface-difficulty-refinement.json.gz`.
 - The archive contains per-seed session/combat traces, progression, battle-entry and post-settlement resources, healing events, damage-source evidence, retry/Hub results, spell costs and usage, and exact tool/harness digests.
 - Focused B2.2G tests: 2 passed. The root suite and exact hosted qualification are run against the final evidence candidate. No MicroPython matrix is required because production/shared-runtime code was not changed.
 
@@ -811,9 +811,9 @@ Neither candidate meets the feasibility target. The 33%/25% profile added damage
 
 ### Evidence and Qualification
 
-- Reproducible full-trace archive: `docs/current/milestones/b2-3b-mournglass-aoe-feasibility.json.gz`; SHA-256 `98E3D04F8E28DE149A846CD2088C771E14B38B8A5CBF6BBAE0F13237B10CD9F6` (572,028 bytes).
+- Reproducible full-trace archive: `docs/old/milestones/b2-3b-mournglass-aoe-feasibility.json.gz`; SHA-256 `98E3D04F8E28DE149A846CD2088C771E14B38B8A5CBF6BBAE0F13237B10CD9F6` (572,028 bytes).
 - 18 chronological New Game journeys plus 120 Phase 2 cases; Python 3.14.6; paired seeds `20261201`–`20261203`.
-- Reproduction: `python root/tools/b2_3b_mournglass_aoe_feasibility.py --output docs/current/milestones/b2-3b-mournglass-aoe-feasibility.json.gz`.
+- Reproduction: `python root/tools/b2_3b_mournglass_aoe_feasibility.py --output docs/old/milestones/b2-3b-mournglass-aoe-feasibility.json.gz`.
 - The archive contains scenario traces, per-battle records, per-cast splash/Frost evidence, resource use, scaling cases, and SHA-256 digests for the diagnostic tool and authoritative source modules.
 - Focused diagnostic tests: 12 passed, including canonical-control equivalence, target mitigation ordering, missed/defeated primary behavior, no independent crit/resource/Super/Momentum, single-backlash behavior, paired isolated Frost rolls, and injection cleanup.
 - No production/shared-runtime files changed; the MicroPython runtime matrix is not applicable to these diagnostic tools, tests, and planning record.
@@ -905,7 +905,7 @@ This is a candidate signal only, not production approval. It does not establish 
 
 ### Evidence and Qualification
 
-- Reproducible 18-journey trace archive: `docs/current/milestones/b2-3c-mournglass-policy-reassessment.json.gz`; SHA-256 `D93CE782D5F207ECD2FF8F13C654965889C5D7203F04968CC0EB7BB7E40794E7` (547,441 bytes).
+- Reproducible 18-journey trace archive: `docs/old/milestones/b2-3c-mournglass-policy-reassessment.json.gz`; SHA-256 `D93CE782D5F207ECD2FF8F13C654965889C5D7203F04968CC0EB7BB7E40794E7` (547,441 bytes).
 - The archive contains all 18 per-journey and per-battle traces, per-encounter Mournglass counts, actions and damage for each enemy elimination, Mana-at-outcome flow checks, Frost events, and the exact archived B2.3B aggregate reference. The aggregate correction was recomputed from the stored 18 traces; `summary_reconciliation.journeys_rerun` is `0`.
 - The B2.3B reference archive remains unchanged: SHA-256 `98E3D04F8E28DE149A846CD2088C771E14B38B8A5CBF6BBAE0F13237B10CD9F6`. Its exact-SHA hosted CI run [46915314936](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/46915314936) passed.
 - Focused B2.3C/B2.3B/Azhvielle regression tests after the summary correction: 39 passed, including the immutable historical-reference and separated-aggregate checks.
@@ -1014,9 +1014,9 @@ Answers to the requested questions:
 
 ### Evidence and qualification
 
-- Reproducible complete-trace archive: `docs/current/milestones/b2-3d-combat-policy-reassessment.json.gz`, 2,085,580 bytes; SHA-256 `E2F1CFEDF356C96BE577865984ADD40EF268C66ECDACFA94B58C966DF1D1B3D9`. The archive bytes were not regenerated or modified. Reconciliation verified 24 scenarios, 276/276 source fingerprints against the current tree, and exact equality between the stored summary and a fresh `summarize(scenarios)` result.
+- Reproducible complete-trace archive: `docs/old/milestones/b2-3d-combat-policy-reassessment.json.gz`, 2,085,580 bytes; SHA-256 `E2F1CFEDF356C96BE577865984ADD40EF268C66ECDACFA94B58C966DF1D1B3D9`. The archive bytes were not regenerated or modified. Reconciliation verified 24 scenarios, 276/276 source fingerprints against the current tree, and exact equality between the stored summary and a fresh `summarize(scenarios)` result.
 - The archive stores all 24 journeys, per-encounter/per-battle traces, choices and leading alternatives, target identity, per-enemy eliminations, resource and status evidence, final state, the 24 matched historical rows, runtime identity, and 276 source SHA-256 fingerprints. Python 3.14.6; baseline `137fcd3daad3b503b8b5f0e6e847b91efb72bc4e`.
-- Reproduce with `PYTHONPATH=root/.venv/Lib/site-packages;root/src;root/tools;root/tests python root/tools/b2_3d_tactical_policy_reassessment.py --output docs/current/milestones/b2-3d-combat-policy-reassessment.json.gz`.
+- Reproduce with `PYTHONPATH=root/.venv/Lib/site-packages;root/src;root/tools;root/tests python root/tools/b2_3d_tactical_policy_reassessment.py --output docs/old/milestones/b2-3d-combat-policy-reassessment.json.gz`.
 - Focused diagnostic regression tests: **31 passed**. Full local root suite on Python 3.14.6: **2,975 passed, 43 failed**. The failures are subprocess-based tooling/content/forced-overlay probes blocked at Windows `_winapi.DuplicateHandle` with `OSError: [WinError 6] The handle is invalid`; all B2.3D tests passed in that full run. This environment limitation is not attributed to the diagnostic changes. Compilation and exact-SHA hosted qualification are recorded with the delivery commit. This change contains no production runtime modifications; the pinned MicroPython matrix is not applicable.
 - Historical B2.3C evidence remains unchanged at SHA-256 `D93CE782D5F207ECD2FF8F13C654965889C5D7203F04968CC0EB7BB7E40794E`; B2.2G evidence remains unchanged at `6BF257005858BD40AF40306E44053EA4DCB4765774D2DDBFF141CD5F4DEDCACA`.
 
@@ -1035,7 +1035,7 @@ The integration audit corrected the reused diagnostic assumptions and adapters b
 - A failed session encounter's post-submit Battle view can already reflect checkpoint restoration. The first B2.3E archive therefore captured restored entry HP/Mana for three Zhaivra failed-battle records. This is a confirmed measurement defect. The final adapter captures the completed `Battle.submit` result before session settlement/restoration and labels that capture boundary in each battle record. The invalidated archive is retained and must not be used for battle-end resource conclusions.
 - Other reviewed paths cover affordability, enabled-action and legal-target checks, Zhaivra guarded healing/Defend, Azhvielle's unrestricted affordable Mournglass policy, actual full-Storm transformation and resource attribution, retries, and diagnostic cleanup. The transformed `Lightning Storm` log is attributed to the authored `Lightning Palm` Mana resource type; Super costs remain separately accounted.
 
-The invalidated pre-capture-fix archive is `docs/current/milestones/b2-3e-localized-surface-evaluation-invalidated-pre-capture-fix.json.gz` (191,832 bytes; SHA-256 `1487C4FEFEC0B39AEAB51EFE493E851C877A5F5A6998205D06E89D7A99059A81`). Only the three failed Zhaivra battle-end resource snapshots were invalid for that purpose; its journey outcomes are preserved as historical diagnostic output, not substituted for the corrected cohort.
+The invalidated pre-capture-fix archive is `docs/old/milestones/b2-3e-localized-surface-evaluation-invalidated-pre-capture-fix.json.gz` (191,832 bytes; SHA-256 `1487C4FEFEC0B39AEAB51EFE493E851C877A5F5A6998205D06E89D7A99059A81`). Only the three failed Zhaivra battle-end resource snapshots were invalid for that purpose; its journey outcomes are preserved as historical diagnostic output, not substituted for the corrected cohort.
 
 ### Integration qualification and fixed method
 
@@ -1089,8 +1089,8 @@ The predeclared primary criteria were met: all starters arrived 3/3, no encounte
 
 ### Evidence and qualification
 
-- Corrected complete-trace archive: `docs/current/milestones/b2-3e-localized-surface-evaluation.json.gz`, 194,800 bytes; SHA-256 `CF06309696515FB1B9EE45EEE855F78300C0AC84CA33E9FDD4CE4F9AC4B1D310`. The archive was reopened and parsed; it contains exactly 12 scenarios and 10 source fingerprints matching the current diagnostic source/test files. The stored summary equals a fresh `summarize(scenarios)` result. A separate trace aggregation confirms 12 Hub arrivals, 12 affordable recruitment offers, 99 battles, three defeats, and 75/64/64 Super offers/activations/resolutions.
-- Reproduce the fixed cohort with `PYTHONPATH=root/.venv/Lib/site-packages;root/src;root/tools;root/tests python root/tools/b2_3e_diagnostic_integration.py --output docs/current/milestones/b2-3e-localized-surface-evaluation.json.gz`. The committed output uses deterministic JSON ordering and gzip metadata.
+- Corrected complete-trace archive: `docs/old/milestones/b2-3e-localized-surface-evaluation.json.gz`, 194,800 bytes; SHA-256 `CF06309696515FB1B9EE45EEE855F78300C0AC84CA33E9FDD4CE4F9AC4B1D310`. The archive was reopened and parsed; it contains exactly 12 scenarios and 10 source fingerprints matching the current diagnostic source/test files. The stored summary equals a fresh `summarize(scenarios)` result. A separate trace aggregation confirms 12 Hub arrivals, 12 affordable recruitment offers, 99 battles, three defeats, and 75/64/64 Super offers/activations/resolutions.
+- Reproduce the fixed cohort with `PYTHONPATH=root/.venv/Lib/site-packages;root/src;root/tools;root/tests python root/tools/b2_3e_diagnostic_integration.py --output docs/old/milestones/b2-3e-localized-surface-evaluation.json.gz`. The committed output uses deterministic JSON ordering and gzip metadata.
 - The invalidated pre-capture-fix archive is retained as described above. It is not overwritten or silently discarded.
 - Historical B2.3D archive: 2,085,580 bytes; SHA-256 `E2F1CFEDF356C96BE577865984ADD40EF268C66ECDACFA94B58C966DF1D1B3D9`; 24 scenarios, 276/276 source fingerprints, stored aggregate reconciled. Its committed bytes were not regenerated or modified. Historical B2.3C and B2.2G archives remain unchanged at SHA-256 `D93CE782D5F207ECD2FF8F13C654965889C5D7203F04968CC0EB7BB7E40794E7` and `6BF257005858BD40AF40306E44053EA4DCB4765774D2DDBFF141CD5F4DEDCACA` respectively.
 - Local qualification: **21** focused B2.3E tests passed; **68** tests passed across the B2.2E/B2.3C/B2.3E/starting-viability diagnostic regression set; **374** applicable battle, combat-state/resolver, status, character-route, session, checkpoint, and route-lifecycle tests passed. Python compilation passed and `git diff --check` was clean. The complete hosted Tests and rolling export outcomes are reported against the exact pushed SHA; no MicroPython matrix is applicable because only diagnostic tooling, tests, evidence, and this report changed.
@@ -1132,7 +1132,7 @@ The fixed cohort began from New Game and used the qualified B2.3E policies, seed
 
 All 48 runs received the authored 75g Surface return and could afford the 65g first-recruitment offer. No run hit the eight-defeat cap, exceeded three defeats in one encounter, or exceeded five total defeats. The record does not claim every run was defeat-free: all three Zhaivra defeats occurred against the Goblin Lord on one seed; Joruun accumulated five Lord defeats across four seeds. These remain visible in the archive, not tuned away. All seven declared acceptance checks passed.
 
-The deterministic, compressed archive contains all 48 journeys, detailed battle/event/resource snapshots, the twelve B2.3E comparisons, acceptance aggregates, 56 source fingerprints, and exact-SHA qualification metadata: `docs/current/milestones/b2-3g-production-qualification.json.gz` (640,150 bytes; SHA-256 `39B6F31849A8A351446B1F10258ACFA52301C5C21D030A8DE0E739ACCF8B9CA0`). Its reader reopens the gzip payload, recomputes all aggregates, verifies the exact journey count, and checks source fingerprints. The B2.3E historical archive remains unchanged.
+The deterministic, compressed archive contains all 48 journeys, detailed battle/event/resource snapshots, the twelve B2.3E comparisons, acceptance aggregates, 56 source fingerprints, and exact-SHA qualification metadata: `docs/old/milestones/b2-3g-production-qualification.json.gz` (640,150 bytes; SHA-256 `39B6F31849A8A351446B1F10258ACFA52301C5C21D030A8DE0E739ACCF8B9CA0`). Its reader reopens the gzip payload, recomputes all aggregates, verifies the exact journey count, and checks source fingerprints. The B2.3E historical archive remains unchanged.
 
 ### Local qualification and boundary
 
@@ -1150,7 +1150,7 @@ Implementation SHA `0508a2edf886be96f3714a4cb8a30e16837914a5` passed exact-SHA h
 
 The cohort uses the accepted B2.3G production implementation `0508a2edf886be96f3714a4cb8a30e16837914a5`, starting qualification head `ee2edba5ce82175ef312d8a6bd25cd706288ecbf`, and fixed seed `20261201`. The preflight verified the accepted B2.3G evidence archive, 48 production journeys, 12 diagnostic-equivalence comparisons, preserved Branoc trace, and byte identity of all **408 production-runtime files** against B2.3G. Surface references for all four starters matched their accepted B2.3G outcomes and resolved events. The production configuration remained 65% enemy-attributed damage with Momentum disabled for ordinary Surface encounters, 50%/disabled for the Goblin Lord, and 100%/enabled in the tutorial and every subsequent floor.
 
-The deterministic archive [`b2-4-integrated-campaign-qualification.json.gz`](b2-4-integrated-campaign-qualification.json.gz) contains exactly four New Game journeys, full authoritative session/battle/resource evidence, source fingerprints, independently recomputed aggregates, and qualification metadata. It was reopened after its hosted-result update; its scenario count, summary, and source fingerprints were verified unchanged. Size: **557,451 bytes**; SHA-256: `a800d814d563b646c97946b55648eaa4cc4c80062c25fbc83b6d51889d12e262`.
+The deterministic archive [`b2-4-integrated-campaign-qualification.json.gz`](./b2-4-integrated-campaign-qualification.json.gz) contains exactly four New Game journeys, full authoritative session/battle/resource evidence, source fingerprints, independently recomputed aggregates, and qualification metadata. It was reopened after its hosted-result update; its scenario count, summary, and source fingerprints were verified unchanged. Size: **557,451 bytes**; SHA-256: `a800d814d563b646c97946b55648eaa4cc4c80062c25fbc83b6d51889d12e262`.
 
 ### Fixed cohort outcomes
 

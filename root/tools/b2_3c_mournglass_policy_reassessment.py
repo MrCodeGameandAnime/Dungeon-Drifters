@@ -44,7 +44,7 @@ REFERENCE_B2_3B_ARCHIVE_SHA256 = "98E3D04F8E28DE149A846CD2088C771E14B38B8A5CBF6B
 REFERENCE_B2_3B_ARCHIVE = (
     ROOT_DIR.parent
     / "docs"
-    / "current"
+    / "old"
     / "milestones"
     / "b2-3b-mournglass-aoe-feasibility.json.gz"
 )
@@ -740,7 +740,7 @@ def build_evidence(*, storage_root):
         "preserved_phase_two_reference": {
             "source": "B2.3B phase-two measurements remain unchanged and are not rerun.",
             "reference_archive_sha256": hashlib.sha256(
-                (ROOT_DIR.parent / "docs/current/milestones/b2-3b-mournglass-aoe-feasibility.json.gz").read_bytes()
+                REFERENCE_B2_3B_ARCHIVE.read_bytes()
             ).hexdigest().upper(),
         },
         "source_sha256": {
@@ -777,7 +777,7 @@ def main(argv=None):
     parser.add_argument(
         "--output",
         type=Path,
-        default=ROOT_DIR.parent / "docs/current/milestones/b2-3c-mournglass-policy-reassessment.json.gz",
+        default=ROOT_DIR.parent / "docs/old/milestones/b2-3c-mournglass-policy-reassessment.json.gz",
     )
     args = parser.parse_args(argv)
     if args.reconcile_summary_from is not None:

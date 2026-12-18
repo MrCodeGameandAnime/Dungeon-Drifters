@@ -32,10 +32,10 @@ SEEDS = tuple(range(20261201, 20261213))
 REFERENCE_SEEDS = SEEDS[:3]
 FAILURE_CAP_PER_ENCOUNTER = 8
 REFERENCE_ARCHIVE = (
-    REPO_ROOT / "docs/current/milestones/b2-3e-localized-surface-evaluation.json.gz"
+    REPO_ROOT / "docs/old/milestones/b2-3e-localized-surface-evaluation.json.gz"
 )
 OUTPUT_ARCHIVE = (
-    REPO_ROOT / "docs/current/milestones/b2-3g-production-qualification.json.gz"
+    REPO_ROOT / "docs/old/milestones/b2-3g-production-qualification.json.gz"
 )
 SOURCE_PATHS = (
     "root/tools/b2_3g_production_qualification.py",
@@ -399,7 +399,7 @@ def build_archive_payload(scenarios, equivalence, policy_evidence):
         "format": "dd-b2-3g-production-qualification-v1",
         "baseline_sha": BASELINE_SHA,
         "reference_archive": {
-            "path": "docs/current/milestones/b2-3e-localized-surface-evaluation.json.gz",
+            "path": "docs/old/milestones/b2-3e-localized-surface-evaluation.json.gz",
             "sha256": hashlib.sha256(REFERENCE_ARCHIVE.read_bytes()).hexdigest().upper(),
         },
         "methodology": {
