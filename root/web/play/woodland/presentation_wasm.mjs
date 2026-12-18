@@ -19,13 +19,38 @@ async function verified(url, expected, signal) {
 }
 function parse(bytes) { return JSON.parse(new TextDecoder().decode(bytes)); }
 
+const verifiedModules=new Map();
+async function importVerified(bytes, digest) {
+  let ready=verifiedModules.get(digest);
+  if (!ready) {
+    ready=(async()=>{
+      const url=URL.createObjectURL(new Blob([bytes],{type:"text/javascript"}));
+      try { return await import(url); }
+      finally { URL.revokeObjectURL(url); }
+    })();
+    verifiedModules.set(digest,ready);
+    if (verifiedModules.size>4) verifiedModules.delete(verifiedModules.keys().next().value);
+    ready.catch(()=>{if (verifiedModules.get(digest)===ready) verifiedModules.delete(digest);});
+  }
+  return ready;
+}
+
+// Also used by the diagnostic warm-module control. Never import a URL before
+// verifying the bytes that will actually execute.
+export async function preloadPresentationGlue(base, signal) {
+  base=new URL(base);
+  const manifest=parse(await fetchBytes(new URL("manifest.json",base),signal));
+  if (manifest.schema!==1 || manifest.sdk!=="7.0.5") throw Error("Unsupported presentation package");
+  const digest=manifest.files["present.mjs"];
+  return importVerified(await verified(new URL("present.mjs",base),digest,signal),digest);
+}
+
 // One module and bundle per host; plans and their cursors are explicitly released.
 export async function loadPresentation(base = new URL("../presentation-proof/", import.meta.url), signal) {
   base = new URL(base);
   const manifest = parse(await fetchBytes(new URL("manifest.json", base), signal));
   if (manifest.schema !== 1 || manifest.sdk !== "7.0.5") throw Error("Unsupported presentation package");
   const names = ["bundle.json","assets.browser.json","present.mjs","present.wasm"];
-  const glue = import(new URL("present.mjs", base).href);
   // Compile while the remaining package files are being verified. Nothing is
   // instantiated until the complete package has passed its digest checks.
   const compiled = fetchBytes(new URL("present.wasm", base), signal).then(async bytes=>{
@@ -34,13 +59,14 @@ export async function loadPresentation(base = new URL("../presentation-proof/", 
     if (actual!==manifest.files["present.wasm"]) throw Error("Presentation resource changed: present.wasm");
     return module;
   });
-  const [bundleBytes, mapBytes, , wasm, {default:createModule}] = await Promise.all([
-    ...names.slice(0,3).map(name=>verified(new URL(name, base), manifest.files[name], signal)), compiled, glue,
+  const [bundleBytes, mapBytes, glueBytes, wasm] = await Promise.all([
+    ...names.slice(0,3).map(name=>verified(new URL(name, base), manifest.files[name], signal)), compiled,
   ]);
   const bundle = parse(bundleBytes), assets = parse(mapBytes);
   if (bundle.schema !== 1) throw Error("Unsupported presentation bundle");
   for (const [key, clip] of Object.entries(bundle.clips))
     if (assets[key]?.sha256 !== clip.sha256) throw Error(`Invalid presentation asset: ${key}`);
+  const {default:createModule}=await importVerified(glueBytes,manifest.files["present.mjs"]);
   const module = await createModule({instantiateWasm(imports, receive) {
     const instance=new WebAssembly.Instance(wasm, imports); receive(instance, wasm); return instance.exports;
   }});

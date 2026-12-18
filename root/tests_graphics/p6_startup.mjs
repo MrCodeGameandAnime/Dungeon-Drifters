@@ -153,8 +153,8 @@ async function variant(name) {
     const stage=document.querySelector("#stage"), now=()=>performance.now(), warmStart=now();
     let restore=()=>{};
     if (name==="module") {
-      await import("/woodland/presentation_wasm.mjs");
-      await import("/presentation-proof/present.mjs");
+      const {preloadPresentationGlue}=await import("/woodland/presentation_wasm.mjs");
+      await preloadPresentationGlue(new URL("/presentation-proof/",location.href));
       const bytes=await (await fetch("/presentation-proof/present.wasm")).arrayBuffer();
       const module=await WebAssembly.compile(bytes), compile=WebAssembly.compile;
       WebAssembly.compile=async data=>{

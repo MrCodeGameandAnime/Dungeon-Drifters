@@ -112,3 +112,14 @@ Regenerate with `p6.py dependencies --run <fresh-run> --baseline <frozen-run>`;
 the run needs `core/dd-present-check.exe`, `wasm`, and the built site. The
 test-only SDL benchmark can be supplied with `--benchmark`. Raw probes and
 asset lists are retained in the run's `results/dependencies` directory.
+
+## P6.3: Verify executable glue before import (#61)
+
+The earlier loader imported the module URL while its separate digest check
+was still running. The loader now imports a Blob made from the verified bytes;
+the bounded module cache is keyed by the digest. Failed imports are evicted.
+The diagnostic warm-module control uses the same verified path. A Playwright
+response mutation now rejects `present.mjs` without executing its injected
+marker. Packaged relative loading and reload pass. Blob imports require a CSP
+that permits `blob:` scripts; if disallowed, the existing Classic fallback
+remains available. No production defaults changed.
