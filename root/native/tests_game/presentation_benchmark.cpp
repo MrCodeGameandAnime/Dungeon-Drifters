@@ -64,11 +64,12 @@ int main(int argc, char **argv) {
     int seconds = 60, width = 1280, height = 720, sample_ms = 0;
     float shift_actor_px = 0;
     bool visible = false, trace = false, startup = false;
-    std::string fault, warm;
+    std::string fault, warm, asset_list;
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
         if (arg == "--data" && i + 1 < argc) data = argv[++i];
         else if (arg == "--fixture" && i + 1 < argc) fixture = argv[++i];
+        else if (arg == "--measure-assets" && i + 1 < argc) asset_list = argv[++i];
         else if (arg == "--mode" && i + 1 < argc) mode = argv[++i];
         else if (arg == "--case" && i + 1 < argc) case_name = argv[++i];
         else if (arg == "--seconds" && i + 1 < argc) seconds = std::stoi(argv[++i]);
@@ -84,11 +85,30 @@ int main(int argc, char **argv) {
         else if (arg == "--warm" && i + 1 < argc) { warm = argv[++i]; trace = true; startup = true; }
         else return 2;
     }
-    if (data.empty() || fixture.empty() || seconds < 0 || seconds > 600 || sample_ms < 0 ||
+    if (data.empty() || (fixture.empty() && asset_list.empty()) || seconds < 0 || seconds > 600 || sample_ms < 0 ||
         (mode != "legacy" && mode != "proof" && mode != "replay")) return 2;
-    std::ifstream input(fixture, std::ios::binary);
+    std::ifstream input(asset_list.empty() ? fixture : asset_list, std::ios::binary);
     Json reference;
     try { input >> reference; } catch (const Json::exception &) { return 2; }
+    if (!asset_list.empty()) {
+        if (!reference.is_array() || !SDL_Init(SDL_INIT_VIDEO)) return 2;
+        SDL_Window *window = SDL_CreateWindow("Asset probe", width, height, SDL_WINDOW_HIDDEN);
+        SDL_Renderer *renderer = window ? SDL_CreateRenderer(window, nullptr) : nullptr;
+        if (!renderer) { if (window) SDL_DestroyWindow(window); SDL_Quit(); return 3; }
+        int result = 0;
+        p6::start("");
+        {
+            SceneRenderer scene(renderer, data + "/art");
+            scene.benchmark_legacy();
+            if (!scene.load()) result = 4;
+            for (const auto &key : reference) {
+                if (result || !key.is_string() || !scene.benchmark_texture(key.get<std::string>())) { result = 4; break; }
+                scene.reset();
+            }
+        }
+        if (!result) std::cout << Json{{"trace", p6::rows}, {"device", renderer_device(renderer)}}.dump() << '\n';
+        SDL_DestroyRenderer(renderer); SDL_DestroyWindow(window); SDL_Quit(); return result;
+    }
     if (!reference.contains("inputs") || reference["inputs"].empty()) return 2;
     const Json *case_ = nullptr;
     for (const auto &input : reference.at("inputs")) if (input.at("name") == case_name) case_ = &input;

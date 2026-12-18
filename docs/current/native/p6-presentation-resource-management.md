@@ -1,6 +1,6 @@
 # P6 | Presentation resource management and startup qualification
 
-**Owner** Luna · **State** P6.1 attribution recorded · **Baseline** [ade4033](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/commit/ade4033feae9d24afe7635ee5d7cbeffc1ae060b) · **Current decision** REVISE / HOLD
+**Owner** Luna · **State** P6.2 dependency contract recorded · **Baseline** [ade4033](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/commit/ade4033feae9d24afe7635ee5d7cbeffc1ae060b) · **Current decision** REVISE / HOLD
 
 ## Execution contract
 
@@ -191,10 +191,10 @@ python -m unittest discover -s native/tests_game -p 'test_*.py'
 
 **Requires** P6.1 trace for the affected host. **Checkpoint** `P6.2 Derive resource needs from shared plans`.
 
-- [ ] Add C++ and Wasm tests for empty, first frame, delayed VFX, miss, absent target, held terminal, wrap, multi-beat, skip, truncated capacity and invalid handles. Intentionally remove a visible clip and demand failure. Compare against canonical packets at every boundary ±1 ms, dense fixture sweeps and deterministic varied rosters. Never consume a cue or advance a cursor during discovery.
-- [ ] Inspect `dd_required_clips` capacity and lifetime rules. Expose the existing query through `tools/build_presentation_wasm.py` exports and the JS adapter with checked buffer ownership if using it. Start with visible dependencies from pure initial sample plus scene essentials and the existing conservative union as background work. Resolve conditional effects from accepted plans. Treat final/skip poses as deadlines. Keep the current scene until replacement is complete. Replace host guesses with evaluator output.
-- [ ] Simulate recorded cold decode/upload costs against this simple policy. If overfetch, late deadlines or protected bytes break gates, compare shared precomputed first/last-use spans and a bounded look-ahead query. Prefer spans when cheaper. Specify half-open intervals, repeated use, loops, seek, speed changes, end holds, stable IDs, version/capacity and conservative fallback. Derive from the same planner, never a second timeline. Query on prepare, seek or scheduled horizon boundaries. No polling every frame. Keep a temporal ABI only with measured benefit and cross-host parity.
-- [ ] Run A, B and the check below. Require zero missing dependencies, deterministic native/Wasm output, bounded metadata and unchanged samples/cues. Report false-positive bytes and deadline misses per strategy. On mismatch restore the conservative union and keep experiments opt-in.
+- [x] Add C++ and Wasm tests for empty, first frame, delayed VFX, miss, absent target, held terminal, wrap, multi-beat, skip, truncated capacity and invalid handles. Remove a visible clip and demand failure. Compare at boundaries and dense sweeps with varied rosters. Discovery does not advance the cursor.
+- [x] Expose `dd_required_clips` through the Wasm exports and checked JS buffer reuse. Replace hand-maintained event dependencies with the evaluator's conservative union. Host staging and scene lifetime handling remain P6.3 work.
+- [x] Simulate visible-first and conservative-background scheduling with three measured SDL resource probes. The sampled estimate found no late first use; unused decoded bytes reached 13.6 MiB. Defer a temporal ABI unless measured budget or deadline failures justify it.
+- [x] Run A, B and the check below. Native/Wasm dependency parity, reference samples, cues and mutation controls passed. Measurements and limitations are in [the qualification record](p6-qualification.md).
 
 ~~~powershell
 python presentation/tests/p6.py dependencies --run $o --baseline $baseline

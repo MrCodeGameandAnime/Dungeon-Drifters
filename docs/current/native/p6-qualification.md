@@ -86,3 +86,29 @@ Hub, but a diagnostic found that the original bounded P5 bundle rejects
 unlisted actions and scenes. Its eight accepted batches are not evidence of
 complete Approach playback; this limitation must be accounted for before P6
 adoption. The original frozen binaries remain unchanged.
+
+## P6.2: Shared dependency query
+
+The browser now reads the evaluator's bounded, sorted dependency list rather
+than reconstructing it from event types. The existing picture allocation is
+reused for clip IDs. Native and Wasm agreed on 12 cases and 56,949 sampled
+pictures, including absent targets, terminals, multi-beat and varied rosters.
+Removing a visible clip fails the coverage check. Cancellation and cursor
+independence, short buffers and invalid handles remain covered.
+
+Three fresh SDL asset probes measured read, decode and upload separately.
+The serial visible-first/conservative-background simulation had no estimated
+late first use in the sampled cases. Initial decoded sets ranged from 24.9 to
+66.8 MiB; background unions reached 85.7 MiB, with up to 13.6 MiB never sampled.
+These are logical PNG RGBA bytes and a sampled schedule estimate, not measured
+GPU residency or proof of runtime deadlines. A temporal ABI is not justified by
+these results; re-evaluate the bounded policy under P6.3 budget pressure.
+
+The portable result digest is
+`2006368b552be1fb9cb12457bc703f406379edd7f78debca662546d37e41592f`.
+The Wasm SHA-256 is
+`ffd29b60ca30e70971c9ed0aee2d216b154424646ba5247dea4b473e29b2a0ba`.
+Regenerate with `p6.py dependencies --run <fresh-run> --baseline <frozen-run>`;
+the run needs `core/dd-present-check.exe`, `wasm`, and the built site. The
+test-only SDL benchmark can be supplied with `--benchmark`. Raw probes and
+asset lists are retained in the run's `results/dependencies` directory.

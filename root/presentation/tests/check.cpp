@@ -141,6 +141,18 @@ void routes() {
 int main(int argc, char **argv) {
     try {
         if (argc==2 && std::string(argv[1])=="--route") {routes(); return 0;}
+        if (argc==3 && std::string(argv[1])=="--required") {
+            auto bytes=read(argv[2]); Json request; std::cin>>request;
+            std::unique_ptr<DD_Bundle,decltype(&dd_release_bundle)> bundle(dd_load(bytes.data(),bytes.size()),dd_release_bundle);
+            check(bool(bundle),dd_error()); auto input=request.dump();
+            std::unique_ptr<DD_Plan,decltype(&dd_release_plan)> plan(dd_prepare(bundle.get(),input.data(),input.size()),dd_release_plan);
+            check(bool(plan),dd_error());
+            std::array<uint32_t,DD_MAX_CLIPS> clips; uint32_t need=0;
+            int n=dd_required_clips(plan.get(),clips.data(),clips.size(),&need); check(n>=0,dd_error());
+            Json result=Json::array();
+            for (int i=0;i<n;++i) result.push_back(dd_clip_name(bundle.get(),clips[size_t(i)]));
+            std::cout<<result.dump(); return 0;
+        }
         if (argc==5 && std::string(argv[1])=="--sample") {
             auto bytes=read(argv[2]); Json request; std::cin>>request;
             std::unique_ptr<DD_Bundle,decltype(&dd_release_bundle)> bundle(dd_load(bytes.data(),bytes.size()),dd_release_bundle);

@@ -235,6 +235,63 @@ def trace(args):
     print(output)
 
 
+def dependencies(args):
+    run, baseline = directory(args.run), directory(args.baseline)
+    control = verify_baseline(baseline)
+    output = result_dir(run, "dependencies", "cross-host")
+    check = run / "core/dd-present-check.exe"
+    result = command(["node", ROOT / "tests_graphics/p6_dependencies.mjs", site(run), run / "wasm", check])
+    marker = "DD_PRESENTATION|DEPENDENCIES|PASS|"
+    if marker not in result:
+        raise ValueError("Missing dependency qualification marker")
+    data = json.loads(result.split(marker, 1)[1].splitlines()[0])
+    keys = output / "asset-list.json"
+    write(keys, sorted(data["assets"]))
+    benchmark = args.benchmark or baseline / "win/dd-native-presentation-benchmark.exe"
+    probes = []
+    for i in range(3):
+        probe = json.loads(command([benchmark, "--data", baseline / "data", "--measure-assets", keys]))
+        write(output / ("asset-probe-" + str(i) + ".json"), probe)
+        probes.append(probe)
+    traces = sorted((baseline / "results/trace/windows").glob("*/windows-trace.json"))
+    if not traces:
+        raise ValueError("Missing measured SDL cold resource costs")
+    costs = {}
+    for probe in probes:
+        for row in probe["trace"]:
+            if row["name"] in ("read", "decode", "upload") and row["resource"]:
+                costs.setdefault(row["resource"], {}).setdefault(row["name"], []).append(row["end_ms"] - row["start_ms"])
+    measured = {key: sum(statistics.median(v[name]) for name in ("read", "decode", "upload"))
+                for key, v in costs.items() if all(name in v for name in ("read", "decode", "upload"))}
+    reports = [simulate_dependencies(case, data["assets"], measured) for case in data["cases"]]
+    write(output / "dependencies.json", {"revision": revision(), "baseline": control["revision"],
+          "wasm_sha256": sha(run / "wasm/present.wasm"), "native_sha256": sha(check),
+          "trace_sha256": {str(i): sha(p) for i, p in enumerate(traces)},
+          "asset_probe_sha256": [sha(output / ("asset-probe-" + str(i) + ".json")) for i in range(3)],
+          "benchmark_sha256": sha(benchmark), "pictures": data["pictures"],
+          "policy": "Visible first, then sorted conservative union; serial SDL cost estimate, not measured deadlines. "
+                    "First use sampled at fixture boundaries and 7 ms intervals.", "cases": reports})
+    print(output)
+
+
+def simulate_dependencies(case, assets, costs):
+    clips, first = case["clips"], case["firstUse"]
+    visible = [key for key in clips if first.get(key) == 0]
+    background = [key for key in clips if key not in visible]
+    missing = [key for key in clips if key not in costs]
+    totals = lambda keys: {kind: sum(assets[key][kind] for key in keys) for kind in ("encoded", "decoded")}
+    misses, elapsed = [], 0.0
+    if not missing:
+        for key in background:
+            elapsed += costs[key]
+            if key in first and elapsed > first[key]:
+                misses.append(key)
+    return {"name": case["name"], "visible": totals(visible), "background": totals(background),
+            "unused": totals([key for key in clips if key not in first]), "unmeasured_costs": missing,
+            "visible_ms": None if any(key not in costs for key in visible) else sum(costs[key] for key in visible),
+            "estimated_late": None if missing else misses}
+
+
 def summarize_trace(args):
     paths = [args.browser, args.windows, args.diagnostics, args.historical_browser]
     browser, windows, diagnostics, historical = [json.loads(p.read_text(encoding="utf-8")) for p in paths]
@@ -280,6 +337,10 @@ def main():
     t.add_argument("--baseline", type=Path, required=True)
     t.add_argument("--host", choices=("browser", "windows"), required=True)
     t.add_argument("--faults", action="store_true")
+    d = sub.add_parser("dependencies")
+    d.add_argument("--run", type=Path, required=True)
+    d.add_argument("--baseline", type=Path, required=True)
+    d.add_argument("--benchmark", type=Path)
     s = sub.add_parser("summarize-trace")
     for name in ("browser", "windows", "diagnostics", "historical-browser", "output"):
         s.add_argument("--" + name, type=Path, required=True)
@@ -291,6 +352,8 @@ def main():
             freeze_assets(directory(args.run))
         elif args.command == "trace":
             trace(args)
+        elif args.command == "dependencies":
+            dependencies(args)
         elif args.command == "summarize-trace":
             summarize_trace(args)
     except (ValueError, OSError, subprocess.CalledProcessError) as exc:

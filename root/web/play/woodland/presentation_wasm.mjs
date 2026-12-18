@@ -1,7 +1,7 @@
 import {createScene} from "./scene.mjs";
 import {artUrl,catalog} from "./catalog.mjs";
 
-const pictureBytes = 56, pictureCapacity = 128, cueCapacity = 256;
+const pictureBytes = 56, pictureCapacity = 128, cueCapacity = 256, clipCapacity = 512;
 const encoder = new TextEncoder();
 const ms = value => Math.max(0, Math.min(0xffffffff, Math.floor(value)));
 
@@ -84,6 +84,19 @@ export async function loadPresentation(base = new URL("../presentation-proof/", 
     function live() { if (disposed || cancelled) throw Error("Presentation plan is closed"); }
     return {
       duration:module._dd_duration(plan),
+      requiredClips() {
+        live();
+        // The picture buffer also holds the bounded array of clip IDs.
+        const count=module._dd_required_clips(plan,packet,clipCapacity,need);
+        if (count<0) throw error();
+        const view=new DataView(module.HEAPU8.buffer), result=[];
+        for (let i=0;i<count;i++) {
+          const clip=clips[view.getUint32(packet+i*4,true)];
+          if (!clip) throw Error("Unknown presentation clip");
+          result.push(clip);
+        }
+        return result;
+      },
       sample(sceneTime, beatTime) {
         live();
         const count = module._dd_sample(plan,ms(sceneTime),ms(beatTime),packet,pictureCapacity,need);
@@ -205,19 +218,6 @@ export function createPresentationScene(viewport, actors, sceneId, runtimePromis
     if (!scene) throw Error("Unsupported presentation scene");
     return [...scene.before,...scene.after].map(l=>l.clip).concat(roster.map(a=>runtime.bundle.actors[a.content_id]?.idle));
   };
-  function eventKeys(event) {
-    const keys=sceneKeys(), specs=runtime.bundle.actors;
-    if (["victory","defeat"].includes(event.event_type)) {
-      for (const a of roster) keys.push(specs[a.content_id]?.win,specs[a.content_id]?.down);
-    } else {
-      const from=roster.find(a=>a.instance_id===event.actor_instance_id), to=roster.find(a=>a.instance_id===event.target_instance_id);
-      const spec=specs[from?.content_id], action=runtime.bundle.actions[event.action_content_id];
-      keys.push(spec?.approach,spec?.retreat,spec?.defend,specs[to?.content_id]?.hit,action?.clip);
-      for (const layer of action?.layers ?? []) keys.push(layer.clip);
-    }
-    for (const a of roster) if (!a.alive) keys.push(specs[a.content_id]?.down);
-    return keys;
-  }
   function releaseCurrent() {
     if (current && current!==base) current.dispose();
     current=base;
@@ -288,7 +288,7 @@ export function createPresentationScene(viewport, actors, sceneId, runtimePromis
         const before=measure ? performance.now() : 0;
         plan=runtime.createPlan(input(event));
         if (measure) diagnostic({type:"plan",ms:performance.now()-before});
-        await painter.prepare(eventKeys(event));
+        await painter.prepare(plan.requiredClips());
       } catch (error) {
         plan?.dispose(); await fallback(error);
         if (!disposed && !signal.aborted) return legacy.play(event,feedback,signal,reduced);

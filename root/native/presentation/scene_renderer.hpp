@@ -42,6 +42,7 @@ public:
     void benchmark_replay(bool enabled) { replay_ = enabled; }
     void benchmark_shift_actor(float pixels) { shift_actor_ = pixels; }
     double benchmark_sample_ms() const { return sample_ms_; }
+    bool benchmark_texture(const std::string &clip) { return texture(clip) != nullptr; }
 #endif
     uint64_t texture_bytes() const { return bytes_; }
     double max_upload_ms() const { return max_upload_ms_; }
