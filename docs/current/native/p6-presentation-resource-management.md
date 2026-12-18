@@ -1,6 +1,6 @@
 # P6 | Presentation resource management and startup qualification
 
-**Owner** Luna · **State** P6.2 dependency contract recorded · **Baseline** [ade4033](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/commit/ade4033feae9d24afe7635ee5d7cbeffc1ae060b) · **Current decision** REVISE / HOLD
+**Owner** Luna · **State** P6.2 dependency contract retained; P6.3 experiments rejected · **Baseline** [ade4033](https://github.com/MrCodeGameandAnime/Dungeon-Drifters/commit/ade4033feae9d24afe7635ee5d7cbeffc1ae060b) · **Current decision** REVISE
 
 ## Execution contract
 
@@ -284,3 +284,15 @@ Report five independent conclusions.
 | Production adoption readiness | Defaults unchanged, adoption held | Evidence-backed recommendation for the tested scope only |
 
 **REVISE** for any confirmed unresolved mandatory failure, listing simultaneous holds. **HOLD** when there is no known remaining failure but required evidence is incomplete, invalid or inconclusive. **PROCEED** only when all gates pass on matching revisions. A proceed verdict authorizes a recommendation to the owner. It grants no permission to change defaults or migrate content. Until the new evidence exists, retain the P5 REVISE decision and adoption hold.
+
+## Recorded disposition
+
+P6.1 and P6.2 attribution and dependency evidence and the independent #58
+correction remain in the accepted source. The bounded P6.3 browser and SDL
+experiments did not meet the mandatory performance and texture gates. Their
+runtime changes were removed; the verified-glue fix remains. P6.4 and P6.5
+have bounded correctness evidence but no passing staged-resource candidate or
+complete soak qualification. P6.6 physical evidence is unavailable. P6.7
+records **REVISE**, not adoption approval. See the [qualification record](p6-qualification.md)
+and [paired measurements](p6-qualification.json). The remaining checkboxes
+above are deliberately open.

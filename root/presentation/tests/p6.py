@@ -125,6 +125,21 @@ def verify_baseline(run):
     return saved
 
 
+def verify_workload(run, baseline):
+    """Reject missing or substituted canonical inputs before measuring a candidate."""
+    frozen = json.loads((baseline / "p6-assets.json").read_text(encoding="utf-8"))
+    for source, prefix in ((run / "data", "data/"),
+                           (site(run) / "assets/woodland", site(baseline).name + "/assets/woodland/")):
+        expected = {key[len(prefix):]: value for key, value in frozen.items() if key.startswith(prefix)}
+        actual = {path.relative_to(source).as_posix(): sha(path) for path in source.rglob("*") if path.is_file()}
+        if not expected or actual != expected:
+            missing = sorted(expected.keys() - actual.keys())[:5]
+            extra = sorted(actual.keys() - expected.keys())[:5]
+            changed = sorted(key for key in expected.keys() & actual.keys() if expected[key] != actual[key])[:5]
+            raise ValueError(f"Candidate workload differs from frozen control: {prefix} "
+                             f"missing={missing} extra={extra} changed={changed}")
+
+
 def result_dir(run, name, host):
     output = run / "results" / name / host / uuid.uuid4().hex
     output.mkdir(parents=True, exist_ok=False)
@@ -326,8 +341,21 @@ def summarize_trace(args):
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] in ("resources", "qualify", "stress"):
+        from p6_collect import main as collect_main
+        return collect_main(sys.argv[1], sys.argv[2:])
+    if len(sys.argv) > 1 and sys.argv[1] == "assess":
+        from p6_assess import main as assess_main
+        return assess_main(sys.argv[2:])
+    if len(sys.argv) > 1 and sys.argv[1] == "physical":
+        from p6_assess import physical_main
+        return physical_main(sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
+    for name in ("resources", "qualify", "stress"):
+        sub.add_parser(name, help="Collect staged-resource host evidence")
+    sub.add_parser("assess", help="Evaluate completed qualification records")
+    sub.add_parser("physical", help="Validate physical input recordings")
     f = sub.add_parser("freeze")
     f.add_argument("--run", type=Path, required=True)
     a = sub.add_parser("freeze-assets")

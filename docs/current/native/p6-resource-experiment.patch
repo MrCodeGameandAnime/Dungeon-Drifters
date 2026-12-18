@@ -1,0 +1,2554 @@
+diff --git a/root/native/CMakeLists.txt b/root/native/CMakeLists.txt
+index c07f60c..0f49580 100644
+--- a/root/native/CMakeLists.txt
++++ b/root/native/CMakeLists.txt
+@@ -85,7 +85,8 @@ if(DD_BUILD_GAME)
+     if(DD_PRESENTATION_PROOF)
+         set(DD_JSON_INCLUDE_DIR "${DD_VENDOR_DIR}" CACHE PATH "Pinned json.hpp directory" FORCE)
+         add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../presentation" "${CMAKE_BINARY_DIR}/dd-presentation")
+-        target_sources(${DD_GAME_TARGET} PRIVATE presentation/portable_scene.cpp)
++        target_sources(${DD_GAME_TARGET} PRIVATE presentation/portable_scene.cpp presentation/proof_images.cpp)
++        target_include_directories(${DD_GAME_TARGET} PRIVATE "${MICROPYTHON_SOURCE}")
+         target_compile_definitions(${DD_GAME_TARGET} PRIVATE DD_PRESENTATION_PROOF=1)
+         target_link_libraries(${DD_GAME_TARGET} PRIVATE dd_present)
+     endif()
+@@ -108,16 +109,21 @@ if(DD_BUILD_GAME_TESTS AND NOT ANDROID)
+         target_include_directories(dd-native-game-smoke PRIVATE "${DD_VENDOR_DIR}" presentation)
+         target_link_libraries(dd-native-game-smoke PRIVATE dd_vm SDL3::SDL3)
+         if(DD_PRESENTATION_PROOF)
+-            target_sources(dd-native-game-smoke PRIVATE presentation/portable_scene.cpp)
++            target_sources(dd-native-game-smoke PRIVATE presentation/portable_scene.cpp presentation/proof_images.cpp)
++            target_include_directories(dd-native-game-smoke PRIVATE "${MICROPYTHON_SOURCE}")
+             target_compile_definitions(dd-native-game-smoke PRIVATE DD_PRESENTATION_PROOF=1)
+             target_link_libraries(dd-native-game-smoke PRIVATE dd_present)
+             add_executable(dd-native-presentation-benchmark tests_game/presentation_benchmark.cpp
+-                presentation/scene_renderer.cpp presentation/portable_scene.cpp)
++                presentation/scene_renderer.cpp presentation/portable_scene.cpp presentation/proof_images.cpp)
+             target_compile_features(dd-native-presentation-benchmark PRIVATE cxx_std_17)
+             target_compile_definitions(dd-native-presentation-benchmark PRIVATE
+                 DD_PRESENTATION_PROOF=1 DD_PRESENTATION_BENCHMARK=1 DD_PRESENTATION_TRACE=1)
+-            target_include_directories(dd-native-presentation-benchmark PRIVATE "${DD_VENDOR_DIR}" presentation)
+-            target_link_libraries(dd-native-presentation-benchmark PRIVATE SDL3::SDL3 dd_present)
++            target_include_directories(dd-native-presentation-benchmark PRIVATE "${DD_VENDOR_DIR}" "${MICROPYTHON_SOURCE}" presentation)
++            target_link_libraries(dd-native-presentation-benchmark PRIVATE SDL3::SDL3 dd_present dd_vm)
++            add_executable(dd-native-proof-images-test tests_game/proof_images_test.cpp presentation/proof_images.cpp)
++            target_compile_features(dd-native-proof-images-test PRIVATE cxx_std_17)
++            target_include_directories(dd-native-proof-images-test PRIVATE "${DD_VENDOR_DIR}" "${MICROPYTHON_SOURCE}" presentation)
++            target_link_libraries(dd-native-proof-images-test PRIVATE SDL3::SDL3 dd_vm)
+             if(WIN32)
+                 target_link_libraries(dd-native-presentation-benchmark PRIVATE psapi)
+             endif()
+diff --git a/root/native/presentation/game_main.cpp b/root/native/presentation/game_main.cpp
+index f7b0653..b445c51 100644
+--- a/root/native/presentation/game_main.cpp
++++ b/root/native/presentation/game_main.cpp
+@@ -122,7 +122,15 @@ public:
+         if (event.type == SDL_EVENT_DID_ENTER_FOREGROUND) { app_background_ = false; update_suspension(); return; }
+         if (event.type == SDL_EVENT_WINDOW_FOCUS_LOST) { focus_lost_ = true; update_suspension(); return; }
+         if (event.type == SDL_EVENT_WINDOW_FOCUS_GAINED) { focus_lost_ = false; update_suspension(); return; }
+-        if (event.type == SDL_EVENT_RENDER_DEVICE_RESET) { scenes_.reset(); return; }
++        if (event.type == SDL_EVENT_RENDER_DEVICE_RESET) {
++#ifdef DD_PRESENTATION_PROOF
++            if (proof_playback_) {
++                proof_elapsed_ = proof_waiting_ ? proof_elapsed_ : SDL_GetTicks() - playback_start_;
++                proof_waiting_ = true;
++            }
++#endif
++            scenes_.reset(); return;
++        }
+         if (suspended_) return;
+         if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat) {
+             switch (event.key.key) {
+@@ -236,6 +244,15 @@ public:
+ #ifdef DD_GAME_SMOKE
+ #ifdef DD_PRESENTATION_PROOF
+     bool controller_complete() const { return controller_buttons_ && proof_terminal_ && controller_hub_; }
++    bool wait_proof() {
++        const uint64_t deadline = SDL_GetTicks() + 5000;
++        while (proof_waiting_ && SDL_GetTicks() < deadline) {
++            draw();
++            if (scenes_.proof_status() < 0) return false;
++            SDL_Delay(1);
++        }
++        return !proof_waiting_;
++    }
+     bool check_proof_playback() {
+         if (!proof_playback_ || !scenes_.proof_duration()) return false;
+         const Json state = state_, shown = shown_;
+@@ -245,9 +262,14 @@ public:
+         for (uint32_t time : {0u, 1u, duration / 2, duration - 1}) draw(start + time);
+         const auto delivered = scenes_.proof_cues();
+         SDL_Event reset{}; reset.type = SDL_EVENT_RENDER_DEVICE_RESET; event(reset);
+-        draw(start + duration - 1);
+-        return proof_playback_ && state_ == state && shown_ == shown && request_count_ == calls &&
++        if (!wait_proof()) return false;
++        draw(playback_start_ + duration - 1);
++        const bool ok = proof_playback_ && state_ == state && shown_ == shown && request_count_ == calls &&
+             scenes_.proof_samples() >= samples + 5 && delivered > cues && scenes_.proof_cues() == delivered;
++        if (!ok) SDL_Log("Proof recovery: playing=%d samples=%llu/%llu cues=%llu/%llu/%llu", proof_playback_,
++            (unsigned long long)scenes_.proof_samples(), (unsigned long long)samples,
++            (unsigned long long)scenes_.proof_cues(), (unsigned long long)delivered, (unsigned long long)cues);
++        return ok;
+     }
+ #endif
+     bool check_list_layout() {
+@@ -387,6 +409,7 @@ public:
+                     SDL_Log("DD_NATIVE|SUSPENDED_PLAYBACK|PASS");
+                 }
+ #ifdef DD_PRESENTATION_PROOF
++                if (proof_playback_ && proof_waiting_ && !wait_proof()) return false;
+                 if (proof_playback_ && !proof_checked) {
+                     if (!check_proof_playback()) { SDL_Log("DD_PRESENTATION|SDL_RECOVERY|FAIL"); return false; }
+                     proof_checked = true;
+@@ -430,8 +453,8 @@ public:
+                         SDL_Log("DD_PRESENTATION|SDL_PLAYBACK|FAIL|checked=%d|terminal=%d", proof_checked, proof_terminal_);
+                         return false;
+                     }
+-                    SDL_Log("DD_PRESENTATION|SDL_PLAYBACK|PASS|batches=%llu|samples=%llu|cues=%llu",
+-                        (unsigned long long)proof_batches_, (unsigned long long)scenes_.proof_samples(),
++                    SDL_Log("DD_PRESENTATION|SDL_PLAYBACK|PASS|batches=%llu|fallbacks=%llu|samples=%llu|cues=%llu",
++                        (unsigned long long)proof_batches_, (unsigned long long)proof_fallbacks_, (unsigned long long)scenes_.proof_samples(),
+                         (unsigned long long)scenes_.proof_cues());
+ #endif
+                     std::sort(frame_times.begin(), frame_times.end());
+@@ -914,6 +937,7 @@ private:
+             const auto &combat = context["combat"], &batch = response["batch"];
+             const auto scene = scenes_.scene_for(context["view"], combat);
+             if (scenes_.begin_proof(scene, combat, str(context["view"], "lead_drifter_id"), batch["events"])) {
++                scenes_.legacy_beat(false);
+                 last_playback_batch_ = str(batch, "batch_id");
+ #ifdef DD_GAME_SMOKE
+                 ++proof_batches_;
+@@ -921,8 +945,14 @@ private:
+                     if (str(event, "event_type") == "victory" || str(event, "event_type") == "defeat") proof_terminal_ = true;
+ #endif
+                 if (previous.contains("combat") && previous["combat"].is_object()) shown_ = previous;
+-                proof_playback_ = true; playback_start_ = SDL_GetTicks(); return;
++                pending_legacy_ = legacy_playback::make_steps(batch, scenes_.catalog());
++                proof_playback_ = true; proof_waiting_ = true; proof_elapsed_ = 0;
++                playback_start_ = SDL_GetTicks(); return;
+             }
++            scenes_.legacy_beat(true);
++#ifdef DD_GAME_SMOKE
++            ++proof_fallbacks_;
++#endif
+         }
+ #endif
+         if (valid) {
+@@ -944,11 +974,22 @@ private:
+ #ifdef DD_PRESENTATION_PROOF
+         if (proof_playback_) {
+             if (suspended_) return;
++            if (proof_waiting_) {
++                if (scenes_.proof_status() == 0) return;
++                if (scenes_.proof_status() < 0) {
++                    scenes_.disable_proof(); proof_playback_ = false; proof_waiting_ = false;
++                    steps_ = std::move(pending_legacy_); step_ = 0; playback_start_ = now;
++                    if (steps_.empty()) skip();
++                    return;
++                }
++                proof_waiting_ = false; playback_start_ = now - proof_elapsed_;
++            }
+             const uint32_t elapsed = uint32_t(std::min<uint64_t>(now - playback_start_, UINT32_MAX));
+             scenes_.advance_proof(elapsed, false);
+             if (elapsed >= scenes_.proof_duration()) skip();
+             return;
+         }
++        scenes_.legacy_beat(false);
+ #endif
+         if (suspended_ || steps_.empty()) return;
+         while (now - playback_start_ >= steps_[step_].duration) {
+@@ -966,7 +1007,7 @@ private:
+ #ifdef DD_PRESENTATION_PROOF
+         if (proof_playback_) {
+             scenes_.advance_proof(scenes_.proof_duration(), true);
+-            scenes_.end_proof(); proof_playback_ = false;
++            scenes_.end_proof(); proof_playback_ = false; proof_waiting_ = false; pending_legacy_.clear();
+         }
+ #endif
+         steps_.clear(); step_ = 0; playback_start_ = 0; shown_ = state_; selected_ = 1;
+@@ -1082,10 +1123,12 @@ private:
+     uint64_t legacy_batches_ = 0, legacy_terminals_ = 0;
+ #endif
+ #ifdef DD_PRESENTATION_PROOF
+-    bool proof_playback_ = false;
++    bool proof_playback_ = false, proof_waiting_ = false;
++    uint64_t proof_elapsed_ = 0;
++    std::vector<legacy_playback::Step> pending_legacy_;
+ #ifdef DD_GAME_SMOKE
+     bool proof_terminal_ = false, controller_hub_ = false;
+-    uint64_t request_count_ = 0, proof_batches_ = 0, controller_buttons_ = 0;
++    uint64_t request_count_ = 0, proof_batches_ = 0, proof_fallbacks_ = 0, controller_buttons_ = 0;
+ #endif
+ #endif
+     SDL_FingerID finger_ = 0;
+diff --git a/root/native/presentation/scene_renderer.cpp b/root/native/presentation/scene_renderer.cpp
+index 018e333..0a6c2f2 100644
+--- a/root/native/presentation/scene_renderer.cpp
++++ b/root/native/presentation/scene_renderer.cpp
+@@ -8,6 +8,7 @@
+ #endif
+ #ifdef DD_PRESENTATION_PROOF
+ #include "portable_scene.hpp"
++#include "proof_images.hpp"
+ #include <limits>
+ #endif
+ 
+@@ -28,6 +29,14 @@ SceneRenderer::SceneRenderer(SDL_Renderer *renderer, const std::string &art_root
+     : renderer_(renderer), root_(art_root) {}
+ SceneRenderer::~SceneRenderer() { reset(); }
+ 
++uint64_t SceneRenderer::texture_bytes() const {
++#ifdef DD_PRESENTATION_PROOF
++    return bytes_ + (proof_images_ ? proof_images_->bytes() : 0);
++#else
++    return bytes_;
++#endif
++}
++
+ bool SceneRenderer::load() {
+ #ifdef DD_PRESENTATION_TRACE
+     p6::Span loading("catalog.load");
+@@ -52,22 +61,28 @@ bool SceneRenderer::load() {
+     if (skip_proof_) return catalog_.contains("scenes") && catalog_.contains("clips");
+ #endif
+     auto proof = std::make_unique<PortableScene>();
+-    if (proof->load(root_ + "/../presentation-proof/bundle.json")) proof_ = std::move(proof);
+-    else SDL_Log("Portable presentation unavailable; retaining the existing renderer.");
++    auto images = std::make_unique<ProofImages>();
++    if (proof->load(root_ + "/../presentation-proof/bundle.json") && images->load(renderer_, root_, catalog_)) {
++        proof_ = std::move(proof); proof_images_ = std::move(images);
++    } else SDL_Log("Portable presentation unavailable; retaining the existing renderer.");
+ #endif
+     return catalog_.contains("scenes") && catalog_.contains("clips");
+ }
+ 
+ void SceneRenderer::reset() {
+-    for (auto &entry : textures_) if (entry.second.ptr) SDL_DestroyTexture(entry.second.ptr);
+-    textures_.clear();
+-    bytes_ = 0;
++    clear_legacy_textures();
+     scene_.clear();
+ #ifdef DD_PRESENTATION_PROOF
+-    prepared_generation_ = 0; markers_.clear();
++    prepared_generation_ = 0; proof_status_ = 0; proof_using_ = false; markers_.clear(); last_frame_.clear();
++    if (proof_images_) proof_images_->reset();
+ #endif
+ }
+ 
++void SceneRenderer::clear_legacy_textures() {
++    for (auto &entry : textures_) if (entry.second.ptr) SDL_DestroyTexture(entry.second.ptr);
++    textures_.clear(); bytes_ = 0;
++}
++
+ #ifdef DD_PRESENTATION_PROOF
+ bool SceneRenderer::prepare_proof_textures() {
+     if (!proof_) return false;
+@@ -75,15 +90,16 @@ bool SceneRenderer::prepare_proof_textures() {
+ #ifdef DD_PRESENTATION_TRACE
+     p6::Span preparing("textures.prepare");
+ #endif
+-    for (const auto &clip : proof_->dependencies()) if (!texture(clip)) return false;
++    if (!proof_images_ || !proof_images_->request(proof_->dependencies())) return false;
+     prepared_generation_ = proof_->generation();
++    proof_status_ = 0;
+     return true;
+ }
+ 
+ bool SceneRenderer::begin_proof(const std::string &scene, const Json &combat, const std::string &preview,
+                                 const Json &events) {
+     if (!proof_ || !proof_->begin(scene, combat, preview, events)) return false;
+-    if (scene != scene_) { reset(); scene_ = scene; }
++    if (scene != scene_) scene_ = scene;
+     if (!prepare_proof_textures()) { proof_->stop(); return false; }
+     return true;
+ }
+@@ -99,6 +115,11 @@ void SceneRenderer::advance_proof(uint32_t ms, bool silent) {
+     }
+ }
+ void SceneRenderer::end_proof() { if (proof_) proof_->stop(); markers_.clear(); }
++void SceneRenderer::disable_proof() {
++    proof_.reset(); proof_images_.reset(); last_frame_.clear(); markers_.clear();
++    prepared_generation_ = 0; proof_status_ = -1;
++}
++void SceneRenderer::legacy_beat(bool enabled) { legacy_beat_ = enabled; }
+ 
+ #ifdef DD_PRESENTATION_BENCHMARK
+ void SceneRenderer::benchmark_legacy() { skip_proof_ = true; proof_.reset(); }
+@@ -146,33 +167,49 @@ bool SceneRenderer::draw_proof(uint64_t time_ms, uint64_t beat_ms, const std::st
+ #ifdef DD_GAME_SMOKE
+     ++proof_samples_;
+ #endif
++    sampled_.resize(size_t(count));
++    for (int i = 0; i < count; ++i) {
++        const auto &p = cached ? (*cached)[i] : proof_->picture(i);
++        const char *clip = proof_->clip(p.clip), *name = proof_->name(p.id);
++        if (!clip || !name) return false;
++        sampled_[size_t(i)] = {p, clip, name, proof_->actor(name)};
++    }
++    if (!draw_packets(sampled_, target, combat && !proof_->playing())) return false;
++    last_frame_.swap(sampled_);
++    return true;
++}
++
++bool SceneRenderer::draw_packets(const std::vector<ProofPicture> &packets, const std::string &target, bool interactive) {
+     markers_.clear();
+ #ifdef DD_PRESENTATION_BENCHMARK
+     bool shifted = false;
+     int output_width = 0, output_height = 0;
+     if (shift_actor_ && !SDL_GetRenderOutputSize(renderer_, &output_width, &output_height)) return false;
+ #endif
+-    for (int i = 0; i < count; ++i) {
+-        const auto &p = cached ? (*cached)[i] : proof_->picture(i);
+-        const char *name = proof_->clip(p.clip);
+-        if (!name || !catalog_.at("clips").contains(name)) return false;
+-        const auto &spec = catalog_.at("clips").at(name);
+-        SDL_Texture *image = texture(name);
++    for (const auto &packet : packets) {
++        const auto &p = packet.picture;
++        if (!catalog_.at("clips").contains(packet.clip)) return false;
++        const auto &spec = catalog_.at("clips").at(packet.clip);
++        SDL_Texture *image = proof_images_->texture(packet.clip);
+         if (!image) return false;
+         const float w = spec.at("cell").at(0).get<float>(), h = spec.at("cell").at(1).get<float>();
+         const unsigned columns = spec.at("columns").get<unsigned>();
+-        SDL_FRect src = {float(p.frame % columns) * w, float(p.frame / columns) * h, w, h};
++        SDL_FRect src = {float(p.frame % columns) * w, float(p.frame / columns) * h, w, h}, bounds;
++        if (!proof_images_->frame(packet.clip, p.frame, src, bounds)) return false;
+         SDL_FRect dst = {float(p.x), float(p.y), float(p.width), float(p.height)};
+-        const char *id = proof_->name(p.id);
++        SDL_FRect cropped = {dst.x + bounds.x * dst.w / w, dst.y + bounds.y * dst.h / h,
++                             bounds.w * dst.w / w, bounds.h * dst.h / h};
++        const char *id = packet.name.c_str();
+ #ifdef DD_PRESENTATION_BENCHMARK
+-        if (shift_actor_ && !shifted && output_width > 0 && proof_->actor(id)) {
++        if (shift_actor_ && !shifted && output_width > 0 && packet.actor) {
+             dst.x += shift_actor_ * 1920.0f / output_width;
++            cropped.x += shift_actor_ * 1920.0f / output_width;
+             shifted = true;
+         }
+ #endif
+         SDL_SetTextureAlphaMod(image, Uint8(255 * std::clamp(p.opacity, 0.0, 1.0)));
+-        if (!SDL_RenderTexture(renderer_, image, &src, &dst)) return false;
+-        if (combat && !proof_->playing() && proof_->actor(id)) {
++        if (!SDL_RenderTexture(renderer_, image, &src, &cropped)) return false;
++        if (interactive && packet.actor) {
+             const float x = dst.x + spec.at("pivot").at(0).get<float>() * dst.w / w;
+             const float y = dst.y + spec.at("pivot").at(1).get<float>() * dst.h / h;
+             markers_.push_back({id, {x - 55, y - 24, 110, 38}});
+@@ -289,7 +326,11 @@ bool SceneRenderer::picture(const std::string &clip, Point anchor, uint64_t ms,
+ }
+ 
+ void SceneRenderer::trim() {
+-    constexpr uint64_t limit = 320ull * 1024 * 1024;
++    uint64_t limit = 320ull * 1024 * 1024;
++#ifdef DD_PRESENTATION_PROOF
++    // The opt-in fallback shares the proof's residency budget.
++    if (proof_) limit = 56ull * 1024 * 1024;
++#endif
+     while (bytes_ > limit) {
+         auto oldest = textures_.end();
+         for (auto it = textures_.begin(); it != textures_.end(); ++it) {
+@@ -310,15 +351,33 @@ void SceneRenderer::trim() {
+ bool SceneRenderer::draw(const std::string &scene, const Json &combat, const std::string &preview,
+                          uint64_t time_ms, const Json *event, uint64_t event_ms, const std::string &selected_target) {
+     if (!catalog_.at("scenes").contains(scene)) return false;
+-    if (scene != scene_) { reset(); scene_ = scene; }
++    if (scene != scene_) {
++#ifdef DD_PRESENTATION_PROOF
++        if (!proof_) reset();
++#else
++        reset();
++#endif
++        scene_ = scene;
++    }
+     ++frame_;
+ #ifdef DD_PRESENTATION_PROOF
+-    if (proof_ && proof_->idle(scene, combat, preview)) {
+-        if (prepare_proof_textures() && draw_proof(time_ms, event_ms, selected_target, combat.is_object())) {
+-            trim(); return true;
++    if (proof_ && !legacy_beat_ && proof_->idle(scene, combat, preview)) {
++        if (!proof_using_) { clear_legacy_textures(); proof_using_ = true; }
++        if (prepare_proof_textures()) {
++            const auto status = proof_images_->service();
++            proof_status_ = status == ProofImages::Status::ready ? 1 : status == ProofImages::Status::failed ? -1 : 0;
++            if (proof_status_ == 1 && draw_proof(time_ms, event_ms, selected_target, combat.is_object())) return true;
++            if (proof_status_ == 0) return last_frame_.empty() || draw_packets(last_frame_, "", false);
+         }
+         // A lost renderer must not switch choreography halfway through a batch.
+-        if (proof_->playing()) return false;
++        if (proof_->playing()) { proof_status_ = -1; return last_frame_.empty() || draw_packets(last_frame_, "", false); }
++        SDL_Log("Presentation resources unavailable; using the existing renderer.");
++        disable_proof();
++    } else if (proof_ && proof_using_) {
++        // The bounded proof does not cover every authored scene or action.
++        // Release its pins before entering the existing renderer.
++        proof_images_->reset(); proof_->stop(); last_frame_.clear();
++        prepared_generation_ = 0; proof_status_ = 0; proof_using_ = false;
+     }
+     markers_.clear();
+ #else
+diff --git a/root/native/presentation/scene_renderer.hpp b/root/native/presentation/scene_renderer.hpp
+index a7b8028..34c436a 100644
+--- a/root/native/presentation/scene_renderer.hpp
++++ b/root/native/presentation/scene_renderer.hpp
+@@ -7,7 +7,9 @@
+ #ifdef DD_PRESENTATION_PROOF
+ #include <memory>
+ #include <vector>
++#include "dd_present.h"
+ class PortableScene;
++class ProofImages;
+ #endif
+ #ifdef DD_PRESENTATION_BENCHMARK
+ #include "dd_present.h"
+@@ -30,6 +32,9 @@ public:
+     uint32_t proof_duration() const;
+     void advance_proof(uint32_t ms, bool silent);
+     void end_proof();
++    void disable_proof();
++    void legacy_beat(bool enabled);
++    int proof_status() const { return proof_status_; }
+     std::string target_at(float x, float y) const;
+ #ifdef DD_GAME_SMOKE
+     uint64_t proof_samples() const { return proof_samples_; }
+@@ -44,7 +49,7 @@ public:
+     double benchmark_sample_ms() const { return sample_ms_; }
+     bool benchmark_texture(const std::string &clip) { return texture(clip) != nullptr; }
+ #endif
+-    uint64_t texture_bytes() const { return bytes_; }
++    uint64_t texture_bytes() const;
+     double max_upload_ms() const { return max_upload_ms_; }
+     void reset();
+ 
+@@ -56,6 +61,7 @@ private:
+     bool picture(const std::string &clip, Point anchor, uint64_t ms, bool loop,
+                  float scale = 1, float opacity = 1, const Json *size = nullptr);
+     void trim();
++    void clear_legacy_textures();
+     SDL_Renderer *renderer_;
+     std::string root_, scene_;
+     Json catalog_;
+@@ -65,10 +71,16 @@ private:
+ #ifdef DD_PRESENTATION_PROOF
+     bool prepare_proof_textures();
+     bool draw_proof(uint64_t time_ms, uint64_t beat_ms, const std::string &target, bool combat);
++    struct ProofPicture { DD_Picture picture; std::string clip, name; bool actor; };
++    bool draw_packets(const std::vector<ProofPicture> &packets, const std::string &target, bool interactive);
+     struct Marker { std::string id; SDL_FRect rect; };
+     std::unique_ptr<PortableScene> proof_;
++    std::unique_ptr<ProofImages> proof_images_;
++    std::vector<ProofPicture> last_frame_, sampled_;
+     std::vector<Marker> markers_;
+     uint64_t prepared_generation_ = 0;
++    int proof_status_ = 0;
++    bool proof_using_ = false, legacy_beat_ = false;
+ #ifdef DD_GAME_SMOKE
+     uint64_t proof_samples_ = 0, proof_cues_ = 0;
+ #endif
+diff --git a/root/native/tests_game/presentation_benchmark.cpp b/root/native/tests_game/presentation_benchmark.cpp
+index 0880e03..6d46b5b 100644
+--- a/root/native/tests_game/presentation_benchmark.cpp
++++ b/root/native/tests_game/presentation_benchmark.cpp
+@@ -18,6 +18,18 @@ double ms(uint64_t ticks) {
+     return 1000.0 * ticks / SDL_GetPerformanceFrequency();
+ }
+ 
++bool draw_ready(SceneRenderer &scene, const std::string &id, const Json &combat,
++                const std::string &preview, uint32_t time, const Json *event, bool proof) {
++    const uint64_t deadline = SDL_GetTicks() + 5000;
++    do {
++        if (!scene.draw(id, combat, preview, time, event, time)) return false;
++        if (!proof || scene.proof_status() == 1) return true;
++        if (scene.proof_status() < 0) return false;
++        SDL_Delay(1);
++    } while (SDL_GetTicks() < deadline);
++    return false;
++}
++
+ Json summary(std::vector<double> values) {
+     if (values.empty()) return nullptr;
+     std::sort(values.begin(), values.end());
+@@ -144,9 +156,9 @@ int main(int argc, char **argv) {
+             warmed = std::make_unique<SceneRenderer>(renderer, data + "/art");
+             if (!warmed->load()) result = 4;
+             if (warm != "bundle" && !result) {
+-                if (!warmed->draw(scene_id, combat, case_name, 0, nullptr, 0) ||
++                if (!draw_ready(*warmed, scene_id, combat, case_name, 0, nullptr, true) ||
+                     !warmed->begin_proof(scene_id, combat, case_name, events) ||
+-                    !warmed->draw(scene_id, combat, case_name, 0, &events.at(0), 0)) result = 4;
++                    !draw_ready(*warmed, scene_id, combat, case_name, 0, &events.at(0), true)) result = 4;
+                 if (warm == "decoded" && !result) {
+                     for (const auto &row : p6::rows) if (row.at("name") == "decode") {
+                         const std::string key = row.at("resource");
+@@ -172,12 +184,12 @@ int main(int argc, char **argv) {
+               if (mode == "legacy") scene.benchmark_legacy();
+               if ((warm.empty() || warm == "decoded") && !scene.load()) result = 4; }
+             { p6::Span span("scene.first");
+-              if (!result && !scene.draw(scene_id, combat, case_name, 0, nullptr, 0)) result = 4;
++              if (!result && !draw_ready(scene, scene_id, combat, case_name, 0, nullptr, mode != "legacy")) result = 4;
+               if (!result && !SDL_RenderPresent(renderer)) result = 3;
+               first_scene = SDL_GetPerformanceCounter(); }
+             { p6::Span span("first-action");
+               if (!rest && mode != "legacy" && !scene.begin_proof(scene_id, combat, case_name, events)) result = 4;
+-              if (!result && !scene.draw(scene_id, combat, case_name, 0, rest ? nullptr : &events.at(0), 0)) result = 4;
++              if (!result && !draw_ready(scene, scene_id, combat, case_name, 0, rest ? nullptr : &events.at(0), mode != "legacy")) result = 4;
+               if (!result && !SDL_RenderPresent(renderer)) result = 3;
+               first_action = SDL_GetPerformanceCounter(); }
+             report = {{"mode", mode}, {"case", case_name}, {"visible", visible},
+@@ -230,7 +242,7 @@ int main(int argc, char **argv) {
+             }
+             const uint32_t t = capture.empty() ? (uint32_t(elapsed) % duration / 16) * 16 : uint32_t(sample_ms);
+             const Json *action = rest ? nullptr : &events.at(0);
+-            if (!scene.draw(scene_id, combat, rest ? "branoc" : case_name, t, action, t)) { result = 4; break; }
++            if (!draw_ready(scene, scene_id, combat, rest ? "branoc" : case_name, t, action, mode != "legacy")) { result = 4; break; }
+             const auto drawn = SDL_GetPerformanceCounter();
+             if (!capture.empty()) {
+                 SDL_Surface *surface = SDL_RenderReadPixels(renderer, nullptr);
+diff --git a/root/presentation/tests/p6.py b/root/presentation/tests/p6.py
+index 3b83440..c48300f 100644
+--- a/root/presentation/tests/p6.py
++++ b/root/presentation/tests/p6.py
+@@ -288,6 +288,7 @@ def simulate_dependencies(case, assets, costs):
+                 misses.append(key)
+     return {"name": case["name"], "visible": totals(visible), "background": totals(background),
+             "unused": totals([key for key in clips if key not in first]), "unmeasured_costs": missing,
++            "window_peak_decoded_bytes": case.get("windowPeak"),
+             "visible_ms": None if any(key not in costs for key in visible) else sum(costs[key] for key in visible),
+             "estimated_late": None if missing else misses}
+ 
+@@ -344,6 +345,26 @@ def main():
+     s = sub.add_parser("summarize-trace")
+     for name in ("browser", "windows", "diagnostics", "historical-browser", "output"):
+         s.add_argument("--" + name, type=Path, required=True)
++    for name in ("resources", "stress", "qualify", "physical", "assess"):
++        p = sub.add_parser(name)
++        p.add_argument("--run", type=Path, required=True)
++        p.add_argument("--baseline", type=Path, required=True)
++        if name != "assess":
++            p.add_argument("--host", choices=("browser", "windows", "android"), required=True)
++        if name == "qualify":
++            p.add_argument("--pairs", type=int, default=20)
++            p.add_argument("--warm", type=int, default=5)
++            p.add_argument("--seconds", type=int, default=60)
++        if name == "stress":
++            p.add_argument("--cycles", type=int, default=100)
++            p.add_argument("--soaks", type=int, default=3)
++            p.add_argument("--minutes", type=int, default=30)
++        if name == "physical":
++            p.add_argument("--records", type=Path, required=True)
++            p.add_argument("--serial")
++        if name == "assess":
++            p.add_argument("--output", type=Path)
++            p.add_argument("--self-test", action="store_true")
+     args = parser.parse_args()
+     try:
+         if args.command == "freeze":
+@@ -356,7 +377,12 @@ def main():
+             dependencies(args)
+         elif args.command == "summarize-trace":
+             summarize_trace(args)
+-    except (ValueError, OSError, subprocess.CalledProcessError) as exc:
++        else:
++            import p6_runs
++            result = getattr(p6_runs, args.command)(args)
++            if args.command == "assess":
++                return result
++    except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as exc:
+         print(str(exc), file=sys.stderr)
+         if isinstance(exc, subprocess.CalledProcessError):
+             print(exc.stderr, file=sys.stderr)
+diff --git a/root/tests_graphics/p6_dependencies.mjs b/root/tests_graphics/p6_dependencies.mjs
+index d1dd8a4..06475c5 100644
+--- a/root/tests_graphics/p6_dependencies.mjs
++++ b/root/tests_graphics/p6_dependencies.mjs
+@@ -71,13 +71,17 @@ try {
+       const used=new Set(clips), times=new Set([0,plan.duration,0xffffffff]);
+       for (const t of boundaries) for (const delta of [-1,0,1]) if (t+delta>=0) times.add(t+delta);
+       for (let t=0;t<=plan.duration;t+=7) times.add(t);
+-      let first; const firstUse={};
++      let first; const firstUse={}, timeline=[];
+       const coverage=(available,pictures)=>{
+         for (const p of pictures) check(available.has(p.clip),`${name} missing ${p.clip}`);
+       };
+-      for (const t of [...times].sort((a,b)=>a-b)) for (const p of plan.sample(t,t)) {
+-        check(used.has(p.clip),`${name} missing ${p.clip}`); first??=p.clip;
+-        firstUse[p.clip]??=t; samples++;
++      for (const t of [...times].sort((a,b)=>a-b)) {
++        const pictures=plan.sample(t,t);
++        timeline.push({time:t,clips:[...new Set(pictures.map(p=>p.clip))]});
++        for (const p of pictures) {
++          check(used.has(p.clip),`${name} missing ${p.clip}`); first??=p.clip;
++          firstUse[p.clip]??=t; samples++;
++        }
+       }
+       let rejectedMissing=false;
+       try {coverage(new Set(clips.filter(c=>c!==first)),plan.sample(0,0));} catch {rejectedMissing=true;}
+@@ -85,7 +89,7 @@ try {
+       plan.advance(0,true); check(JSON.stringify(plan.requiredClips())===JSON.stringify(clips),`${name} cursor mutation`);
+       plan.cancel(); let rejected=false; try {plan.requiredClips();} catch {rejected=true;}
+       check(rejected,`${name} cancelled`);plan.dispose();
+-      reports.push({name,clips,firstUse});
++      reports.push({name,clips,firstUse,timeline});
+     }
+     rt.dispose(); return {cases:reports,pictures:samples};
+   },{cases,expected});
+@@ -99,5 +103,24 @@ try {
+       result.assets[key]={encoded:(await stat(file)).size,decoded:header.readUInt32BE(16)*header.readUInt32BE(20)*4};
+     } finally {await handle.close();}
+   }
++  for (const entry of result.cases) {
++    const timeline=entry.timeline;
++    entry.windowPeak={};
++    for (const horizon of [0,100,250,500]) {
++      let peak=0, right=0; const counts=new Map();
++      for (let left=0;left<timeline.length;left++) {
++        while (right<timeline.length && timeline[right].time<=timeline[left].time+horizon) {
++          for (const key of timeline[right].clips) counts.set(key,(counts.get(key)??0)+1);
++          right++;
++        }
++        peak=Math.max(peak,[...counts.keys()].reduce((n,key)=>n+result.assets[key].decoded,0));
++        for (const key of timeline[left].clips) {
++          const n=counts.get(key)-1; if (n) counts.set(key,n); else counts.delete(key);
++        }
++      }
++      entry.windowPeak[horizon]=peak;
++    }
++    delete entry.timeline;
++  }
+   console.log("DD_PRESENTATION|DEPENDENCIES|PASS|"+JSON.stringify(result));
+ } finally {await browser.close(); await new Promise(resolve=>server.close(resolve));}
+diff --git a/root/tests_graphics/p6_startup.mjs b/root/tests_graphics/p6_startup.mjs
+index 2b35e90..38ff8fd 100644
+--- a/root/tests_graphics/p6_startup.mjs
++++ b/root/tests_graphics/p6_startup.mjs
+@@ -9,6 +9,10 @@ import {chromium} from "playwright";
+ const [siteArg, proofArg, outArg, ...flags] = process.argv.slice(2);
+ if (!siteArg || !proofArg || !outArg) throw Error("Usage: p6_startup.mjs <site> <proof> <new-output> [--faults]");
+ const site=path.resolve(siteArg), proof=path.resolve(proofArg), out=path.resolve(outArg);
++const option=name=>flags.find(f=>f.startsWith(`--${name}=`))?.slice(name.length+3);
++const frozenSite=option("frozen-site"), frozenProof=option("frozen-proof");
++const pairs=Number(option("pairs")??5);
++if (!Number.isSafeInteger(pairs) || pairs<1 || pairs>40) throw Error("Invalid pair count");
+ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
+ const fixture=JSON.parse(await readFile(path.join(root,"presentation/tests/fixtures/browser-reference.json")));
+ const input=JSON.parse(await readFile(path.join(root,"presentation/tests/fixtures/browser-reference.inputs.json")));
+@@ -24,8 +28,11 @@ const server=createServer(async(req,res)=>{
+       res.end('<!doctype html><link rel="stylesheet" href="/woodland/woodland.css"><style>body{margin:0}#stage{width:100vw;height:100vh}</style><div id="stage" class="woodland-viewport"></div>');
+       return;
+     }
+-    const isProof=name.startsWith("/presentation-proof/");
+-    const base=isProof?proof:site, relative=name.slice(isProof?"/presentation-proof/".length:1);
++    const prefix=["/control-proof/","/control/","/presentation-proof/"].find(p=>name.startsWith(p));
++    const base=prefix==="/control-proof/"?frozenProof:prefix==="/control/"?frozenSite:
++      prefix==="/presentation-proof/"?proof:site;
++    if (!base) throw Error("Missing frozen control");
++    const relative=name.slice(prefix?.length??1);
+     const file=path.resolve(base,relative), rel=path.relative(base,file);
+     if (rel.startsWith("..") || path.isAbsolute(rel)) throw Error("Invalid path");
+     const bytes=await readFile(file);
+@@ -40,7 +47,11 @@ const url=`http://127.0.0.1:${server.address().port}/probe`;
+ const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+ 
+ async function trial(arm, instrument, fault="") {
+-  const context=await browser.newContext({viewport:{width:1280,height:720}}), page=await context.newPage();
++  const processStart=performance.now();
++  const isolated=flags.includes("--fresh-process") ? await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}) : null;
++  const launchMs=isolated?performance.now()-processStart:null;
++  const context=await (isolated??browser).newContext({viewport:{width:1280,height:720}}), page=await context.newPage();
++  try {
+   const offset=requests.length, errors=[];
+   page.on("pageerror",error=>errors.push(String(error)));
+   await page.addInitScript(({instrument,fault})=>{
+@@ -95,13 +106,18 @@ async function trial(arm, instrument, fault="") {
+       return sync("parse",()=>parse.call(this,text,...args),String(text.length));
+     };
+   },{instrument,fault});
++  const navigationStart=performance.now();
+   await page.goto(url);
++  const navigationMs=performance.now()-navigationStart;
++  const launchToDispatch=performance.now()-processStart;
+   const result=await page.evaluate(async({arm,instrument,test,event})=>{
+     const p=window.__p6, stage=document.querySelector("#stage"), diagnostics=[];
+     p.begin(); let scene, runtime;
+-    if (arm==="proof") {
+-      const mod=await p.asyncSpan("module.import",()=>import("/woodland/presentation_wasm.mjs"));
+-      const promise=p.asyncSpan("runtime.load",()=>mod.loadPresentation(new URL("/presentation-proof/",location.href)))
++    if (arm==="proof" || arm==="frozen-proof") {
++      const prefix=arm==="frozen-proof"?"/control":"";
++      const mod=await p.asyncSpan("module.import",()=>import(`${prefix}/woodland/presentation_wasm.mjs`));
++      let loading;
++      const promise=p.asyncSpan("runtime.load",()=>loading=mod.loadPresentation(new URL(arm==="frozen-proof"?"/control-proof/":"/presentation-proof/",location.href)))
+         .then(rt=>{
+           runtime=rt;
+           return {...rt,createPlan(input) {
+@@ -116,9 +132,10 @@ async function trial(arm, instrument, fault="") {
+             }};
+           }};
+         });
++      promise.resources=loading.resources; promise.images=loading.images;
+       scene=mod.createPresentationScene(stage,test.actors,test.sceneId,promise,d=>diagnostics.push(d));
+     } else {
+-      const mod=await p.asyncSpan("module.import",()=>import("/woodland/scene.mjs"));
++      const mod=await p.asyncSpan("module.import",()=>import(arm==="frozen-legacy"?"/control/woodland/scene.mjs":"/woodland/scene.mjs"));
+       scene=mod.createScene(stage,test.actors,test.sceneId);
+     }
+     await p.asyncSpan("scene.start",()=>scene.start());
+@@ -141,7 +158,11 @@ async function trial(arm, instrument, fault="") {
+   },{arm,instrument,test,event});
+   assert.deepEqual(errors,[]); assert.equal(result.feedback,1);
+   result.requests=requests.slice(offset); result.fault=fault;
+-  await context.close(); return result;
++  result.navigation_ms=navigationMs; result.process_launch_ms=launchMs;
++  result.launch_to_scene_ms=(isolated?launchToDispatch:navigationMs)+result.ready_ms;
++  result.launch_to_interaction_ms=result.launch_to_scene_ms+result.first_pose_ms;
++  return result;
++  } finally { await context.close(); await isolated?.close(); }
+ }
+ 
+ // Diagnostic only: move one named cost outside the clock. These are not
+@@ -177,18 +198,15 @@ async function variant(name) {
+       await scene.start(); const measured=now()-start; scene.dispose(); (await rt).dispose(); restore();
+       return {name,prewarm_ms:prewarm,scene_ms:measured};
+     }
+-    const mod=await import("/woodland/presentation_wasm.mjs"), {artUrl}=await import("/woodland/catalog.mjs");
++    const mod=await import("/woodland/presentation_wasm.mjs");
+     const rt=await mod.loadPresentation(new URL("/presentation-proof/",location.href));
+     const plan=rt.createPlan({scene:test.sceneId,actors:test.actors}), pictures=plan.sample(0,0);
+-    const images=new Map(), keys=[...new Set(pictures.map(p=>p.clip))], decodeStart=now();
+-    await Promise.all(keys.map(async key=>{
+-      const image=new Image(); image.src=artUrl(rt.assets[key].path); await image.decode();
+-      images.set(key,Promise.resolve(image));
+-    }));
+-    const decodeMs=now()-decodeStart, painter=mod.createPacketPainter(stage,rt,images), prepareStart=now();
++    const keys=[...new Set(pictures.map(p=>p.clip))], decodeStart=now(), lease=rt.images.acquire(keys);
++    await lease.ready;
++    const decodeMs=now()-decodeStart, painter=mod.createPacketPainter(stage,rt), prepareStart=now();
+     await painter.prepare(keys); const prepareMs=now()-prepareStart, first=now(); painter.paint(pictures);
+     const paintMs=now()-first, second=now(); painter.paint(pictures); const repeatMs=now()-second;
+-    painter.dispose(); plan.dispose(); rt.dispose();
++    painter.dispose(); lease.release(); plan.dispose(); rt.dispose();
+     return {name,decode_ms:decodeMs,prepare_ms:prepareMs,first_paint_ms:paintMs,repeat_paint_ms:repeatMs,
+       note:"Decoded sources and resident DOM; browser GPU residency is not observable"};
+   },{name,test});
+@@ -215,14 +233,30 @@ async function integrityProbe() {
+ }
+ 
+ try {
+-  if (flags.includes("--diagnostics-only")) {
++  if (flags.includes("--cold-only")) {
++    if (!frozenSite || !frozenProof) throw Error("Cold qualification requires frozen controls");
++    const comparisons={};
++    for (const [name,arms] of Object.entries({historical:["legacy","proof"],
++      identical:["frozen-proof","proof"],drift:["frozen-legacy","legacy"]})) {
++      const samples=[];
++      for (let i=0;i<pairs;i++) {
++        const order=i%2?[...arms].reverse():arms;
++        const pair={order};
++        for (const arm of order) pair[arm]=await trial(arm,false);
++        samples.push(pair);
++      }
++      comparisons[name]=samples;
++    }
++    await writeFile(path.join(out,"browser-cold.json"),JSON.stringify({browser:browser.version(),pairs,
++      conditions:flags.includes("--fresh-process")?"Fresh browser process, no-store HTTP; OS cache retained":"Fresh contexts, shared process, no-store HTTP; OS cache retained",comparisons},null,2)+"\n");
++  } else if (flags.includes("--diagnostics-only")) {
+     const variants=[];
+     for (const name of ["module","bundle","decoded","resident"]) variants.push(await variant(name));
+     const integrity=await integrityProbe();
+     await writeFile(path.join(out,"browser-diagnostics.json"),JSON.stringify({browser:browser.version(),variants,integrity},null,2)+"\n");
+   } else {
+   const controls=[], tracedRuns=[];
+-  for (let i=0;i<5;i++) {
++  for (let i=0;i<pairs;i++) {
+     for (const arm of i%2?["proof","legacy"]:["legacy","proof"]) controls.push(await trial(arm,false));
+     tracedRuns.push(await trial("proof",true));
+   }
+diff --git a/root/tests_graphics/presentation_benchmark.mjs b/root/tests_graphics/presentation_benchmark.mjs
+index 3cc67ea..32f9637 100644
+--- a/root/tests_graphics/presentation_benchmark.mjs
++++ b/root/tests_graphics/presentation_benchmark.mjs
+@@ -8,11 +8,12 @@ function stats(values) {
+ }
+ 
+ // Matched real-time runs alternate order to reduce warm-up and thermal bias.
+-export async function runBenchmark(test,source) {
++export async function runBenchmark(test,source,{pairs=5,seconds=60}={}) {
++  if (!Number.isSafeInteger(pairs) || pairs<1 || !Number.isSafeInteger(seconds) || seconds<1) throw Error("Invalid benchmark duration");
+   const stage=document.querySelector("#stage"), rt=await loadPresentation(new URL("/proof/",location.href));
+   const actors=test.actors, event=source.event, runs=[];
+   async function run(mode,seconds) {
+-    const frames=[],sample=[],paint=[],plans=[],feedback=[];
++    const frames=[],sample=[],paint=[],plans=[],feedback=[],response=[],complete=[],ready=[];
+     let failure="";
+     const diag=d=>{
+       if (d.type==="fallback") failure=d.reason;
+@@ -33,18 +34,29 @@ export async function runBenchmark(test,source) {
+     requestAnimationFrame(tick);
+     const stop=new AbortController(), timer=setTimeout(()=>stop.abort(),seconds*1000);
+     const start=performance.now();
++    const actor=()=>[...stage.querySelectorAll(".woodland-layer")].find(l=>l.dataset.layer===event.actor_instance_id);
++    let actions=0;
+     while (!stop.signal.aborted) {
+-      const input=performance.now();
+-      await scene.play(event,()=>feedback.push(performance.now()-input),stop.signal,false);
++      const idle=actor()?.dataset.clip, input=performance.now(); let first=null, hit=null;
++      const observer=new MutationObserver(()=>{
++        if (first===null && actor()?.dataset.clip && actor().dataset.clip!==idle) first=performance.now()-input;
++      });
++      observer.observe(stage,{subtree:true,attributes:true,attributeFilter:["data-clip"],childList:true});
++      await scene.play(event,()=>{hit=performance.now()-input;feedback.push(hit);},stop.signal,false);
++      const elapsed=performance.now()-input; observer.disconnect();
++      if (first!==null) { response.push(first); actions++; }
++      if (hit!==null) { complete.push(elapsed); ready.push(elapsed); }
+     }
+     const elapsed=performance.now()-start;
+     running=false; clearTimeout(timer); scene.dispose();
+     if (failure) throw Error(failure);
+     const frame=stats(frames), nominal=frame?.median??16.67;
+-    return {mode,elapsed,startup,frame,missed:frames.reduce((n,t)=>n+Math.max(0,Math.round(t/nominal)-1),0),
++    const missed=frames.reduce((n,t)=>n+Math.max(0,Math.round(t/nominal)-1),0);
++    return {mode,elapsed,seconds:elapsed/1000,actions,startup,frame,missed,
++      missed_fraction:missed/(frames.length+missed||1),response:stats(response),completion:stats(complete),nextReady:stats(ready),
+       sampleBridge:stats(sample),paint:stats(paint),plan:stats(plans),feedback:stats(feedback),peakJsBytes:peak,wasmBytes:rt.memoryBytes()};
+   }
+-  for (let i=0;i<5;i++) for (const mode of i%2?["wasm","legacy"]:["legacy","wasm"]) runs.push(await run(mode,60));
++  for (let i=0;i<pairs;i++) for (const mode of i%2?["wasm","legacy"]:["legacy","wasm"]) runs.push(await run(mode,seconds));
+   rt.dispose();
+   const legacy=runs.filter(r=>r.mode==="legacy"), wasm=runs.filter(r=>r.mode==="wasm");
+   return {runs,summary:{legacyFrameP95:stats(legacy.map(r=>r.frame.p95)),
+diff --git a/root/tests_graphics/presentation_wasm_smoke.mjs b/root/tests_graphics/presentation_wasm_smoke.mjs
+index 52950d3..fee8490 100644
+--- a/root/tests_graphics/presentation_wasm_smoke.mjs
++++ b/root/tests_graphics/presentation_wasm_smoke.mjs
+@@ -49,7 +49,7 @@ const server=createServer(async(req,res)=>{
+ await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+ const base=`http://127.0.0.1:${server.address().port}/`;
+ const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+-  args:mode==="--performance"?["--enable-precise-memory-info"]:[]});
++  args:["--performance","--p6-warm","--p6-soak"].includes(mode)?["--enable-precise-memory-info"]:[]});
+ await mkdir(evidence,{recursive:true});
+ try {
+   if (mode==="--packaged") {
+@@ -94,6 +94,17 @@ try {
+     assert.notEqual(actor(wasm.baseline).x,actor(wasm.pivot).x,"Pivot edit did not propagate");
+     assert.notEqual(actor(wasm.baseline).frame,actor(wasm.timing).frame,"Timing edit did not propagate");
+     console.log("DD_PRESENTATION|SHARED_EDIT|PASS|pivot,timing"); await page.close();
++  } else if (mode==="--p6-warm" || mode==="--p6-soak") {
++    const pairs=Number(mutationArg), seconds=Number(nativeArg);
++    assert.ok(Number.isSafeInteger(pairs) && pairs>0 && Number.isSafeInteger(seconds) && seconds>0);
++    const page=await browser.newPage({viewport:{width:1280,height:720}});
++    await page.goto(base+"proof-test");
++    const result=await page.evaluate(async({test,source,pairs,seconds})=>{
++      const {runBenchmark}=await import("/proof/presentation_benchmark.mjs");
++      return runBenchmark(test,source,{pairs,seconds});
++    },{test:reference.cases[0],source:inputs.inputs[0],pairs,seconds});
++    await writeFile(path.join(evidence,"performance.json"),JSON.stringify({...result,browser:browser.version()},null,2)+"\n");
++    console.log("DD_PRESENTATION|P6_BROWSER_TIMED|COMPLETE|"+mode); await page.close();
+   } else if (mode==="--performance" || mode==="--cold" || mode==="--cold-detail") {
+     const cold=[];
+     for (let i=0;i<5;i++) for (const target of i%2?["wasm","legacy"]:["legacy","wasm"]) {
+diff --git a/root/tools/build_presentation_wasm.py b/root/tools/build_presentation_wasm.py
+index 96ca76c..3658c1f 100644
+--- a/root/tools/build_presentation_wasm.py
++++ b/root/tools/build_presentation_wasm.py
+@@ -63,7 +63,14 @@ def main():
+         if not (site / "woodland/catalog.json").is_file() or (site / "presentation-proof").exists():
+             raise SystemExit("Choose a fresh built site without a presentation-proof package")
+         shutil.copytree(output, site / "presentation-proof")
+-        shutil.copyfile(ROOT / "web/play/woodland/presentation_wasm.mjs", site / "woodland/presentation_wasm.mjs")
++        for name in ("presentation_wasm.mjs", "presentation_resources.mjs"):
++            shutil.copyfile(ROOT / "web/play/woodland" / name, site / "woodland" / name)
++        bundle = json.loads((output / "bundle.json").read_text(encoding="utf-8"))
++        index = {key: {"sha256": clip["sha256"], "size": clip["image_size"]}
++                 for key, clip in bundle["clips"].items()}
++        (site / "woodland/presentation_image_index.mjs").write_text(
++            "// Generated from the verified presentation bundle.\nexport const presentationImageIndex = " +
++            json.dumps(index, sort_keys=True, separators=(",", ":")) + ";\n", encoding="utf-8")
+     print("DD_PRESENTATION|WASM_BUILD|PASS|" + manifest["files"]["present.wasm"])
+ 
+ 
+diff --git a/root/web/play/woodland/presentation_wasm.mjs b/root/web/play/woodland/presentation_wasm.mjs
+index bb4a217..856bef1 100644
+--- a/root/web/play/woodland/presentation_wasm.mjs
++++ b/root/web/play/woodland/presentation_wasm.mjs
+@@ -1,5 +1,7 @@
+ import {createScene} from "./scene.mjs";
+-import {artUrl,catalog} from "./catalog.mjs";
++import {artUrl, catalog} from "./catalog.mjs";
++import {PresentationImages} from "./presentation_resources.mjs";
++import {presentationImageIndex} from "./presentation_image_index.mjs";
+ 
+ const pictureBytes = 56, pictureCapacity = 128, cueCapacity = 256, clipCapacity = 512;
+ const encoder = new TextEncoder();
+@@ -12,6 +14,9 @@ async function fetchBytes(url, signal) {
+ }
+ async function verified(url, expected, signal) {
+   const bytes = await fetchBytes(url, signal);
++  return verifyBytes(bytes,expected,url);
++}
++async function verifyBytes(bytes, expected, url) {
+   const hash = await crypto.subtle.digest("SHA-256", bytes);
+   const actual = Array.from(new Uint8Array(hash), n=>n.toString(16).padStart(2,"0")).join("");
+   if (actual !== expected) throw Error(`Presentation resource changed: ${url}`);
+@@ -45,28 +50,55 @@ export async function preloadPresentationGlue(base, signal) {
+   return importVerified(await verified(new URL("present.mjs",base),digest,signal),digest);
+ }
+ 
+-// One module and bundle per host; plans and their cursors are explicitly released.
+-export async function loadPresentation(base = new URL("../presentation-proof/", import.meta.url), signal) {
++// Resource metadata becomes available before Wasm instantiation, so visible
++// images can be verified and decoded while the module is being prepared.
++export function loadPresentation(base = new URL("../presentation-proof/", import.meta.url), signal) {
+   base = new URL(base);
+-  const manifest = parse(await fetchBytes(new URL("manifest.json", base), signal));
+-  if (manifest.schema !== 1 || manifest.sdk !== "7.0.5") throw Error("Unsupported presentation package");
+-  const names = ["bundle.json","assets.browser.json","present.mjs","present.wasm"];
+-  // Compile while the remaining package files are being verified. Nothing is
+-  // instantiated until the complete package has passed its digest checks.
+-  const compiled = fetchBytes(new URL("present.wasm", base), signal).then(async bytes=>{
+-    const [hash, module] = await Promise.all([crypto.subtle.digest("SHA-256", bytes), WebAssembly.compile(bytes)]);
++  // The generated index allows speculative image work to overlap package loading.
++  // It is checked against the verified bundle before any image can be displayed.
++  let earlyImages=presentationImageIndex ? new PresentationImages(key=>{
++    const entry=presentationImageIndex[key], clip=catalog.clips[key];
++    return entry && clip ? {...entry,url:artUrl(clip.path)} : null;
++  },{concurrency:2}) : null;
++  const manifestPromise=fetchBytes(new URL("manifest.json",base),signal).then(parse).then(manifest=>{
++    if (manifest.schema!==1 || manifest.sdk!=="7.0.5") throw Error("Unsupported presentation package");
++    return manifest;
++  });
++  const checked=name=>{
++    const url=new URL(name,base);
++    return Promise.all([fetchBytes(url,signal),manifestPromise]).then(([bytes,manifest])=>verifyBytes(bytes,manifest.files[name],url));
++  };
++  const resources=Promise.all([checked("bundle.json"),checked("assets.browser.json")]).then(([bundleBytes,mapBytes])=>{
++    const bundle=parse(bundleBytes), assets=parse(mapBytes);
++    if (bundle.schema!==1) throw Error("Unsupported presentation bundle");
++    for (const [key,clip] of Object.entries(bundle.clips)) {
++      if (assets[key]?.sha256!==clip.sha256 || assets[key]?.path!==catalog.clips[key]?.path ||
++          (presentationImageIndex && (presentationImageIndex[key]?.sha256!==clip.sha256 ||
++            String(presentationImageIndex[key]?.size)!==String(clip.image_size)))) throw Error(`Invalid presentation asset: ${key}`);
++    }
++    const images=earlyImages ?? new PresentationImages(key=>{
++      const asset=assets[key], clip=bundle.clips[key];
++      return asset && clip ? {...asset,url:artUrl(asset.path),size:clip.image_size} : null;
++    },{concurrency:2});
++    return {bundleBytes,bundle,assets,images};
++  });
++  resources.catch(()=>{});
++  const glue=checked("present.mjs").then(async bytes=>importVerified(bytes,(await manifestPromise).files["present.mjs"]));
++  const compiled=Promise.all([fetchBytes(new URL("present.wasm",base),signal),manifestPromise]).then(async([bytes,manifest])=>{
++    const [hash,module]=await Promise.all([crypto.subtle.digest("SHA-256",bytes),WebAssembly.compile(bytes)]);
+     const actual=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");
+     if (actual!==manifest.files["present.wasm"]) throw Error("Presentation resource changed: present.wasm");
+     return module;
+   });
+-  const [bundleBytes, mapBytes, glueBytes, wasm] = await Promise.all([
+-    ...names.slice(0,3).map(name=>verified(new URL(name, base), manifest.files[name], signal)), compiled,
+-  ]);
+-  const bundle = parse(bundleBytes), assets = parse(mapBytes);
+-  if (bundle.schema !== 1) throw Error("Unsupported presentation bundle");
+-  for (const [key, clip] of Object.entries(bundle.clips))
+-    if (assets[key]?.sha256 !== clip.sha256) throw Error(`Invalid presentation asset: ${key}`);
+-  const {default:createModule}=await importVerified(glueBytes,manifest.files["present.mjs"]);
++  const ready=instantiatePresentation(resources,compiled,glue);
++  ready.catch(()=>earlyImages?.dispose());
++  ready.resources=resources;
++  ready.images=earlyImages;
++  return ready;
++}
++
++async function instantiatePresentation(resources,compiled,glue) {
++  const [{bundleBytes,bundle,assets,images},wasm,{default:createModule}]=await Promise.all([resources,compiled,glue]);
+   const module = await createModule({instantiateWasm(imports, receive) {
+     const instance=new WebAssembly.Instance(wasm, imports); receive(instance, wasm); return instance.exports;
+   }});
+@@ -154,18 +186,18 @@ export async function loadPresentation(base = new URL("../presentation-proof/",
+       },
+     };
+   }
+-  return {bundle,assets,createPlan,
++  return {bundle,assets,images,createPlan,
+     memoryBytes:()=>module.HEAPU8.byteLength,
+-    dispose() { closed=true; release(); },
++    dispose() { closed=true; images.dispose(); release(); },
+   };
+ }
+ 
+ // Only consumes explicit source cells and destination rectangles from the evaluator.
+-export function createPacketPainter(viewport, runtime, images = new Map()) {
++export function createPacketPainter(viewport, runtime) {
+   const world=document.createElement("div"); world.className="woodland-world";
+   world.setAttribute("aria-hidden","true"); viewport.prepend(world);
+   const layers=new Map();
+-  let disposed=false;
++  let disposed=false, lease=null, preparing=0;
+   const adjust=()=>{
+     const w=viewport.clientWidth,h=viewport.clientHeight, factor=Math.min(w/(1920*.9),h/1080);
+     const left=(w-1920*factor)/2, top=(h-1080*factor)/2;
+@@ -174,27 +206,19 @@ export function createPacketPainter(viewport, runtime, images = new Map()) {
+       viewport.style.setProperty(`--world-${key}`,value+"px");
+   };
+   const observer=new ResizeObserver(adjust); observer.observe(viewport); adjust();
+-  async function ensure(keys) {
+-    await Promise.all([...new Set(keys)].filter(Boolean).map(key=>{
+-      if (images.has(key)) return images.get(key);
+-      const asset=runtime.assets[key]; if (!asset) throw Error(`Unsupported clip: ${key}`);
+-      const image=new Image(); image.decoding="async"; image.src=artUrl(asset.path);
+-      const ready=image.decode().then(()=>image).catch(error=>{images.delete(key);throw error;});
+-      images.set(key,ready); return ready;
+-    }));
+-  }
+-  const decoded=new Map();
+-  async function prepare(keys) {
+-    const unique=[...new Set(keys)].filter(Boolean);
+-    await ensure(unique);
+-    const ready=await Promise.all(unique.map(key=>images.get(key)));
+-    if (!disposed) unique.forEach((key,i)=>decoded.set(key,ready[i]));
++  async function prepare(keys, signal) {
++    const token=++preparing, next=runtime.images.acquire(keys,signal);
++    try {
++      await next.ready;
++      if (disposed || token!==preparing || signal?.aborted) throw Error("Presentation preparation cancelled");
++      const previous=lease; lease=next; previous?.release();
++    } catch (error) { next.release(); throw error; }
+   }
+   function paint(pictures) {
+     if (disposed) return;
+     const visible=new Set();
+     for (const p of pictures) {
+-      const source=decoded.get(p.clip); if (!source) throw Error(`Clip not prepared: ${p.clip}`);
++      const source=lease?.get(p.clip); if (!source) throw Error(`Clip not prepared: ${p.clip}`);
+       visible.add(p.id);
+       let layer=layers.get(p.id);
+       if (!layer) {
+@@ -217,7 +241,7 @@ export function createPacketPainter(viewport, runtime, images = new Map()) {
+   return {prepare,paint,
+     dispose() {
+       if (disposed) return;
+-      disposed=true; observer.disconnect(); layers.clear(); decoded.clear(); images.clear(); world.remove();
++      disposed=true; preparing++; observer.disconnect(); layers.clear(); lease?.release(); lease=null; world.remove();
+       for (const key of ["left","top","width","height"]) viewport.style.removeProperty(`--world-${key}`);
+     },
+   };
+@@ -235,15 +259,12 @@ function wait(time, signal) {
+ // The existing scene remains the fallback. No command is retried here.
+ export function createPresentationScene(viewport, actors, sceneId, runtimePromise, diagnostic = ()=>{}, measure = false) {
+   let runtime, painter, base, current, legacy, frame=0, disposed=false, epoch=0, started=0, generation=0;
+-  let playing=false, pendingFailure=null;
+-  const preloaded=new Map();
++  let playing=false, pendingFailure=null, loading=null;
++  const lifetime=new AbortController();
++  let earlyLease=null;
+   let roster=actors.map(a=>({...a,alive:a.alive??true}));
+   const input=event=>({scene:sceneId,actors:roster,...(event ? {event} : {})});
+-  const sceneKeys=()=>{
+-    const scene=runtime.bundle.scenes[sceneId];
+-    if (!scene) throw Error("Unsupported presentation scene");
+-    return [...scene.before,...scene.after].map(l=>l.clip).concat(roster.map(a=>runtime.bundle.actors[a.content_id]?.idle));
+-  };
++  function cancelLoading() { loading?.abort(); loading=null; }
+   function releaseCurrent() {
+     if (current && current!==base) current.dispose();
+     current=base;
+@@ -270,8 +291,8 @@ export function createPresentationScene(viewport, actors, sceneId, runtimePromis
+   async function fallback(error) {
+     if (disposed || legacy) return;
+     diagnostic({type:"fallback",reason:String(error)});
+-    generation++; cancelAnimationFrame(frame);
+-    releaseCurrent(); base?.dispose(); base=null; current=null; painter?.dispose(); preloaded.clear();
++    generation++; lifetime.abort(); earlyLease?.release(); cancelLoading(); cancelAnimationFrame(frame);
++    releaseCurrent(); base?.dispose(); base=null; current=null; painter?.dispose();
+     legacy=createScene(viewport,actors,sceneId);
+     await legacy.start();
+     if (!disposed) await legacy.reconcile(roster);
+@@ -280,25 +301,29 @@ export function createPresentationScene(viewport, actors, sceneId, runtimePromis
+     async start() {
+       epoch=performance.now();
+       try {
+-        // Decode the first scene while the module and bundle are loading.
+-        const scene=catalog.scenes[sceneId];
+-        if (scene) {
++        if (runtimePromise.images && catalog.scenes[sceneId]) {
++          const scene=catalog.scenes[sceneId];
+           const keys=[...scene.before,...scene.after].map(layer=>layer.clip)
+             .concat(roster.map(a=>catalog.actors[a.content_id]?.[a.alive?"idle":"down"]));
+-          for (const key of new Set(keys.filter(Boolean))) {
+-            const image=new Image(); image.decoding="async"; image.src=artUrl(catalog.clips[key].path);
+-            preloaded.set(key,image.decode().then(()=>image));
+-          }
++          earlyLease=runtimePromise.images.acquire(keys,lifetime.signal);
+         }
+-        const decoded=Promise.all(preloaded.values());
+-        // Attach a rejection handler immediately, even if the module fails first.
+-        decoded.catch(()=>{});
++        const early=runtimePromise.resources?.then(async({bundle,images})=>{
++          if (earlyLease) return earlyLease.ready;
++          const scene=bundle.scenes[sceneId];
++          if (!scene || lifetime.signal.aborted) return;
++          const keys=[...scene.before,...scene.after].map(layer=>layer.clip)
++            .concat(roster.map(a=>bundle.actors[a.content_id]?.[a.alive?"idle":"down"]));
++          earlyLease=images.acquire(keys,lifetime.signal);
++          await earlyLease.ready;
++        });
++        early?.catch(()=>{});
+         runtime=await runtimePromise;
+-        await decoded;
++        await early;
+         if (disposed) return;
+         base=runtime.createPlan(input()); current=base;
+-        painter=createPacketPainter(viewport,runtime,preloaded);
+-        await painter.prepare([...sceneKeys(),...roster.filter(a=>!a.alive).map(a=>runtime.bundle.actors[a.content_id]?.down)]);
++        painter=createPacketPainter(viewport,runtime);
++        await painter.prepare(base.requiredClips());
++        earlyLease?.release(); earlyLease=null;
+         if (disposed) return;
+         diagnostic({type:"ready",memory:runtime.memoryBytes()});
+         draw();
+@@ -309,16 +334,24 @@ export function createPresentationScene(viewport, actors, sceneId, runtimePromis
+       if (pendingFailure) {const error=pendingFailure; pendingFailure=null; await fallback(error);}
+       if (legacy) return legacy.play(event,feedback,signal,reduced);
+       const token=++generation;
++      cancelLoading();
++      const controller=loading=new AbortController(), abort=()=>controller.abort();
++      signal.addEventListener("abort",abort,{once:true});
+       let plan;
+       try {
+         const before=measure ? performance.now() : 0;
+         plan=runtime.createPlan(input(event));
+         if (measure) diagnostic({type:"plan",ms:performance.now()-before});
+-        await painter.prepare(plan.requiredClips());
++        await painter.prepare(plan.requiredClips(),controller.signal);
+       } catch (error) {
+-        plan?.dispose(); await fallback(error);
++        plan?.dispose();
++        if (controller.signal.aborted || disposed || token!==generation) return;
++        await fallback(error);
+         if (!disposed && !signal.aborted) return legacy.play(event,feedback,signal,reduced);
+         return;
++      } finally {
++        signal.removeEventListener("abort",abort);
++        if (loading===controller) loading=null;
+       }
+       if (disposed || signal.aborted || token!==generation) {plan.dispose();return;}
+       releaseCurrent(); current=plan; started=performance.now(); playing=true;
+@@ -337,25 +370,43 @@ export function createPresentationScene(viewport, actors, sceneId, runtimePromis
+       } finally {
+         playing=false;
+         const terminal=["victory","defeat"].includes(event.event_type);
+-        if (current===plan && (!terminal || reduced || signal.aborted || disposed)) releaseCurrent();
++        if (current===plan && (!terminal || reduced || signal.aborted || disposed)) {
++          releaseCurrent();
++          if (!disposed && !legacy) {
++            try { await painter.prepare(base.requiredClips()); }
++            catch (error) { if (!disposed) await fallback(error); }
++          }
++        }
+         if (pendingFailure && !disposed) {const error=pendingFailure; pendingFailure=null; await fallback(error);}
+       }
+     },
+-    clear() { generation++; if (legacy) legacy.clear(); else releaseCurrent(); },
++    clear() {
++      generation++; cancelLoading();
++      if (legacy) legacy.clear();
++      else {
++        releaseCurrent();
++        const token=generation;
++        if (base && painter) void painter.prepare(base.requiredClips()).catch(error=>{if (!disposed && token===generation) void fallback(error);});
++      }
++    },
+     async reconcile(currentRoster) {
+       const alive=new Map(currentRoster.map(a=>[a.instance_id,a.alive]));
+       roster=roster.map(a=>({...a,alive:alive.get(a.instance_id) ?? a.alive}));
+       if (legacy) return legacy.reconcile(currentRoster);
+       if (disposed || !runtime) return;
+-      releaseCurrent(); base?.dispose(); base=runtime.createPlan(input()); current=base;
+-      await painter.prepare(roster.filter(a=>!a.alive).map(a=>runtime.bundle.actors[a.content_id]?.down));
++      const token=++generation; cancelLoading();
++      const next=runtime.createPlan(input());
++      try {
++        await painter.prepare(next.requiredClips());
++        if (disposed || token!==generation) return;
++        releaseCurrent(); base?.dispose(); base=next; current=base;
++      } finally { if (base!==next) next.dispose(); }
+     },
+     dispose() {
+       if (disposed) return;
+-      disposed=true; generation++; cancelAnimationFrame(frame);
++      disposed=true; generation++; lifetime.abort(); earlyLease?.release(); cancelLoading(); cancelAnimationFrame(frame);
+       if (legacy) legacy.dispose();
+       else { releaseCurrent(); base?.dispose(); painter?.dispose(); }
+-      preloaded.clear();
+     },
+   };
+ }
+diff --git a/root/native/presentation/proof_images.cpp b/root/native/presentation/proof_images.cpp
+new file mode 100644
+index 0000000..107dcd6
+--- /dev/null
++++ b/root/native/presentation/proof_images.cpp
+@@ -0,0 +1,319 @@
++#include "proof_images.hpp"
++
++#include <algorithm>
++#include <condition_variable>
++#include <cstring>
++#include <deque>
++#include <map>
++#include <mutex>
++#include <set>
++#include <unordered_map>
++#include <utility>
++extern "C" {
++#include "lib/crypto-algorithms/sha256.h"
++}
++
++namespace {
++constexpr uint64_t budget = 192ull * 1024 * 1024;
++constexpr uint64_t texture_target = 56ull * 1024 * 1024;
++constexpr size_t workers = 2;
++std::string hash_bytes(const unsigned char *data, size_t size) {
++    CRYAL_SHA256_CTX ctx; unsigned char hash[32];
++    sha256_init(&ctx); sha256_update(&ctx, data, size); sha256_final(&ctx, hash);
++    constexpr char hex[] = "0123456789abcdef";
++    std::string result; result.reserve(64);
++    for (unsigned char b : hash) { result += hex[b >> 4]; result += hex[b & 15]; }
++    return result;
++}
++bool read_json(const std::string &path, nlohmann::json &out) {
++    size_t size = 0;
++    auto *data = static_cast<char *>(SDL_LoadFile(path.c_str(), &size));
++    if (!data) return false;
++    try { out = nlohmann::json::parse(data, data + size); }
++    catch (const nlohmann::json::exception &) { SDL_free(data); return false; }
++    SDL_free(data); return true;
++}
++
++// Pack the same transparent border out of every cell. Keep one texel around
++// the content for linear filtering; the draw rect retains the original origin.
++SDL_Surface *compact_cells(SDL_Surface *surface, int cw, int ch, int columns, SDL_Rect &bounds) {
++    bounds = {0, 0, cw, ch};
++    if (surface->format != SDL_PIXELFORMAT_RGBA32 || cw <= 0 || ch <= 0 || columns <= 0 ||
++        surface->w != cw * columns || surface->h % ch ||
++        (columns == 1 && surface->h == ch) || !SDL_LockSurface(surface)) return surface;
++    int x0 = cw, y0 = ch, x1 = 0, y1 = 0;
++    const auto *pixels = static_cast<const unsigned char *>(surface->pixels);
++    for (int cy = 0; cy < surface->h / ch; ++cy) {
++        for (int cx = 0; cx < columns; ++cx) {
++            for (int y = 0; y < ch; ++y) {
++                const auto *row = pixels + (cy * ch + y) * surface->pitch + cx * cw * 4;
++                for (int x = 0; x < x0; ++x) if (row[x * 4 + 3]) { x0 = x; break; }
++                for (int x = cw - 1; x >= x1; --x) if (row[x * 4 + 3]) { x1 = x + 1; break; }
++                if (y < y0 || y >= y1) for (int x = 0; x < cw; ++x) if (row[x * 4 + 3]) {
++                    y0 = std::min(y0, y); y1 = std::max(y1, y + 1); break;
++                }
++            }
++        }
++    }
++    SDL_UnlockSurface(surface);
++    if (x1 <= x0 || y1 <= y0) return surface;
++    x0 = std::max(0, x0 - 1); y0 = std::max(0, y0 - 1);
++    x1 = std::min(cw, x1 + 1); y1 = std::min(ch, y1 + 1);
++    const int w = x1 - x0, h = y1 - y0, rows = surface->h / ch;
++    if (uint64_t(w) * h >= uint64_t(cw) * ch * 9 / 10) return surface;
++    auto *packed = SDL_CreateSurface(w * columns, h * rows, SDL_PIXELFORMAT_RGBA32);
++    if (!packed) return surface;
++    if (!SDL_SetSurfaceColorspace(packed, SDL_GetSurfaceColorspace(surface)) ||
++        !SDL_LockSurface(surface)) { SDL_DestroySurface(packed); return surface; }
++    if (!SDL_LockSurface(packed)) {
++        SDL_UnlockSurface(surface); SDL_DestroySurface(packed); return surface;
++    }
++    pixels = static_cast<const unsigned char *>(surface->pixels);
++    auto *out = static_cast<unsigned char *>(packed->pixels);
++    for (int cy = 0; cy < rows; ++cy) for (int cx = 0; cx < columns; ++cx) {
++        for (int y = 0; y < h; ++y) {
++            const auto *from = pixels + (cy * ch + y0 + y) * surface->pitch + (cx * cw + x0) * 4;
++            auto *to = out + (cy * h + y) * packed->pitch + cx * w * 4;
++            std::memcpy(to, from, size_t(w) * 4);
++        }
++    }
++    SDL_UnlockSurface(packed); SDL_UnlockSurface(surface);
++    SDL_DestroySurface(surface);
++    bounds = {x0, y0, w, h};
++    return packed;
++}
++}
++
++struct ProofImages::Impl {
++    struct Spec { std::string path, hash; int w, h, cw, ch, columns; uint64_t decoded, reserve; };
++    enum class State { queued, decoding, surface, texture, failed };
++    struct Entry {
++        Spec spec;
++        State state = State::queued;
++        SDL_Surface *surface = nullptr;
++        SDL_Texture *texture = nullptr;
++        SDL_Rect bounds{};
++        uint64_t texture_bytes = 0;
++        uint64_t used = 0;
++        bool cancelled = false;
++        std::string error;
++    };
++    std::map<std::string, Spec> clips;
++    std::map<std::string, std::shared_ptr<Entry>> entries;
++    std::set<std::string> current, pending;
++    std::deque<std::shared_ptr<Entry>> jobs;
++    std::vector<SDL_Thread *> threads;
++    std::mutex mutex;
++    std::condition_variable wake;
++    SDL_Renderer *renderer = nullptr;
++    uint64_t textures = 0, reserved = 0, clock = 0, deadline = 0;
++    uint64_t high_water = 0, loads = 0, evictions = 0;
++    size_t active = 0;
++    bool stopping = false, requested = false, failed = false;
++
++    static int SDLCALL worker(void *data) { static_cast<Impl *>(data)->work(); return 0; }
++    void work() {
++        for (;;) {
++            std::shared_ptr<Entry> e;
++            {
++                std::unique_lock<std::mutex> lock(mutex);
++                wake.wait(lock, [&] { return stopping || !jobs.empty(); });
++                if (stopping && jobs.empty()) return;
++                e = jobs.front(); jobs.pop_front();
++            }
++            SDL_Surface *surface = nullptr;
++            SDL_Rect bounds{};
++            std::string error;
++            bool cancelled;
++            { std::lock_guard<std::mutex> lock(mutex); cancelled = e->cancelled || stopping; }
++            if (!cancelled) {
++                SDL_IOStream *io = SDL_IOFromFile(e->spec.path.c_str(), "rb");
++                const Sint64 size = io ? SDL_GetIOSize(io) : -1;
++                const uint64_t limit = (e->spec.decoded * 102) / 100 + 65536;
++                if (size <= 0 || uint64_t(size) > limit) error = "Invalid PNG size";
++                else {
++                    std::vector<unsigned char> data(static_cast<size_t>(size));
++                    if (SDL_ReadIO(io, data.data(), data.size()) != data.size() ||
++                        hash_bytes(data.data(), data.size()) != e->spec.hash) error = "PNG digest mismatch";
++                    else {
++                        SDL_IOStream *input = SDL_IOFromConstMem(data.data(), data.size());
++                        if (input) surface = SDL_LoadPNG_IO(input, true);
++                        if (!surface || surface->w != e->spec.w || surface->h != e->spec.h)
++                            error = "PNG decode or dimensions failed";
++                        else surface = compact_cells(surface, e->spec.cw, e->spec.ch, e->spec.columns, bounds);
++                    }
++                }
++                if (io) SDL_CloseIO(io);
++            }
++            std::lock_guard<std::mutex> lock(mutex);
++            --active;
++            if (e->cancelled || stopping || !error.empty() || !surface) {
++                if (surface) SDL_DestroySurface(surface);
++                reserved -= e->spec.reserve;
++                e->state = State::failed; e->error = error.empty() ? "Cancelled" : error;
++            } else { e->surface = surface; e->bounds = bounds; e->state = State::surface; }
++        }
++    }
++    bool pinned(const std::string &id) const { return current.count(id) || pending.count(id); }
++    void remove(const std::string &id) {
++        auto it = entries.find(id); if (it == entries.end()) return;
++        auto e = it->second;
++        if (e->state == State::texture) { SDL_DestroyTexture(e->texture); textures -= e->texture_bytes; }
++        else if (e->state == State::surface) { SDL_DestroySurface(e->surface); reserved -= e->spec.reserve; }
++        else if (e->state == State::decoding) e->cancelled = true;
++        entries.erase(it);
++    }
++    bool make_room(uint64_t need) {
++        while (textures + reserved + need > budget) {
++            auto oldest = entries.end();
++            for (auto it = entries.begin(); it != entries.end(); ++it)
++                if (!pinned(it->first) && it->second->state == State::texture &&
++                    (oldest == entries.end() || it->second->used < oldest->second->used)) oldest = it;
++            if (oldest == entries.end()) return false;
++            const auto id = oldest->first; remove(id); ++evictions;
++        }
++        return true;
++    }
++    void trim() {
++        while (textures > texture_target) {
++            auto oldest = entries.end();
++            for (auto it = entries.begin(); it != entries.end(); ++it)
++                if (!pinned(it->first) && it->second->state == State::texture &&
++                    (oldest == entries.end() || it->second->used < oldest->second->used)) oldest = it;
++            if (oldest == entries.end()) break;
++            const auto id = oldest->first; remove(id); ++evictions;
++        }
++    }
++};
++
++ProofImages::ProofImages() : impl_(std::make_unique<Impl>()) {}
++ProofImages::~ProofImages() {
++    auto &p = *impl_;
++    { std::lock_guard<std::mutex> lock(p.mutex); p.stopping = true; }
++    p.wake.notify_all();
++    for (auto *thread : p.threads) SDL_WaitThread(thread, nullptr);
++    reset();
++}
++bool ProofImages::load(SDL_Renderer *renderer, const std::string &art, const nlohmann::json &catalog) {
++    auto &p = *impl_;
++    p.renderer = renderer;
++    nlohmann::json bundle, assets;
++    if (!read_json(art + "/../presentation-proof/bundle.json", bundle) ||
++        !read_json(art + "/../presentation-proof/assets.native.json", assets)) return false;
++    try {
++        for (auto it = bundle.at("clips").begin(); it != bundle.at("clips").end(); ++it) {
++            const auto &v = it.value(), &size = v.at("image_size"), &cell = v.at("cell");
++            const int w = size.at(0).get<int>(), h = size.at(1).get<int>();
++            const int cw = cell.at(0).get<int>(), ch = cell.at(1).get<int>(), columns = v.at("columns").get<int>();
++            const std::string hash = v.at("sha256").get<std::string>();
++            if (w <= 0 || h <= 0 || cw <= 0 || ch <= 0 || columns <= 0 ||
++                w % cw || h % ch || w / cw != columns || hash.size() != 64 ||
++                assets.at(it.key()).at("sha256") != hash) return false;
++            const uint64_t decoded = uint64_t(w) * uint64_t(h) * 4;
++            const uint64_t reserve = decoded * 2 + decoded * 102 / 100 + 65536;
++            if (reserve > budget) return false;
++            p.clips.emplace(it.key(), Impl::Spec{art + "/" + catalog.at("clips").at(it.key()).at("path").get<std::string>(),
++                                                  hash, w, h, cw, ch, columns, decoded, reserve});
++        }
++    } catch (const nlohmann::json::exception &) { return false; }
++    for (size_t i = 0; i < workers; ++i) {
++        auto *thread = SDL_CreateThread(Impl::worker, "presentation decode", &p);
++        if (!thread) return false;
++        p.threads.push_back(thread);
++    }
++    return !p.clips.empty();
++}
++bool ProofImages::request(const std::vector<std::string> &clips) {
++    auto &p = *impl_;
++    std::set<std::string> next;
++    for (const auto &clip : clips) {
++        auto it = p.clips.find(clip); if (it == p.clips.end()) return false;
++        next.insert(it->second.hash);
++    }
++    std::lock_guard<std::mutex> lock(p.mutex);
++    if (!p.failed && ((p.requested && next == p.pending) || (!p.requested && next == p.current))) return true;
++    p.pending = std::move(next); p.requested = true; p.failed = false;
++    p.deadline = SDL_GetTicks() + 5000;
++    std::vector<std::string> stale;
++    for (const auto &item : p.entries)
++        if ((!p.pinned(item.first) && item.second->state != Impl::State::texture) ||
++            item.second->state == Impl::State::failed) stale.push_back(item.first);
++    for (const auto &id : stale) p.remove(id);
++    for (const auto &clip : clips) {
++        const auto &spec = p.clips.at(clip);
++        if (!p.entries.count(spec.hash)) {
++            auto e = std::make_shared<Impl::Entry>(); e->spec = spec; p.entries.emplace(spec.hash, e);
++        }
++        p.entries.at(spec.hash)->used = ++p.clock;
++    }
++    return true;
++}
++ProofImages::Status ProofImages::service() {
++    auto &p = *impl_;
++    std::lock_guard<std::mutex> lock(p.mutex);
++    if (p.failed) return Status::failed;
++    if (!p.requested) return Status::ready;
++    if (SDL_GetTicks() > p.deadline) { SDL_Log("Presentation image preparation timed out"); p.failed = true; return Status::failed; }
++    // At most one upload per frame. Surfaces and renderer handles never cross threads.
++    for (const auto &id : p.pending) {
++        auto &e = *p.entries.at(id);
++        if (e.state == Impl::State::failed) { SDL_Log("Presentation image failed: %s", e.error.c_str()); p.failed = true; return Status::failed; }
++        if (e.state == Impl::State::surface) {
++            e.texture_bytes = uint64_t(e.surface->w) * uint64_t(e.surface->h) * 4;
++            e.texture = SDL_CreateTextureFromSurface(p.renderer, e.surface);
++            SDL_DestroySurface(e.surface); e.surface = nullptr; p.reserved -= e.spec.reserve;
++            if (!e.texture) { e.state = Impl::State::failed; p.failed = true; return Status::failed; }
++            SDL_SetTextureBlendMode(e.texture, SDL_BLENDMODE_BLEND);
++            SDL_SetTextureScaleMode(e.texture, SDL_SCALEMODE_LINEAR);
++            e.state = Impl::State::texture; p.textures += e.texture_bytes;
++            break;
++        }
++    }
++    bool ready = true;
++    for (const auto &id : p.pending) {
++        auto &e = *p.entries.at(id);
++        if (e.state != Impl::State::texture) ready = false;
++        if (e.state == Impl::State::queued && p.active < workers && p.make_room(e.spec.reserve)) {
++            e.state = Impl::State::decoding; p.reserved += e.spec.reserve; ++p.active;
++            ++p.loads; p.high_water = std::max(p.high_water, p.textures + p.reserved);
++            p.jobs.push_back(p.entries.at(id)); p.wake.notify_one();
++        }
++    }
++    if (ready) { p.current = std::move(p.pending); p.pending.clear(); p.requested = false; p.trim(); return Status::ready; }
++    if (!p.active) {
++        bool surface = false;
++        for (const auto &id : p.pending) if (p.entries.at(id)->state == Impl::State::surface) surface = true;
++        if (!surface) { p.failed = true; return Status::failed; }
++    }
++    return Status::loading;
++}
++SDL_Texture *ProofImages::texture(const std::string &clip) const {
++    const auto &p = *impl_; auto spec = p.clips.find(clip);
++    if (spec == p.clips.end() || !p.current.count(spec->second.hash)) return nullptr;
++    auto it = p.entries.find(spec->second.hash);
++    return it != p.entries.end() && it->second->state == Impl::State::texture ? it->second->texture : nullptr;
++}
++bool ProofImages::frame(const std::string &clip, uint32_t index, SDL_FRect &source, SDL_FRect &bounds) const {
++    const auto &p = *impl_; auto spec = p.clips.find(clip);
++    if (spec == p.clips.end() || !p.current.count(spec->second.hash)) return false;
++    auto it = p.entries.find(spec->second.hash);
++    if (it == p.entries.end() || it->second->state != Impl::State::texture) return false;
++    const auto &s = spec->second; const auto &r = it->second->bounds;
++    if (index >= uint32_t(s.columns * (s.h / s.ch))) return false;
++    source = {float(index % s.columns * r.w), float(index / s.columns * r.h), float(r.w), float(r.h)};
++    bounds = {float(r.x), float(r.y), float(r.w), float(r.h)};
++    return true;
++}
++uint64_t ProofImages::bytes() const { return impl_->textures; }
++ProofImages::Stats ProofImages::stats() const {
++    const auto &p = *impl_; std::lock_guard<std::mutex> lock(impl_->mutex);
++    return {p.textures, p.reserved, p.high_water, p.loads, p.evictions,
++            uint64_t(p.current.size() + p.pending.size()), uint64_t(p.active)};
++}
++void ProofImages::reset() {
++    auto &p = *impl_; std::lock_guard<std::mutex> lock(p.mutex);
++    std::vector<std::string> ids;
++    for (const auto &item : p.entries) ids.push_back(item.first);
++    for (const auto &id : ids) p.remove(id);
++    p.current.clear(); p.pending.clear(); p.requested = false; p.failed = false;
++}
+diff --git a/root/native/presentation/proof_images.hpp b/root/native/presentation/proof_images.hpp
+new file mode 100644
+index 0000000..45683a5
+--- /dev/null
++++ b/root/native/presentation/proof_images.hpp
+@@ -0,0 +1,27 @@
++#pragma once
++
++#include <SDL3/SDL.h>
++#include "json.hpp"
++#include <memory>
++#include <string>
++#include <vector>
++
++// Main-thread ownership of renderer handles; workers only read and decode.
++class ProofImages {
++public:
++    enum class Status { loading, ready, failed };
++    struct Stats { uint64_t textures, reserved, high_water, loads, evictions, pins, active; };
++    ProofImages();
++    ~ProofImages();
++    bool load(SDL_Renderer *renderer, const std::string &art, const nlohmann::json &catalog);
++    bool request(const std::vector<std::string> &clips);
++    Status service();
++    SDL_Texture *texture(const std::string &clip) const;
++    bool frame(const std::string &clip, uint32_t index, SDL_FRect &source, SDL_FRect &bounds) const;
++    uint64_t bytes() const;
++    Stats stats() const;
++    void reset();
++private:
++    struct Impl;
++    std::unique_ptr<Impl> impl_;
++};
+diff --git a/root/native/tests_game/proof_images_test.cpp b/root/native/tests_game/proof_images_test.cpp
+new file mode 100644
+index 0000000..01466f2
+--- /dev/null
++++ b/root/native/tests_game/proof_images_test.cpp
+@@ -0,0 +1,72 @@
++#include "proof_images.hpp"
++
++#include <algorithm>
++#include <iostream>
++#include <vector>
++
++namespace {
++bool wait(ProofImages &images) {
++    const auto deadline = SDL_GetTicks() + 6000;
++    while (SDL_GetTicks() < deadline) {
++        const auto status = images.service();
++        if (status == ProofImages::Status::ready) return true;
++        if (status == ProofImages::Status::failed) return false;
++        SDL_Delay(1);
++    }
++    return false;
++}
++}
++
++int main(int argc, char **argv) {
++    if (argc != 2 || !SDL_Init(SDL_INIT_VIDEO)) return 2;
++    SDL_Window *window = SDL_CreateWindow("Proof resources", 64, 64, SDL_WINDOW_HIDDEN);
++    SDL_Renderer *renderer = window ? SDL_CreateRenderer(window, nullptr) : nullptr;
++    if (!renderer) { if (window) SDL_DestroyWindow(window); SDL_Quit(); return 3; }
++    int result = 0;
++    const std::string art = std::string(argv[1]) + "/art";
++    size_t size = 0;
++    auto *data = static_cast<char *>(SDL_LoadFile((art + "/catalog.json").c_str(), &size));
++    nlohmann::json catalog;
++    if (!data) result = 4;
++    else {
++        try { catalog = nlohmann::json::parse(data, data + size); }
++        catch (...) { result = 4; }
++        SDL_free(data);
++    }
++    if (!result) {
++        ProofImages images;
++        const std::vector<std::string> a = {"woodland-road-background", "branoc-idle"};
++        const std::vector<std::string> b = {"woodland-road-background", "zhaivra-idle"};
++        if (!images.load(renderer, art, catalog) || images.request({"missing"}) || !images.request(a) || !wait(images)) result = 5;
++        const auto initial = images.stats();
++        if (!result && (!images.texture(a[0]) || !images.texture(a[1]) || !images.request(a) || !wait(images) ||
++                        images.stats().loads != initial.loads)) result = 6;
++        for (int i = 0; !result && i < 100; ++i) {
++            const auto &set = i % 2 ? a : b;
++            if (!images.request(set) || !wait(images) || !images.texture(set[0]) || !images.texture(set[1]) ||
++                images.stats().high_water > 192ull * 1024 * 1024) result = 7;
++        }
++        images.reset();
++        if (!result && (images.stats().pins || images.stats().textures || !images.request(a) || !wait(images))) result = 8;
++        const std::string slash = "goblin-enemy_goblin_move_slash";
++        SDL_FRect source{}, bounds{};
++        if (!result && (!images.request({slash}) || !wait(images) || !images.frame(slash, 0, source, bounds) ||
++                        bounds.w >= 704 || bounds.h >= 704 || bounds.x <= 0 || bounds.y <= 0 ||
++                        !images.frame(slash, 5, source, bounds) || images.frame(slash, 6, source, bounds) ||
++                        images.frame("missing", 0, source, bounds))) result = 11;
++        images.reset();
++        if (!result) std::cout << "DD_PRESENTATION|SDL_RESOURCE_LIFETIMES|PASS|cycles=100|high_water="
++            << images.stats().high_water << "|loads=" << images.stats().loads << '\n';
++    }
++    if (!result) {
++        // A bad path is rejected without retaining a failed texture or touching the catalog on disk.
++        catalog["clips"]["branoc-idle"]["path"] = "__missing_proof_image__.png";
++        ProofImages broken;
++        if (!broken.load(renderer, art, catalog) || !broken.request({"branoc-idle"}) || wait(broken) ||
++            broken.texture("branoc-idle")) result = 9;
++        broken.reset();
++        if (!result && broken.stats().pins) result = 10;
++    }
++    SDL_DestroyRenderer(renderer); SDL_DestroyWindow(window); SDL_Quit();
++    return result;
++}
+diff --git a/root/presentation/tests/p6_evidence.py b/root/presentation/tests/p6_evidence.py
+new file mode 100644
+index 0000000..a4b542f
+--- /dev/null
++++ b/root/presentation/tests/p6_evidence.py
+@@ -0,0 +1,205 @@
++"""Strict P6 evidence evaluation. Missing measurements are never passing measurements."""
++
++import csv
++import hashlib
++import json
++import math
++import statistics
++from pathlib import Path
++
++from p6 import paired_ratio, percentile, sha
++
++HOSTS = ("browser", "windows", "android")
++CHECKS = ("correctness", "visual", "lifecycle", "negative_pin", "negative_delay",
++          "negative_effect", "integrity", "no_unreported_fallback")
++WARM = ("frame_p95_ms", "frame_p99_ms", "response_p95_ms", "impact_p95_ms",
++        "completion_p95_ms", "next_ready_p95_ms", "sample_bridge_p95_ms")
++MEMORY = ("peak_process_bytes", "retained_process_bytes", "peak_texture_bytes")
++
++
++def digest(value):
++    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
++
++
++def number(value):
++    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value > 0
++
++
++def check_identity(record, candidate, baseline):
++    if record.get("schema") != 1 or record.get("candidate") != candidate or record.get("baseline") != baseline:
++        raise ValueError("Mixed candidate or control identity")
++    if record.get("host") not in HOSTS:
++        raise ValueError("Unknown host")
++
++
++def evaluate_host(record, candidate, baseline):
++    check_identity(record, candidate, baseline)
++    failures, gaps, statistics_ = [], [], {}
++    host = record["host"]
++    for key in CHECKS:
++        value = record.get("checks", {}).get(key)
++        if value is False:
++            failures.append(key)
++        elif value is not True:
++            gaps.append(key)
++    cold_sets = [("cold", record.get("cold", {}))]
++    for name in ("fresh", "visible"):
++        if host == ("browser" if name == "fresh" else "windows"):
++            cold_sets.append((name, record.get(name + "_cold", {})))
++    for scope, comparisons in cold_sets:
++      for kind in ("historical", "identical", "drift"):
++        rows = comparisons.get(kind, [])
++        if not rows:
++            gaps.append(scope + ":" + kind)
++            continue
++        expected = {"historical": ("legacy", "proof"), "identical": ("frozen-proof", "proof"),
++                    "drift": ("frozen-legacy", "legacy")}[kind]
++        for i, pair in enumerate(rows):
++            order = list(expected if i % 2 == 0 else reversed(expected))
++            if pair.get("order") != order or set(pair) != {"order", *expected}:
++                raise ValueError("Unbalanced or substituted control: " + kind)
++        metrics = ("scene_ms", "interaction_ms")
++        if scope == "fresh":
++            metrics += ("launch_scene_ms", "launch_interaction_ms")
++        for metric in metrics:
++            a = [p[expected[0]].get(metric) for p in rows]
++            b = [p[expected[1]].get(metric) for p in rows]
++            if not all(number(x) for x in a + b):
++                gaps.append(kind + ":" + metric)
++                continue
++            ratio = paired_ratio(a, b)
++            statistics_[scope + ":" + kind + ":" + metric] = ratio
++            if len(rows) < 20:
++                gaps.append("cold pairs:" + kind)
++            if ratio["ratio"] > 1.10:
++                failures.append(kind + ":" + metric + " median")
++            if ratio["high"] > 1.10:
++                if len(rows) >= 40 and ratio["low"] > 1.10:
++                    failures.append(kind + ":" + metric + " interval")
++                else:
++                    gaps.append(kind + ":" + metric + " interval")
++    for mode in ("warm", "soak"):
++        rows = record.get(mode, [])
++        required = 5 if mode == "warm" else 3
++        if len(rows) < required:
++            gaps.append(mode + " pairs")
++        for i, pair in enumerate(rows):
++            if pair.get("order") != (["legacy", "proof"] if i % 2 == 0 else ["proof", "legacy"]):
++                raise ValueError("Unbalanced " + mode)
++            a, b = pair.get("legacy", {}), pair.get("proof", {})
++            if min(a.get("seconds") or 0, b.get("seconds") or 0) < (59.9 if mode == "warm" else 1799.9):
++                gaps.append(mode + " duration")
++            if min(a.get("actions") or 0, b.get("actions") or 0) < (20 if mode == "warm" else 1):
++                gaps.append(mode + " actions")
++            for metric in WARM:
++                x, y = a.get(metric), b.get(metric)
++                if metric == "sample_bridge_p95_ms" and number(y):
++                    if y > (2 if host == "android" else 1):
++                        failures.append(mode + ":" + metric)
++                elif not number(x) or not number(y):
++                    gaps.append(mode + ":" + metric)
++                elif y > 1.10 * x:
++                    failures.append(mode + ":" + metric)
++            x, y = a.get("missed_fraction"), b.get("missed_fraction")
++            if not isinstance(x, (int, float)) or not isinstance(y, (int, float)) or not 0 <= x <= 1 or not 0 <= y <= 1:
++                gaps.append(mode + ":missed_fraction")
++            elif y > x + .005:
++                failures.append(mode + ":missed_fraction")
++            for metric in ("load_gap_intervals", "completion_excess_intervals"):
++                value = b.get(metric)
++                if not isinstance(value, (int, float)) or value < 0:
++                    gaps.append(mode + ":" + metric)
++                elif value > (0 if metric == "load_gap_intervals" else 2):
++                    failures.append(mode + ":" + metric)
++    memory = record.get("memory", {})
++    for metric in MEMORY:
++        a, b = memory.get("legacy", {}).get(metric), memory.get("proof", {}).get(metric)
++        if not number(a) or not number(b):
++            gaps.append("memory:" + metric)
++        elif b > 1.10 * a:
++            failures.append("memory:" + metric)
++    for metric in ("cycles_11_20_median", "cycles_last10_median"):
++        if not number(memory.get(metric)):
++            gaps.append("memory:" + metric)
++    if number(memory.get("cycles_11_20_median")) and number(memory.get("cycles_last10_median")):
++        if memory["cycles_last10_median"] > 1.05 * memory["cycles_11_20_median"]:
++            failures.append("memory:cycle_growth")
++    for key in ("scene_pins", "pending_jobs", "subscriptions", "live_packets", "purged_textures"):
++        if key not in memory:
++            gaps.append("memory:" + key)
++        elif memory[key] != 0:
++            failures.append("memory:" + key)
++    for key in ("conditions", "visible_launch", "fresh_process", "equal_packet", "resolutions", "actual_layout"):
++        if not record.get("coverage", {}).get(key):
++            gaps.append("coverage:" + key)
++    return {"host": host, "failures": sorted(set(failures)), "gaps": sorted(set(gaps)), "statistics": statistics_}
++
++
++def read_physical(folder, candidate, baseline, host):
++    """Validate externally recorded trials; a simulator or synthetic input cannot qualify."""
++    folder = Path(folder).resolve()
++    manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
++    check_identity(manifest, candidate, baseline)
++    if manifest.get("host") != host or manifest.get("physical") is not True or not manifest.get("calibration"):
++        raise ValueError("Physical device and camera calibration required")
++    trials, seen, run_ids, order = {}, set(), set(), {}
++    with (folder / "trials.csv").open(encoding="utf-8", newline="") as stream:
++        for row in csv.DictReader(stream):
++            key = (row["starter"], row["transport"], int(row["pair"]), row["arm"])
++            if key in seen or row["arm"] not in ("legacy", "proof") or key[0] not in ("branoc", "zhaivra"):
++                raise ValueError("Duplicate or invalid physical trial")
++            if not row["run_id"] or row["run_id"] in run_ids or not row["transport"]:
++                raise ValueError("Invalid physical run identity")
++            run_ids.add(row["run_id"])
++            order.setdefault(key[:3], []).append(row["arm"])
++            seen.add(key)
++            video = (folder / row["video"]).resolve()
++            if folder not in video.parents or not video.is_file() or sha(video) != row["sha256"]:
++                raise ValueError("Physical recording identity mismatch")
++            fps = float(row["fps"])
++            frames = [int(row[k]) for k in ("actuation_frame", "first_action_frame", "impact_frame", "completion_frame")]
++            if not number(fps) or frames != sorted(frames) or frames[0] < 0 or frames[-1] == frames[0]:
++                raise ValueError("Invalid physical timing markers")
++            trials[key] = ([1000 * (n - frames[0]) / fps for n in frames[1:]], 1000 / fps)
++    groups = sorted({(s, t) for s, t, _, _ in trials})
++    if not groups or {s for s, _ in groups} != {"branoc", "zhaivra"}:
++        raise ValueError("Both starters require physical trials")
++    results = []
++    for starter, transport in groups:
++        pairs = sorted({p for s, t, p, _ in trials if (s, t) == (starter, transport)})
++        if len(pairs) < 20 or any((starter, transport, p, arm) not in trials for p in pairs for arm in ("legacy", "proof")):
++            raise ValueError("At least 20 complete physical pairs required")
++        for i, pair in enumerate(pairs):
++            if order[starter, transport, pair] != (["legacy", "proof"] if i % 2 == 0 else ["proof", "legacy"]):
++                raise ValueError("Unbalanced physical trials")
++        for marker in range(3):
++            a = [trials[starter, transport, p, "legacy"][0][marker] for p in pairs]
++            b = [trials[starter, transport, p, "proof"][0][marker] for p in pairs]
++            uncertainty = max(v[1] for k, v in trials.items() if k[:2] == (starter, transport))
++            control, candidate = percentile(a, 95), percentile(b, 95)
++            verdict = ("PASS" if candidate + 2 * uncertainty <= 1.10 * max(0, control - 2 * uncertainty)
++                       else "FAIL" if candidate - 2 * uncertainty > 1.10 * (control + 2 * uncertainty)
++                       else "HOLD")
++            results.append({"starter": starter, "transport": transport, "marker": marker,
++                            "legacy_p95_ms": control, "proof_p95_ms": candidate,
++                            "frame_uncertainty_ms": uncertainty, "verdict": verdict})
++    return results
++
++
++def decision(reports, physical):
++    failures = [f"{r['host']}: {f}" for r in reports for f in r["failures"]]
++    gaps = [f"{r['host']}: {g}" for r in reports for g in r["gaps"]]
++    for host in HOSTS:
++        if not any(r["host"] == host for r in reports):
++            gaps.append(host + ": qualification missing")
++    for host in ("android", "windows"):
++        if host not in physical:
++            gaps.append(host + ": physical input evidence missing")
++        else:
++            for row in physical[host]:
++                if row["verdict"] == "FAIL":
++                    failures.append(host + ": physical latency")
++                elif row["verdict"] != "PASS":
++                    gaps.append(host + ": physical latency uncertainty")
++    return {"verdict": "REVISE" if failures else "HOLD" if gaps else "PROCEED",
++            "failures": sorted(set(failures)), "gaps": sorted(set(gaps)), "hosts": reports}
+diff --git a/root/presentation/tests/p6_runs.py b/root/presentation/tests/p6_runs.py
+new file mode 100644
+index 0000000..3080c75
+--- /dev/null
++++ b/root/presentation/tests/p6_runs.py
+@@ -0,0 +1,282 @@
++"""Collect P6 evidence from real host harnesses; never infer missing hardware metrics."""
++
++import json
++import os
++import subprocess
++import sys
++from pathlib import Path
++
++from p6 import ROOT, FIXTURE, directory, paired_ratio, result_dir, revision, sha, site, verify_baseline, write
++from p6_evidence import decision, digest, evaluate_host, read_physical
++
++
++def identity(run, baseline, host):
++    controls = verify_baseline(baseline)
++    source_paths = ("native/presentation", "presentation/include", "presentation/src", "web/play/woodland",
++                    "native/CMakeLists.txt", "tools/build_presentation_wasm.py")
++    raw = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", *source_paths],
++                         cwd=ROOT, check=True, capture_output=True).stdout
++    sources = {}
++    for name in raw.decode("utf-8").split("\0"):
++        path = ROOT / name
++        if name and path.is_file():
++            sources[name] = sha(path)
++    artifacts = [run / "bundle/bundle.json", run / "wasm/manifest.json", run / "wasm/present.mjs",
++                 run / "wasm/present.wasm", site(run) / "woodland/presentation_wasm.mjs",
++                 site(run) / "woodland/presentation_resources.mjs", site(run) / "woodland/presentation_image_index.mjs", FIXTURE]
++    if host == "windows":
++        artifacts += [run / "win/dd-native-presentation-benchmark.exe", run / "win/dd-native-game-smoke.exe",
++                      run / "win/dd-native-proof-images-test.exe", run / "data/game-manifest.json"]
++    if host == "android":
++        artifacts += [run / "android/app-debug.apk", run / "data/game-manifest.json"]
++    if not sources or any(not p.is_file() for p in artifacts):
++        raise ValueError("Missing candidate source or built artifact")
++    files = {p.relative_to(run).as_posix() if run in p.parents else p.name: sha(p) for p in artifacts}
++    control = {"revision": controls["revision"], "controls_sha256": sha(baseline / "p6-controls.json"),
++               "assets_sha256": sha(baseline / "p6-assets.json")}
++    if host == "windows":
++        # The original frozen P5 executable lacks the P6 startup markers.
++        control["instrumented_exe_sha256"] = sha(baseline / "win/dd-native-presentation-benchmark.exe")
++    return {"revision": revision(), "source_sha256": digest(sources), "artifacts": files}, control
++
++
++def capture(args, output, name, env=None):
++    completed = subprocess.run([str(x) for x in args], cwd=ROOT, text=True, capture_output=True, env=env)
++    (output / (name + ".stdout")).write_text(completed.stdout, encoding="utf-8")
++    (output / (name + ".stderr")).write_text(completed.stderr, encoding="utf-8")
++    if completed.returncode:
++        raise ValueError(f"{name} failed ({completed.returncode}); evidence retained")
++    return completed.stdout
++
++
++def browser_cold(run, baseline, output, pairs, fresh=False):
++    args = ["node", ROOT / "tests_graphics/p6_startup.mjs", site(run), run / "wasm", output,
++            "--cold-only", f"--pairs={pairs}", f"--frozen-site={site(baseline)}", f"--frozen-proof={baseline / 'wasm'}"]
++    if fresh:
++        args.append("--fresh-process")
++    # The browser harness creates its output directory exclusively.
++    subprocess.run([str(x) for x in args], cwd=ROOT, check=True)
++    return json.loads((output / "browser-cold.json").read_text(encoding="utf-8"))
++
++
++def normalize_browser(data):
++    result = {}
++    for kind, rows in data["comparisons"].items():
++        result[kind] = []
++        for row in rows:
++            pair = {"order": row["order"]}
++            for arm in row["order"]:
++                sample = row[arm]
++                pair[arm] = {"scene_ms": sample["ready_ms"],
++                             "interaction_ms": sample["ready_ms"] + sample["first_pose_ms"],
++                             "first_pose_ms": sample["first_pose_ms"], "feedback_ms": sample["feedback_ms"],
++                             "completion_ms": sample["action_complete_ms"],
++                             "navigation_ms": sample.get("navigation_ms"), "process_launch_ms": sample.get("process_launch_ms")}
++                if sample.get("launch_to_scene_ms"):
++                    pair[arm]["launch_scene_ms"] = sample["launch_to_scene_ms"]
++                    pair[arm]["launch_interaction_ms"] = sample["launch_to_interaction_ms"]
++            result[kind].append(pair)
++    return result
++
++
++def windows_cold(run, baseline, output, pairs, visible=False, start=0):
++    arms = {"legacy": (run / "win", "legacy"), "proof": (run / "win", "proof"),
++            "frozen-legacy": (baseline / "win", "legacy"), "frozen-proof": (baseline / "win", "proof")}
++    results = {}
++    for kind, order in {"historical": ("legacy", "proof"), "identical": ("frozen-proof", "proof"),
++                        "drift": ("frozen-legacy", "legacy")}.items():
++        rows = []
++        for i in range(start, start + pairs):
++            sequence = list(order if i % 2 == 0 else reversed(order))
++            pair = {"order": sequence}
++            for arm in sequence:
++                folder, mode = arms[arm]
++                args = [folder / "dd-native-presentation-benchmark.exe", "--data", run / "data", "--fixture", FIXTURE,
++                        "--mode", mode, "--seconds", "0", "--startup"]
++                if visible:
++                    args.append("--visible")
++                sample = json.loads(capture(args, output, f"{kind}-{i}-{arm}"))
++                pair[arm] = {"scene_ms": sample["first_scene_ms"],
++                             "interaction_ms": sample["first_scene_ms"] + sample["first_action_ms"],
++                             "first_action_ms": sample["first_action_ms"], "texture_bytes": sample["texture_bytes"],
++                             "device": sample["device"], "renderer": sample["renderer"]}
++            rows.append(pair)
++        results[kind] = rows
++    return results
++
++
++def needs_more(cold, fresh=False):
++    metrics = ("scene_ms", "interaction_ms", "launch_scene_ms", "launch_interaction_ms") if fresh else ("scene_ms", "interaction_ms")
++    for rows in cold.values():
++        arms = rows[0]["order"]
++        for metric in metrics:
++            # The first execution order alternates, but the identities of the compared arms do not.
++            a, b = sorted(arms)
++            ratio = paired_ratio([r[a][metric] for r in rows], [r[b][metric] for r in rows])
++            if ratio["low"] <= 1.10 < ratio["high"]:
++                return True
++    return False
++
++
++def extend_cold(first, second):
++    for kind, rows in second.items():
++        first[kind].extend(rows)
++
++
++def resources(args):
++    run, baseline = directory(args.run), directory(args.baseline)
++    candidate, control = identity(run, baseline, args.host)
++    output = result_dir(run, "resources", args.host)
++    if args.host == "browser":
++        capture(["node", "--test", ROOT / "tests_graphics/presentation_resources.test.mjs"], output, "resource-test")
++        capture(["node", ROOT / "tests_graphics/presentation_wasm_smoke.mjs", site(run), run / "wasm", output / "smoke"], output, "smoke")
++        capture(["node", ROOT / "tests_graphics/presentation_wasm_smoke.mjs", site(run), run / "wasm", output / "packaged", "--packaged"], output, "packaged")
++    elif args.host == "windows":
++        env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_RENDER_DRIVER="software")
++        capture([run / "win/dd-native-proof-images-test.exe", run / "data"], output, "resource-test", env)
++        for starter in ("branoc", "zhaivra"):
++            capture([run / "win/dd-native-game-smoke.exe", "--data", run / "data", "--profile-dir", output / starter,
++                     "--journey", starter], output, starter, env)
++    else:
++        raise ValueError("Use physical Android qualification for device resource evidence")
++    write(output / "resources.json", {"schema": 1, "host": args.host, "candidate": candidate, "baseline": control,
++                                      "passed": True, "logs": {p.name: sha(p) for p in output.glob("*.stdout")}})
++    print(output)
++
++
++def timed(args, run, output, seconds, pairs, soak=False):
++    if args.host == "browser":
++        capture(["node", ROOT / "tests_graphics/presentation_wasm_smoke.mjs", site(run), run / "wasm", output / "timed",
++                 "--p6-soak" if soak else "--p6-warm", str(pairs), str(seconds)], output, "timed")
++        raw = json.loads((output / "timed/performance.json").read_text(encoding="utf-8"))["runs"]
++        rows = []
++        for i in range(pairs):
++            order = ["legacy", "proof"] if i % 2 == 0 else ["proof", "legacy"]
++            pair = {"order": order}
++            for entry in raw[2*i:2*i+2]:
++                arm = "proof" if entry["mode"] == "wasm" else "legacy"
++                pair[arm] = {"seconds": entry["seconds"], "actions": entry["actions"],
++                             "frame_p95_ms": entry["frame"]["p95"], "frame_p99_ms": entry["frame"]["p99"],
++                             "response_p95_ms": (entry["response"] or {}).get("p95"),
++                             "impact_p95_ms": (entry["feedback"] or {}).get("p95"),
++                             "completion_p95_ms": (entry["completion"] or {}).get("p95"),
++                             "next_ready_p95_ms": (entry["nextReady"] or {}).get("p95"),
++                             "sample_bridge_p95_ms": (entry["sampleBridge"] or {}).get("p95"),
++                             "missed_fraction": entry["missed_fraction"]}
++            rows.append(pair)
++        return rows
++    if args.host == "windows":
++        rows = []
++        for i in range(pairs):
++            order = ["legacy", "proof"] if i % 2 == 0 else ["proof", "legacy"]
++            pair = {"order": order}
++            for arm in order:
++                sample = json.loads(capture([run / "win/dd-native-presentation-benchmark.exe", "--data", run / "data",
++                    "--fixture", FIXTURE, "--mode", arm, "--seconds", str(seconds)], output, f"timed-{i}-{arm}"))
++                # The P5 synthetic input probe does not measure action-specific response or impact.
++                pair[arm] = {"seconds": seconds, "actions": None, "frame_p95_ms": sample["frame_ms"]["p95"],
++                             "frame_p99_ms": sample["frame_ms"]["p99"], "missed_fraction": sample["scheduled_late_frames"] / sample["frames"],
++                             "sample_bridge_p95_ms": sample["sample_bridge_ms"]["p95"], "raw_sha256": sha(output / f"timed-{i}-{arm}.stdout")}
++            rows.append(pair)
++        return rows
++    raise ValueError("Android timed runs require a selected disposable device")
++
++
++def qualify(args):
++    run, baseline = directory(args.run), directory(args.baseline)
++    if args.pairs != 20 or args.warm != 5 or args.seconds != 60:
++        raise ValueError("Qualification requires 20 cold pairs, five warm pairs and 60 seconds")
++    candidate, control = identity(run, baseline, args.host)
++    output = result_dir(run, "qualify", args.host)
++    extra = {}
++    if args.host == "browser":
++        cold = normalize_browser(browser_cold(run, baseline, output / "cold", args.pairs))
++        if needs_more(cold):
++            extend_cold(cold, normalize_browser(browser_cold(run, baseline, output / "cold-extra", 20)))
++        fresh = normalize_browser(browser_cold(run, baseline, output / "fresh", args.pairs, True))
++        if needs_more(fresh, True):
++            extend_cold(fresh, normalize_browser(browser_cold(run, baseline, output / "fresh-extra", 20, True)))
++        extra["fresh_cold"] = fresh
++    elif args.host == "windows":
++        cold = windows_cold(run, baseline, output, args.pairs)
++        if needs_more(cold):
++            extend_cold(cold, windows_cold(run, baseline, output, 20, start=20))
++        visible = windows_cold(run, baseline, output, args.pairs, visible=True)
++        if needs_more(visible):
++            extend_cold(visible, windows_cold(run, baseline, output, 20, visible=True, start=20))
++        extra["visible_cold"] = visible
++    else:
++        raise ValueError("Use a physical Android device for qualification")
++    record = {"schema": 1, "host": args.host, "candidate": candidate, "baseline": control, "cold": cold, **extra,
++              "warm": timed(args, run, output, args.seconds, args.warm), "checks": {}, "coverage": {}, "memory": {}}
++    write(output / "qualification.json", record)
++    print(output)
++
++
++def stress(args):
++    run, baseline = directory(args.run), directory(args.baseline)
++    candidate, control = identity(run, baseline, args.host)
++    output = result_dir(run, "stress", args.host)
++    if (args.cycles, args.soaks, args.minutes) != (100, 3, 30):
++        raise ValueError("P6 requires 100 cycles and three 30-minute paired soaks")
++    if args.host == "browser":
++        capture(["node", ROOT / "tests_graphics/presentation_wasm_smoke.mjs", site(run), run / "wasm", output / "lifecycle"], output, "lifecycle")
++    elif args.host == "windows":
++        env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_RENDER_DRIVER="software")
++        capture([run / "win/dd-native-proof-images-test.exe", run / "data"], output, "lifecycle", env)
++    else:
++        raise ValueError("Android stress requires a selected disposable device")
++    soaks = timed(args, run, output, args.minutes * 60, args.soaks, True)
++    write(output / "stress.json", {"schema": 1, "host": args.host, "candidate": candidate, "baseline": control,
++                                   "cycles": args.cycles, "soak": soaks})
++    print(output)
++
++
++def physical(args):
++    run, baseline = directory(args.run), directory(args.baseline)
++    candidate, control = identity(run, baseline, args.host)
++    result = read_physical(args.records, candidate, control, args.host)
++    output = result_dir(run, "physical", args.host)
++    write(output / "physical.json", {"schema": 1, "host": args.host, "candidate": candidate, "baseline": control,
++                                    "trials_sha256": sha(args.records / "trials.csv"), "results": result})
++    print(output)
++
++
++def assess(args):
++    run, baseline = directory(args.run), directory(args.baseline)
++    if args.self_test:
++        subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", str(ROOT / "presentation/tests"),
++                        "-p", "test_p6_evidence.py"], cwd=ROOT, check=True)
++    reports, physical_results, invalid = [], {}, []
++    for host in ("browser", "windows", "android"):
++        paths = sorted((run / "results/qualify" / host).glob("*/qualification.json"))
++        if not paths:
++            continue
++        candidate, control = identity(run, baseline, host)
++        if len(paths) != 1:
++            invalid.append(host + ": select exactly one qualification run")
++            continue
++        record = json.loads(paths[0].read_text(encoding="utf-8"))
++        try:
++            stress_paths = sorted((run / "results/stress" / host).glob("*/stress.json"))
++            if len(stress_paths) == 1:
++                extra = json.loads(stress_paths[0].read_text(encoding="utf-8"))
++                if extra.get("candidate") != candidate or extra.get("baseline") != control:
++                    raise ValueError("Mixed stress identity")
++                record["soak"] = extra["soak"]
++            reports.append(evaluate_host(record, candidate, control))
++            for path in (run / "results/physical" / host).glob("*/physical.json"):
++                item = json.loads(path.read_text(encoding="utf-8"))
++                if item.get("candidate") != candidate or item.get("baseline") != control:
++                    raise ValueError("Mixed physical identity")
++                physical_results[host] = item["results"]
++        except ValueError as error:
++            invalid.append(host + ": " + str(error))
++    result = decision(reports, physical_results)
++    result["invalid"] = invalid
++    if invalid and result["verdict"] == "PROCEED":
++        result["verdict"] = "HOLD"
++    if args.output:
++        write(args.output, result)
++    print(json.dumps(result, indent=2, sort_keys=True))
++    return 1 if result["verdict"] == "REVISE" else 2 if result["verdict"] != "PROCEED" or invalid else 0
+diff --git a/root/presentation/tests/test_p6_evidence.py b/root/presentation/tests/test_p6_evidence.py
+new file mode 100644
+index 0000000..a8caf07
+--- /dev/null
++++ b/root/presentation/tests/test_p6_evidence.py
+@@ -0,0 +1,74 @@
++"""Synthetic negative controls for the P6 evidence evaluator, not qualification data."""
++
++import copy
++import unittest
++
++from p6_evidence import CHECKS, MEMORY, WARM, decision, evaluate_host
++
++
++def synthetic():
++    candidate, baseline = {"revision": "candidate"}, {"revision": "baseline"}
++    arms = {"historical": ("legacy", "proof"), "identical": ("frozen-proof", "proof"),
++            "drift": ("frozen-legacy", "legacy")}
++    cold = {kind: [{"order": list(pair if i % 2 == 0 else reversed(pair)),
++                    **{arm: {"scene_ms": 100, "interaction_ms": 150} for arm in pair}}
++                   for i in range(20)] for kind, pair in arms.items()}
++    arm = {**dict.fromkeys(WARM, .1), "seconds": 60, "actions": 20, "missed_fraction": 0,
++           "load_gap_intervals": 0, "completion_excess_intervals": 0}
++    warm = [{"order": ["legacy", "proof"] if i % 2 == 0 else ["proof", "legacy"],
++             "legacy": dict(arm), "proof": dict(arm)} for i in range(5)]
++    soak = copy.deepcopy(warm[:3])
++    for pair in soak:
++        pair["legacy"]["seconds"] = pair["proof"]["seconds"] = 1800
++    memory = {"legacy": dict.fromkeys(MEMORY, 100), "proof": dict.fromkeys(MEMORY, 100),
++              "cycles_11_20_median": 100, "cycles_last10_median": 100,
++              **dict.fromkeys(("scene_pins", "pending_jobs", "subscriptions", "live_packets", "purged_textures"), 0)}
++    coverage = dict.fromkeys(("conditions", "visible_launch", "fresh_process", "equal_packet", "resolutions", "actual_layout"), True)
++    return {"schema": 1, "host": "windows", "candidate": candidate, "baseline": baseline,
++            "checks": dict.fromkeys(CHECKS, True), "cold": cold, "visible_cold": copy.deepcopy(cold), "warm": warm, "soak": soak,
++            "memory": memory, "coverage": coverage}
++
++
++def evaluate(record):
++    return evaluate_host(record, {"revision": "candidate"}, {"revision": "baseline"})
++
++
++class EvidenceTests(unittest.TestCase):
++    def test_complete_synthetic_and_missing_hardware(self):
++        report = evaluate(synthetic())
++        self.assertEqual(report["failures"], [])
++        self.assertEqual(report["gaps"], [])
++        self.assertEqual(decision([report], {})["verdict"], "HOLD")
++
++    def test_regression_and_negative_controls(self):
++        for defect in ("startup", "pin", "delay", "effect"):
++            with self.subTest(defect=defect):
++                record = synthetic()
++                if defect == "startup":
++                    for pair in record["cold"]["historical"]:
++                        pair["proof"]["scene_ms"] = 111
++                elif defect == "pin":
++                    record["memory"]["scene_pins"] = 1
++                else:
++                    record["checks"]["negative_" + defect] = False
++                self.assertEqual(decision([evaluate(record)], {})["verdict"], "REVISE")
++
++    def test_swapped_control_and_mixed_candidate_are_invalid(self):
++        record = synthetic()
++        record["cold"]["historical"][0]["order"].reverse()
++        with self.assertRaisesRegex(ValueError, "substituted"):
++            evaluate(record)
++        record = synthetic()
++        record["candidate"]["revision"] = "other"
++        with self.assertRaisesRegex(ValueError, "identity"):
++            evaluate(record)
++
++    def test_missing_evidence_never_passes(self):
++        record = synthetic()
++        del record["checks"]["visual"]
++        record["soak"] = []
++        self.assertTrue(evaluate(record)["gaps"])
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/root/tests_graphics/p6_image_probe.mjs b/root/tests_graphics/p6_image_probe.mjs
+new file mode 100644
+index 0000000..66ba675
+--- /dev/null
++++ b/root/tests_graphics/p6_image_probe.mjs
+@@ -0,0 +1,97 @@
++// Test-only attribution of direct image loading versus verified resource loading.
++import assert from "node:assert/strict";
++import {createServer} from "node:http";
++import {createHash} from "node:crypto";
++import {readFile, writeFile} from "node:fs/promises";
++import path from "node:path";
++import {chromium} from "playwright";
++
++const [site, bundle, output, alternate, experiment] = process.argv.slice(2);
++const webp=alternate && alternate!=="-" ? alternate : null;
++if (!site || !bundle || !output) throw Error("Usage: p6_image_probe.mjs <site> <bundle> <new-output>");
++const catalog=JSON.parse(await readFile(path.join(site,"woodland/catalog.json")));
++const clips=JSON.parse(await readFile(path.join(bundle,"bundle.json"))).clips;
++const scene=catalog.scenes["woodland-road"];
++const keys=[...new Set([...scene.before,...scene.after].map(layer=>layer.clip).concat(catalog.actors.branoc.idle))];
++const files=await Promise.all(keys.map(async key=>{
++  const bytes=await readFile(path.join(site,"assets/woodland",catalog.clips[key].path));
++  assert.equal(createHash("sha256").update(bytes).digest("hex"),clips[key].sha256);
++  const variants={png:{bytes,sha256:clips[key].sha256}};
++  if (webp) {
++    const alternate=await readFile(path.join(webp,key+".webp"));
++    variants.webp={bytes:alternate,sha256:createHash("sha256").update(alternate).digest("hex")};
++  }
++  return {key,variants};
++}));
++let requests=[];
++const server=createServer((req,res)=>{
++  if (req.url==="/") {res.writeHead(200,{"Content-Type":"text/html","Cache-Control":"no-store"});res.end("<!doctype html>");return;}
++  const [index,format]=req.url.slice(1).split("/");
++  const file=files[Number(index)], variant=file?.variants[format??"png"];
++  if (!variant) {res.writeHead(404);res.end();return;}
++  requests.push({key:file.key,format:format??"png",bytes:variant.bytes.length});
++  res.writeHead(200,{"Content-Type":"image/"+(format??"png"),"Cache-Control":"no-store","Content-Length":variant.bytes.length});
++  res.end(variant.bytes);
++});
++await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
++const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
++const url="http://127.0.0.1:"+server.address().port+"/";
++async function run(mode) {
++  const context=await browser.newContext(), page=await context.newPage();
++  try {
++    await page.goto(url);
++    const start=requests.length;
++    const elapsed=await page.evaluate(async({mode,hashes})=>{
++      const start=performance.now();
++      async function verified(i) {
++        const response=await fetch("/"+i+"/png");
++        if (!response.ok) throw Error("Image fetch failed");
++        const blob=await response.blob(), bytes=await blob.arrayBuffer();
++        const hash=await crypto.subtle.digest("SHA-256",bytes);
++        const hex=Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,"0")).join("");
++        if (hex!==hashes[i].png) throw Error("Image digest changed");
++        return blob;
++      }
++      async function direct(i) {
++        const image=new Image();image.src="/"+i;await image.decode();return image;
++      }
++      async function imageAt(i) {
++        if (mode==="png" || mode==="webp" || mode.startsWith("queue-")) {
++          const format=mode==="webp"?"webp":"png";
++          const response=await fetch("/"+i+"/"+format), blob=await response.blob(), src=URL.createObjectURL(blob);
++          try {
++            const image=new Image(); image.src=src;
++            const [hash]=await Promise.all([blob.arrayBuffer().then(bytes=>crypto.subtle.digest("SHA-256",bytes)),image.decode()]);
++            const hex=Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,"0")).join("");
++            if (hex!==hashes[i][format]) throw Error("Image digest changed");
++          } finally {URL.revokeObjectURL(src);}
++          return;
++        }
++        if (mode==="direct") return direct(i);
++        if (mode==="direct-verified") return Promise.all([direct(i),verified(i)]);
++        const blob=await verified(i), src=URL.createObjectURL(blob);
++        try {const image=new Image();image.src=src;await image.decode();}
++        finally {URL.revokeObjectURL(src);}
++      }
++      let next=0;
++      const concurrency=mode.startsWith("queue-")?Number(mode.slice(6)):hashes.length;
++      await Promise.all(Array.from({length:concurrency},async()=>{
++        while (next<hashes.length) {const i=next++;await imageAt(i);}
++      }));
++      return performance.now()-start;
++    },{mode,hashes:files.map(f=>Object.fromEntries(Object.entries(f.variants).map(([k,v])=>[k,v.sha256])))});
++    return {elapsed_ms:elapsed,requests:requests.slice(start)};
++  } finally {await context.close();}
++}
++try {
++  const rows=[];
++  for (let i=0;i<10;i++) {
++    const modes=experiment==="queue"?["queue-1","queue-2","queue-4","queue-6"]:
++      webp?["png","webp"]:["direct","direct-verified","blob-verified"];
++    const order=i%2?[...modes].reverse():modes;
++    const row={order};
++    for (const mode of order) row[mode]=await run(mode);
++    rows.push(row);
++  }
++  await writeFile(output,JSON.stringify({browser:browser.version(),policy:"Fresh contexts, no-store, same canonical images",rows},null,2)+"\n",{flag:"wx"});
++} finally {await browser.close();await new Promise(resolve=>server.close(resolve));}
+diff --git a/root/tests_graphics/presentation_resources.test.mjs b/root/tests_graphics/presentation_resources.test.mjs
+new file mode 100644
+index 0000000..8cf7ac1
+--- /dev/null
++++ b/root/tests_graphics/presentation_resources.test.mjs
+@@ -0,0 +1,84 @@
++import assert from "node:assert/strict";
++import test from "node:test";
++import {PresentationImages} from "../web/play/woodland/presentation_resources.mjs";
++
++const tick=()=>new Promise(resolve=>setImmediate(resolve));
++const describe=key=>({sha256:key==="alias"?"a":key,size:[50,50]});
++function fixture(options={}) {
++  const calls=[], disposed=[];
++  const cache=new PresentationImages(describe,{budget:200000,concurrency:2,timeout:1000,
++    load:async(asset,spec)=>{
++      calls.push(asset.sha256);
++      return {image:{id:asset.sha256},bytes:spec.decoded,dispose:()=>disposed.push(asset.sha256)};
++    },...options});
++  return {cache,calls,disposed};
++}
++
++test("shared digest loads once; leases protect the source and eviction reloads it",async()=>{
++  const {cache,calls,disposed}=fixture({budget:110000,concurrency:1});
++  const a=cache.acquire(["a"]), alias=cache.acquire(["alias"]);
++  await Promise.all([a.ready,alias.ready]);
++  assert.equal(a.get("a"),alias.get("alias")); assert.deepEqual(calls,["a"]);
++  a.release();
++  const b=cache.acquire(["b"]); await b.ready;
++  assert.deepEqual(disposed,[]); alias.release(); b.release();
++  const c=cache.acquire(["c"]); await c.ready;
++  assert.deepEqual(disposed,["a"]);
++  const again=cache.acquire(["a"]); await again.ready;
++  assert.deepEqual(calls,["a","b","c","a"]);
++  c.release(); again.release(); cache.dispose();
++  assert.equal(cache.snapshot().bytes,0); assert.equal(cache.snapshot().pins,0);
++  assert.equal(new Set(disposed).size,3);
++});
++
++test("impossible pinned sets reject and a failed load can be retried",async()=>{
++  let fail=true, loads=0;
++  const {cache}=fixture({budget:100000,concurrency:1,load:async(asset,spec)=>{
++    loads++; if (fail) throw Error("bad png");
++    return {image:{},bytes:spec.decoded,dispose(){}};
++  }});
++  await assert.rejects(cache.acquire(["a"]).ready,/bad png/);
++  fail=false;
++  const a=cache.acquire(["a"]); await a.ready;
++  const b=cache.acquire(["b", "c"]);
++  await assert.rejects(b.ready,/working set exceeds budget/);
++  assert.equal(a.get("a")!==undefined,true); assert.equal(loads,2);
++  a.release(); cache.dispose();
++});
++
++test("cancelled and timed-out work is disposed once even if it finishes late",async()=>{
++  const pending=[], disposed=[];
++  const {cache}=fixture({concurrency:1,timeout:15,load:(asset,spec,signal)=>new Promise(resolve=>{
++    pending.push(()=>resolve({image:{},bytes:spec.decoded,dispose:()=>disposed.push(asset.sha256)}));
++  })});
++  const controller=new AbortController(), a=cache.acquire(["a"],controller.signal);
++  await tick(); controller.abort(); await assert.rejects(a.ready,/cancelled/);
++  pending.shift()(); await tick(); assert.deepEqual(disposed,["a"]);
++  const b=cache.acquire(["b"]); await assert.rejects(b.ready,/timed out/);
++  pending.shift()(); await tick(); assert.deepEqual(disposed,["a","b"]);
++  assert.equal(cache.snapshot().active,0); assert.equal(cache.snapshot().bytes,0);
++  cache.dispose();
++});
++
++test("invalid requests do not leave queued entries or pins",async()=>{
++  const cache=new PresentationImages(key=>key==="bad"?null:describe(key),{budget:200000});
++  assert.throws(()=>cache.acquire(["a","bad"]),/Unsupported/);
++  assert.equal(cache.snapshot().queued,0); assert.equal(cache.snapshot().pins,0);
++  cache.dispose(); assert.throws(()=>cache.acquire(["a"]),/cancelled/);
++});
++
++test("changing working sets evict cold assets without retaining scene pins",async()=>{
++  const {cache,calls}=fixture({budget:110000,concurrency:2});
++  const sets=[["shared","camp"],["shared","fight"],["shared","rest"],["shared","region"],["shared","camp"]];
++  for (let cycle=0;cycle<100;cycle++) {
++    for (const keys of sets) {
++      const lease=cache.acquire(keys); await lease.ready;
++      assert.equal(lease.get("shared").id,"shared"); lease.release();
++    }
++    assert.equal(cache.snapshot().pins,0);
++    assert.ok(cache.snapshot().highWater<=110000);
++  }
++  assert.ok(cache.snapshot().evictions>0); assert.ok(calls.filter(k=>k==="camp").length>1);
++  assert.equal(calls.filter(k=>k==="shared").length,1);
++  cache.dispose(); assert.equal(cache.snapshot().bytes,0);
++});
+diff --git a/root/web/play/woodland/presentation_image_index.mjs b/root/web/play/woodland/presentation_image_index.mjs
+new file mode 100644
+index 0000000..43cf637
+--- /dev/null
++++ b/root/web/play/woodland/presentation_image_index.mjs
+@@ -0,0 +1,2 @@
++// The opt-in package replaces this with an index generated from its canonical bundle.
++export const presentationImageIndex = null;
+diff --git a/root/web/play/woodland/presentation_resources.mjs b/root/web/play/woodland/presentation_resources.mjs
+new file mode 100644
+index 0000000..646554e
+--- /dev/null
++++ b/root/web/play/woodland/presentation_resources.mjs
+@@ -0,0 +1,147 @@
++// Host-owned image lifetimes for the opt-in portable presentation. Byte counts
++// include encoded blobs, decoded RGBA estimates and in-flight reservations.
++const MiB=1024*1024;
++export const imageBudget=192*MiB;
++const cancelled=()=>new Error("Presentation resource cancelled");
++
++function abortable(promise, signal, onAbort) {
++  return new Promise((resolve,reject)=>{
++    const abort=()=>{onAbort?.(); reject(cancelled());};
++    if (signal.aborted) {abort();return;}
++    signal.addEventListener("abort",abort,{once:true});
++    Promise.resolve(promise).then(resolve,reject).finally(()=>signal.removeEventListener("abort",abort));
++  });
++}
++
++async function loadImage(asset, spec, signal) {
++  const response=await fetch(asset.url,{signal});
++  if (!response.ok) throw Error(`Presentation image unavailable: ${asset.url}`);
++  const limit=spec.encodedLimit, declared=Number(response.headers.get("content-length"));
++  if (declared>limit) throw Error("Presentation image exceeds allocation bound");
++  const blob=await response.blob();
++  if (blob.size>limit) throw Error("Presentation image exceeds allocation bound");
++  if (signal.aborted) throw cancelled();
++  const url=URL.createObjectURL(blob);
++  const image=new Image(); image.decoding="async"; image.src=url;
++  try {
++    // Decoding is speculative; the image is never published before its hash passes.
++    const [hash]=await Promise.all([blob.arrayBuffer().then(bytes=>crypto.subtle.digest("SHA-256",bytes)),
++      abortable(image.decode(),signal,()=>{image.src="";})]);
++    const digest=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");
++    if (digest!==asset.sha256) throw Error(`Presentation image changed: ${asset.url}`);
++    if (image.naturalWidth!==spec.width || image.naturalHeight!==spec.height) throw Error("Presentation image dimensions changed");
++    return {image,bytes:spec.decoded+blob.size,dispose(){image.src="";URL.revokeObjectURL(url);}};
++  } catch (error) { URL.revokeObjectURL(url); throw error; }
++}
++
++export class PresentationImages {
++  constructor(describe, {budget=imageBudget, concurrency=3, timeout=5000, load=loadImage}={}) {
++    if (!(budget>0 && concurrency>0 && timeout>0)) throw Error("Invalid presentation image limits");
++    this.describe=describe; this.budget=budget; this.concurrency=concurrency; this.timeout=timeout; this.load=load;
++    this.entries=new Map(); this.used=0; this.active=0; this.highWater=0; this.clock=0;
++    this.closed=false; this.scheduled=false; this.loads=0; this.evictions=0;
++  }
++  snapshot() {
++    let pins=0, queued=0, resident=0;
++    for (const e of this.entries.values()) {
++      pins+=e.refs; if (e.state==="queued") queued++; if (e.state==="ready") resident+=e.bytes;
++    }
++    return {pins,queued,active:this.active,bytes:this.used,resident,highWater:this.highWater,loads:this.loads,evictions:this.evictions};
++  }
++  acquire(keys, signal) {
++    if (this.closed || signal?.aborted) throw cancelled();
++    const byKey=new Map(), unique=new Set(), specs=[];
++    for (const key of new Set(keys)) {
++      if (!key) continue;
++      const asset=this.describe(key), [width,height]=asset?.size??[];
++      if (!asset?.sha256 || !Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width<=0 || height<=0)
++        throw Error(`Unsupported presentation image: ${key}`);
++      const decoded=width*height*4, encodedLimit=Math.ceil(decoded*1.02)+65536;
++      const reserve=decoded*2+encodedLimit;
++      if (!Number.isSafeInteger(reserve) || reserve>this.budget) throw Error(`Presentation image exceeds budget: ${key}`);
++      specs.push({key,asset,id:asset.sha256+":png-rgba",spec:{width,height,decoded,encodedLimit,reserve}});
++    }
++    for (const {key,asset,id,spec} of specs) {
++      let e=this.entries.get(id);
++      if (!e) {
++        let resolve,reject;
++        const ready=new Promise((yes,no)=>{resolve=yes;reject=no;}); ready.catch(()=>{});
++        e={id,asset,spec,state:"queued",refs:0,ready,resolve,reject};
++        this.entries.set(id,e);
++      } else if (e.spec.width!==spec.width || e.spec.height!==spec.height) throw Error("Conflicting presentation image dimensions");
++      byKey.set(key,e); unique.add(e);
++    }
++    for (const e of unique) {e.refs++;e.used=++this.clock;}
++    let live=true;
++    const release=()=>{
++      if (!live) return;
++      live=false; signal?.removeEventListener("abort",release);
++      for (const e of unique) {
++        e.refs--; e.used=++this.clock;
++        if (!e.refs && (e.state==="queued" || e.state==="decoding")) this.fail(e,cancelled());
++      }
++      this.schedule();
++    };
++    signal?.addEventListener("abort",release,{once:true});
++    const ready=Promise.all([...unique].map(e=>e.ready)).then(()=>{
++      if (!live) throw cancelled();
++    }).catch(error=>{release();throw error;});
++    ready.catch(()=>{});
++    this.schedule();
++    return {ready, get:key=>{
++      const e=byKey.get(key);
++      if (!live || e?.state!=="ready") throw Error(`Presentation image not ready: ${key}`);
++      return e.result.image;
++    }, release};
++  }
++  fail(e,error) {
++    if (this.entries.get(e.id)===e) this.entries.delete(e.id);
++    e.state="failed"; e.controller?.abort(); e.reject(error);
++  }
++  schedule() {
++    if (this.scheduled || this.closed) return;
++    this.scheduled=true;
++    queueMicrotask(()=>{this.scheduled=false;this.pump();});
++  }
++  evict(required) {
++    const free=()=>this.budget-this.used>=required;
++    const idle=[...this.entries.values()].filter(e=>e.state==="ready" && !e.refs).sort((a,b)=>a.used-b.used);
++    for (const e of idle) {
++      if (free()) break;
++      this.entries.delete(e.id); this.used-=e.bytes; e.result.dispose(); e.state="released"; this.evictions++;
++    }
++    return free();
++  }
++  pump() {
++    if (this.closed) return;
++    const queued=[...this.entries.values()].filter(e=>e.state==="queued");
++    for (const e of queued) {
++      if (this.active>=this.concurrency) break;
++      if (!this.evict(e.spec.reserve)) continue;
++      e.state="decoding"; e.controller=new AbortController();
++      this.used+=e.spec.reserve; this.highWater=Math.max(this.highWater,this.used); this.active++; this.loads++;
++      const timer=setTimeout(()=>this.fail(e,Error("Presentation image timed out")),this.timeout);
++      Promise.resolve().then(()=>this.load(e.asset,e.spec,e.controller.signal)).then(result=>{
++        if (e.state!=="decoding" || this.closed) {result.dispose();return;}
++        if (!Number.isSafeInteger(result.bytes) || result.bytes>e.spec.reserve) {result.dispose();throw Error("Presentation image exceeded reservation");}
++        e.result=result; e.bytes=result.bytes; e.state="ready"; e.resolve();
++      }).catch(error=>{if (e.state==="decoding") this.fail(e,error);}).finally(()=>{
++        clearTimeout(timer); this.used-=e.spec.reserve-(e.state==="ready"?e.bytes:0); this.active--; this.schedule();
++      });
++    }
++    // A pinned working set that cannot fit is an error, not an infinite wait.
++    if (!this.active) {
++      const blocked=[...this.entries.values()].find(e=>e.state==="queued");
++      if (blocked) {this.fail(blocked,Error("Presentation working set exceeds budget"));this.schedule();}
++    }
++  }
++  dispose() {
++    if (this.closed) return;
++    this.closed=true;
++    for (const e of this.entries.values()) {
++      if (e.state==="ready") {this.used-=e.bytes; e.result.dispose(); e.state="released";}
++      else this.fail(e,cancelled());
++    }
++    this.entries.clear();
++  }
++}

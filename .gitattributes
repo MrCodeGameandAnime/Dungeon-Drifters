@@ -13,6 +13,9 @@
 *.gitignore text eol=lf
 .gitattributes text eol=lf
 
+# Preserve literal context lines in reproducible diagnostic patches.
+docs/current/native/p6-*-experiment.patch text eol=lf whitespace=-blank-at-eol
+
 # Common binary files
 *.png binary
 *.jpg binary

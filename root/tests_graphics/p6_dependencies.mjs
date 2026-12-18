@@ -71,13 +71,17 @@ try {
       const used=new Set(clips), times=new Set([0,plan.duration,0xffffffff]);
       for (const t of boundaries) for (const delta of [-1,0,1]) if (t+delta>=0) times.add(t+delta);
       for (let t=0;t<=plan.duration;t+=7) times.add(t);
-      let first; const firstUse={};
+      let first; const firstUse={}, timeline=[];
       const coverage=(available,pictures)=>{
         for (const p of pictures) check(available.has(p.clip),`${name} missing ${p.clip}`);
       };
-      for (const t of [...times].sort((a,b)=>a-b)) for (const p of plan.sample(t,t)) {
-        check(used.has(p.clip),`${name} missing ${p.clip}`); first??=p.clip;
-        firstUse[p.clip]??=t; samples++;
+      for (const t of [...times].sort((a,b)=>a-b)) {
+        const pictures=plan.sample(t,t);
+        timeline.push({time:t,clips:[...new Set(pictures.map(p=>p.clip))]});
+        for (const p of pictures) {
+          check(used.has(p.clip),`${name} missing ${p.clip}`); first??=p.clip;
+          firstUse[p.clip]??=t; samples++;
+        }
       }
       let rejectedMissing=false;
       try {coverage(new Set(clips.filter(c=>c!==first)),plan.sample(0,0));} catch {rejectedMissing=true;}
@@ -85,7 +89,7 @@ try {
       plan.advance(0,true); check(JSON.stringify(plan.requiredClips())===JSON.stringify(clips),`${name} cursor mutation`);
       plan.cancel(); let rejected=false; try {plan.requiredClips();} catch {rejected=true;}
       check(rejected,`${name} cancelled`);plan.dispose();
-      reports.push({name,clips,firstUse});
+      reports.push({name,clips,firstUse,timeline});
     }
     rt.dispose(); return {cases:reports,pictures:samples};
   },{cases,expected});
@@ -98,6 +102,25 @@ try {
       assert.equal(header.subarray(1,4).toString(),"PNG",key);
       result.assets[key]={encoded:(await stat(file)).size,decoded:header.readUInt32BE(16)*header.readUInt32BE(20)*4};
     } finally {await handle.close();}
+  }
+  for (const entry of result.cases) {
+    const timeline=entry.timeline;
+    entry.windowPeak={};
+    for (const horizon of [0,100,250,500]) {
+      let peak=0, right=0; const counts=new Map();
+      for (let left=0;left<timeline.length;left++) {
+        while (right<timeline.length && timeline[right].time<=timeline[left].time+horizon) {
+          for (const key of timeline[right].clips) counts.set(key,(counts.get(key)??0)+1);
+          right++;
+        }
+        peak=Math.max(peak,[...counts.keys()].reduce((n,key)=>n+result.assets[key].decoded,0));
+        for (const key of timeline[left].clips) {
+          const n=counts.get(key)-1; if (n) counts.set(key,n); else counts.delete(key);
+        }
+      }
+      entry.windowPeak[horizon]=peak;
+    }
+    delete entry.timeline;
   }
   console.log("DD_PRESENTATION|DEPENDENCIES|PASS|"+JSON.stringify(result));
 } finally {await browser.close(); await new Promise(resolve=>server.close(resolve));}

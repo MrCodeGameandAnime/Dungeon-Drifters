@@ -1,0 +1,4722 @@
+{
+  "assessment": {
+    "failures": [
+      "browser: historical:interaction_ms median",
+      "browser: historical:scene_ms median",
+      "browser: identical:interaction_ms median",
+      "browser: identical:scene_ms median",
+      "windows: historical:interaction_ms median",
+      "windows: memory:peak_texture_bytes"
+    ],
+    "gaps": [
+      "android: physical input evidence missing",
+      "android: qualification missing",
+      "browser: correctness",
+      "browser: coverage:actual_layout",
+      "browser: coverage:conditions",
+      "browser: coverage:equal_packet",
+      "browser: coverage:fresh_process",
+      "browser: coverage:resolutions",
+      "browser: coverage:visible_launch",
+      "browser: fresh:drift",
+      "browser: fresh:historical",
+      "browser: fresh:identical",
+      "browser: historical:interaction_ms interval",
+      "browser: historical:scene_ms interval",
+      "browser: identical:interaction_ms interval",
+      "browser: identical:scene_ms interval",
+      "browser: integrity",
+      "browser: lifecycle",
+      "browser: memory:cycles_11_20_median",
+      "browser: memory:cycles_last10_median",
+      "browser: memory:live_packets",
+      "browser: memory:peak_process_bytes",
+      "browser: memory:peak_texture_bytes",
+      "browser: memory:pending_jobs",
+      "browser: memory:purged_textures",
+      "browser: memory:retained_process_bytes",
+      "browser: memory:scene_pins",
+      "browser: memory:subscriptions",
+      "browser: negative_delay",
+      "browser: negative_effect",
+      "browser: negative_pin",
+      "browser: no_unreported_fallback",
+      "browser: soak pairs",
+      "browser: visual",
+      "browser: warm pairs",
+      "windows: correctness",
+      "windows: coverage:actual_layout",
+      "windows: coverage:conditions",
+      "windows: coverage:equal_packet",
+      "windows: coverage:fresh_process",
+      "windows: coverage:resolutions",
+      "windows: coverage:visible_launch",
+      "windows: historical:interaction_ms interval",
+      "windows: integrity",
+      "windows: lifecycle",
+      "windows: memory:cycles_11_20_median",
+      "windows: memory:cycles_last10_median",
+      "windows: memory:live_packets",
+      "windows: memory:peak_process_bytes",
+      "windows: memory:pending_jobs",
+      "windows: memory:purged_textures",
+      "windows: memory:retained_process_bytes",
+      "windows: memory:scene_pins",
+      "windows: memory:subscriptions",
+      "windows: negative_delay",
+      "windows: negative_effect",
+      "windows: negative_pin",
+      "windows: no_unreported_fallback",
+      "windows: physical input evidence missing",
+      "windows: soak pairs",
+      "windows: visual",
+      "windows: warm pairs"
+    ],
+    "hosts": [
+      {
+        "failures": [
+          "historical:interaction_ms median",
+          "historical:scene_ms median",
+          "identical:interaction_ms median",
+          "identical:scene_ms median"
+        ],
+        "gaps": [
+          "correctness",
+          "coverage:actual_layout",
+          "coverage:conditions",
+          "coverage:equal_packet",
+          "coverage:fresh_process",
+          "coverage:resolutions",
+          "coverage:visible_launch",
+          "fresh:drift",
+          "fresh:historical",
+          "fresh:identical",
+          "historical:interaction_ms interval",
+          "historical:scene_ms interval",
+          "identical:interaction_ms interval",
+          "identical:scene_ms interval",
+          "integrity",
+          "lifecycle",
+          "memory:cycles_11_20_median",
+          "memory:cycles_last10_median",
+          "memory:live_packets",
+          "memory:peak_process_bytes",
+          "memory:peak_texture_bytes",
+          "memory:pending_jobs",
+          "memory:purged_textures",
+          "memory:retained_process_bytes",
+          "memory:scene_pins",
+          "memory:subscriptions",
+          "negative_delay",
+          "negative_effect",
+          "negative_pin",
+          "no_unreported_fallback",
+          "soak pairs",
+          "visual",
+          "warm pairs"
+        ],
+        "host": "browser",
+        "statistics": {
+          "cold:drift:interaction_ms": {
+            "high": 1.0452532254524283,
+            "low": 0.9842972041307287,
+            "pairs": 20,
+            "ratio": 1.0106352400057563,
+            "resamples": 10000,
+            "seed": 604
+          },
+          "cold:drift:scene_ms": {
+            "high": 1.056701030884556,
+            "low": 0.9854222519810529,
+            "pairs": 20,
+            "ratio": 1.0214569994651868,
+            "resamples": 10000,
+            "seed": 604
+          },
+          "cold:historical:interaction_ms": {
+            "high": 1.2119166988184027,
+            "low": 1.1177912996414856,
+            "pairs": 20,
+            "ratio": 1.159861721035521,
+            "resamples": 10000,
+            "seed": 604
+          },
+          "cold:historical:scene_ms": {
+            "high": 1.3393728222684993,
+            "low": 1.2198731501137519,
+            "pairs": 20,
+            "ratio": 1.2926243568236746,
+            "resamples": 10000,
+            "seed": 604
+          },
+          "cold:identical:interaction_ms": {
+            "high": 1.1838587390398692,
+            "low": 1.1041296001380827,
+            "pairs": 20,
+            "ratio": 1.1320736711889605,
+            "resamples": 10000,
+            "seed": 604
+          },
+          "cold:identical:scene_ms": {
+            "high": 1.3126416739527829,
+            "low": 1.1961785537921046,
+            "pairs": 20,
+            "ratio": 1.2433114588442522,
+            "resamples": 10000,
+            "seed": 604
+          }
+        }
+      },
+      {
+        "failures": [
+          "historical:interaction_ms median",
+          "memory:peak_texture_bytes"
+        ],
+        "gaps": [
+          "correctness",
+          "coverage:actual_layout",
+          "coverage:conditions",
+          "coverage:equal_packet",
+          "coverage:fresh_process",
+          "coverage:resolutions",
+          "coverage:visible_launch",
+          "historical:interaction_ms interval",
+          "integrity",
+          "lifecycle",
+          "memory:cycles_11_20_median",
+          "memory:cycles_last10_median",
+          "memory:live_packets",
+          "memory:peak_process_bytes",
+          "memory:pending_jobs",
+          "memory:purged_textures",
+          "memory:retained_process_bytes",
+          "memory:scene_pins",
+          "memory:subscriptions",
+          "negative_delay",
+          "negative_effect",
+          "negative_pin",
+          "no_unreported_fallback",
+          "soak pairs",
+          "visual",
+          "warm pairs"
+        ],
+        "host": "windows",
+        "statistics": {
+          "cold:drift:interaction_ms": {
+            "high": 1.0068764416900629,
+            "low": 0.9750800051449873,
+            "pairs": 20,
+            "ratio": 0.9853335353870537,
+            "resamples": 10000,
+            "seed": 604
+          },
+          "cold:drift:scene_ms": {
+            "high": 1.0117696368366524,
+            "low": 0.9706438084108625,
+            "pairs": 20,
+            "ratio": 0.9834852293098337,
+            "resamples": 10000,
+            "seed": 604
+          },
+          "cold:historical:interaction_ms": {
+            "high": 1.1683996143012014,
+            "low": 1.1176487199214868,
+            "pairs": 20,
+            "ratio": 1.1505808400039146,
+            "resamples": 10000,
+            "seed": 604
+          },
+          "cold:historical:scene_ms": {
+            "high": 0.9488405787080497,
+            "low": 0.9104550566348049,
+            "pairs": 20,
+            "ratio": 0.929958862957926,
+            "resamples": 10000,
+            "seed": 604
+          },
+          "cold:identical:interaction_ms": {
+            "high": 0.952734519835349,
+            "low": 0.9162368332030083,
+            "pairs": 20,
+            "ratio": 0.9286203199353071,
+            "resamples": 10000,
+            "seed": 604
+          },
+          "cold:identical:scene_ms": {
+            "high": 0.9522809694639343,
+            "low": 0.9136019052298989,
+            "pairs": 20,
+            "ratio": 0.9323695889808767,
+            "resamples": 10000,
+            "seed": 604
+          },
+          "visible:drift:interaction_ms": {
+            "high": 1.018184293110863,
+            "low": 0.9734055347229735,
+            "pairs": 40,
+            "ratio": 0.9994965389974416,
+            "resamples": 10000,
+            "seed": 604
+          },
+          "visible:drift:scene_ms": {
+            "high": 1.0203963636648115,
+            "low": 0.9732446993465681,
+            "pairs": 40,
+            "ratio": 0.9962669398680638,
+            "resamples": 10000,
+            "seed": 604
+          },
+          "visible:historical:interaction_ms": {
+            "high": 1.1903103948748874,
+            "low": 1.0403376216602864,
+            "pairs": 40,
+            "ratio": 1.0923542265129491,
+            "resamples": 10000,
+            "seed": 604
+          },
+          "visible:historical:scene_ms": {
+            "high": 1.011419998266273,
+            "low": 0.8814679988752523,
+            "pairs": 40,
+            "ratio": 0.934753214750258,
+            "resamples": 10000,
+            "seed": 604
+          },
+          "visible:identical:interaction_ms": {
+            "high": 1.0399267084190045,
+            "low": 0.8811827008574985,
+            "pairs": 40,
+            "ratio": 0.9808603160131798,
+            "resamples": 10000,
+            "seed": 604
+          },
+          "visible:identical:scene_ms": {
+            "high": 1.021579129785974,
+            "low": 0.8803042886858096,
+            "pairs": 40,
+            "ratio": 0.9499291107798733,
+            "resamples": 10000,
+            "seed": 604
+          }
+        }
+      }
+    ],
+    "verdict": "REVISE"
+  },
+  "candidate": {
+    "base_revision": "10e3fe044dcb5a00074b1b66c06f0335140bc502",
+    "patch_sha256": "73ab956e3925dab53a0087a61321bb65f0d70664aa8ba414d3735ad97ca69bbb"
+  },
+  "comparisons": {
+    "browser": {
+      "drift": [
+        {
+          "frozen-legacy": {
+            "interaction_ms": 484.20000000298023,
+            "launch_interaction_ms": 514.8906000030111,
+            "launch_scene_ms": 305.2906000089715,
+            "scene_ms": 274.6000000089407
+          },
+          "legacy": {
+            "interaction_ms": 519.7000000029802,
+            "launch_interaction_ms": 551.2252000029548,
+            "launch_scene_ms": 330.92520000593504,
+            "scene_ms": 299.40000000596046
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 511.29999999701977,
+            "launch_interaction_ms": 539.7085999969859,
+            "launch_scene_ms": 317.0086000089068,
+            "scene_ms": 288.6000000089407
+          },
+          "legacy": {
+            "interaction_ms": 528.8999999910593,
+            "launch_interaction_ms": 557.3171999910846,
+            "launch_scene_ms": 327.2171999970451,
+            "scene_ms": 298.79999999701977
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 494.29999999701977,
+            "launch_interaction_ms": 520.2158999970416,
+            "launch_scene_ms": 311.51589999406133,
+            "scene_ms": 285.59999999403954
+          },
+          "legacy": {
+            "interaction_ms": 528.8999999910593,
+            "launch_interaction_ms": 556.4879999910481,
+            "launch_scene_ms": 324.18799999402836,
+            "scene_ms": 296.59999999403954
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 537.5,
+            "launch_interaction_ms": 566.6933999999892,
+            "launch_scene_ms": 327.59340000594966,
+            "scene_ms": 298.40000000596046
+          },
+          "legacy": {
+            "interaction_ms": 540.7000000029802,
+            "launch_interaction_ms": 569.3477000030107,
+            "launch_scene_ms": 326.54769999108976,
+            "scene_ms": 297.8999999910593
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 510.30000001192093,
+            "launch_interaction_ms": 539.9242000119411,
+            "launch_scene_ms": 297.82420000300044,
+            "scene_ms": 268.20000000298023
+          },
+          "legacy": {
+            "interaction_ms": 511.40000000596046,
+            "launch_interaction_ms": 542.9105000059353,
+            "launch_scene_ms": 327.2105000029551,
+            "scene_ms": 295.70000000298023
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 516.0,
+            "launch_interaction_ms": 545.7104999999865,
+            "launch_scene_ms": 302.51049999700626,
+            "scene_ms": 272.79999999701977
+          },
+          "legacy": {
+            "interaction_ms": 577.1999999880791,
+            "launch_interaction_ms": 607.2922999880975,
+            "launch_scene_ms": 313.192299994058,
+            "scene_ms": 283.09999999403954
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 522.2000000029802,
+            "launch_interaction_ms": 550.4211000030045,
+            "launch_scene_ms": 323.92110000300454,
+            "scene_ms": 295.70000000298023
+          },
+          "legacy": {
+            "interaction_ms": 504.79999999701977,
+            "launch_interaction_ms": 535.3475999970105,
+            "launch_scene_ms": 319.44760000595124,
+            "scene_ms": 288.90000000596046
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 525.8000000119209,
+            "launch_interaction_ms": 554.3929000119097,
+            "launch_scene_ms": 310.9929000059492,
+            "scene_ms": 282.40000000596046
+          },
+          "legacy": {
+            "interaction_ms": 498.5,
+            "launch_interaction_ms": 528.180400000012,
+            "launch_scene_ms": 313.9803999970318,
+            "scene_ms": 284.29999999701977
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 521.5,
+            "launch_interaction_ms": 549.5813999999664,
+            "launch_scene_ms": 291.38139999698615,
+            "scene_ms": 263.29999999701977
+          },
+          "legacy": {
+            "interaction_ms": 592,
+            "launch_interaction_ms": 624.6655000000028,
+            "launch_scene_ms": 373.6655000000028,
+            "scene_ms": 341
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 520.7000000029802,
+            "launch_interaction_ms": 548.7874000029406,
+            "launch_scene_ms": 304.28740000294056,
+            "scene_ms": 276.20000000298023
+          },
+          "legacy": {
+            "interaction_ms": 602.1999999880791,
+            "launch_interaction_ms": 634.9164999880595,
+            "launch_scene_ms": 372.71649999998044,
+            "scene_ms": 340
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 523.8000000119209,
+            "launch_interaction_ms": 557.2374000119162,
+            "launch_scene_ms": 313.03740000893595,
+            "scene_ms": 279.6000000089407
+          },
+          "legacy": {
+            "interaction_ms": 516.0000000149012,
+            "launch_interaction_ms": 546.6832000148715,
+            "launch_scene_ms": 318.2832000089111,
+            "scene_ms": 287.6000000089407
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 599.0999999791384,
+            "launch_interaction_ms": 633.5293999791611,
+            "launch_scene_ms": 328.829399991082,
+            "scene_ms": 294.3999999910593
+          },
+          "legacy": {
+            "interaction_ms": 542.7999999821186,
+            "launch_interaction_ms": 570.8502999821212,
+            "launch_scene_ms": 322.65029999404214,
+            "scene_ms": 294.59999999403954
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 540.0,
+            "launch_interaction_ms": 570.4858999999706,
+            "launch_scene_ms": 328.98589999997057,
+            "scene_ms": 298.5
+          },
+          "legacy": {
+            "interaction_ms": 547.7999999970198,
+            "launch_interaction_ms": 575.4456999970134,
+            "launch_scene_ms": 331.04569999105297,
+            "scene_ms": 303.3999999910593
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 512.7999999970198,
+            "launch_interaction_ms": 542.6833999970113,
+            "launch_scene_ms": 322.3833999999915,
+            "scene_ms": 292.5
+          },
+          "legacy": {
+            "interaction_ms": 499.29999999701977,
+            "launch_interaction_ms": 527.9458999970229,
+            "launch_scene_ms": 288.7458999940427,
+            "scene_ms": 260.09999999403954
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 516.4000000059605,
+            "launch_interaction_ms": 551.6092000060016,
+            "launch_scene_ms": 318.20920000004116,
+            "scene_ms": 283
+          },
+          "legacy": {
+            "interaction_ms": 514.0,
+            "launch_interaction_ms": 542.6925000000047,
+            "launch_scene_ms": 314.9924999970244,
+            "scene_ms": 286.29999999701977
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 535.5,
+            "launch_interaction_ms": 566.8332999999984,
+            "launch_scene_ms": 346.43329999403795,
+            "scene_ms": 315.09999999403954
+          },
+          "legacy": {
+            "interaction_ms": 525.9000000059605,
+            "launch_interaction_ms": 556.829800005944,
+            "launch_scene_ms": 304.4297999999835,
+            "scene_ms": 273.5
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 542.1999999880791,
+            "launch_interaction_ms": 574.415999988094,
+            "launch_scene_ms": 342.6159999910742,
+            "scene_ms": 310.3999999910593
+          },
+          "legacy": {
+            "interaction_ms": 522.1999999880791,
+            "launch_interaction_ms": 555.524499988067,
+            "launch_scene_ms": 326.8244999999879,
+            "scene_ms": 293.5
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 640.0,
+            "launch_interaction_ms": 673.3298000000068,
+            "launch_scene_ms": 406.52980000298703,
+            "scene_ms": 373.20000000298023
+          },
+          "legacy": {
+            "interaction_ms": 608.8999999910593,
+            "launch_interaction_ms": 638.4436999910395,
+            "launch_scene_ms": 399.44369999103947,
+            "scene_ms": 369.8999999910593
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 497.6000000089407,
+            "launch_interaction_ms": 526.6677000089549,
+            "launch_scene_ms": 318.3676999970339,
+            "scene_ms": 289.29999999701977
+          },
+          "legacy": {
+            "interaction_ms": 486.29999999701977,
+            "launch_interaction_ms": 520.3303999970085,
+            "launch_scene_ms": 321.73040000296896,
+            "scene_ms": 287.70000000298023
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 613.0,
+            "launch_interaction_ms": 655.9024000000209,
+            "launch_scene_ms": 397.0023999940604,
+            "scene_ms": 354.09999999403954
+          },
+          "legacy": {
+            "interaction_ms": 624.8999999910593,
+            "launch_interaction_ms": 658.7105999910855,
+            "launch_scene_ms": 408.7105999910855,
+            "scene_ms": 374.8999999910593
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        }
+      ],
+      "historical": [
+        {
+          "legacy": {
+            "interaction_ms": 506.6000000089407,
+            "launch_interaction_ms": 575.9362000089409,
+            "launch_scene_ms": 355.73620000596065,
+            "scene_ms": 286.40000000596046
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 628.5,
+            "launch_interaction_ms": 664.0926,
+            "launch_scene_ms": 403.6925999940395,
+            "scene_ms": 368.09999999403954
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 723.2000000029802,
+            "launch_interaction_ms": 759.2922000029794,
+            "launch_scene_ms": 456.6921999940387,
+            "scene_ms": 420.59999999403954
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 646.8999999910593,
+            "launch_interaction_ms": 675.6049999910592,
+            "launch_scene_ms": 437.60499999105923,
+            "scene_ms": 408.8999999910593
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 947.9999999850988,
+            "launch_interaction_ms": 992.8999999850967,
+            "launch_scene_ms": 598.5999999880769,
+            "scene_ms": 553.6999999880791
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 879.5,
+            "launch_interaction_ms": 911.9856999999975,
+            "launch_scene_ms": 545.4856999999975,
+            "scene_ms": 513
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 532,
+            "launch_interaction_ms": 596.0027000000009,
+            "launch_scene_ms": 368.0027000000009,
+            "scene_ms": 304
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 628.1000000089407,
+            "launch_interaction_ms": 683.2555000089415,
+            "launch_scene_ms": 456.355500002981,
+            "scene_ms": 401.20000000298023
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 507.90000000596046,
+            "launch_interaction_ms": 536.9342000059623,
+            "launch_scene_ms": 309.93420000596234,
+            "scene_ms": 280.90000000596046
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 609.7999999821186,
+            "launch_interaction_ms": 638.1909999821146,
+            "launch_scene_ms": 378.2909999910553,
+            "scene_ms": 349.8999999910593
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 496.70000000298023,
+            "launch_interaction_ms": 528.3141000029791,
+            "launch_scene_ms": 304.61409999999887,
+            "scene_ms": 273
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 566.5999999940395,
+            "launch_interaction_ms": 596.0881999940393,
+            "launch_scene_ms": 382.78819999701955,
+            "scene_ms": 353.29999999701977
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 571.0999999940395,
+            "launch_interaction_ms": 599.3388999940362,
+            "launch_scene_ms": 329.9389000029769,
+            "scene_ms": 301.70000000298023
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 621.7000000178814,
+            "launch_interaction_ms": 653.0822000178814,
+            "launch_scene_ms": 408.18220001192094,
+            "scene_ms": 376.80000001192093
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 501.79999999701977,
+            "launch_interaction_ms": 530.9239999970232,
+            "launch_scene_ms": 315.32400000298367,
+            "scene_ms": 286.20000000298023
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 619.7000000029802,
+            "launch_interaction_ms": 649.4164000029778,
+            "launch_scene_ms": 414.1163999910568,
+            "scene_ms": 384.3999999910593
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 557.1999999880791,
+            "launch_interaction_ms": 590.588699988075,
+            "launch_scene_ms": 327.58869998807495,
+            "scene_ms": 294.19999998807907
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 577.9000000059605,
+            "launch_interaction_ms": 608.6918000059522,
+            "launch_scene_ms": 402.2917999999918,
+            "scene_ms": 371.5
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 541.3999999910593,
+            "launch_interaction_ms": 570.9671999910643,
+            "launch_scene_ms": 295.3671999970247,
+            "scene_ms": 265.79999999701977
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 622.2999999970198,
+            "launch_interaction_ms": 653.3735999970231,
+            "launch_scene_ms": 396.47359999106266,
+            "scene_ms": 365.3999999910593
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 890.5999999940395,
+            "launch_interaction_ms": 922.1978999940329,
+            "launch_scene_ms": 528.5978999999934,
+            "scene_ms": 497
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 611.8000000119209,
+            "launch_interaction_ms": 640.7347000119189,
+            "launch_scene_ms": 411.1347000029782,
+            "scene_ms": 382.20000000298023
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 515.8999999910593,
+            "launch_interaction_ms": 548.6860999910568,
+            "launch_scene_ms": 317.4860999880766,
+            "scene_ms": 284.69999998807907
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 850.0,
+            "launch_interaction_ms": 886.3745000000054,
+            "launch_scene_ms": 558.0745000029856,
+            "scene_ms": 521.7000000029802
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 527.6000000089407,
+            "launch_interaction_ms": 558.8873000089516,
+            "launch_scene_ms": 310.18730000597134,
+            "scene_ms": 278.90000000596046
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 634.0,
+            "launch_interaction_ms": 663.7871000000014,
+            "launch_scene_ms": 406.58709999702114,
+            "scene_ms": 376.79999999701977
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 501.3999999910593,
+            "launch_interaction_ms": 529.8385999910679,
+            "launch_scene_ms": 316.0385999940481,
+            "scene_ms": 287.59999999403954
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 575.3000000119209,
+            "launch_interaction_ms": 606.9773000119167,
+            "launch_scene_ms": 388.17729999999574,
+            "scene_ms": 356.5
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 543.8999999910593,
+            "launch_interaction_ms": 576.1394999910553,
+            "launch_scene_ms": 343.13949999105535,
+            "scene_ms": 310.8999999910593
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 619.0,
+            "launch_interaction_ms": 647.6039000000019,
+            "launch_scene_ms": 425.7038999940414,
+            "scene_ms": 397.09999999403954
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 546.0,
+            "launch_interaction_ms": 576.4342999999935,
+            "launch_scene_ms": 346.13430000297376,
+            "scene_ms": 315.70000000298023
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 612.2999999970198,
+            "launch_interaction_ms": 646.6001999970176,
+            "launch_scene_ms": 397.30019999999786,
+            "scene_ms": 363
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 494.0,
+            "launch_interaction_ms": 525.7353000000003,
+            "launch_scene_ms": 305.53529999702005,
+            "scene_ms": 273.79999999701977
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 592.3999999910593,
+            "launch_interaction_ms": 621.4508999910613,
+            "launch_scene_ms": 402.35089999702177,
+            "scene_ms": 373.29999999701977
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 538.2999999970198,
+            "launch_interaction_ms": 569.8254999970377,
+            "launch_scene_ms": 336.12549999405746,
+            "scene_ms": 304.59999999403954
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 594.9999999850988,
+            "launch_interaction_ms": 623.5626999851083,
+            "launch_scene_ms": 414.16269999404904,
+            "scene_ms": 385.59999999403954
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 727.9000000059605,
+            "launch_interaction_ms": 760.2593000059715,
+            "launch_scene_ms": 445.75930000597145,
+            "scene_ms": 413.40000000596046
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 685.3999999910593,
+            "launch_interaction_ms": 713.5040999910561,
+            "launch_scene_ms": 371.10409999999683,
+            "scene_ms": 343
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 521.2999999970198,
+            "launch_interaction_ms": 550.3764999970153,
+            "launch_scene_ms": 317.87649999701534,
+            "scene_ms": 288.79999999701977
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 675.4000000059605,
+            "launch_interaction_ms": 704.5952000059478,
+            "launch_scene_ms": 437.6951999999874,
+            "scene_ms": 408.5
+          }
+        }
+      ],
+      "identical": [
+        {
+          "frozen-proof": {
+            "interaction_ms": 553.2000000178814,
+            "launch_interaction_ms": 585.5686000178684,
+            "launch_scene_ms": 342.2686000059475,
+            "scene_ms": 309.90000000596046
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 601.4000000059605,
+            "launch_interaction_ms": 629.0596000059741,
+            "launch_scene_ms": 390.1596000000136,
+            "scene_ms": 362.5
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 549.2000000029802,
+            "launch_interaction_ms": 576.0470000029891,
+            "launch_scene_ms": 328.4469999940484,
+            "scene_ms": 301.59999999403954
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 598.0000000149012,
+            "launch_interaction_ms": 630.0483000148961,
+            "launch_scene_ms": 403.84830001191585,
+            "scene_ms": 371.80000001192093
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 526.0999999940395,
+            "launch_interaction_ms": 556.2197999940545,
+            "launch_scene_ms": 306.9197999970347,
+            "scene_ms": 276.79999999701977
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 597.0999999940395,
+            "launch_interaction_ms": 628.5617999940296,
+            "launch_scene_ms": 412.8618000059505,
+            "scene_ms": 381.40000000596046
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 542.2999999970198,
+            "launch_interaction_ms": 572.6443999970215,
+            "launch_scene_ms": 336.044400002982,
+            "scene_ms": 305.70000000298023
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 586.9000000059605,
+            "launch_interaction_ms": 616.4050000059651,
+            "launch_scene_ms": 398.9050000059651,
+            "scene_ms": 369.40000000596046
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 534.0,
+            "launch_interaction_ms": 565.626099999994,
+            "launch_scene_ms": 333.0261000059545,
+            "scene_ms": 301.40000000596046
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 587.5,
+            "launch_interaction_ms": 617.0949000000255,
+            "launch_scene_ms": 410.5949000000255,
+            "scene_ms": 381
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 537.9000000059605,
+            "launch_interaction_ms": 568.4441000059596,
+            "launch_scene_ms": 350.04409999999916,
+            "scene_ms": 319.5
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 593.5,
+            "launch_interaction_ms": 619.7547999999952,
+            "launch_scene_ms": 380.9548000029754,
+            "scene_ms": 354.70000000298023
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 517.5999999940395,
+            "launch_interaction_ms": 546.5329999940295,
+            "launch_scene_ms": 325.43299999999,
+            "scene_ms": 296.5
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 581.0999999940395,
+            "launch_interaction_ms": 613.1670999940543,
+            "launch_scene_ms": 408.767100002995,
+            "scene_ms": 376.70000000298023
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 541.6000000089407,
+            "launch_interaction_ms": 570.2707000089285,
+            "launch_scene_ms": 326.4707000119088,
+            "scene_ms": 297.80000001192093
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 593.2000000029802,
+            "launch_interaction_ms": 620.8188000030059,
+            "launch_scene_ms": 417.11880000002566,
+            "scene_ms": 389.5
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 512.8000000119209,
+            "launch_interaction_ms": 548.4034000119136,
+            "launch_scene_ms": 324.3034000029729,
+            "scene_ms": 288.70000000298023
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 571.7000000029802,
+            "launch_interaction_ms": 600.5049000029685,
+            "launch_scene_ms": 398.30489999998827,
+            "scene_ms": 369.5
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 526.7000000178814,
+            "launch_interaction_ms": 557.6587000178988,
+            "launch_scene_ms": 345.25870001193834,
+            "scene_ms": 314.30000001192093
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 584.0999999940395,
+            "launch_interaction_ms": 611.414199994033,
+            "launch_scene_ms": 384.0141999880725,
+            "scene_ms": 356.69999998807907
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 484.90000000596046,
+            "launch_interaction_ms": 515.8301000059582,
+            "launch_scene_ms": 326.33010000595823,
+            "scene_ms": 295.40000000596046
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 582.5,
+            "launch_interaction_ms": 614.9324999999953,
+            "launch_scene_ms": 371.43249999999534,
+            "scene_ms": 339
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 498.59999999403954,
+            "launch_interaction_ms": 530.0884999940463,
+            "launch_scene_ms": 318.48850000000675,
+            "scene_ms": 287
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 610.5000000149012,
+            "launch_interaction_ms": 636.8546000148926,
+            "launch_scene_ms": 391.0546000029717,
+            "scene_ms": 364.70000000298023
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 521.7999999821186,
+            "launch_interaction_ms": 551.2379999821133,
+            "launch_scene_ms": 327.33799999105395,
+            "scene_ms": 297.8999999910593
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 591.5999999940395,
+            "launch_interaction_ms": 620.5220999940357,
+            "launch_scene_ms": 379.12210000297637,
+            "scene_ms": 350.20000000298023
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 533.9000000059605,
+            "launch_interaction_ms": 564.7994000059552,
+            "launch_scene_ms": 354.29940000595525,
+            "scene_ms": 323.40000000596046
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 594.2999999970198,
+            "launch_interaction_ms": 626.5227999970084,
+            "launch_scene_ms": 389.72279999998864,
+            "scene_ms": 357.5
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 467.1000000089407,
+            "launch_interaction_ms": 497.14410000893986,
+            "launch_scene_ms": 312.14410000893986,
+            "scene_ms": 282.1000000089407
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 618.1000000089407,
+            "launch_interaction_ms": 647.8360000089742,
+            "launch_scene_ms": 418.7360000000335,
+            "scene_ms": 389
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 488.40000000596046,
+            "launch_interaction_ms": 518.2537000059965,
+            "launch_scene_ms": 304.7537000059965,
+            "scene_ms": 274.90000000596046
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 619.2999999821186,
+            "launch_interaction_ms": 649.2061999821453,
+            "launch_scene_ms": 433.80619999108603,
+            "scene_ms": 403.8999999910593
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 479,
+            "launch_interaction_ms": 506.24849999998696,
+            "launch_scene_ms": 315.24849999998696,
+            "scene_ms": 288
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 586.5,
+            "launch_interaction_ms": 615.5451999999932,
+            "launch_scene_ms": 381.24520000297343,
+            "scene_ms": 352.20000000298023
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 497.70000000298023,
+            "launch_interaction_ms": 528.2671000029659,
+            "launch_scene_ms": 308.6670999940252,
+            "scene_ms": 278.09999999403954
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 593.1000000089407,
+            "launch_interaction_ms": 623.4349000089569,
+            "launch_scene_ms": 411.73490000597667,
+            "scene_ms": 381.40000000596046
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 503.79999999701977,
+            "launch_interaction_ms": 532.4579999970156,
+            "launch_scene_ms": 303.9579999970156,
+            "scene_ms": 275.29999999701977
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 589.6000000089407,
+            "launch_interaction_ms": 622.477500008943,
+            "launch_scene_ms": 395.977500008943,
+            "scene_ms": 363.1000000089407
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 593.2000000029802,
+            "launch_interaction_ms": 623.6454000030062,
+            "launch_scene_ms": 377.445400000026,
+            "scene_ms": 347
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 625.3999999910593,
+            "launch_interaction_ms": 656.5880999910296,
+            "launch_scene_ms": 411.2880999940098,
+            "scene_ms": 380.09999999403954
+          }
+        }
+      ]
+    },
+    "hidden": {
+      "drift": [
+        {
+          "frozen-legacy": {
+            "interaction_ms": 482.6016,
+            "scene_ms": 443.0973,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 503.3364,
+            "scene_ms": 462.9866,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 491.212,
+            "scene_ms": 450.4557,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 499.10220000000004,
+            "scene_ms": 458.2314,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 503.38210000000004,
+            "scene_ms": 463.713,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 485.4095,
+            "scene_ms": 446.4985,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 506.25210000000004,
+            "scene_ms": 465.5785,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 502.3093,
+            "scene_ms": 461.4803,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 486.498,
+            "scene_ms": 447.3351,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 492.1726,
+            "scene_ms": 451.751,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 506.1237,
+            "scene_ms": 464.1474,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 480.128,
+            "scene_ms": 439.6479,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 498.776,
+            "scene_ms": 460.176,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 478.70169999999996,
+            "scene_ms": 440.2098,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 493.8927,
+            "scene_ms": 446.3918,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 482.6266,
+            "scene_ms": 444.7125,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 500.045,
+            "scene_ms": 459.7269,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 493.1774,
+            "scene_ms": 453.1812,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 501.66880000000003,
+            "scene_ms": 462.6612,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 490.0326,
+            "scene_ms": 449.8317,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 491.142,
+            "scene_ms": 451.1416,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 495.93170000000003,
+            "scene_ms": 455.7574,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 483.1881,
+            "scene_ms": 443.6865,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 499.84569999999997,
+            "scene_ms": 460.5048,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 488.2944,
+            "scene_ms": 447.8846,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 491.01,
+            "scene_ms": 451.2119,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 510.2643,
+            "scene_ms": 469.5863,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 498.3953,
+            "scene_ms": 458.9192,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 497.0194,
+            "scene_ms": 452.8675,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 476.6031,
+            "scene_ms": 435.7145,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 506.8821,
+            "scene_ms": 464.5331,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 493.8448,
+            "scene_ms": 453.9067,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 609.5271,
+            "scene_ms": 561.2237,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 572.0213,
+            "scene_ms": 529.694,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 502.5819,
+            "scene_ms": 462.1438,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 490.5978,
+            "scene_ms": 437.9714,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 511.8615,
+            "scene_ms": 468.6859,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 506.1643,
+            "scene_ms": 462.9195,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 515.7642999999999,
+            "scene_ms": 471.8314,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 515.4394,
+            "scene_ms": 476.2858,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        }
+      ],
+      "historical": [
+        {
+          "legacy": {
+            "interaction_ms": 620.8641,
+            "scene_ms": 569.2175,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 614.6282,
+            "scene_ms": 466.6537,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 488.3411,
+            "scene_ms": 445.9237,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 567.2829,
+            "scene_ms": 424.5937,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 496.3068,
+            "scene_ms": 454.5916,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 553.1243999999999,
+            "scene_ms": 415.1117,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 492.81239999999997,
+            "scene_ms": 453.2763,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 554.2103,
+            "scene_ms": 414.6146,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 486.2605,
+            "scene_ms": 444.7408,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 569.2447999999999,
+            "scene_ms": 410.7663,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 491.068,
+            "scene_ms": 452.1178,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 584.6985,
+            "scene_ms": 430.0096,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 502.6659,
+            "scene_ms": 462.2352,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 560.7091,
+            "scene_ms": 417.6415,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 506.58860000000004,
+            "scene_ms": 466.7685,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 557.0525,
+            "scene_ms": 423.191,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 476.151,
+            "scene_ms": 437.1716,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 541.181,
+            "scene_ms": 402.4709,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 487.64919999999995,
+            "scene_ms": 446.5343,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 573.4657,
+            "scene_ms": 430.2359,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 512.3405,
+            "scene_ms": 458.8062,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 536.4273000000001,
+            "scene_ms": 394.8648,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 614.5233000000001,
+            "scene_ms": 543.6561,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 759.3916999999999,
+            "scene_ms": 590.4725,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 514.1188,
+            "scene_ms": 473.291,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 573.0404,
+            "scene_ms": 421.6142,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 476.03749999999997,
+            "scene_ms": 436.698,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 569.7341,
+            "scene_ms": 419.4807,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 487.8101,
+            "scene_ms": 447.3896,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 564.201,
+            "scene_ms": 422.6656,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 486.8789,
+            "scene_ms": 447.1665,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 568.8168000000001,
+            "scene_ms": 420.9253,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 491.7512,
+            "scene_ms": 452.4484,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 563.8223,
+            "scene_ms": 411.708,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 498.4274,
+            "scene_ms": 457.9305,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 614.3683,
+            "scene_ms": 461.7307,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 558.8314,
+            "scene_ms": 506.3909,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 734.5116,
+            "scene_ms": 534.9556,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 564.9963,
+            "scene_ms": 524.917,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 642.0462,
+            "scene_ms": 498.3361,
+            "texture_bytes": 73025248
+          }
+        }
+      ],
+      "identical": [
+        {
+          "frozen-proof": {
+            "interaction_ms": 614.2169,
+            "scene_ms": 460.2295,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 563.3714,
+            "scene_ms": 422.4214,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 620.7941,
+            "scene_ms": 464.7686,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 596.8754,
+            "scene_ms": 449.0601,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 671.7161,
+            "scene_ms": 520.577,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 764.5494,
+            "scene_ms": 504.0031,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 601.5799,
+            "scene_ms": 447.8695,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 561.7273,
+            "scene_ms": 413.124,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 607.6197,
+            "scene_ms": 459.8678,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 615.1435,
+            "scene_ms": 459.3082,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 616.6449,
+            "scene_ms": 456.6842,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 592.0056,
+            "scene_ms": 443.8639,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 613.7393,
+            "scene_ms": 458.6953,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 551.9259,
+            "scene_ms": 415.2416,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 608.2375999999999,
+            "scene_ms": 447.1935,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 570.3336,
+            "scene_ms": 426.682,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 676.9393,
+            "scene_ms": 492.6142,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 558.0029,
+            "scene_ms": 421.2567,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 764.6337000000001,
+            "scene_ms": 562.6429,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 672.1672,
+            "scene_ms": 496.5449,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 643.6853,
+            "scene_ms": 492.3288,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 574.9655,
+            "scene_ms": 432.0668,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 601.6245,
+            "scene_ms": 449.1387,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 553.7273,
+            "scene_ms": 412.749,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 607.8257000000001,
+            "scene_ms": 449.946,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 561.3609,
+            "scene_ms": 416.6907,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 606.6693,
+            "scene_ms": 459.956,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 564.4127000000001,
+            "scene_ms": 419.0649,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 632.5952,
+            "scene_ms": 469.3959,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 611.8007,
+            "scene_ms": 444.363,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 600.9514,
+            "scene_ms": 451.3989,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 568.7315,
+            "scene_ms": 430.2387,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 624.5219,
+            "scene_ms": 475.8993,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 575.7607,
+            "scene_ms": 429.7583,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 609.4156,
+            "scene_ms": 457.5674,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 550.1001,
+            "scene_ms": 411.7874,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 593.0904,
+            "scene_ms": 440.9482,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 569.2791,
+            "scene_ms": 429.8148,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 613.4712999999999,
+            "scene_ms": 453.6583,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 580.2239,
+            "scene_ms": 426.4814,
+            "texture_bytes": 73025248
+          }
+        }
+      ]
+    },
+    "visible": {
+      "drift": [
+        {
+          "frozen-legacy": {
+            "interaction_ms": 628.843,
+            "scene_ms": 585.4629,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 754.8436,
+            "scene_ms": 699.0134,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 647.36,
+            "scene_ms": 605.2679,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 603.4339,
+            "scene_ms": 561.981,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 665.5346,
+            "scene_ms": 622.6355,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 719.5581000000001,
+            "scene_ms": 668.8477,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 644.6062000000001,
+            "scene_ms": 601.0384,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 682.0527,
+            "scene_ms": 638.0439,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 658.4777,
+            "scene_ms": 615.2314,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 677.5264,
+            "scene_ms": 633.2546,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 650.3208,
+            "scene_ms": 599.9033,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 629.1933,
+            "scene_ms": 584.3093,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 726.0168000000001,
+            "scene_ms": 682.243,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 634.2051,
+            "scene_ms": 591.7023,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 666.4507,
+            "scene_ms": 614.552,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 652.2315,
+            "scene_ms": 609.8655,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 648.6057,
+            "scene_ms": 604.7112,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 624.3333,
+            "scene_ms": 584.0046,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 636.2894,
+            "scene_ms": 591.4672,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 678.4129,
+            "scene_ms": 634.3614,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 857.9686999999999,
+            "scene_ms": 805.6311,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 680.7171,
+            "scene_ms": 631.12,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 653.1166,
+            "scene_ms": 604.8679,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 615.5703,
+            "scene_ms": 567.9694,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 796.4429,
+            "scene_ms": 754.2952,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 643.5989,
+            "scene_ms": 601.1863,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 654.5264000000001,
+            "scene_ms": 610.9228,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 687.3941,
+            "scene_ms": 645.2569,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 662.2742999999999,
+            "scene_ms": 619.5119,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 671.3258000000001,
+            "scene_ms": 628.8894,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 699.9387999999999,
+            "scene_ms": 656.0985,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 670.8855,
+            "scene_ms": 629.0803,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 666.5129000000001,
+            "scene_ms": 624.6693,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 636.7378000000001,
+            "scene_ms": 594.8277,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 642.3508,
+            "scene_ms": 588.6331,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 655.9495999999999,
+            "scene_ms": 611.9033,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 650.7369,
+            "scene_ms": 605.8678,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 642.4783,
+            "scene_ms": 599.5806,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 660.9357,
+            "scene_ms": 617.3902,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 672.5205,
+            "scene_ms": 617.3683,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 666.7867,
+            "scene_ms": 623.5466,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 642.9885999999999,
+            "scene_ms": 600.2706,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 653.1699,
+            "scene_ms": 610.3325,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 645.0554000000001,
+            "scene_ms": 598.4749,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 625.9870000000001,
+            "scene_ms": 580.7689,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 660.4692,
+            "scene_ms": 617.0434,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 688.93,
+            "scene_ms": 645.063,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 643.1034000000001,
+            "scene_ms": 600.0972,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 670.7712,
+            "scene_ms": 624.1774,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 679.8336,
+            "scene_ms": 636.7613,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 667.8442,
+            "scene_ms": 625.7786,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 677.3127000000001,
+            "scene_ms": 635.835,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 690.0369000000001,
+            "scene_ms": 638.8337,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 670.6907,
+            "scene_ms": 630.0262,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 685.0378,
+            "scene_ms": 626.7405,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 648.7268,
+            "scene_ms": 607.626,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 717.2607,
+            "scene_ms": 671.0302,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 681.9276000000001,
+            "scene_ms": 637.8413,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 657.4872,
+            "scene_ms": 614.9673,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 643.1528000000001,
+            "scene_ms": 596.0198,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 657.277,
+            "scene_ms": 613.5628,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 667.1042,
+            "scene_ms": 623.2651,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 661.874,
+            "scene_ms": 619.5252,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 678.4014,
+            "scene_ms": 635.967,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 659.7981,
+            "scene_ms": 613.2334,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 632.4970999999999,
+            "scene_ms": 587.7452,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 647.3156,
+            "scene_ms": 603.7904,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 661.167,
+            "scene_ms": 605.9767,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 729.7955,
+            "scene_ms": 688.5526,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 654.6881000000001,
+            "scene_ms": 609.5533,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 767.2823,
+            "scene_ms": 708.8466,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 771.3805000000001,
+            "scene_ms": 714.5392,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 883.2608,
+            "scene_ms": 827.7618,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 720.4115,
+            "scene_ms": 674.7463,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 788.3918,
+            "scene_ms": 735.9942,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 665.9734,
+            "scene_ms": 618.8473,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 730.8684,
+            "scene_ms": 686.4923,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 613.6220999999999,
+            "scene_ms": 571.4621,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "frozen-legacy",
+            "legacy"
+          ]
+        },
+        {
+          "frozen-legacy": {
+            "interaction_ms": 668.9737,
+            "scene_ms": 625.375,
+            "texture_bytes": 62630400
+          },
+          "legacy": {
+            "interaction_ms": 684.6178,
+            "scene_ms": 636.5483,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "frozen-legacy"
+          ]
+        }
+      ],
+      "historical": [
+        {
+          "legacy": {
+            "interaction_ms": 614.1671,
+            "scene_ms": 563.3851,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 1420.1175,
+            "scene_ms": 1243.4018,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 804.2378,
+            "scene_ms": 748.7966,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 896.9427000000001,
+            "scene_ms": 718.9401,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 795.7455,
+            "scene_ms": 739.7965,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 870.7228,
+            "scene_ms": 687.7897,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 743.9005,
+            "scene_ms": 687.9107,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 831.9072,
+            "scene_ms": 651.6254,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 766.4938000000001,
+            "scene_ms": 707.9948,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 906.015,
+            "scene_ms": 725.9653,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 764.6412,
+            "scene_ms": 711.926,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 898.9395999999999,
+            "scene_ms": 714.1614,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 741.7889,
+            "scene_ms": 692.0555,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 822.6494,
+            "scene_ms": 648.1504,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 887.6604,
+            "scene_ms": 828.2551,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 899.6023,
+            "scene_ms": 714.4244,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 669.4699,
+            "scene_ms": 622.114,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 742.1436,
+            "scene_ms": 578.8378,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 806.6307,
+            "scene_ms": 750.7793,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 806.4759,
+            "scene_ms": 637.7127,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 842.6436,
+            "scene_ms": 786.5942,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 835.7774,
+            "scene_ms": 648.346,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 1051.0563,
+            "scene_ms": 991.7292,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 940.0384,
+            "scene_ms": 746.5632,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 852.2244000000001,
+            "scene_ms": 792.8781,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 940.9381000000001,
+            "scene_ms": 756.3355,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 900.216,
+            "scene_ms": 840.9021,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 936.3539000000001,
+            "scene_ms": 748.3681,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 1032.7966999999999,
+            "scene_ms": 974.9952,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 1052.8101,
+            "scene_ms": 857.7242,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 869.4609999999999,
+            "scene_ms": 807.108,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 1023.6603,
+            "scene_ms": 824.3575,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 932.4706,
+            "scene_ms": 869.9054,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 1055.7494,
+            "scene_ms": 841.1504,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 846.5957000000001,
+            "scene_ms": 784.8011,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 857.7094000000001,
+            "scene_ms": 666.4881,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 857.0639,
+            "scene_ms": 799.0456,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 903.2485,
+            "scene_ms": 712.7453,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 843.6689,
+            "scene_ms": 781.7705,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 926.5549000000001,
+            "scene_ms": 736.0248,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 645.2179,
+            "scene_ms": 601.2161,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 718.2206,
+            "scene_ms": 573.8213,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 643.5576,
+            "scene_ms": 599.1714,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 690.9817,
+            "scene_ms": 545.6889,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 632.8928,
+            "scene_ms": 586.9058,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 742.2393,
+            "scene_ms": 588.5955,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 726.6004,
+            "scene_ms": 673.1513,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 941.3732,
+            "scene_ms": 790.9181,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 729.0038,
+            "scene_ms": 680.943,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 734.7855000000001,
+            "scene_ms": 571.2018,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 655.5683,
+            "scene_ms": 613.6378,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 783.2435,
+            "scene_ms": 628.0313,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 655.6856,
+            "scene_ms": 603.368,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 781.2538000000001,
+            "scene_ms": 618.7711,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 675.1007000000001,
+            "scene_ms": 632.6697,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 710.7373,
+            "scene_ms": 561.9069,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 633.1332,
+            "scene_ms": 592.4626,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 771.7109,
+            "scene_ms": 611.6208,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 658.0593,
+            "scene_ms": 616.8354,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 715.5996,
+            "scene_ms": 567.3499,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 646.5069000000001,
+            "scene_ms": 603.431,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 706.5361,
+            "scene_ms": 555.4773,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 699.9307,
+            "scene_ms": 654.405,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 770.0534,
+            "scene_ms": 611.9065,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 687.3126000000001,
+            "scene_ms": 646.7195,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 783.5595,
+            "scene_ms": 626.5491,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 626.0983,
+            "scene_ms": 583.1768,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 731.8664000000001,
+            "scene_ms": 578.4482,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 613.8415,
+            "scene_ms": 570.4286,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 708.2919999999999,
+            "scene_ms": 543.592,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 640.1694,
+            "scene_ms": 600.0268,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 724.2753,
+            "scene_ms": 564.3522,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 636.5774,
+            "scene_ms": 594.4846,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 771.1304,
+            "scene_ms": 609.4451,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 644.9237999999999,
+            "scene_ms": 601.5581,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 734.9985999999999,
+            "scene_ms": 586.1872,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 656.3446,
+            "scene_ms": 614.3758,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "legacy",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 731.5702,
+            "scene_ms": 572.1281,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "legacy": {
+            "interaction_ms": 907.3996999999999,
+            "scene_ms": 863.9348,
+            "texture_bytes": 62630400
+          },
+          "order": [
+            "proof",
+            "legacy"
+          ],
+          "proof": {
+            "interaction_ms": 720.7836,
+            "scene_ms": 569.9221,
+            "texture_bytes": 73025248
+          }
+        }
+      ],
+      "identical": [
+        {
+          "frozen-proof": {
+            "interaction_ms": 1024.5363,
+            "scene_ms": 784.2607,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 881.4584,
+            "scene_ms": 695.771,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 1360.8033,
+            "scene_ms": 1119.3768,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 944.7022,
+            "scene_ms": 749.8574,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 1024.4266,
+            "scene_ms": 784.2515,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 913.3302000000001,
+            "scene_ms": 711.7657,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 1209.817,
+            "scene_ms": 971.2674,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 1069.3337,
+            "scene_ms": 868.265,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 1044.587,
+            "scene_ms": 800.4723,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 925.1179999999999,
+            "scene_ms": 712.7257,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 1037.7804999999998,
+            "scene_ms": 795.6455,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 907.4227,
+            "scene_ms": 703.4435,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 1352.554,
+            "scene_ms": 1107.0508,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 1119.2712,
+            "scene_ms": 916.5417,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 1079.9234999999999,
+            "scene_ms": 835.3614,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 954.9069,
+            "scene_ms": 750.7323,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 1153.2857,
+            "scene_ms": 912.1569,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 898.3924000000001,
+            "scene_ms": 717.3776,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 1077.9009,
+            "scene_ms": 829.4906,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 1196.8486,
+            "scene_ms": 999.2945,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 961.1927000000001,
+            "scene_ms": 736.2745,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 845.9551,
+            "scene_ms": 657.7258,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 934.9239,
+            "scene_ms": 730.2847,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 853.5473000000001,
+            "scene_ms": 666.3078,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 804.3658,
+            "scene_ms": 646.0856,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 693.0228,
+            "scene_ms": 551.0313,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 751.4891,
+            "scene_ms": 591.0765,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 946.8284,
+            "scene_ms": 806.3442,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 788.0796,
+            "scene_ms": 615.8818,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 707.1186,
+            "scene_ms": 556.7756,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 764.86,
+            "scene_ms": 605.514,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 686.4145000000001,
+            "scene_ms": 543.5533,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 749.7689,
+            "scene_ms": 589.4147,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 703.5689,
+            "scene_ms": 552.0504,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 762.7854,
+            "scene_ms": 603.3854,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 774.8509,
+            "scene_ms": 617.5286,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 774.7318,
+            "scene_ms": 613.6017,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 721.4813,
+            "scene_ms": 564.0059,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 743.0389,
+            "scene_ms": 576.7941,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 725.0648,
+            "scene_ms": 576.558,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 768.479,
+            "scene_ms": 606.5465,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 776.0853,
+            "scene_ms": 596.7253,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 1003.1884,
+            "scene_ms": 792.5677,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 901.7135000000001,
+            "scene_ms": 711.0539,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 947.6204,
+            "scene_ms": 762.576,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 826.47,
+            "scene_ms": 660.2171,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 804.9457,
+            "scene_ms": 641.3826,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 754.8994,
+            "scene_ms": 602.5965,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 820.7764,
+            "scene_ms": 658.0591,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 752.9227,
+            "scene_ms": 580.6427,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 792.9294,
+            "scene_ms": 633.7116,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 750.3759,
+            "scene_ms": 599.9477,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 775.5606,
+            "scene_ms": 604.1715,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 760.4754,
+            "scene_ms": 613.6626,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 802.5571,
+            "scene_ms": 642.0009,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 736.4946,
+            "scene_ms": 572.5099,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 798.0990999999999,
+            "scene_ms": 637.3964,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 765.3562,
+            "scene_ms": 600.8819,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 854.1405,
+            "scene_ms": 686.5155,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 767.5665,
+            "scene_ms": 591.2046,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 972.3085,
+            "scene_ms": 797.2019,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 749.1213,
+            "scene_ms": 597.0225,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 810.029,
+            "scene_ms": 649.7528,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 762.8665,
+            "scene_ms": 609.5314,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 768.5216,
+            "scene_ms": 598.8469,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 844.9649000000001,
+            "scene_ms": 663.7739,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 822.5782,
+            "scene_ms": 655.4527,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 752.9558,
+            "scene_ms": 598.7714,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 803.2117000000001,
+            "scene_ms": 639.5279,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 799.1850000000001,
+            "scene_ms": 604.9269,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 844.2579,
+            "scene_ms": 674.6555,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 800.4073,
+            "scene_ms": 638.5654,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 773.2775999999999,
+            "scene_ms": 598.8308,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 967.1342000000001,
+            "scene_ms": 762.4409,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 1029.4768,
+            "scene_ms": 851.1016,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 923.6634,
+            "scene_ms": 727.0986,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 788.47,
+            "scene_ms": 611.7314,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "frozen-proof",
+            "proof"
+          ],
+          "proof": {
+            "interaction_ms": 747.7149000000001,
+            "scene_ms": 583.6285,
+            "texture_bytes": 73025248
+          }
+        },
+        {
+          "frozen-proof": {
+            "interaction_ms": 791.0308,
+            "scene_ms": 627.553,
+            "texture_bytes": 93956608
+          },
+          "order": [
+            "proof",
+            "frozen-proof"
+          ],
+          "proof": {
+            "interaction_ms": 813.2360000000001,
+            "scene_ms": 622.3241,
+            "texture_bytes": 73025248
+          }
+        }
+      ]
+    }
+  },
+  "conditions": {
+    "browser": "153.0.8010.12",
+    "browser_cache": "Fresh contexts, shared process, no-store HTTP; OS cache retained",
+    "gpu_residency": "Not measured",
+    "machine": "AMD64",
+    "os": "Windows-11-10.0.26320-SP0",
+    "physical_input": "Not measured",
+    "viewport": "1280x720",
+    "windows": "Fresh SDL processes; D3D11; OS cache retained"
+  },
+  "control": {
+    "assets_sha256": "f53929cc658072bb7299527f7e0c41991309e28816e42c8dad3d4b543d520d47",
+    "controls_sha256": "bd75da7be5db30a73a73717b5683459bc1243096a271dfc7c20fef3e553673fa",
+    "instrumented_exe_sha256": "5e0f5ef9e5e41d7f35f3914f4d54f80f4659846eb0ff2db08cd2167d2a385483",
+    "revision": "ade4033feae9d24afe7635ee5d7cbeffc1ae060b"
+  },
+  "raw_sha256": {
+    "browser": "7858cecad66b70fda8c137bcd79bc06874ce7de0277b7219c13df1d63e5009af",
+    "hidden": "95754ae0ae29dcd9a0b70f7e099d8d2fe1a5c13720cb16b133e48a0f1424f965",
+    "visible": "e2a006a8062dadaee301e392f77a8f30408c4b6e021fe66c76e9e4f5209cae34"
+  },
+  "schema": 1,
+  "statistics": {
+    "browser": {
+      "drift": {
+        "interaction_ms": {
+          "candidate": {
+            "max": 624.8999999910593,
+            "median": 527.3999999985099,
+            "p95": 608.8999999910593
+          },
+          "control": {
+            "max": 640.0,
+            "median": 521.8500000014901,
+            "p95": 613.0
+          },
+          "paired": {
+            "high": 1.0452532254524283,
+            "low": 0.9842972041307287,
+            "pairs": 20,
+            "ratio": 1.0106352400057563,
+            "resamples": 10000,
+            "seed": 604
+          }
+        },
+        "scene_ms": {
+          "candidate": {
+            "max": 374.8999999910593,
+            "median": 295.1499999985099,
+            "p95": 369.8999999910593
+          },
+          "control": {
+            "max": 373.20000000298023,
+            "median": 288.95000000298023,
+            "p95": 354.09999999403954
+          },
+          "paired": {
+            "high": 1.056701030884556,
+            "low": 0.9854222519810529,
+            "pairs": 20,
+            "ratio": 1.0214569994651868,
+            "resamples": 10000,
+            "seed": 604
+          }
+        }
+      },
+      "historical": {
+        "interaction_ms": {
+          "candidate": {
+            "max": 879.5,
+            "median": 620.7000000104308,
+            "p95": 850.0
+          },
+          "control": {
+            "max": 947.9999999850988,
+            "median": 535.1499999985099,
+            "p95": 890.5999999940395
+          },
+          "paired": {
+            "high": 1.2119166988184027,
+            "low": 1.1177912996414856,
+            "pairs": 20,
+            "ratio": 1.159861721035521,
+            "resamples": 10000,
+            "seed": 604
+          }
+        },
+        "scene_ms": {
+          "candidate": {
+            "max": 521.7000000029802,
+            "median": 376.80000000447035,
+            "p95": 513
+          },
+          "control": {
+            "max": 553.6999999880791,
+            "median": 291.4999999925494,
+            "p95": 497
+          },
+          "paired": {
+            "high": 1.3393728222684993,
+            "low": 1.2198731501137519,
+            "pairs": 20,
+            "ratio": 1.2926243568236746,
+            "resamples": 10000,
+            "seed": 604
+          }
+        }
+      },
+      "identical": {
+        "interaction_ms": {
+          "candidate": {
+            "max": 625.3999999910593,
+            "median": 593.1500000059605,
+            "p95": 619.2999999821186
+          },
+          "control": {
+            "max": 593.2000000029802,
+            "median": 523.9499999880791,
+            "p95": 553.2000000178814
+          },
+          "paired": {
+            "high": 1.1838587390398692,
+            "low": 1.1041296001380827,
+            "pairs": 20,
+            "ratio": 1.1320736711889605,
+            "resamples": 10000,
+            "seed": 604
+          }
+        },
+        "scene_ms": {
+          "candidate": {
+            "max": 403.8999999910593,
+            "median": 369.45000000298023,
+            "p95": 389.5
+          },
+          "control": {
+            "max": 347,
+            "median": 297.15000000596046,
+            "p95": 323.40000000596046
+          },
+          "paired": {
+            "high": 1.3126416739527829,
+            "low": 1.1961785537921046,
+            "pairs": 20,
+            "ratio": 1.2433114588442522,
+            "resamples": 10000,
+            "seed": 604
+          }
+        }
+      }
+    },
+    "hidden": {
+      "drift": {
+        "interaction_ms": {
+          "candidate": {
+            "max": 572.0213,
+            "median": 493.5111,
+            "p95": 515.4394
+          },
+          "control": {
+            "max": 609.5271,
+            "median": 500.8569,
+            "p95": 515.7642999999999
+          },
+          "paired": {
+            "high": 1.0068764416900629,
+            "low": 0.9750800051449873,
+            "pairs": 20,
+            "ratio": 0.9853335353870537,
+            "resamples": 10000,
+            "seed": 604
+          }
+        },
+        "scene_ms": {
+          "candidate": {
+            "max": 529.694,
+            "median": 453.54395,
+            "p95": 476.2858
+          },
+          "control": {
+            "max": 561.2237,
+            "median": 461.1599,
+            "p95": 471.8314
+          },
+          "paired": {
+            "high": 1.0117696368366524,
+            "low": 0.9706438084108625,
+            "pairs": 20,
+            "ratio": 0.9834852293098337,
+            "resamples": 10000,
+            "seed": 604
+          }
+        }
+      },
+      "historical": {
+        "interaction_ms": {
+          "candidate": {
+            "max": 759.3916999999999,
+            "median": 569.0308,
+            "p95": 734.5116
+          },
+          "control": {
+            "max": 620.8641,
+            "median": 494.5596,
+            "p95": 614.5233000000001
+          },
+          "paired": {
+            "high": 1.1683996143012014,
+            "low": 1.1176487199214868,
+            "pairs": 20,
+            "ratio": 1.1505808400039146,
+            "resamples": 10000,
+            "seed": 604
+          }
+        },
+        "scene_ms": {
+          "candidate": {
+            "max": 590.4725,
+            "median": 422.1399,
+            "p95": 534.9556
+          },
+          "control": {
+            "max": 569.2175,
+            "median": 453.93395,
+            "p95": 543.6561
+          },
+          "paired": {
+            "high": 0.9488405787080497,
+            "low": 0.9104550566348049,
+            "pairs": 20,
+            "ratio": 0.929958862957926,
+            "resamples": 10000,
+            "seed": 604
+          }
+        }
+      },
+      "identical": {
+        "interaction_ms": {
+          "candidate": {
+            "max": 764.5494,
+            "median": 569.8063500000001,
+            "p95": 672.1672
+          },
+          "control": {
+            "max": 764.6337000000001,
+            "median": 613.6052999999999,
+            "p95": 676.9393
+          },
+          "paired": {
+            "high": 0.952734519835349,
+            "low": 0.9162368332030083,
+            "pairs": 20,
+            "ratio": 0.9286203199353071,
+            "resamples": 10000,
+            "seed": 604
+          }
+        },
+        "scene_ms": {
+          "candidate": {
+            "max": 504.0031,
+            "median": 428.22015,
+            "p95": 496.5449
+          },
+          "control": {
+            "max": 562.6429,
+            "median": 459.28155,
+            "p95": 520.577
+          },
+          "paired": {
+            "high": 0.9522809694639343,
+            "low": 0.9136019052298989,
+            "pairs": 20,
+            "ratio": 0.9323695889808767,
+            "resamples": 10000,
+            "seed": 604
+          }
+        }
+      }
+    },
+    "visible": {
+      "drift": {
+        "interaction_ms": {
+          "candidate": {
+            "max": 771.3805000000001,
+            "median": 663.5702,
+            "p95": 720.4115
+          },
+          "control": {
+            "max": 883.2608,
+            "median": 663.90445,
+            "p95": 796.4429
+          },
+          "paired": {
+            "high": 1.018184293110863,
+            "low": 0.9734055347229735,
+            "pairs": 40,
+            "ratio": 0.9994965389974416,
+            "resamples": 10000,
+            "seed": 604
+          }
+        },
+        "scene_ms": {
+          "candidate": {
+            "max": 714.5392,
+            "median": 617.20585,
+            "p95": 674.7463
+          },
+          "control": {
+            "max": 827.7618,
+            "median": 619.51855,
+            "p95": 754.2952
+          },
+          "paired": {
+            "high": 1.0203963636648115,
+            "low": 0.9732446993465681,
+            "pairs": 40,
+            "ratio": 0.9962669398680638,
+            "resamples": 10000,
+            "seed": 604
+          }
+        }
+      },
+      "historical": {
+        "interaction_ms": {
+          "candidate": {
+            "max": 1420.1175,
+            "median": 795.0177,
+            "p95": 1052.8101
+          },
+          "control": {
+            "max": 1051.0563,
+            "median": 727.8021,
+            "p95": 932.4706
+          },
+          "paired": {
+            "high": 1.1903103948748874,
+            "low": 1.0403376216602864,
+            "pairs": 40,
+            "ratio": 1.0923542265129491,
+            "resamples": 10000,
+            "seed": 604
+          }
+        },
+        "scene_ms": {
+          "candidate": {
+            "max": 1243.4018,
+            "median": 632.8720000000001,
+            "p95": 841.1504
+          },
+          "control": {
+            "max": 991.7292,
+            "median": 677.04715,
+            "p95": 869.9054
+          },
+          "paired": {
+            "high": 1.011419998266273,
+            "low": 0.8814679988752523,
+            "pairs": 40,
+            "ratio": 0.934753214750258,
+            "resamples": 10000,
+            "seed": 604
+          }
+        }
+      },
+      "identical": {
+        "interaction_ms": {
+          "candidate": {
+            "max": 1196.8486,
+            "median": 799.79615,
+            "p95": 1069.3337
+          },
+          "control": {
+            "max": 1360.8033,
+            "median": 815.4027,
+            "p95": 1209.817
+          },
+          "paired": {
+            "high": 1.0399267084190045,
+            "low": 0.8811827008574985,
+            "pairs": 40,
+            "ratio": 0.9808603160131798,
+            "resamples": 10000,
+            "seed": 604
+          }
+        },
+        "scene_ms": {
+          "candidate": {
+            "max": 999.2945,
+            "median": 619.92635,
+            "p95": 868.265
+          },
+          "control": {
+            "max": 1119.3768,
+            "median": 652.60275,
+            "p95": 971.2674
+          },
+          "paired": {
+            "high": 1.021579129785974,
+            "low": 0.8803042886858096,
+            "pairs": 40,
+            "ratio": 0.9499291107798733,
+            "resamples": 10000,
+            "seed": 604
+          }
+        }
+      }
+    }
+  },
+  "windows_memory": {
+    "hidden": {
+      "legacy": {
+        "texture_bytes": 62630400
+      },
+      "proof": {
+        "texture_bytes": 73025248
+      }
+    },
+    "visible": {
+      "legacy": {
+        "texture_bytes": 62630400
+      },
+      "proof": {
+        "texture_bytes": 73025248
+      }
+    }
+  }
+}

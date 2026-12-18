@@ -7,6 +7,7 @@ import {fileURLToPath} from "node:url";
 import {chromium} from "playwright";
 
 const [siteArg, proofArg, evidenceArg, mode, mutationArg, nativeArg] = process.argv.slice(2);
+const requireBuiltModule=process.argv.includes("--require-built-module");
 if (!siteArg || !proofArg || !evidenceArg) throw Error("Usage: node presentation_wasm_smoke.mjs <site> <proof> <evidence> [--performance]");
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 const site=path.resolve(siteArg), proof=path.resolve(proofArg), evidence=path.resolve(evidenceArg);
@@ -25,7 +26,8 @@ const server=createServer(async(req,res)=>{
       res.end('<!doctype html><link rel="stylesheet" href="./woodland/woodland.css"><style>body{margin:0;background:#111}#stage{width:100vw;height:100vh}</style><div id="stage" class="woodland-viewport"></div>'); return;
     }
     let file;
-    if (!packaged && name==="woodland/presentation_wasm.mjs") file=path.join(root,"web/play/woodland/presentation_wasm.mjs");
+    if (!packaged && name==="woodland/presentation_wasm.mjs") file=requireBuiltModule
+      ? path.join(site,"woodland/presentation_wasm.mjs") : path.join(root,"web/play/woodland/presentation_wasm.mjs");
     else if (name==="proof/presentation_test_entry.mjs") file=path.join(root,"tests_graphics/presentation_test_entry.mjs");
     else if (name==="proof/presentation_benchmark.mjs") file=path.join(root,"tests_graphics/presentation_benchmark.mjs");
     else {
@@ -49,7 +51,7 @@ const server=createServer(async(req,res)=>{
 await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
 const base=`http://127.0.0.1:${server.address().port}/`;
 const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
-  args:mode==="--performance"?["--enable-precise-memory-info"]:[]});
+  args:["--performance","--p6-warm","--p6-soak"].includes(mode)?["--enable-precise-memory-info"]:[]});
 await mkdir(evidence,{recursive:true});
 try {
   if (mode==="--packaged") {
@@ -94,6 +96,17 @@ try {
     assert.notEqual(actor(wasm.baseline).x,actor(wasm.pivot).x,"Pivot edit did not propagate");
     assert.notEqual(actor(wasm.baseline).frame,actor(wasm.timing).frame,"Timing edit did not propagate");
     console.log("DD_PRESENTATION|SHARED_EDIT|PASS|pivot,timing"); await page.close();
+  } else if (mode==="--p6-warm" || mode==="--p6-soak") {
+    const pairs=Number(mutationArg), seconds=Number(nativeArg);
+    assert.ok(Number.isSafeInteger(pairs) && pairs>0 && Number.isSafeInteger(seconds) && seconds>0);
+    const page=await browser.newPage({viewport:{width:1280,height:720}});
+    await page.goto(base+"proof-test");
+    const result=await page.evaluate(async({test,source,pairs,seconds})=>{
+      const {runBenchmark}=await import("/proof/presentation_benchmark.mjs");
+      return runBenchmark(test,source,{pairs,seconds});
+    },{test:reference.cases[0],source:inputs.inputs[0],pairs,seconds});
+    await writeFile(path.join(evidence,"performance.json"),JSON.stringify({...result,browser:browser.version()},null,2)+"\n");
+    console.log("DD_PRESENTATION|P6_BROWSER_TIMED|COMPLETE|"+mode); await page.close();
   } else if (mode==="--performance" || mode==="--cold" || mode==="--cold-detail") {
     const cold=[];
     for (let i=0;i<5;i++) for (const target of i%2?["wasm","legacy"]:["legacy","wasm"]) {

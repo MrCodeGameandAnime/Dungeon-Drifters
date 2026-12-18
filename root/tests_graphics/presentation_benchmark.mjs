@@ -8,11 +8,12 @@ function stats(values) {
 }
 
 // Matched real-time runs alternate order to reduce warm-up and thermal bias.
-export async function runBenchmark(test,source) {
+export async function runBenchmark(test,source,{pairs=5,seconds=60}={}) {
+  if (!Number.isSafeInteger(pairs) || pairs<1 || !Number.isSafeInteger(seconds) || seconds<1) throw Error("Invalid benchmark duration");
   const stage=document.querySelector("#stage"), rt=await loadPresentation(new URL("/proof/",location.href));
   const actors=test.actors, event=source.event, runs=[];
   async function run(mode,seconds) {
-    const frames=[],sample=[],paint=[],plans=[],feedback=[];
+    const frames=[],sample=[],paint=[],plans=[],feedback=[],response=[],complete=[],ready=[];
     let failure="";
     const diag=d=>{
       if (d.type==="fallback") failure=d.reason;
@@ -33,18 +34,29 @@ export async function runBenchmark(test,source) {
     requestAnimationFrame(tick);
     const stop=new AbortController(), timer=setTimeout(()=>stop.abort(),seconds*1000);
     const start=performance.now();
+    const actor=()=>[...stage.querySelectorAll(".woodland-layer")].find(l=>l.dataset.layer===event.actor_instance_id);
+    let actions=0;
     while (!stop.signal.aborted) {
-      const input=performance.now();
-      await scene.play(event,()=>feedback.push(performance.now()-input),stop.signal,false);
+      const idle=actor()?.dataset.clip, input=performance.now(); let first=null, hit=null;
+      const observer=new MutationObserver(()=>{
+        if (first===null && actor()?.dataset.clip && actor().dataset.clip!==idle) first=performance.now()-input;
+      });
+      observer.observe(stage,{subtree:true,attributes:true,attributeFilter:["data-clip"],childList:true});
+      await scene.play(event,()=>{hit=performance.now()-input;feedback.push(hit);},stop.signal,false);
+      const elapsed=performance.now()-input; observer.disconnect();
+      if (first!==null) { response.push(first); actions++; }
+      if (hit!==null) { complete.push(elapsed); ready.push(elapsed); }
     }
     const elapsed=performance.now()-start;
     running=false; clearTimeout(timer); scene.dispose();
     if (failure) throw Error(failure);
     const frame=stats(frames), nominal=frame?.median??16.67;
-    return {mode,elapsed,startup,frame,missed:frames.reduce((n,t)=>n+Math.max(0,Math.round(t/nominal)-1),0),
+    const missed=frames.reduce((n,t)=>n+Math.max(0,Math.round(t/nominal)-1),0);
+    return {mode,elapsed,seconds:elapsed/1000,actions,startup,frame,missed,
+      missed_fraction:missed/(frames.length+missed||1),response:stats(response),completion:stats(complete),nextReady:stats(ready),
       sampleBridge:stats(sample),paint:stats(paint),plan:stats(plans),feedback:stats(feedback),peakJsBytes:peak,wasmBytes:rt.memoryBytes()};
   }
-  for (let i=0;i<5;i++) for (const mode of i%2?["wasm","legacy"]:["legacy","wasm"]) runs.push(await run(mode,60));
+  for (let i=0;i<pairs;i++) for (const mode of i%2?["wasm","legacy"]:["legacy","wasm"]) runs.push(await run(mode,seconds));
   rt.dispose();
   const legacy=runs.filter(r=>r.mode==="legacy"), wasm=runs.filter(r=>r.mode==="wasm");
   return {runs,summary:{legacyFrameP95:stats(legacy.map(r=>r.frame.p95)),

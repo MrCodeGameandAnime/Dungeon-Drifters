@@ -9,6 +9,10 @@ import {chromium} from "playwright";
 const [siteArg, proofArg, outArg, ...flags] = process.argv.slice(2);
 if (!siteArg || !proofArg || !outArg) throw Error("Usage: p6_startup.mjs <site> <proof> <new-output> [--faults]");
 const site=path.resolve(siteArg), proof=path.resolve(proofArg), out=path.resolve(outArg);
+const option=name=>flags.find(f=>f.startsWith(`--${name}=`))?.slice(name.length+3);
+const frozenSite=option("frozen-site"), frozenProof=option("frozen-proof");
+const pairs=Number(option("pairs")??5);
+if (!Number.isSafeInteger(pairs) || pairs<1 || pairs>40) throw Error("Invalid pair count");
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 const fixture=JSON.parse(await readFile(path.join(root,"presentation/tests/fixtures/browser-reference.json")));
 const input=JSON.parse(await readFile(path.join(root,"presentation/tests/fixtures/browser-reference.inputs.json")));
@@ -24,8 +28,11 @@ const server=createServer(async(req,res)=>{
       res.end('<!doctype html><link rel="stylesheet" href="/woodland/woodland.css"><style>body{margin:0}#stage{width:100vw;height:100vh}</style><div id="stage" class="woodland-viewport"></div>');
       return;
     }
-    const isProof=name.startsWith("/presentation-proof/");
-    const base=isProof?proof:site, relative=name.slice(isProof?"/presentation-proof/".length:1);
+    const prefix=["/control-proof/","/control/","/presentation-proof/"].find(p=>name.startsWith(p));
+    const base=prefix==="/control-proof/"?frozenProof:prefix==="/control/"?frozenSite:
+      prefix==="/presentation-proof/"?proof:site;
+    if (!base) throw Error("Missing frozen control");
+    const relative=name.slice(prefix?.length??1);
     const file=path.resolve(base,relative), rel=path.relative(base,file);
     if (rel.startsWith("..") || path.isAbsolute(rel)) throw Error("Invalid path");
     const bytes=await readFile(file);
@@ -40,7 +47,11 @@ const url=`http://127.0.0.1:${server.address().port}/probe`;
 const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 
 async function trial(arm, instrument, fault="") {
-  const context=await browser.newContext({viewport:{width:1280,height:720}}), page=await context.newPage();
+  const processStart=performance.now();
+  const isolated=flags.includes("--fresh-process") ? await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}) : null;
+  const launchMs=isolated?performance.now()-processStart:null;
+  const context=await (isolated??browser).newContext({viewport:{width:1280,height:720}}), page=await context.newPage();
+  try {
   const offset=requests.length, errors=[];
   page.on("pageerror",error=>errors.push(String(error)));
   await page.addInitScript(({instrument,fault})=>{
@@ -95,13 +106,18 @@ async function trial(arm, instrument, fault="") {
       return sync("parse",()=>parse.call(this,text,...args),String(text.length));
     };
   },{instrument,fault});
+  const navigationStart=performance.now();
   await page.goto(url);
+  const navigationMs=performance.now()-navigationStart;
+  const launchToDispatch=performance.now()-processStart;
   const result=await page.evaluate(async({arm,instrument,test,event})=>{
     const p=window.__p6, stage=document.querySelector("#stage"), diagnostics=[];
     p.begin(); let scene, runtime;
-    if (arm==="proof") {
-      const mod=await p.asyncSpan("module.import",()=>import("/woodland/presentation_wasm.mjs"));
-      const promise=p.asyncSpan("runtime.load",()=>mod.loadPresentation(new URL("/presentation-proof/",location.href)))
+    if (arm==="proof" || arm==="frozen-proof") {
+      const prefix=arm==="frozen-proof"?"/control":"";
+      const mod=await p.asyncSpan("module.import",()=>import(`${prefix}/woodland/presentation_wasm.mjs`));
+      let loading;
+      const promise=p.asyncSpan("runtime.load",()=>loading=mod.loadPresentation(new URL(arm==="frozen-proof"?"/control-proof/":"/presentation-proof/",location.href)))
         .then(rt=>{
           runtime=rt;
           return {...rt,createPlan(input) {
@@ -118,7 +134,7 @@ async function trial(arm, instrument, fault="") {
         });
       scene=mod.createPresentationScene(stage,test.actors,test.sceneId,promise,d=>diagnostics.push(d));
     } else {
-      const mod=await p.asyncSpan("module.import",()=>import("/woodland/scene.mjs"));
+      const mod=await p.asyncSpan("module.import",()=>import(arm==="frozen-legacy"?"/control/woodland/scene.mjs":"/woodland/scene.mjs"));
       scene=mod.createScene(stage,test.actors,test.sceneId);
     }
     await p.asyncSpan("scene.start",()=>scene.start());
@@ -141,7 +157,11 @@ async function trial(arm, instrument, fault="") {
   },{arm,instrument,test,event});
   assert.deepEqual(errors,[]); assert.equal(result.feedback,1);
   result.requests=requests.slice(offset); result.fault=fault;
-  await context.close(); return result;
+  result.navigation_ms=navigationMs; result.process_launch_ms=launchMs;
+  result.launch_to_scene_ms=(isolated?launchToDispatch:navigationMs)+result.ready_ms;
+  result.launch_to_interaction_ms=result.launch_to_scene_ms+result.first_pose_ms;
+  return result;
+  } finally { await context.close(); await isolated?.close(); }
 }
 
 // Diagnostic only: move one named cost outside the clock. These are not
@@ -215,14 +235,30 @@ async function integrityProbe() {
 }
 
 try {
-  if (flags.includes("--diagnostics-only")) {
+  if (flags.includes("--cold-only")) {
+    if (!frozenSite || !frozenProof) throw Error("Cold qualification requires frozen controls");
+    const comparisons={};
+    for (const [name,arms] of Object.entries({historical:["legacy","proof"],
+      identical:["frozen-proof","proof"],drift:["frozen-legacy","legacy"]})) {
+      const samples=[];
+      for (let i=0;i<pairs;i++) {
+        const order=i%2?[...arms].reverse():arms;
+        const pair={order};
+        for (const arm of order) pair[arm]=await trial(arm,false);
+        samples.push(pair);
+      }
+      comparisons[name]=samples;
+    }
+    await writeFile(path.join(out,"browser-cold.json"),JSON.stringify({browser:browser.version(),pairs,
+      conditions:flags.includes("--fresh-process")?"Fresh browser process, no-store HTTP; OS cache retained":"Fresh contexts, shared process, no-store HTTP; OS cache retained",comparisons},null,2)+"\n");
+  } else if (flags.includes("--diagnostics-only")) {
     const variants=[];
     for (const name of ["module","bundle","decoded","resident"]) variants.push(await variant(name));
     const integrity=await integrityProbe();
     await writeFile(path.join(out,"browser-diagnostics.json"),JSON.stringify({browser:browser.version(),variants,integrity},null,2)+"\n");
   } else {
   const controls=[], tracedRuns=[];
-  for (let i=0;i<5;i++) {
+  for (let i=0;i<pairs;i++) {
     for (const arm of i%2?["proof","legacy"]:["legacy","proof"]) controls.push(await trial(arm,false));
     tracedRuns.push(await trial("proof",true));
   }

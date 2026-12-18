@@ -1,0 +1,43 @@
+diff --git a/root/web/play/woodland/presentation_wasm.mjs b/root/web/play/woodland/presentation_wasm.mjs
+index bb4a217..96c721c 100644
+--- a/root/web/play/woodland/presentation_wasm.mjs
++++ b/root/web/play/woodland/presentation_wasm.mjs
+@@ -50,26 +50,30 @@ export async function loadPresentation(base = new URL("../presentation-proof/",
+   base = new URL(base);
+   const manifest = parse(await fetchBytes(new URL("manifest.json", base), signal));
+   if (manifest.schema !== 1 || manifest.sdk !== "7.0.5") throw Error("Unsupported presentation package");
+-  const names = ["bundle.json","assets.browser.json","present.mjs","present.wasm"];
+   // Compile while the remaining package files are being verified. Nothing is
+-  // instantiated until the complete package has passed its digest checks.
++  // used for a scene until the complete package has passed its digest checks.
+   const compiled = fetchBytes(new URL("present.wasm", base), signal).then(async bytes=>{
+     const [hash, module] = await Promise.all([crypto.subtle.digest("SHA-256", bytes), WebAssembly.compile(bytes)]);
+     const actual=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");
+     if (actual!==manifest.files["present.wasm"]) throw Error("Presentation resource changed: present.wasm");
+     return module;
+   });
+-  const [bundleBytes, mapBytes, glueBytes, wasm] = await Promise.all([
+-    ...names.slice(0,3).map(name=>verified(new URL(name, base), manifest.files[name], signal)), compiled,
++  // Import only the verified glue, but overlap its initialization with the
++  // independent bundle and asset-map checks.
++  const glue=verified(new URL("present.mjs",base),manifest.files["present.mjs"],signal)
++    .then(bytes=>importVerified(bytes,manifest.files["present.mjs"]));
++  const initialized=Promise.all([glue,compiled]).then(async ([{default:createModule},wasm])=>
++    createModule({instantiateWasm(imports,receive) {
++      const instance=new WebAssembly.Instance(wasm,imports); receive(instance,wasm); return instance.exports;
++    }}));
++  const [bundleBytes, mapBytes, module] = await Promise.all([
++    verified(new URL("bundle.json",base),manifest.files["bundle.json"],signal),
++    verified(new URL("assets.browser.json",base),manifest.files["assets.browser.json"],signal), initialized,
+   ]);
+   const bundle = parse(bundleBytes), assets = parse(mapBytes);
+   if (bundle.schema !== 1) throw Error("Unsupported presentation bundle");
+   for (const [key, clip] of Object.entries(bundle.clips))
+     if (assets[key]?.sha256 !== clip.sha256) throw Error(`Invalid presentation asset: ${key}`);
+-  const {default:createModule}=await importVerified(glueBytes,manifest.files["present.mjs"]);
+-  const module = await createModule({instantiateWasm(imports, receive) {
+-    const instance=new WebAssembly.Instance(wasm, imports); receive(instance, wasm); return instance.exports;
+-  }});
+   function withBytes(bytes, callback) {
+     const ptr = module._malloc(bytes.length || 1);
+     if (!ptr) throw Error("Presentation allocation failed");
