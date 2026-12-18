@@ -90,8 +90,8 @@ cancel(generation) -> invalidate any pending host deliveries
 release(handle) -> free owned storage
 ~~~
 
-- [ ] Keep sample side-effect free. An undersized buffer cannot consume a cue or partially update a cursor. Use a fresh cursor per playback generation. Track immutable plan data separately from mutable playback and ready assets. Log the first mismatched field with fixture, timestamp, owner, expected and actual.
-- [ ] Supply a documented native test executable and CTest entries. Proposed build from root/ after implementation:
+- [x] Keep sample side-effect free. An undersized buffer cannot consume a cue or partially update a cursor. Use a fresh cursor per playback generation. Track immutable plan data separately from mutable playback and ready assets. Log the first mismatched field with fixture, timestamp, owner, expected and actual.
+- [x] Supply a documented native test executable and CTest entries. Proposed build from root/ after implementation:
 
 ~~~powershell
 cmake -S presentation -B native/out/presentation-proof
@@ -121,11 +121,35 @@ in `root/presentation/README.md`.
 
 **Handoff:** the browser paints evaluator packets without recalculating choreography, with startup, memory, bridge cost and fallback results recorded alongside the control. Hold adoption if the module cannot load safely or exceeds the agreed performance screen.
 
-- [ ] Compile the exact same target using a pinned Emscripten SDK. Document the version and flags. Use modularized ES output, explicit C exports, one module instance and no threads. Add an opt-in test entry and `web/play/woodland/` adapter. Load once, transfer bundle and event input once per change, and read a bounded contiguous packet each frame. Refresh typed-array views after allocations or memory growth. No per-picture calls or per-frame JSON parse.
-- [ ] Run the fixtures in actual Chromium alongside Pyodide. Compare Wasm packets against native and the independent reference. Bind the existing DOM image cache to explicit frame/rect instructions. Do not invoke legacy frameAt, routing or placement again in candidate mode. Keep DOM controls, aria announcements and targeting. Test hidden tabs, late fetch, disposal, reload, failed module load, stale bundle and fallback without resubmission.
-- [ ] Verify published-style relative URLs, Wasm MIME handling and existing deployment policy on the built site. Record module bytes, cold start, memory and first interaction separately. Disable the experimental path when unavailable. Keep the original reference path executable.
+- [x] Compile the exact same target using a pinned Emscripten SDK. Document the version and flags. Use modularized ES output, explicit C exports, one module instance and no threads. Add an opt-in test entry and `web/play/woodland/` adapter. Load once, transfer bundle and event input once per change, and read a bounded contiguous packet each frame. Refresh typed-array views after allocations or memory growth. No per-picture calls or per-frame JSON parse.
+- [x] Run the fixtures in actual Chromium alongside Pyodide. Compare Wasm packets against native and the independent reference. Bind the existing DOM image cache to explicit frame/rect instructions. Do not invoke legacy frameAt, routing or placement again in candidate mode. Keep DOM controls, aria announcements and targeting. Test hidden tabs, late fetch, disposal, reload, failed module load, stale bundle and fallback without resubmission.
+- [x] Verify published-style relative URLs, Wasm MIME handling and existing deployment policy on the built site. Record module bytes, cold start, memory and first interaction separately. Disable the experimental path when unavailable. Keep the original reference path executable.
 
 **Pass** when all reference samples and browser input/recovery checks pass and failure returns the player to a usable scene.
+
+### P3 evidence
+
+**PASS for the bounded browser proof; rollout performance flag retained.** Emscripten
+7.0.5 revision `8a4769663e53a3b44b1da03809cb079b45e032a4` produced a 213,400-byte
+Wasm module, SHA-256 `b5e1f25ae980f880398d101d7c2e7271a88c1f07c40710e7db83b1f3c8acd3e6`.
+The bundle is `079779fe6e3ae5aac18c0bac037dafa9ff0c0b45e0ea76301ef299dc61091da5`;
+it adds the two existing Goblin actions needed for the live encounter. Native and
+Wasm agree on separately edited pivot and timing packages. All 68 browser samples
+and three cues pass (maximum 0.004697 logical px); the two live Pyodide journeys
+match P0 in 7 and 5 submissions. The browser checks cover 100 disposal cycles,
+late failure, stale or missing packages, and relative-path reload with Wasm MIME.
+Captures and raw data are in ignored `root/native/out/presentation-proof-p3-*`.
+
+Five alternating 60-second pairs on Edge 160.0.4443.21 gave 16.9 ms p95 frames
+for both paths, 0.1 ms p95 sample/bridge and 0.3 ms p95 paint. The Wasm heap is
+16,908,288 bytes. Five fresh contexts had median startup 296.1 ms legacy versus
+375.4 ms Wasm (+26.8%); observed maxima were 529.3 and 496.7 ms. Earlier runs
+also showed variable tails. Parallel loading reduced avoidable serial work but
+did not remove the median regression. This is a rollout flag, not a frame-cost
+failure. Full per-run frame, missed-refresh, feedback, plan and memory measurements
+are in `root/native/out/presentation-proof-p3-perf-final2/performance.json`.
+No production default was switched. Reproduce with the commands in
+`root/presentation/README.md` and `presentation_wasm_smoke.mjs ... --performance`.
 
 ## P4 — Prove both SDL targets
 

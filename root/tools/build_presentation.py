@@ -17,6 +17,8 @@ ACTORS = ("branoc", "zhaivra", "goblin")
 ACTIONS = (
     "branoc_starting_crestgrave_reaping",
     "zhaivra_starting_mournpoint_verdict",
+    "enemy_goblin_move_slash",
+    "enemy_goblin_move_jumping_slash",
 )
 
 

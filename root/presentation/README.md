@@ -45,3 +45,24 @@ the first call at zero includes zero-time cues, a short buffer does not advance,
 and silent advancement consumes cues without emitting them. Cancellation
 invalidates both operations. Hosts own generation, scheduling, drawing, input,
 audio and fallback; none of these calls may submit a gameplay command.
+
+## Browser proof
+
+Build into a new directory with Emscripten 7.0.5 at revision
+`8a4769663e53a3b44b1da03809cb079b45e032a4` and the pinned `json.hpp`:
+
+```powershell
+python tools/build_presentation.py --output native/out/proof-bundle
+python tools/build_presentation_wasm.py --sdk <emsdk> --bundle native/out/proof-bundle --output native/out/proof-wasm
+```
+
+Add `--site <fresh-built-site>` to opt in a disposable browser build. This copies
+the verified package and adapter without changing the default scene selection.
+Serve `.wasm` as `application/wasm`; the adapter resolves resources relative to
+its module and checks package digests before instantiating. The existing scene
+remains the fallback. Test from `root/`:
+
+```powershell
+node tests_graphics/presentation_wasm_smoke.mjs <built-site> native/out/proof-wasm <new-evidence-dir> --packaged
+node tests_graphics/presentation_wasm_smoke.mjs <built-site> native/out/proof-wasm <new-evidence-dir>
+```

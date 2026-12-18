@@ -118,6 +118,22 @@ void routes() {
 int main(int argc, char **argv) {
     try {
         if (argc==2 && std::string(argv[1])=="--route") {routes(); return 0;}
+        if (argc==5 && std::string(argv[1])=="--sample") {
+            auto bytes=read(argv[2]); Json request; std::cin>>request;
+            std::unique_ptr<DD_Bundle,decltype(&dd_release_bundle)> bundle(dd_load(bytes.data(),bytes.size()),dd_release_bundle);
+            check(bool(bundle),dd_error()); auto input=request.dump();
+            std::unique_ptr<DD_Plan,decltype(&dd_release_plan)> plan(dd_prepare(bundle.get(),input.data(),input.size()),dd_release_plan);
+            check(bool(plan),dd_error()); std::array<DD_Picture,128> out; uint32_t need=0;
+            int n=dd_sample(plan.get(),uint32_t(std::stoul(argv[3])),uint32_t(std::stoul(argv[4])),out.data(),out.size(),&need);
+            check(n>=0,dd_error()); Json result=Json::array();
+            for (int i=0;i<n;++i) {
+                const auto &p=out[size_t(i)];
+                result.push_back({{"id",dd_name(plan.get(),p.id)},{"clip",dd_clip_name(bundle.get(),p.clip)},
+                    {"frame",p.frame},{"order",p.order},{"x",p.x},{"y",p.y},{"width",p.width},
+                    {"height",p.height},{"opacity",p.opacity}});
+            }
+            std::cout<<result.dump(); return 0;
+        }
         check(argc==4,"usage: dd-present-check bundle reference inputs");
         auto bytes=read(argv[1]); auto data=Json::parse(bytes);
         auto reference=Json::parse(read(argv[2])), inputs=Json::parse(read(argv[3]));
