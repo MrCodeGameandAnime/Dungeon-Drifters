@@ -84,11 +84,11 @@ def source_file(asset_root, name):
     return path
 
 
-def compile_bundle(catalog, authored_clips, asset_root):
+def compile_bundle(catalog, authored_clips, asset_root, *, scene_ids=SCENES, actor_ids=ACTORS, action_ids=ACTIONS):
     """Return semantic data and separate target resource maps; never mutate the catalog."""
-    scenes = {key: catalog["scenes"][key] for key in SCENES}
-    actors = {key: catalog["actors"][key] for key in ACTORS}
-    actions = {key: catalog["actions"][key] for key in ACTIONS}
+    scenes = {key: catalog["scenes"][key] for key in scene_ids}
+    actors = {key: catalog["actors"][key] for key in actor_ids}
+    actions = {key: catalog["actions"][key] for key in action_ids}
     required = set()
     source_map = {}
     for key, scene in scenes.items():
@@ -169,7 +169,7 @@ def compile_bundle(catalog, authored_clips, asset_root):
         for role in ("approach", "retreat"):
             if role in actor and len(clips[actor[role]]["ends"]) < 5:
                 raise ValueError("Incomplete movement stride: " + key + "/" + role)
-    footprints = {key: catalog["movementFootprints"][key] for key in ACTORS}
+    footprints = {key: catalog["movementFootprints"][key] for key in actor_ids}
     for key, footprint in footprints.items():
         if (not isinstance(footprint, list) or len(footprint) not in (3, 4) or
                 not all(positive_integer(n) for n in footprint[:3])):
@@ -202,9 +202,14 @@ def compile_bundle(catalog, authored_clips, asset_root):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path, help="New output directory")
+    parser.add_argument("--scope", choices=("reference", "approach"), default="reference",
+                        help="Reference proof or complete authored Approach")
     args = parser.parse_args()
     catalog, authored_clips = load_catalog()
-    bundle, maps, sources = compile_bundle(catalog, authored_clips, ROOT / "res")
+    scope = {} if args.scope == "reference" else {
+        "scene_ids": tuple(key for key in catalog["scenes"] if key != "hub-portal"),
+        "actor_ids": tuple(catalog["actors"]), "action_ids": tuple(catalog["actions"])}
+    bundle, maps, sources = compile_bundle(catalog, authored_clips, ROOT / "res", **scope)
     args.output.mkdir(parents=True, exist_ok=False)
     (args.output / "bundle.json").write_bytes(encode(bundle))
     for target, mapping in maps.items():

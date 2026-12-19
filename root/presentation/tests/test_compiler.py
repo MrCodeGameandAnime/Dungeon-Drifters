@@ -51,6 +51,19 @@ class PresentationCompilerTests(unittest.TestCase):
                 self.assertTrue(native["path"].isascii())
                 self.assertEqual(png_dimensions(ROOT / "res" / browser["path"]), tuple(clip["image_size"]))
 
+    def test_complete_approach_includes_all_actors_and_standard(self):
+        bundle, maps, _ = compile_bundle(
+            self.catalog, self.authored, ROOT / "res",
+            scene_ids=tuple(key for key in self.catalog["scenes"] if key != "hub-portal"),
+            actor_ids=tuple(self.catalog["actors"]), action_ids=tuple(self.catalog["actions"]))
+        self.assertEqual(set(bundle["actors"]), set(self.catalog["actors"]))
+        self.assertEqual(set(bundle["actions"]), set(self.catalog["actions"]))
+        self.assertEqual(set(bundle["scenes"]), set(self.catalog["scenes"]) - {"hub-portal"})
+        self.assertEqual(bundle["scenes"]["lord-battlefield"]["standard"], "battle-standard")
+        self.assertIn("battle-standard", maps["native"])
+        self.assertEqual({layer["place"] for layer in bundle["actions"][
+            "enemy_goblin_lord_move_black_banner_flame"]["layers"]}, {"standard"})
+
     def test_one_authored_edit_changes_the_shared_bundle(self):
         baseline, maps, _ = self.compile()
         for field, replacement in (("pivot", [255, 474]), ("times", [151] * 6)):

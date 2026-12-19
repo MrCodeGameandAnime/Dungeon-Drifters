@@ -42,6 +42,7 @@ public:
     std::string target_at(float x, float y) const;
 #ifdef DD_RESOURCE_EXPERIMENT
     bool resource_mode() const { return bool(delivery_); }
+    const std::string &resource_policy() const { return resource_policy_; }
     // Called before drawing; false means the current packet is not ready yet.
     bool prepare_resources(const std::string &scene, const Json &combat, const std::string &preview,
                            uint32_t scene_ms, uint32_t beat_ms);
@@ -56,6 +57,8 @@ public:
     uint64_t draws() const { return draws_; }
     uint64_t reserved_peak() const { return delivery_ ? delivery_->peak() : 0; }
     uint64_t fallbacks() const { return fallbacks_; }
+    bool cue_delivered(const std::string &id) const { return delivered_cues_.count(id)!=0; }
+    bool fault_injected() const { return fault_injected_; }
 #endif
 #endif
 #endif
@@ -108,6 +111,12 @@ private:
     std::unique_ptr<resource_delivery::Delivery> delivery_;
     resource_pages::Pages pages_;
     std::set<std::string> leased_pages_;
+    struct Use { std::string clip; resource_jobs::Job job; uint32_t first; };
+    std::vector<Use> uses_;
+    std::unordered_map<std::string,size_t> use_index_;
+    std::set<std::string> last_visible_;
+    std::vector<int> last_priority_;
+    std::string resource_policy_, resource_upload_;
     uint64_t delivery_generation_=0, device_generation_=1;
     bool resource_failed_=false, resource_unsupported_=false;
 #endif
@@ -115,6 +124,9 @@ private:
     uint64_t proof_samples_ = 0, proof_cues_ = 0;
 #ifdef DD_RESOURCE_EXPERIMENT
     uint64_t uploads_=0, draws_=0, fallbacks_=0;
+    std::set<std::string> delivered_cues_;
+    std::string fault_kind_, fault_key_;
+    bool fault_injected_=false, fault_armed_=false;
 #endif
 #endif
 #ifdef DD_PRESENTATION_BENCHMARK

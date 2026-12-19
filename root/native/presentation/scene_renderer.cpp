@@ -35,6 +35,19 @@ bool read_file(const std::string &path, Json *value, std::string *digest) {
     }
     SDL_free(data); return ok;
 }
+#ifdef DD_GAME_SMOKE
+// Faults delay publication, not the frame thread or the actual verified decode.
+class DelayedWorker final : public resource_delivery::Worker {
+    std::unique_ptr<resource_delivery::Worker> worker_;
+    uint64_t until_;
+public:
+    DelayedWorker(std::unique_ptr<resource_delivery::Worker> worker,uint64_t delay)
+        : worker_(std::move(worker)),until_(SDL_GetTicks()+delay) {}
+    void cancel() override { until_=0; worker_->cancel(); }
+    bool quiescent() const override { return SDL_GetTicks()>=until_ && worker_->quiescent(); }
+    bool finish(resource_jobs::Surface &surface) override { return worker_->finish(surface); }
+};
+#endif
 #endif
 }
 
@@ -67,12 +80,24 @@ bool SceneRenderer::load() {
 #endif
     auto proof = std::make_unique<PortableScene>();
     if (proof->load(root_ + "/../presentation-proof/bundle.json")) proof_ = std::move(proof);
-    else SDL_Log("Portable presentation unavailable; retaining the existing renderer.");
+    else SDL_Log("Portable presentation unavailable (%s); retaining the existing renderer.",dd_error());
 #ifdef DD_RESOURCE_EXPERIMENT
     const char *mode=SDL_getenv("DD_RESOURCE_POLICY");
-    if (!mode || !*mode) mode="queued-full"; // Only the explicit experiment build enables this path.
+    if (!mode || !*mode) mode="deadline"; // Only the explicit experiment build enables this path.
+    resource_policy_=mode;
+    if (resource_policy_=="original") {
+        const char *rep=SDL_getenv("DD_RESOURCE_REPRESENTATION"), *upload=SDL_getenv("DD_RESOURCE_UPLOAD"),
+                   *workers=SDL_getenv("DD_RESOURCE_WORKERS");
+        if ((rep && *rep && std::string(rep)!="canonical") || (upload && *upload) || (workers && *workers)) return false;
+        SDL_Log("DD_R4|RESOURCE_MODE|original|canonical|0-workers");
+    }
     if (std::string(mode)!="original") {
-        if (std::string(mode)!="queued-full" || !proof_) return false;
+        if ((resource_policy_!="queued-full" && resource_policy_!="visible" && resource_policy_!="deadline") || !proof_) return false;
+        const char *upload=SDL_getenv("DD_RESOURCE_UPLOAD"), *workers=SDL_getenv("DD_RESOURCE_WORKERS");
+        resource_upload_=upload && *upload ? upload : resource_policy_=="queued-full" ? "drain" : "one";
+        if (resource_upload_!="drain" && resource_upload_!="one" && resource_upload_!="adaptive") return false;
+        if (workers && *workers && std::string(workers)!="1" && std::string(workers)!="2") return false;
+        const unsigned count=workers && std::string(workers)=="1" ? 1 : 2;
         const char *requested=SDL_getenv("DD_RESOURCE_REPRESENTATION");
         const std::string representation=requested && *requested ? requested : "canonical";
         if (representation!="canonical" && representation!="atlas" && representation!="grouped") return false;
@@ -90,8 +115,31 @@ bool SceneRenderer::load() {
                  manifest.at("presentation-assets/manifest.json")!=compiled_sha)) return false;
         } catch (const Json::exception &) { return false; }
         if (!pages_.load(native,catalog_,root_,compiled,parent+"presentation-assets",bundle_sha,representation)) return false;
-        delivery_=std::make_unique<resource_delivery::Delivery>(static_cast<resource_delivery::Sink &>(*this));
-        SDL_Log("DD_R4|RESOURCE_MODE|queued-full|%s|2-workers",representation.c_str());
+        resource_delivery::Start start;
+#ifdef DD_GAME_SMOKE
+        const char *fault=SDL_getenv("DD_R4_DELAY");
+        fault_kind_=fault ? fault : "";
+        if (!fault_kind_.empty() && fault_kind_!="opening" && fault_kind_!="late" && fault_kind_!="timeout") return false;
+        if (!fault_kind_.empty()) start=[this](const resource_jobs::Job &job) -> std::unique_ptr<resource_delivery::Worker> {
+            auto worker=resource_delivery::start_verified(job);
+            if (!worker || fault_injected_ || job.key!=fault_key_) return worker;
+            fault_injected_=true;
+            SDL_Log("DD_R4|FAULT|%s",fault_kind_.c_str());
+            return std::make_unique<DelayedWorker>(std::move(worker),
+                fault_kind_=="timeout" ? 6500 : fault_kind_=="late" ? 1200 : 150);
+        };
+#endif
+        uint64_t budget=256ull<<20;
+        const char *control_budget=SDL_getenv("DD_RESOURCE_CONTROL_MIB");
+        if (control_budget && *control_budget) {
+            if (resource_policy_!="queued-full" || std::string(control_budget)!="768") return false;
+            budget=768ull<<20; // Full-plan diagnostic control only; the candidate remains at 256 MiB.
+        }
+        delivery_=std::make_unique<resource_delivery::Delivery>(static_cast<resource_delivery::Sink &>(*this),
+            resource_delivery::Limits{128,count,budget},std::move(start));
+        SDL_Log("DD_R4|RESOURCE_MODE|%s|%s|%u-workers",mode,representation.c_str(),count);
+        SDL_Log("DD_R4|UPLOAD_MODE|%s",resource_upload_.c_str());
+        SDL_Log("DD_R4|BUDGET_MIB|%llu",(unsigned long long)(budget>>20));
     }
 #endif
 #endif
@@ -103,6 +151,7 @@ void SceneRenderer::reset() {
     if (delivery_) {
         for (const auto &key:leased_pages_) delivery_->release(delivery_generation_,key);
         leased_pages_.clear();
+        uses_.clear(); use_index_.clear(); last_visible_.clear(); last_priority_.clear();
         if (delivery_generation_) delivery_->cancel(delivery_generation_);
         delivery_->purge(); delivery_generation_=0;
         ++device_generation_;
@@ -137,7 +186,7 @@ bool SceneRenderer::prepare_proof_textures() {
 
 #ifdef DD_RESOURCE_EXPERIMENT
 bool SceneRenderer::prepare_resources(const std::string &scene, const Json &combat, const std::string &preview,
-                                      uint32_t, uint32_t) {
+                                      uint32_t scene_ms, uint32_t beat_ms) {
     if (!delivery_ || resource_failed_ || !proof_ || scene.empty()) return false;
     if (scene!=scene_) { reset(); scene_=scene; }
     if (!proof_->idle(scene,combat,preview)) {
@@ -146,7 +195,8 @@ bool SceneRenderer::prepare_resources(const std::string &scene, const Json &comb
 #ifdef DD_GAME_SMOKE
             ++fallbacks_;
 #endif
-            SDL_Log("DD_R4|RESOURCE_FALLBACK|%s|%s",scene.c_str(),preview.c_str());
+            SDL_Log("DD_R4|RESOURCE_FALLBACK|%s|%s|combat=%d|actors=%zu|reason=%s",scene.c_str(),preview.c_str(),
+                combat.is_object(),combat.contains("combatants") ? combat["combatants"].size() : 0,dd_error());
         }
         resource_unsupported_=true; return false;
     }
@@ -156,25 +206,71 @@ bool SceneRenderer::prepare_resources(const std::string &scene, const Json &comb
         for (const auto &key:leased_pages_) delivery_->release(delivery_generation_,key);
         leased_pages_.clear();
         if (delivery_generation_) delivery_->cancel(delivery_generation_);
-        std::vector<resource_delivery::Demand> demand;
+        uses_.clear(); use_index_.clear(); last_visible_.clear(); last_priority_.clear();
         try {
-            for (const auto &clip:proof_->dependencies()) {
-                demand.push_back({pages_.job(clip,device_generation_),0,0});
+            for (const auto &use:proof_->clip_uses()) {
+                use_index_.emplace(use.first,uses_.size());
+                uses_.push_back({use.first,pages_.job(use.first,device_generation_),use.second});
             }
         } catch (const std::exception &e) {
             SDL_Log("DD_R4|RESOURCE_ERROR|metadata|%s",e.what()); resource_failed_=true; return false;
         }
-        if (demand.empty() || !delivery_->request(generation,demand)) {
-            SDL_Log("DD_R4|RESOURCE_ERROR|request|%zu",demand.size()); resource_failed_=true; return false;
+        if (uses_.empty() || uses_.size()!=proof_->dependencies().size()) {
+            SDL_Log("DD_R4|RESOURCE_ERROR|dependencies"); resource_failed_=true; return false;
         }
         delivery_generation_=generation;
     }
-    if (!delivery_->pump(0,upload_budget::Policy::drain)) {
+    std::set<std::string> visible;
+    if (resource_policy_=="queued-full") {
+        for (const auto &use:uses_) visible.insert(use.job.key);
+    } else {
+        const int count=proof_->sample(scene_ms,beat_ms);
+        if (count<0) { resource_failed_=true; return false; }
+        for (int i=0;i<count;++i) {
+            const char *clip=proof_->clip(proof_->picture(i).clip);
+            auto found=clip ? use_index_.find(clip) : use_index_.end();
+            if (found==use_index_.end()) { resource_failed_=true; return false; }
+            visible.insert(uses_[found->second].job.key);
+        }
+    }
+    if (visible.empty()) { resource_failed_=true; return false; }
+#ifdef DD_GAME_SMOKE
+    if (proof_->playing() && fault_armed_ && fault_key_.empty()) {
+        for (const auto &use:uses_) {
+            if ((fault_kind_=="late" && use.first>0 && !visible.count(use.job.key)) ||
+                (fault_kind_!="late" && visible.count(use.job.key) && !delivery_->ready(generation,use.job.key))) {
+                fault_key_=use.job.key; break;
+            }
+        }
+    }
+#endif
+    std::vector<int> priority;
+    priority.reserve(uses_.size());
+    for (const auto &use:uses_) {
+        const bool current=visible.count(use.job.key)!=0;
+        priority.push_back(current ? 0 : resource_policy_=="visible" ? -1 :
+            uint64_t(use.first)<=uint64_t(beat_ms)+500 ? 1 : 2);
+    }
+    if (priority!=last_priority_ || visible!=last_visible_) {
+        std::vector<resource_delivery::Demand> demand;
+        for (size_t i=0;i<uses_.size();++i) if (priority[i]>=0)
+            demand.push_back({uses_[i].job,priority[i],double(uses_[i].first)});
+        for (auto it=leased_pages_.begin();it!=leased_pages_.end();) {
+            if (!visible.count(*it)) { delivery_->release(generation,*it); it=leased_pages_.erase(it); }
+            else ++it;
+        }
+        if (!delivery_->request(generation,demand)) {
+            SDL_Log("DD_R4|RESOURCE_ERROR|request|%zu",demand.size()); resource_failed_=true; return false;
+        }
+        last_priority_=std::move(priority); last_visible_=visible;
+    }
+    const auto policy=resource_upload_=="drain" ? upload_budget::Policy::drain :
+        resource_upload_=="one" ? upload_budget::Policy::one : upload_budget::Policy::adaptive;
+    if (!delivery_->pump(beat_ms,policy)) {
         SDL_Log("DD_R4|RESOURCE_ERROR|pump|bytes=%llu",(unsigned long long)delivery_->bytes());
         resource_failed_=true; return false;
     }
-    for (const auto &clip:proof_->dependencies()) {
-        const auto key=pages_.job(clip,device_generation_).key;
+    for (const auto &key:visible) {
         if (!delivery_->ready(generation,key)) return false;
         if (!leased_pages_.count(key)) {
             if (!delivery_->acquire(generation,key)) return false;
@@ -191,6 +287,21 @@ bool SceneRenderer::begin_proof(const std::string &scene, const Json &combat, co
     if (!proof_ || !proof_->begin(scene, combat, preview, events)) return false;
     if (scene != scene_) { reset(); scene_ = scene; }
 #ifdef DD_RESOURCE_EXPERIMENT
+#ifdef DD_GAME_SMOKE
+    delivered_cues_.clear();
+    if (delivery_ && !fault_injected_ && !fault_kind_.empty() && combat.is_object() &&
+        combat.contains("combatants") && events.is_array()) {
+        for (const auto &event:events) {
+            const auto type=string_or(event,"event_type"), actor=string_or(event,"actor_instance_id");
+            if (type!="damage" && type!="miss") continue;
+            for (const auto &member:combat.at("combatants"))
+                if (string_or(member,"instance_id")==actor && string_or(member,"side")=="drifter") fault_armed_=true;
+        }
+    }
+    if (delivery_ && fault_armed_ && !fault_injected_ && (fault_kind_=="opening" || fault_kind_=="timeout")) {
+        reset(); scene_=scene;
+    }
+#endif
     if (delivery_) return true;
 #endif
     if (!prepare_proof_textures()) { proof_->stop(); return false; }
@@ -201,7 +312,12 @@ void SceneRenderer::advance_proof(uint32_t ms, bool silent) {
     if (proof_) {
         const int count = proof_->advance(ms, silent);
 #ifdef DD_GAME_SMOKE
-        if (!silent && count > 0) proof_cues_ += count;
+        if (!silent && count > 0) {
+            proof_cues_ += count;
+#ifdef DD_RESOURCE_EXPERIMENT
+            for (int i=0;i<count;++i) if (const char *name=proof_->cue_name(i)) delivered_cues_.insert(name);
+#endif
+        }
 #else
         (void)count;
 #endif
@@ -440,6 +556,9 @@ SDL_Texture *SceneRenderer::texture(const std::string &clip) {
         SDL_SetTextureBlendMode(image, SDL_BLENDMODE_BLEND);
         SDL_SetTextureScaleMode(image, SDL_SCALEMODE_LINEAR);
         bytes_ += bytes;
+#if defined(DD_GAME_SMOKE) && defined(DD_RESOURCE_EXPERIMENT)
+        ++uploads_;
+#endif
     } else {
         SDL_Log("Artwork unavailable: %s (%s)", path.c_str(), SDL_GetError());
         bytes = 0;

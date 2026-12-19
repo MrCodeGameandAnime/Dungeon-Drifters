@@ -32,6 +32,7 @@ struct Worker {
     virtual bool finish(resource_jobs::Surface &surface) = 0;
 };
 using Start = std::function<std::unique_ptr<Worker>(const resource_jobs::Job &)>;
+std::unique_ptr<Worker> start_verified(const resource_jobs::Job &job);
 
 class Delivery {
 public:
@@ -64,7 +65,7 @@ private:
         uint64_t charge=0, used=0;
     };
     bool owner() const;
-    bool room(uint64_t bytes);
+    bool room(uint64_t bytes, int priority);
     void discard(Slot &slot);
     void abandon(Slot &slot);
     Sink &sink_;
@@ -73,5 +74,6 @@ private:
     std::thread::id owner_;
     std::map<std::string,Slot> slots_;
     uint64_t bytes_=0, peak_=0, serial_=0, work_generation_=0;
+    upload_budget::Costs upload_costs_;
 };
 } // namespace resource_delivery

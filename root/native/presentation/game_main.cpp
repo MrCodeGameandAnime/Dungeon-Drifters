@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <set>
 #include <string>
 #include <vector>
 #if defined(DD_GAME_SMOKE) && defined(DD_RESOURCE_EXPERIMENT) && defined(_WIN32)
@@ -122,6 +123,9 @@ public:
         if (suspended) paused_at_ = SDL_GetTicks();
         else {
             if (playback_start_) playback_start_ += SDL_GetTicks() - paused_at_;
+#ifdef DD_RESOURCE_EXPERIMENT
+            if (resource_wait_started_) resource_wait_started_ += SDL_GetTicks() - paused_at_;
+#endif
             paused_at_ = 0;
         }
     }
@@ -135,7 +139,7 @@ public:
         if (event.type == SDL_EVENT_WINDOW_FOCUS_GAINED) { focus_lost_ = false; update_suspension(); return; }
         if (event.type == SDL_EVENT_RENDER_DEVICE_RESET) {
 #ifdef DD_RESOURCE_EXPERIMENT
-            if (proof_playback_ && !proof_wait_) { proof_hold_=true; held_elapsed_=last_elapsed_; }
+            if (proof_playback_ && !proof_wait_) { proof_hold_=true; blocked_elapsed_=last_elapsed_; }
 #endif
             scenes_.reset(); return;
         }
@@ -205,7 +209,7 @@ public:
 #ifdef DD_RESOURCE_EXPERIMENT
         present_frame_=true;
         resource_pending_=false;
-        if (!proof_wait_ && !proof_hold_) advance_playback(now);
+        if (!scenes_.resource_mode()) advance_playback(now);
 #else
         advance_playback(now);
 #endif
@@ -235,30 +239,69 @@ public:
 #endif
 #ifdef DD_RESOURCE_EXPERIMENT
         if (scenes_.resource_mode() && !resource_error_ && !scene.empty()) {
-            const uint32_t beat=proof_hold_ ? held_elapsed_ :
-                (proof_playback_ && !proof_wait_ ? uint32_t(now-playback_start_) : 0);
+            const uint32_t beat=proof_hold_ ? blocked_elapsed_ :
+                (proof_playback_ && !proof_wait_ && now>=playback_start_ ?
+                 uint32_t(std::min<uint64_t>(now-playback_start_,scenes_.proof_duration())) : 0);
             if (!scenes_.prepare_resources(scene,combat,preview,uint32_t(now-epoch_),beat)) {
                 if (scenes_.resource_unsupported()) {
                     // Preserve the established renderer for scenes outside the proof's authored coverage.
                 } else if (scenes_.resource_failed()) {
                     resource_error_=true;
-                    if (proof_playback_) skip();
+                    scenes_.reset();
                     notice_="Experimental artwork preparation failed. Restart without the resource experiment.";
+                    if (proof_playback_) { skip(); draw(now); return; }
                 } else {
-                    resource_pending_=true;
-                    if (proof_playback_ && !proof_wait_ && !proof_hold_) {
-                        proof_hold_=true; held_elapsed_=last_elapsed_;
+                    const auto clock=SDL_GetTicks();
+                    if (!resource_wait_started_) {
+                        resource_wait_started_=clock;
+#ifdef DD_GAME_SMOKE
+                        resource_wait_counter_=SDL_GetPerformanceCounter();
+                        if (proof_playback_) ++playback_waits_;
+#endif
                     }
-                    // Keep the last presented frame while the worker owns the next packet.
-                    present_frame_=!has_frame_;
-                    if (present_frame_) {
-                        SDL_SetRenderDrawColor(renderer_,15,23,22,255); SDL_RenderClear(renderer_);
-                        text_.draw("Preparing artwork...",80,80,.7f,ivory); has_frame_=true;
+                    if (clock-resource_wait_started_>=5000) {
+                        resource_error_=true;
+                        scenes_.reset(); resource_wait_started_=0;
+                        notice_="Experimental artwork timed out. Gameplay remains available; restart without the experiment.";
+                        SDL_Log("DD_R4|RESOURCE_TIMEOUT|5000");
+                        if (proof_playback_) { skip(); draw(now); return; }
+                    } else {
+                        resource_pending_=true;
+                        if (proof_playback_ && !proof_wait_ && !proof_hold_) {
+                            proof_hold_=true; blocked_elapsed_=beat;
+                        }
+                        // Retain the last submitted picture without advancing its cue cursor.
+                        present_frame_=!has_frame_;
+                        if (present_frame_) {
+                            SDL_SetRenderDrawColor(renderer_,15,23,22,255); SDL_RenderClear(renderer_);
+                            text_.draw("Preparing artwork...",80,80,.7f,ivory); has_frame_=true;
+                        }
+                        return;
                     }
-                    return;
                 }
-            } else if (proof_wait_) { proof_wait_=false; playback_start_=now; }
-            else if (proof_hold_) { proof_hold_=false; playback_start_=now-held_elapsed_; }
+            } else {
+#ifdef DD_GAME_SMOKE
+                if (resource_wait_counter_) {
+                    resource_blocked_ms_+=1000.0*(SDL_GetPerformanceCounter()-resource_wait_counter_)/SDL_GetPerformanceFrequency();
+                    resource_wait_counter_=0;
+                }
+#endif
+                resource_wait_started_=0;
+                if (proof_wait_) { proof_wait_=false; playback_start_=now; }
+                else if (proof_hold_) { proof_hold_=false; playback_start_=now-blocked_elapsed_; }
+            }
+        }
+        if (scenes_.resource_mode()) {
+            if (proof_playback_ && terminal_presented_ && !suspended_) { skip(); draw(now); return; }
+            const bool was_playing=playing();
+            if (!proof_wait_ && !proof_hold_ && !suspended_) {
+                if (proof_playback_ && now>=playback_start_ &&
+                    now-playback_start_>=scenes_.proof_duration()) {
+                    scenes_.advance_proof(scenes_.proof_duration(),false);
+                } else advance_playback(now);
+            }
+            // Settlement may replace shown_; rebuild references from the new view.
+            if (was_playing && !playing()) { draw(now); return; }
         }
 #endif
         SDL_SetRenderDrawColor(renderer_, 15, 23, 22, 255);
@@ -274,7 +317,11 @@ public:
             scenes_.draw(scene, combat, preview, now - epoch_, event,
             playing() ? now - playback_start_ : 0, target);
 #ifdef DD_RESOURCE_EXPERIMENT
-        if (proof_playback_ && art) last_elapsed_=uint32_t(now-playback_start_);
+        if (proof_playback_ && art) {
+            last_elapsed_=uint32_t(std::min<uint64_t>(now>=playback_start_ ? now-playback_start_ : 0,
+                                                      scenes_.proof_duration()));
+            if (last_elapsed_==scenes_.proof_duration()) terminal_presented_=true;
+        }
 #endif
         safe_bounds();
         std::string heading = title ? "Dungeon Drifters" : str(view, "location_label");
@@ -304,31 +351,47 @@ public:
 #ifdef DD_GAME_SMOKE
 #ifdef DD_RESOURCE_EXPERIMENT
     bool resource_probe(const std::string &starter,uint64_t launch) {
-        if (!scenes_.resource_mode() || (starter!="branoc" && starter!="zhaivra") ||
+        if ((!scenes_.resource_mode() && scenes_.resource_policy()!="original") || (starter!="branoc" && starter!="zhaivra") ||
             !dd_vm_exec("import random; random.seed(431)")) return false;
         auto ms=[](uint64_t start) {
             return 1000.0*(SDL_GetPerformanceCounter()-start)/SDL_GetPerformanceFrequency();
         };
         uint64_t dispatched=0;
-        double scene_ms=0, dispatch_ms=0, pose_ms=0, complete_ms=0, ready_ms=0;
-        uint64_t samples=0, peak_textures=0;
-        Json intent;
+        double scene_ms=0, dispatch_ms=0, pose_ms=0, impact_ms=0, complete_ms=0, ready_ms=0, max_gap=0;
+        uint64_t samples=0, peak_textures=0, last_present=0, accepted_requests=0;
+        Json intent, accepted_state;
+        std::string impact_event;
         const auto until=SDL_GetTicks()+45000;
         while (SDL_GetTicks()<until) {
             SDL_PumpEvents();
             draw();
-            if (resource_error_) return false;
+            if (resource_error_) {
+                if (scenes_.fault_injected() && dispatched && !playing() && state_==accepted_state &&
+                    shown_==state_ && request_count_==accepted_requests) {
+                    SDL_Log("DD_R4|TIMEOUT_RECOVERY|PASS|no-resubmit"); return true;
+                }
+                SDL_Log("DD_R4|TIMEOUT_DETAIL|injected=%d|dispatch=%d|playing=%d|state=%d|shown=%d|requests=%d",
+                    scenes_.fault_injected(),bool(dispatched),playing(),state_==accepted_state,shown_==state_,
+                    request_count_==accepted_requests);
+                return false;
+            }
             if (present_frame_) {
                 if (!SDL_RenderPresent(renderer_)) return false;
+                const auto present=SDL_GetPerformanceCounter();
+                if (last_present) max_gap=std::max(max_gap,1000.0*(present-last_present)/SDL_GetPerformanceFrequency());
+                last_present=present;
                 peak_textures=std::max(peak_textures,scenes_.texture_bytes());
                 if (!scene_ms && scenes_.texture_bytes() && shown_.contains("roster") &&
                     roster_index_<shown_["roster"].size() &&
                     str(shown_["roster"][roster_index_],"id")==starter) scene_ms=ms(launch);
                 if (dispatched && !pose_ms && proof_playback_ && !proof_wait_ && !proof_hold_ &&
                     scenes_.proof_samples()>samples) pose_ms=ms(dispatched);
+                if (dispatched && !impact_ms && !impact_event.empty() && scenes_.cue_delivered(impact_event))
+                    impact_ms=ms(dispatched);
+                if (dispatched && !complete_ms && terminal_presented_) complete_ms=ms(dispatched);
                 if (dispatched && !playing()) {
-                    if (!pose_ms || !scene_ms || scenes_.fallbacks() || !scenes_.uploads()) return false;
-                    complete_ms=ms(dispatched); ready_ms=complete_ms;
+                    if (!pose_ms || !impact_ms || !scene_ms || scenes_.fallbacks() || !scenes_.uploads()) return false;
+                    ready_ms=ms(dispatched); if (!complete_ms) complete_ms=ready_ms;
                     uint64_t process_peak=0;
 #if defined(_WIN32)
                     PROCESS_MEMORY_COUNTERS counters{};
@@ -336,10 +399,12 @@ public:
                         process_peak=counters.PeakWorkingSetSize;
 #endif
                     Json result={{"starter",starter},{"seed",431},{"intent",intent},{"first_scene_ms",scene_ms},
-                        {"dispatch_ms",dispatch_ms},{"pose_ms",pose_ms},{"complete_ms",complete_ms},
+                        {"dispatch_ms",dispatch_ms},{"pose_ms",pose_ms},{"impact_ms",impact_ms},{"complete_ms",complete_ms},
                         {"next_ready_ms",ready_ms},{"peak_texture_bytes",peak_textures},
                         {"peak_reserved_bytes",scenes_.reserved_peak()},{"process_peak_bytes",process_peak},
-                        {"uploads",scenes_.uploads()},{"draws",scenes_.draws()},{"fallbacks",scenes_.fallbacks()}};
+                        {"uploads",scenes_.uploads()},{"draws",scenes_.draws()},{"fallbacks",scenes_.fallbacks()},
+                        {"max_gap_ms",max_gap},{"playback_waits",playback_waits_},
+                        {"blocked_ms",resource_blocked_ms_},{"fault_injected",scenes_.fault_injected()}};
                     SDL_Log("DD_R4|LIVE_SAMPLE|%s",result.dump().c_str()); return true;
                 }
             }
@@ -376,7 +441,19 @@ public:
             if (choice>0) {
                 selected_=choice; activate();
                 if (!notice_.empty() || (dispatched && !proof_playback_)) return false;
+                if (dispatched) {
+                    accepted_state=state_; accepted_requests=request_count_;
+                    if (!state_.contains("batch")) return false;
+                    for (const auto &event:state_["batch"].at("events")) {
+                        const auto type=str(event,"event_type");
+                        if ((type=="damage" || type=="miss") && str(event,"actor_instance_id")==str(intent,"actor_instance_id")) {
+                            impact_event=str(event,"event_id"); break;
+                        }
+                    }
+                    if (impact_event.empty()) return false;
+                }
             }
+            if (!present_frame_) SDL_Delay(1);
         }
         SDL_Log("DD_R4|LIVE_SAMPLE|FAIL|timeout"); return false;
     }
@@ -502,6 +579,12 @@ public:
         if (!check_title_layout()) {
             SDL_Log("DD_NATIVE|TITLE_LAYOUT|FAIL"); return false;
         }
+#ifdef DD_RESOURCE_EXPERIMENT
+        std::string command_receipt, batch_receipt;
+        std::set<std::string> saved_rests;
+        const auto initial_fallbacks=scenes_.fallbacks();
+        auto digest=[](const std::string &s) { return resource_jobs::encoded_digest(s.data(),s.size()); };
+#endif
         if (!dd_vm_exec("import random; random.seed(431)")) return false;
         std::string last_node, growth_node, battle_id, attempt_node;
         int growth_stage = 0, points_spent = 0, frost_casts = 0, attempts = 0;
@@ -581,6 +664,14 @@ public:
                 std::string screen = str(view, "screen");
                 std::string node = str(view, "route_node_id");
                 if (screen == "hub") {
+#ifdef DD_RESOURCE_EXPERIMENT
+                    const std::string final_view=shown_.dump();
+                    Json receipt={{"starter",starter},{"commands",digest(command_receipt)},
+                        {"batches",digest(batch_receipt)},{"view",digest(final_view)},
+                        {"fallbacks",scenes_.fallbacks()-initial_fallbacks},{"saved_rests",saved_rests.size()},{"turns",turn}};
+                    SDL_Log("DD_R4|JOURNEY_RECEIPT|%s",receipt.dump().c_str());
+                    if (scenes_.fallbacks()!=initial_fallbacks) return false;
+#endif
 #if defined(DD_GAME_SMOKE) && !defined(DD_PRESENTATION_PROOF)
                     if (!legacy_batches_ || !legacy_terminals_) {
                         SDL_Log("DD_PRESENTATION|LEGACY_PLAYBACK|FAIL"); return false;
@@ -695,6 +786,9 @@ public:
                         if (action == "enter_encounter" || action == "ready" || action == "retry") score = 30;
                         else if (action == "rest") score = 40;
                         else if (action == "skip_rest" || action == "continue" || action == "return_to_hub") score = 20;
+#ifdef DD_RESOURCE_EXPERIMENT
+                        if (screen=="rest" && action=="save" && !saved_rests.count(node)) score=2000;
+#endif
                         if (growth_stage == 1 && screen == "main" && action == "character") score = 1000;
                         if (growth_stage == 1 && screen == "character" && action == "skills") score = 1000;
                         if (growth_stage == 2 && screen == "skills" && action == "back") score = 10;
@@ -717,6 +811,12 @@ public:
             }
             if (choice < 1) {
                 SDL_Log("DD_NATIVE|JOURNEY_BLOCKED|%s|%d|%s", starter.c_str(), turn, notice_.c_str());
+#ifdef DD_RESOURCE_EXPERIMENT
+                SDL_Log("DD_R4|JOURNEY_BLOCKED_DETAIL|entries=%zu|resource_error=%d|playing=%d|screen=%s",
+                    entries_.size(),resource_error_,playing(),str(shown_["view"],"screen").c_str());
+                for (size_t i=0;i<entries_.size();++i)
+                    SDL_Log("DD_R4|ENTRY|%d|%s",entries_[i].enabled,entries_[i].command.dump().c_str());
+#endif
                 return false;
             }
             selected_ = choice;
@@ -735,7 +835,19 @@ public:
                 else if (growth_stage == 3 && str(input, "action") == "back") growth_stage = 0;
                 else if (str(input, "kind") == "stat_increase") ++points_spent;
             }
+#ifdef DD_RESOURCE_EXPERIMENT
+            command_receipt+=entries_[choice].command.dump()+"\n";
+            const bool saving=entries_[choice].command.contains("command") &&
+                str(entries_[choice].command.at("command"),"action")=="save";
+            if (saving) saved_rests.insert(str(shown_.at("view"),"route_node_id"));
+#endif
             activate();
+#ifdef DD_RESOURCE_EXPERIMENT
+            if (saving && str(state_.at("view"),"notice")!="Game saved.") {
+                SDL_Log("DD_R4|JOURNEY_SAVE_FAILED|%s",str(state_.at("view"),"notice").c_str()); return false;
+            }
+            if (state_.contains("batch")) batch_receipt+=state_["batch"].dump()+"\n";
+#endif
             if (!notice_.empty()) {
                 SDL_Log("DD_NATIVE|JOURNEY_REJECTED|%s|%d|%s", starter.c_str(), turn, notice_.c_str());
                 return false;
@@ -1134,7 +1246,8 @@ private:
     }
     void skip() {
 #ifdef DD_RESOURCE_EXPERIMENT
-        proof_wait_=false; proof_hold_=false; held_elapsed_=last_elapsed_=0;
+        proof_wait_=false; proof_hold_=false; terminal_presented_=false;
+        blocked_elapsed_=last_elapsed_=0; resource_wait_started_=0;
 #endif
 #ifdef DD_PRESENTATION_PROOF
         if (proof_playback_) {
@@ -1224,10 +1337,16 @@ private:
     void scroll(int amount) { scroll_ = std::max(0, scroll_ + amount); }
     void activate() {
         if (playing()) { skip(); return; }
+#ifdef DD_RESOURCE_EXPERIMENT
+        if (resource_pending_) return;
+#endif
         run_entry(selected_);
     }
     void back() {
         if (playing()) { skip(); return; }
+#ifdef DD_RESOURCE_EXPERIMENT
+        if (resource_pending_) return;
+#endif
         if (settings_) { settings_ = false; return; }
         for (size_t i = 1; i < entries_.size(); ++i) {
             if (str(entries_[i].command, "op") == "command" && entries_[i].command.contains("command") &&
@@ -1257,9 +1376,14 @@ private:
 #ifdef DD_PRESENTATION_PROOF
     bool proof_playback_ = false;
 #ifdef DD_RESOURCE_EXPERIMENT
-    bool proof_wait_=false, proof_hold_=false, resource_error_=false, resource_pending_=false,
+    bool proof_wait_=false, proof_hold_=false, terminal_presented_=false, resource_error_=false, resource_pending_=false,
          present_frame_=true, has_frame_=false;
-    uint32_t held_elapsed_=0, last_elapsed_=0;
+    uint32_t blocked_elapsed_=0, last_elapsed_=0;
+    uint64_t resource_wait_started_=0;
+#ifdef DD_GAME_SMOKE
+    uint64_t resource_wait_counter_=0, playback_waits_=0;
+    double resource_blocked_ms_=0;
+#endif
 #endif
 #ifdef DD_GAME_SMOKE
     bool proof_terminal_ = false, controller_hub_ = false;
@@ -1370,6 +1494,7 @@ int main(int argc, char **argv) {
                 break;
             }
             if (game.present_frame()) SDL_RenderPresent(renderer);
+            else SDL_Delay(1); // Yield while a bounded worker prepares the next picture.
 #ifdef __ANDROID__
             // Bound CPU use when the Android renderer cannot provide vsync.
             const uint64_t elapsed = SDL_GetTicks() - frame_start;

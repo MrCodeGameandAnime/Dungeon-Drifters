@@ -11,7 +11,7 @@ import uuid
 from pathlib import Path
 
 from p6 import FIXTURE, ROOT, command, directory, paired_ratio, sha, verify_baseline, write
-from r3 import source_identity
+from r3 import digest, source_identity
 
 
 class Incomplete(ValueError):
@@ -29,12 +29,32 @@ def marker(output, prefix):
     return matches[0]
 
 
-def live_sample(exe, data, output, representation, starter, policy="queued-full"):
+def native_env(policy, representation="canonical", upload=None, fault=None):
+    env = {k: v for k, v in os.environ.items() if k not in
+           ("DD_RESOURCE_POLICY", "DD_RESOURCE_REPRESENTATION", "DD_RESOURCE_UPLOAD",
+            "DD_RESOURCE_WORKERS", "DD_RESOURCE_CONTROL_MIB", "DD_R4_DELAY")}
+    env.update(DD_RESOURCE_POLICY=policy, DD_RESOURCE_REPRESENTATION=representation)
+    if upload:
+        env["DD_RESOURCE_UPLOAD"] = upload
+    if fault:
+        env["DD_R4_DELAY"] = fault
+    if policy == "queued-full":
+        env["DD_RESOURCE_CONTROL_MIB"] = "768"
+    return env
+
+
+def live_sample(exe, data, output, representation, starter, policy="queued-full", upload=None, fault=None):
     with tempfile.TemporaryDirectory(prefix="profile-", dir=output) as profile:
-        env = {**os.environ, "DD_RESOURCE_POLICY": policy, "DD_RESOURCE_REPRESENTATION": representation}
+        env = native_env(policy, representation, upload, fault)
         run = subprocess.run([str(exe), "--data", str(data), "--profile-dir", profile, "--r4-probe", starter],
                              capture_output=True, text=True, env=env, timeout=60)
     log = run.stdout + "\n" + run.stderr
+    if fault:
+        if run.returncode or "DD_R4|FAULT|" + fault not in log:
+            raise MeasuredFailure("Native fault not exercised: " + fault)
+        if fault == "timeout":
+            marker(log, "DD_R4|TIMEOUT_RECOVERY|PASS|no-resubmit")
+            return {"starter": starter, "fault": fault, "recovered": True}
     if run.returncode or "DD_R4|RESOURCE_ERROR" in log or "DD_R4|RESOURCE_FALLBACK" in log:
         raise MeasuredFailure("Live native probe failed: " + representation + "/" + starter)
     if "DD_R4|RESOURCE_MODE|" + policy + "|" + representation + "|2-workers" not in log:
@@ -46,9 +66,74 @@ def live_sample(exe, data, output, representation, starter, policy="queued-full"
             ("first_scene_ms", "dispatch_ms", "pose_ms", "complete_ms", "next_ready_ms",
              "peak_texture_bytes", "peak_reserved_bytes", "process_peak_bytes", "uploads", "draws")) or
             row["first_scene_ms"] > row["dispatch_ms"] or
-            not row["pose_ms"] <= row["complete_ms"] <= row["next_ready_ms"]):
+            not row["pose_ms"] <= row.get("impact_ms", 0) <= row["complete_ms"] <= row["next_ready_ms"] or
+            (fault and not row.get("fault_injected"))):
         raise MeasuredFailure("Invalid live native measurements")
+    if fault:
+        row["fault"] = fault
     return row
+
+
+def native_journey(exe, data, output, starter, policy, upload=None):
+    with tempfile.TemporaryDirectory(prefix="journey-", dir=output) as profile:
+        run = subprocess.run([str(exe), "--data", str(data), "--profile-dir", profile, "--journey", starter],
+                             capture_output=True, text=True, env=native_env(policy, upload=upload), timeout=240)
+        log = run.stdout + "\n" + run.stderr
+        if (run.returncode or "DD_NATIVE|JOURNEY|" + starter + "|HUB" not in log or
+                "DD_R4|RESOURCE_ERROR" in log or "DD_R4|RESOURCE_FALLBACK" in log):
+            raise MeasuredFailure("Native journey failed: " + starter + "/" + policy)
+        receipt = json.loads(marker(log, "DD_R4|JOURNEY_RECEIPT|"))
+        profile_file = Path(profile) / "profile.json"
+        if not profile_file.is_file() or not receipt["saved_rests"] or receipt["fallbacks"]:
+            raise MeasuredFailure("Journey did not exercise a clean saved Rest")
+        envelope = json.loads(profile_file.read_text(encoding="utf-8"))
+        # Profile identity and timestamps belong to the local store, not the gameplay payload.
+        payload = envelope.get("payload", envelope.get("save_document"))
+        if not isinstance(payload, dict):
+            raise MeasuredFailure("Unrecognized saved gameplay document")
+        return {**receipt, "save": digest(payload), "policy": policy}
+
+
+def native(args):
+    run, baseline = directory(args.run), directory(args.baseline)
+    control = verify_baseline(baseline)
+    data = directory(args.data or run / "data")
+    exe = run / "win/dd-native-game-smoke.exe"
+    if not exe.is_file():
+        raise Incomplete("Native proof client is missing")
+    identity = source_identity()
+    output = run / "results/r4/native" / uuid.uuid4().hex
+    output.mkdir(parents=True)
+    evidence = {"schema": 1, "source": identity, "baseline_revision": control["revision"],
+                "artifacts": {exe.name: sha(exe), "game_manifest": sha(data / "game-manifest.json")},
+                "journeys": [], "samples": [], "faults": []}
+    try:
+        for starter in args.starters:
+            reference = None
+            for policy in ("queued-full", "visible", "deadline"):
+                row = native_journey(exe, data, output, starter, policy, "one")
+                comparable = {k: row[k] for k in ("commands", "batches", "view", "save", "saved_rests")}
+                if reference is not None and reference != comparable:
+                    raise MeasuredFailure("Native journey state changed: " + starter + "/" + policy)
+                reference = comparable
+                evidence["journeys"].append(row)
+                if args.live:
+                    evidence["samples"].append({"policy": policy, **live_sample(
+                        exe, data, output, "canonical", starter, policy, "one")})
+            if args.faults:
+                for fault in ("opening", "late", "timeout"):
+                    evidence["faults"].append({"policy": "deadline", **live_sample(
+                        exe, data, output, "canonical", starter, "deadline", "one", fault)})
+        if identity != source_identity():
+            raise ValueError("Source changed during native qualification")
+        verify_baseline(baseline)
+        evidence["status"] = "pass"
+    except (ValueError, OSError, subprocess.SubprocessError) as error:
+        evidence.update(status="failed", error=type(error).__name__)
+        write(output / "native.json", evidence)
+        raise
+    write(output / "native.json", evidence)
+    print("DD_R4|NATIVE_QUALIFICATION|PASS|" + str(output))
 
 
 def page_inventory(data, representation):
@@ -153,6 +238,34 @@ def export_pages(args):
     print("DD_R4|PAGES_EXPORT|PASS")
 
 
+def export_native(args):
+    runs = [json.loads(path.read_text(encoding="utf-8")) for path in args.input]
+    if not runs or any(r.get("schema") != 1 or r.get("status") != "pass" for r in runs):
+        raise ValueError("Incomplete native evidence")
+    first = runs[0]
+    if any(any(r[k] != first[k] for k in ("source", "baseline_revision", "artifacts")) for r in runs):
+        raise ValueError("Mixed native artifacts")
+    samples = [row for run in runs for row in run["samples"]]
+    journeys = [row for run in runs for row in run["journeys"]]
+    faults = [row for run in runs for row in run["faults"]]
+    for starter in ("branoc", "zhaivra"):
+        for rows in (samples, journeys):
+            if sorted(row["policy"] for row in rows if row["starter"] == starter) != ["deadline", "queued-full", "visible"]:
+                raise ValueError("Missing or duplicate native arm")
+        if sorted(row["fault"] for row in faults if row["starter"] == starter) != ["late", "opening", "timeout"]:
+            raise ValueError("Missing native fault")
+        comparable = [{k: row[k] for k in ("commands", "batches", "view", "save", "saved_rests")}
+                      for row in journeys if row["starter"] == starter]
+        if any(row != comparable[0] for row in comparable[1:]):
+            raise ValueError("Native journey mismatch")
+    clean = {k: first[k] for k in ("schema", "status", "source", "baseline_revision", "artifacts")}
+    clean.update(samples=samples, journeys=journeys, faults=faults)
+    if "\\" in json.dumps(clean) or any("/" in key for key in clean["artifacts"]):
+        raise ValueError("Nonportable native evidence")
+    write(args.out, clean)
+    print("DD_R4|NATIVE_EXPORT|PASS")
+
+
 def validate_replay(row, case, policy):
     if row.get("case") != case or row.get("policy") != policy:
         raise ValueError("Replay identity mismatch")
@@ -230,12 +343,24 @@ def main():
         p.add_argument("--" + rep + "-data", type=Path)
     p.add_argument("--faults", action="store_true")
     p.add_argument("--pairs", type=int, default=5)
+    n = sub.add_parser("native")
+    n.add_argument("--run", type=Path, required=True)
+    n.add_argument("--baseline", type=Path, required=True)
+    n.add_argument("--data", type=Path)
+    n.add_argument("--starters", nargs="+", choices=("branoc", "zhaivra"), default=("branoc", "zhaivra"))
+    n.add_argument("--live", action="store_true")
+    n.add_argument("--zero-dwell", action="store_true", help="Dispatch at the first eligible frame (the live default)")
+    n.add_argument("--faults", action="store_true")
     e = sub.add_parser("export-pages")
     e.add_argument("--input", type=Path, required=True)
     e.add_argument("--out", type=Path, required=True)
+    e = sub.add_parser("export-native")
+    e.add_argument("--input", type=Path, nargs="+", required=True)
+    e.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     try:
-        {"delivery": delivery, "pages": pages, "export-pages": export_pages}[args.command](args)
+        {"delivery": delivery, "pages": pages, "native": native, "export-pages": export_pages,
+         "export-native": export_native}[args.command](args)
     except Incomplete as error:
         print("DD_R4|INCOMPLETE|" + str(error), file=sys.stderr)
         return 2

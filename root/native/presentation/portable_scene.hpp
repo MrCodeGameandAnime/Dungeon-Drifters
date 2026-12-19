@@ -21,6 +21,7 @@ public:
     uint32_t duration() const;
     int sample(uint32_t scene_ms, uint32_t beat_ms);
     int advance(uint32_t beat_ms, bool silent);
+    const char *cue_name(size_t index) const { return dd_name(plan_,cues_.at(index).event); }
     const DD_Picture &picture(int i) const { return pictures_[i]; }
     const char *clip(uint32_t id) const;
     const char *name(uint32_t id) const;

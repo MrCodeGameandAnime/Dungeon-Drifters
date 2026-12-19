@@ -3,6 +3,7 @@
 #include <SDL3/SDL.h>
 #include <algorithm>
 #include <cmath>
+#include <chrono>
 #include <limits>
 #include <set>
 #include <utility>
@@ -45,6 +46,8 @@ std::unique_ptr<Worker> start_worker(const Job &job) {
     return worker;
 }
 }
+
+std::unique_ptr<Worker> start_verified(const Job &job) { return start_worker(job); }
 
 Delivery::Delivery(Sink &sink, Limits limits, Start start)
     : sink_(sink), limits_(limits), start_(start ? std::move(start) : Start(start_worker)),
@@ -139,7 +142,7 @@ void Delivery::purge() {
         else ++it;
     }
 }
-bool Delivery::room(uint64_t need) {
+bool Delivery::room(uint64_t need, int priority) {
     if (need>limits_.bytes) return false;
     while (bytes_>limits_.bytes-need) {
         Slot *old=nullptr;
@@ -147,7 +150,7 @@ bool Delivery::room(uint64_t need) {
             auto &s=e.second;
             if (s.state!=State::ready) continue;
             bool pinned=false;
-            for (const auto &r:s.refs) if (r.second.leases || (r.second.demanded && r.second.priority==0)) pinned=true;
+            for (const auto &r:s.refs) if (r.second.leases || (r.second.demanded && r.second.priority<=priority)) pinned=true;
             if (!pinned && (!old || s.used<old->used)) old=&s;
         }
         if (!old) return false;
@@ -188,17 +191,21 @@ bool Delivery::pump(double now, upload_budget::Policy policy, double slack) {
     for (const auto &n:decoded) {
         auto &s=slots_.at(n.key);
         if (policy==upload_budget::Policy::one && uploads) break;
+        const double predicted=upload_costs_.predict(n.bytes,n.estimate_ms);
         if (policy==upload_budget::Policy::adaptive && (uploads || n.priority!=0) &&
-            (spent+n.estimate_ms>slack || uploaded+n.bytes>(16ull<<20))) continue;
+            (spent+predicted>slack || uploaded+n.bytes>(16ull<<20))) continue;
+        const auto start=std::chrono::steady_clock::now();
         if (!sink_.upload(n.key,s.surface.get())) { discard(s); s.state=State::failed; return false; }
+        const double actual=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();
+        upload_costs_.observe(n.bytes,actual);
         s.surface.reset(); bytes_-=s.charge; s.charge=n.bytes; bytes_+=s.charge;
-        s.state=State::ready; s.used=++serial_; ++uploads; spent+=n.estimate_ms; uploaded+=n.bytes;
+        s.state=State::ready; s.used=++serial_; ++uploads; spent+=actual; uploaded+=n.bytes;
     }
     deadline_schedule::rank(pending,now);
     for (const auto &n:pending) {
         if (active>=limits_.workers || (n.priority==2 && limits_.workers>1 && active>=limits_.workers-1)) break;
         auto &s=slots_.at(n.key); const auto charge=reservation(s.job);
-        if (!deadline_schedule::admit(n.priority,active,0,charge,limits_.bytes) || !room(charge)) continue;
+        if (!deadline_schedule::admit(n.priority,active,0,charge,limits_.bytes) || !room(charge,n.priority)) continue;
         Job job=s.job; job.generation=++work_generation_;
         s.worker=start_(job);
         if (!s.worker) { s.state=State::failed; return false; }

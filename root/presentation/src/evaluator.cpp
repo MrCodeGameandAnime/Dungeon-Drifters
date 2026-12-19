@@ -49,7 +49,7 @@ struct Layer {
     std::string place;
     bool behind=false;
 };
-struct Scene { std::vector<Layer> before, after; };
+struct Scene { std::vector<Layer> before, after; int standard=-1; };
 struct ActorSpec {
     int idle=-1, approach=-1, retreat=-1, hit=-1, down=-1, win=-1, defend=-1;
     Footprint footprint={};
@@ -109,7 +109,7 @@ struct DD_Plan {
     std::map<std::string,uint32_t> name_ids;
     std::vector<uint32_t> clip_names, actor_names, effect_names;
     std::vector<int> final_held;
-    uint32_t duration=0, next_cue=0, cursor=0;
+    uint32_t duration=0, next_cue=0, cursor=0, standard_name=0;
     bool cancelled=false;
 
     uint32_t intern(const std::string &name) {
@@ -176,7 +176,7 @@ void read_bundle(DD_Bundle &b, const Json &j) {
     }
     for (auto it=j.at("scenes").begin();it!=j.at("scenes").end();++it) {
         const Json &v=it.value(); Scene s;
-        require(!v.contains("standard"), "unsupported scene standard");
+        s.standard=role(v,"standard",b);
         for (const auto &l:v.at("before")) s.before.push_back(read_layer(l,b,false));
         for (const auto &l:v.at("after")) s.after.push_back(read_layer(l,b,false));
         require(s.before.size()+s.after.size()<=32,"too many scene layers");
@@ -316,6 +316,15 @@ void sample(const DD_Plan &p, uint32_t scene_ms, uint32_t beat_ms,
             std::array<DD_Picture,max_pictures> &out, size_t &n) {
     const auto &b=*p.bundle;
     scene_layers(p,p.scene->before,scene_ms,out,n);
+    const Actor *standard_owner=nullptr;
+    if (p.scene->standard>=0) for (const auto &actor:p.actors)
+        if (actor.content=="goblin_lord") { standard_owner=&actor; break; }
+    Point standard={0,0};
+    if (standard_owner) {
+        standard={standard_owner->anchor[0]+305*scale,standard_owner->anchor[1]};
+        Pose pose; pose.id=p.standard_name; pose.clip=p.scene->standard;
+        pose.anchor=standard; pose.time=scene_ms; pose.loop=true; emit(p,pose,out,n);
+    }
     const Beat *beat=nullptr;
     for (const auto &candidate:p.beats)
         if (beat_ms>=candidate.start && beat_ms<candidate.end) {beat=&candidate; break;}
@@ -386,7 +395,10 @@ void sample(const DD_Plan &p, uint32_t scene_ms, uint32_t beat_ms,
                     double f=at/l.flight, dx=target[0]-pose.anchor[0];
                     double release=pose.anchor[0]+(dx>0 ? 108 : dx<0 ? -108 : 0);
                     effect.anchor={release+(target[0]-release)*f,pose.anchor[1]-150+(target[1]-pose.anchor[1]+5)*f};
-                } else if (l.place=="standard") continue;
+                } else if (l.place=="standard") {
+                    if (!standard_owner) continue;
+                    effect.anchor={standard[0]+11*scale,standard[1]-529*scale};
+                }
                 effect.anchor[0]+=l.shift[0]*scale; effect.anchor[1]+=l.shift[1]*scale;
                 emit(p,effect,out,n);
             }
@@ -410,6 +422,7 @@ DD_Plan *dd_prepare(const DD_Bundle *bundle, const char *json, size_t length) {
         require(scene!=bundle->scenes.end(), "unknown scene"); p->scene=&scene->second;
         for (const auto &c:bundle->clips) p->clip_names.push_back(p->intern(c.name));
         for (int i=0;i<16;++i) p->effect_names.push_back(p->intern("effect"+std::to_string(i)));
+        if (p->scene->standard>=0) p->standard_name=p->intern("battle-standard");
         prepare_actors(*p,j.at("actors"));
         std::set<std::string> events;
         auto add=[&](const Json &e) {
@@ -438,6 +451,7 @@ int32_t dd_clip_uses(const DD_Plan *p, DD_ClipUse *output, uint32_t capacity, ui
     };
     for (const auto &layer:p->scene->before) add(layer.clip,0);
     for (const auto &layer:p->scene->after) add(layer.clip,0);
+    if (p->scene->standard>=0) add(p->scene->standard,0);
     for (const auto &actor:p->actors) add(p->bundle->actors.at(actor.content).idle,0);
     for (int clip:p->final_held) add(clip,p->duration);
     for (const auto &beat:p->beats) {

@@ -71,3 +71,52 @@ continue independently.
 process peak, reservations, upload and draw counts, and paired intervals.
 Reproduce with `r4.py pages` and the R3 atlas/grouped build recipes. These
 five-pair screens do not qualify the mandatory cold or endurance gates.
+
+## R4.3: live native playback
+
+The opt-in SDL client now prepares the opening packet before advancing the
+visual clock. It holds the last coherent frame on a missed resource deadline;
+an explicit five-second recovery skips visual playback without resubmitting the
+accepted action. Worker decoding and main-thread uploads remain separate.
+Normal builds retain their existing selector and behavior. The complete
+Approach proof bundle includes the Lord's standard and its independently
+anchored effects; the reference bundle remains unchanged.
+
+The [native observations](p6-r4-native.json) bind the executable and game
+manifest hashes to the measured working-tree delta. Branoc and Zhaivra each
+completed a real zero-dwell journey to the Hub under all three policies, with
+identical command, batch, view and saved-payload digests per starter and three
+saved Rest checkpoints. Opening, late and timeout faults were exercised for
+both starters. No fallback was observed. The queued-full control alone used a
+768 MiB diagnostic budget because its full union exceeds the candidate's
+256 MiB limit; this is not a matched-memory comparison.
+
+One observation per arm (milliseconds; pose is dispatch-to-first-action-packet,
+impact, completion and next-ready are launch-relative):
+
+| Starter | Policy | First scene | Pose | Impact | Complete | Next ready |
+|---|---|---:|---:|---:|---:|---:|
+| Branoc | queued-full | 1498 | 532 | 2066 | 5983 | 6000 |
+| Branoc | visible | 1597 | 153 | 1827 | 6166 | 6183 |
+| Branoc | deadline | 1313 | 156 | 1716 | 5616 | 5633 |
+| Zhaivra | queued-full | 1616 | 437 | 1333 | 4183 | 4200 |
+| Zhaivra | visible | 1694 | 173 | 1153 | 4383 | 4400 |
+| Zhaivra | deadline | 1426 | 156 | 1067 | 3916 | 3933 |
+
+These are diagnostic software timestamps, not a performance pass. Deadline
+playback still held eight and six times respectively; that interruption is a
+qualification risk. Peak texture bytes were 146,188,800 and 131,475,968;
+reservation high-water marks and process peaks are retained in the observations.
+
+Native CTest passed 7/7 and evaluator CTest 3/3. The complete-scope compiler
+and standard-effect anchor regressions passed. The opt-in Android package
+built and verified 563 assets and 16 KiB-aligned arm64/x86_64 libraries; APK
+SHA-256 `02e478222d5127f8da3a8f2cd0c93fdb16a9db03692e1b116f95017c5e0b459d`.
+No device was installed or physically qualified by this build check.
+
+Reproduce from `root/` with the full Approach bundle and the R4 build contract:
+
+~~~powershell
+python presentation/tests/r4.py native --run $o --baseline $baseline --data $data --live --starters branoc zhaivra --zero-dwell --faults
+python presentation/tests/r4.py export-native --input $nativeRun/native.json --out $portableOutput
+~~~

@@ -141,6 +141,46 @@ void routes() {
 }
 int main(int argc, char **argv) {
     try {
+        if (argc==3 && std::string(argv[1])=="--standard-check") {
+            auto bytes=read(argv[2]); auto data=Json::parse(bytes);
+            std::unique_ptr<DD_Bundle,decltype(&dd_release_bundle)> bundle(dd_load(bytes.data(),bytes.size()),dd_release_bundle);
+            check(bool(bundle),dd_error());
+            Json request={{"scene","lord-battlefield"},{"actors",Json::array({
+                {{"instance_id","hero"},{"content_id","branoc"},{"side","drifter"},{"anchor",{300,620}}},
+                {{"instance_id","lord"},{"content_id","goblin_lord"},{"side","enemy"},{"anchor",{900,620}}}})},
+                {"event",{{"event_id","banner"},{"event_type","attack"},{"actor_instance_id","lord"},
+                    {"target_instance_id","hero"},{"action_content_id","enemy_goblin_lord_move_black_banner_flame"},
+                    {"hit",true},{"damage",1}}}};
+            auto wire=request.dump();
+            std::unique_ptr<DD_Plan,decltype(&dd_release_plan)> plan(dd_prepare(bundle.get(),wire.data(),wire.size()),dd_release_plan);
+            check(bool(plan),dd_error());
+            std::array<DD_Picture,128> pictures{}; std::array<DD_ClipUse,DD_MAX_CLIPS> uses{}; uint32_t need=0;
+            int count=dd_clip_uses(plan.get(),uses.data(),uses.size(),&need); check(count>=0,"standard uses");
+            bool standard_ready=false;
+            for (int i=0;i<count;++i) if (std::string(dd_clip_name(bundle.get(),uses[i].clip))=="battle-standard") {
+                check(uses[i].first_ms==0,"standard first use"); standard_ready=true;
+            }
+            check(standard_ready,"missing standard dependency");
+            for (uint32_t t:{0u,1100u}) {
+                int n=dd_sample(plan.get(),t,t,pictures.data(),pictures.size(),&need); check(n>=0,"standard sample");
+                bool standard=false, effect=false;
+                for (int i=0;i<n;++i) {
+                    const auto &p=pictures[i]; std::string key=dd_clip_name(bundle.get(),p.clip);
+                    const auto &pivot=data.at("clips").at(key).at("pivot");
+                    if (key=="battle-standard") {
+                        check(std::abs(p.x+pivot.at(0).get<double>()*.72-(900+305*.72))<.0001 &&
+                              std::abs(p.y+pivot.at(1).get<double>()*.72-620)<.0001,"standard anchor");
+                        check(std::string(dd_name(plan.get(),p.id))=="battle-standard","standard identity"); standard=true;
+                    }
+                    if (key=="goblin_lord-black_banner_flame-fx"+std::to_string(t ? 1 : 0)) {
+                        check(std::abs(p.x+pivot.at(0).get<double>()*.72-(900+316*.72))<.0001 &&
+                              std::abs(p.y+pivot.at(1).get<double>()*.72-(620-529*.72))<.0001,"standard effect anchor"); effect=true;
+                    }
+                }
+                check(standard && effect,"missing standard or effect");
+            }
+            std::cout<<"DD_R4|STANDARD|PASS\n"; return 0;
+        }
         if (argc==5 && std::string(argv[1])=="--first-use-check") {
             auto bytes=read(argv[2]);
             auto reference=Json::parse(read(argv[3])), inputs=Json::parse(read(argv[4]));
