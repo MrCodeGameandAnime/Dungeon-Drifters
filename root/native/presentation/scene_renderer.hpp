@@ -48,6 +48,9 @@ public:
     bool benchmark_dependencies(const std::string &scene, const Json &combat, const std::string &preview,
                                 const Json &events, std::vector<std::string> &clips);
     bool benchmark_upload(const std::string &clip, SDL_Surface *surface);
+    void benchmark_external(bool enabled) { external_preparation_ = enabled; }
+    void benchmark_scene(const std::string &scene) { reset(); scene_ = scene; }
+    void benchmark_evict(const std::string &clip);
 #endif
     uint64_t texture_bytes() const { return bytes_; }
     double max_upload_ms() const { return max_upload_ms_; }
@@ -83,6 +86,7 @@ private:
     bool replay_ = false, skip_proof_ = false;
     double sample_ms_ = 0;
     int benchmark_picture_count_ = 0;
+    bool external_preparation_ = false;
 #endif
 #endif
 };

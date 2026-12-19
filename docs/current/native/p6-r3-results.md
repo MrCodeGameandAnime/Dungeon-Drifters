@@ -247,3 +247,38 @@ rows, frozen source identity and paired summaries. SHA-256:
 node --test tests_graphics/r3_deadline_schedule.test.mjs
 & $py presentation/tests/r3.py schedule --baseline $baseline --run $o --host browser --zero-dwell --wrong-prediction --faults
 ```
+
+## R3.6 - SDL deadline scheduling
+
+The opt-in SDL proof uses the same scene needs and a bounded worker pool.
+Renderer preparation and release are explicit; stale jobs can finish without
+publishing to a newer generation. The native policy test covers ordering,
+admission and cancellation. Six native CTests and the 15 R3 Python tests passed.
+The scheduling screen ran 84 fresh hidden processes with one upload per frame
+and another 84 with adaptive upload. Neither screen recorded a hold. These
+are separate screens, not paired upload-policy trials.
+
+First-scene ratios to the full barrier, by visible/deadline/predict:
+
+| Upload | Branoc | Zhaivra | Woodland Rest |
+| --- | --- | --- | --- |
+| One | 1.025 / 1.085 / 1.069 | 1.040 / 0.996 / 1.026 | 1.009 / 0.983 / 0.987 |
+| Adaptive | 0.849 / 0.721 / 0.734 | 1.059 / 0.986 / 0.964 | 1.004 / 1.049 / 1.009 |
+
+Each cell uses three paired runs; individual intervals and action timings are
+in the raw evidence. For example, Branoc adaptive deadline was 0.721 with a
+0.684-0.934 interval, while Zhaivra adaptive visible-first was 1.059 with a
+1.016-1.656 interval. The adaptive proof uses a diagnostic cost estimate, not
+a qualified production upload model. There is no consistent cross-case win or
+physical qualification. Keep the original default; do not infer a cold pass.
+
+[One-upload evidence](p6-r3-native-schedule-one.json.gz) SHA-256
+`04d89dcebed4ce2573ef38a174f9101f1dcc2afcd21d92192da473e5d6597d0a`.
+[Adaptive evidence](p6-r3-native-schedule-adaptive.json.gz) SHA-256
+`e8094f7866ae3a775ddc812c8f2e16922a3879d92f297778a4a861db268004f7`.
+
+```powershell
+& ./native/cmake/build-windows-game.ps1 -Build "$o/r3-upload-win" -PresentationProof
+& $py presentation/tests/r3.py schedule --baseline $baseline --run $o --host windows --benchmark $benchmark --policy-test $policyTest --upload one --zero-dwell --wrong-prediction --faults
+& $py presentation/tests/r3.py schedule --baseline $baseline --run $o --host windows --benchmark $benchmark --policy-test $policyTest --upload adaptive --zero-dwell --wrong-prediction --faults
+```

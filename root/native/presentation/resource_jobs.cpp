@@ -96,7 +96,7 @@ bool Batch::start(std::vector<Job> jobs, unsigned workers, uint64_t generation, 
     surfaces_.resize(jobs_.size()); timings_.resize(jobs_.size());
     if (!workers) { work(); return true; }
     try {
-        for (unsigned i = 0; i < workers; ++i) threads_.emplace_back([this] { work(); });
+        for (unsigned i = 0; i < workers; ++i) threads_.emplace_back([this] { work(); exited_.fetch_add(1); });
     } catch (...) { cancel(); wait(); return false; }
     return true;
 }

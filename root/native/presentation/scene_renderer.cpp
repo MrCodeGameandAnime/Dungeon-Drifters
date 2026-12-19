@@ -71,6 +71,9 @@ void SceneRenderer::reset() {
 #ifdef DD_PRESENTATION_PROOF
 bool SceneRenderer::prepare_proof_textures() {
     if (!proof_) return false;
+#ifdef DD_PRESENTATION_BENCHMARK
+    if (external_preparation_) return true;
+#endif
     if (prepared_generation_ == proof_->generation()) return true;
 #ifdef DD_PRESENTATION_TRACE
     p6::Span preparing("textures.prepare");
@@ -125,6 +128,13 @@ bool SceneRenderer::benchmark_upload(const std::string &clip, SDL_Surface *surfa
     max_upload_ms_ = std::max(max_upload_ms_, 1000.0 * (SDL_GetPerformanceCounter() - start) / SDL_GetPerformanceFrequency());
     textures_.emplace(clip, Texture{image, bytes, frame_});
     return true;
+}
+void SceneRenderer::benchmark_evict(const std::string &clip) {
+    auto found = textures_.find(clip);
+    if (found == textures_.end()) return;
+    bytes_ -= found->second.bytes;
+    if (found->second.ptr) SDL_DestroyTexture(found->second.ptr);
+    textures_.erase(found);
 }
 void SceneRenderer::benchmark_legacy() { skip_proof_ = true; proof_.reset(); }
 
@@ -252,6 +262,9 @@ std::string SceneRenderer::scene_for(const Json &view, const Json &combat) const
 SDL_Texture *SceneRenderer::texture(const std::string &clip) {
     auto found = textures_.find(clip);
     if (found != textures_.end()) { found->second.used = frame_; return found->second.ptr; }
+#ifdef DD_PRESENTATION_BENCHMARK
+    if (external_preparation_) return nullptr;
+#endif
     const auto &clips = catalog_.at("clips");
     if (!clips.contains(clip)) return nullptr;
     std::string path = root_ + "/" + clips.at(clip).at("path").get<std::string>();
@@ -360,6 +373,9 @@ bool SceneRenderer::draw(const std::string &scene, const Json &combat, const std
         if (prepare_proof_textures() && draw_proof(time_ms, event_ms, selected_target, combat.is_object())) {
             trim(); return true;
         }
+#ifdef DD_PRESENTATION_BENCHMARK
+        if (external_preparation_) return false;
+#endif
         // A lost renderer must not switch choreography halfway through a batch.
         if (proof_->playing()) return false;
     }

@@ -1,6 +1,7 @@
 #include "scene_renderer.hpp"
 #include "resource_jobs.hpp"
 #include "upload_budget.hpp"
+#include "r3_schedule_benchmark.hpp"
 #include "p6_trace.hpp"
 
 #include <algorithm>
@@ -428,7 +429,9 @@ int main(int argc, char **argv) {
     int seconds = 60, width = 1280, height = 720, sample_ms = 0, r3_workers = -1;
     float shift_actor_px = 0;
     bool visible = false, trace = false, startup = false, action_timing = false, r3_checks = false, r3_pixels = false;
-    std::string fault, warm, asset_list, r3_upload, r3_costs;
+    std::string fault, warm, asset_list, r3_upload, r3_costs, r3_schedule;
+    unsigned r3_dwell = 0, r3_speed = 1;
+    bool r3_wrong = false, r3_adaptive = false;
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
         if (arg == "--data" && i + 1 < argc) data = argv[++i];
@@ -451,6 +454,11 @@ int main(int argc, char **argv) {
         else if (arg == "--r3-pixels") r3_pixels = true;
         else if (arg == "--r3-upload" && i + 1 < argc) r3_upload = argv[++i];
         else if (arg == "--r3-costs" && i + 1 < argc) r3_costs = argv[++i];
+        else if (arg == "--r3-schedule" && i + 1 < argc) r3_schedule = argv[++i];
+        else if (arg == "--r3-dwell" && i + 1 < argc) r3_dwell = unsigned(std::stoul(argv[++i]));
+        else if (arg == "--r3-speed" && i + 1 < argc) r3_speed = unsigned(std::stoul(argv[++i]));
+        else if (arg == "--r3-wrong") r3_wrong = true;
+        else if (arg == "--r3-adaptive") r3_adaptive = true;
         else if (arg == "--fault" && i + 1 < argc) fault = argv[++i];
         else if (arg == "--warm" && i + 1 < argc) { warm = argv[++i]; trace = true; startup = true; }
         else return 2;
@@ -511,9 +519,12 @@ int main(int argc, char **argv) {
     int result = 0;
     Json report;
     if (r3_workers >= 0) {
-        if (mode != "proof" || visible || trace || startup || !fault.empty()) result = 2;
+        if (mode != "proof" || visible || trace || startup || !fault.empty() || r3_dwell > 5000 ||
+            (!r3_schedule.empty() && !r3_upload.empty())) result = 2;
         else {
-            if (!r3_upload.empty()) report = measure_uploads(renderer, data, case_name, combat, events, r3_upload, r3_costs);
+            if (!r3_schedule.empty()) report = measure_schedule(renderer, data, case_name, combat, events,
+                r3_schedule, r3_dwell, r3_speed, r3_wrong, r3_adaptive);
+            else if (!r3_upload.empty()) report = measure_uploads(renderer, data, case_name, combat, events, r3_upload, r3_costs);
             else report = measure_workers(renderer, data, case_name, combat, events, unsigned(r3_workers), start, r3_checks, r3_pixels);
             if (report.is_null()) result = 4;
         }
