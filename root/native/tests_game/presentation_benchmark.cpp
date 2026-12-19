@@ -57,9 +57,69 @@ Json renderer_device(SDL_Renderer *renderer) {
 #endif
     return nullptr;
 }
+
+// R2 build-time experiments only. Raw surfaces borrow the loaded buffer until
+// the texture and surface have both been destroyed.
+int measure_r2(const char *manifest) {
+    std::ifstream input(manifest, std::ios::binary);
+    Json assets;
+    try { input >> assets; } catch (const Json::exception &) { return 2; }
+    if (!assets.is_array() || !SDL_Init(SDL_INIT_VIDEO)) return 2;
+    SDL_Window *window = SDL_CreateWindow("R2 asset probe", 1280, 720, SDL_WINDOW_HIDDEN);
+    SDL_Renderer *renderer = window ? SDL_CreateRenderer(window, nullptr) : nullptr;
+    if (!renderer) {
+        if (window) SDL_DestroyWindow(window);
+        SDL_Quit();
+        return 3;
+    }
+    p6::start("");
+    int result = 0;
+    try {
+        for (const auto &asset : assets) {
+            const auto key = asset.at("key").get<std::string>();
+            const auto path = asset.at("path").get<std::string>();
+            const auto format = asset.at("format").get<std::string>();
+            const int width = asset.at("width").get<int>(), height = asset.at("height").get<int>();
+            if (width <= 0 || height <= 0 || width > 16384 || height > 16384 ||
+                (format != "png" && format != "rgba")) { result = 2; break; }
+            size_t size = 0;
+            void *bytes = nullptr;
+            { p6::Span read("read", key); bytes = SDL_LoadFile(path.c_str(), &size); read.bytes(size); }
+            if (!bytes) { result = 4; break; }
+            SDL_Surface *surface = nullptr;
+            {
+                p6::Span decode("decode", key, size);
+                if (format == "rgba" && size == uint64_t(width) * height * 4) {
+                    surface = SDL_CreateSurfaceFrom(width, height, SDL_PIXELFORMAT_RGBA32, bytes, width * 4);
+                } else if (format == "png") {
+                    SDL_IOStream *io = SDL_IOFromConstMem(bytes, size);
+                    if (io) surface = SDL_LoadPNG_IO(io, true);
+                }
+            }
+            if (!surface || surface->w != width || surface->h != height) {
+                if (surface) SDL_DestroySurface(surface);
+                SDL_free(bytes);
+                result = 4; break;
+            }
+            SDL_Texture *texture = nullptr;
+            { p6::Span upload("upload", key, uint64_t(width) * height * 4);
+              texture = SDL_CreateTextureFromSurface(renderer, surface); }
+            if (texture) SDL_DestroyTexture(texture);
+            SDL_DestroySurface(surface);
+            SDL_free(bytes);
+            if (!texture) { result = 4; break; }
+        }
+    } catch (const Json::exception &) { result = 2; }
+    if (!result) std::cout << Json{{"trace", p6::rows}, {"device", renderer_device(renderer)}}.dump() << '\n';
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window);
+    SDL_Quit();
+    return result;
+}
 }
 
 int main(int argc, char **argv) {
+    if (argc == 3 && std::string(argv[1]) == "--measure-r2") return measure_r2(argv[2]);
     std::string data, fixture, mode = "proof", capture, case_name = "branoc";
     int seconds = 60, width = 1280, height = 720, sample_ms = 0;
     float shift_actor_px = 0;

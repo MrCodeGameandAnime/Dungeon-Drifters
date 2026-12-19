@@ -1,0 +1,2 @@
+# Build-time asset experiments only; never installed in the game runtime.
+Pillow==12.3.0
