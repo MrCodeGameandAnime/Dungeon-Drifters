@@ -1,0 +1,21 @@
+{
+  "baseline_revision": "58aab418b54740f3c02490b255e6f9e91fc6b85d",
+  "choices": {
+    "windows": "deadline"
+  },
+  "disposition": "REVISE",
+  "gates": {
+    "screen": "fail"
+  },
+  "hardware": {
+    "android": "unverified",
+    "dualsense": "unverified",
+    "external_video": "unavailable"
+  },
+  "reports": {
+    "browser": "104d79dbc38c6d052c157fbf39626c6a12866f509c9d0c6624cc251afc1d29f5",
+    "windows": "7826140e5a13b49f4924b7f16f4e123705872c9f14f1e38aebb65605d0599d3e"
+  },
+  "schema": 1,
+  "selection_sha256": "b274bb753c829b00006426b06efa884005275cf317cbeacd49423539426888ac"
+}

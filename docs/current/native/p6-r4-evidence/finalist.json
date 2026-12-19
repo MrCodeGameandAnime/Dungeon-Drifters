@@ -1,0 +1,766 @@
+{
+  "baseline_revision": "58aab418b54740f3c02490b255e6f9e91fc6b85d",
+  "choices": {
+    "windows": "deadline"
+  },
+  "code": "21986dddb61574e6cf42bc3287e143ca4eec782591d5eab1c4106be420e6a58b",
+  "configuration": {
+    "browser_budget_mib": 256,
+    "native_budget_mib": 256,
+    "native_upload": "one",
+    "native_workers": 2,
+    "representation": "canonical",
+    "speculation": false
+  },
+  "reports": {
+    "browser": {
+      "artifacts": {
+        "client": "c1de513283e0ba3ddbe31fd6b0e2472c2ccbdfb045c96581b28be56b476f472d",
+        "manifest": "27fd63de0a17f4f68c6d1e1b48df58af36fe63604acf1a51dd531f1a9b1a3605",
+        "selector": "90da280154b76051f34901533cc35d0175a56a186496e5b9f45293bb7e4a5d36"
+      },
+      "checks": {},
+      "screen": {
+        "candidates": {
+          "deadline": {
+            "reasons": [
+              "Live journey fell back"
+            ],
+            "status": "rejected"
+          },
+          "full": {
+            "reasons": [
+              "Control only"
+            ],
+            "status": "not-screened"
+          },
+          "visible": {
+            "reasons": [
+              "Live journey fell back"
+            ],
+            "status": "rejected"
+          }
+        },
+        "comparisons": {}
+      },
+      "sha256": "104d79dbc38c6d052c157fbf39626c6a12866f509c9d0c6624cc251afc1d29f5"
+    },
+    "windows": {
+      "artifacts": {
+        "client": "2a4d2b6dbfe7848dc028d5771883ad4e20b9c378decf74973ef3d01094369a33",
+        "data": "30f1c45de50edb012e20dcddcb739be1aa21926679b785a5cd425da47480df2e",
+        "legacy": "870c180e817e69a115615d5a9a0a47532ef9786ba6b89f2bd7e8d4295a0016d0",
+        "legacy_data": "d5f894176a7cbfd425705d1f3a7de4b0e2c2e2fb8ca55915151479cbf9260c5e"
+      },
+      "checks": {
+        "checker_sha256": "886320c232ae1a48862a59a7e5234f7dccd5d7bcc01d2939939eeab462a743dd",
+        "live": "pass",
+        "mutations": "pass",
+        "parity": "pass",
+        "visual": "pass",
+        "visual_metrics": [
+          {
+            "height": 1080,
+            "mae": 1.2982632458847736,
+            "name": "branoc",
+            "over16": 0.023942418981481483,
+            "over64": 0.006447241512345679,
+            "regionMae": 10.377422761487473,
+            "shiftedAdapterRegionMae": null,
+            "shiftedRegionMae": 15.934750402576489,
+            "width": 1920
+          },
+          {
+            "height": 720,
+            "mae": 1.6556872106481482,
+            "name": "branoc",
+            "over16": 0.020981987847222223,
+            "over64": 0.005262586805555556,
+            "regionMae": 9.256572295247725,
+            "shiftedAdapterRegionMae": 12.221739130434782,
+            "shiftedRegionMae": 18.506727334007415,
+            "width": 1280
+          },
+          {
+            "height": 1080,
+            "mae": 1.2067664930555555,
+            "name": "zhaivra",
+            "over16": 0.02304542824074074,
+            "over64": 0.005920621141975308,
+            "regionMae": 4.974868525652785,
+            "shiftedAdapterRegionMae": null,
+            "shiftedRegionMae": 12.546070292912615,
+            "width": 1920
+          },
+          {
+            "height": 720,
+            "mae": 1.5242375578703704,
+            "name": "zhaivra",
+            "over16": 0.021813151041666666,
+            "over64": 0.003752170138888889,
+            "regionMae": 4.490124860070611,
+            "shiftedAdapterRegionMae": null,
+            "shiftedRegionMae": 14.142896753638164,
+            "width": 1280
+          },
+          {
+            "height": 1080,
+            "mae": 0.9915742348251029,
+            "name": "woodland-rest",
+            "over16": 0.021410590277777777,
+            "over64": 0.009132908950617283,
+            "regionMae": 4.715025530483703,
+            "shiftedAdapterRegionMae": null,
+            "shiftedRegionMae": 11.28331957439002,
+            "width": 1920
+          },
+          {
+            "height": 720,
+            "mae": 1.4414377170138888,
+            "name": "woodland-rest",
+            "over16": 0.021907552083333334,
+            "over64": 0.008385416666666666,
+            "regionMae": 5.004515629036424,
+            "shiftedAdapterRegionMae": null,
+            "shiftedRegionMae": 11.428709205201068,
+            "width": 1280
+          }
+        ]
+      },
+      "screen": {
+        "candidates": {
+          "deadline": {
+            "reasons": [],
+            "status": "screened"
+          },
+          "full": {
+            "reasons": [],
+            "status": "screened"
+          },
+          "visible": {
+            "reasons": [
+              "branoc: active resource block exceeds two refreshes",
+              "zhaivra: active resource block exceeds two refreshes"
+            ],
+            "status": "rejected"
+          }
+        },
+        "comparisons": {
+          "branoc": {
+            "deadline": {
+              "complete_ms": {
+                "high": 0.9544038890008638,
+                "low": 0.9489572555625128,
+                "pairs": 5,
+                "ratio": 0.9516547912888138,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "dispatch_ms": {
+                "high": 1.22351228036323,
+                "low": 0.9879798425592576,
+                "pairs": 5,
+                "ratio": 1.0333104890805824,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "first_scene_ms": {
+                "high": 1.3118613308202578,
+                "low": 0.9766186318218952,
+                "pairs": 5,
+                "ratio": 1.0383185542845335,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "impact_ms": {
+                "high": 0.8633302391953784,
+                "low": 0.8485455050268778,
+                "pairs": 5,
+                "ratio": 0.8632038842619104,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "next_ready_ms": {
+                "high": 0.9545501494028531,
+                "low": 0.9491145415710136,
+                "pairs": 5,
+                "ratio": 0.9517767316266867,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "peak_texture_bytes": {
+                "high": 1.0,
+                "low": 1.0,
+                "pairs": 5,
+                "ratio": 1.0,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "pose_ms": {
+                "high": 0.3016711343556837,
+                "low": 0.2823768883518581,
+                "pairs": 5,
+                "ratio": 0.2933882929453327,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "process_peak_bytes": {
+                "high": 0.8436280077813899,
+                "low": 0.8266942973367104,
+                "pairs": 5,
+                "ratio": 0.8273707393275116,
+                "resamples": 10000,
+                "seed": 604
+              }
+            },
+            "full": {
+              "complete_ms": {
+                "high": 1.000025872166543,
+                "low": 0.99431249251317,
+                "pairs": 5,
+                "ratio": 0.9971743316372275,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "dispatch_ms": {
+                "high": 1.016637970561866,
+                "low": 0.9914947720141006,
+                "pairs": 5,
+                "ratio": 0.9932722082728228,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "first_scene_ms": {
+                "high": 0.9923359060579459,
+                "low": 0.9612583065903411,
+                "pairs": 5,
+                "ratio": 0.9681983835222516,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "impact_ms": {
+                "high": 1.0083574105006545,
+                "low": 0.9830991832397948,
+                "pairs": 5,
+                "ratio": 0.99151647912451,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "next_ready_ms": {
+                "high": 1.002875074254988,
+                "low": 0.997151477316409,
+                "pairs": 5,
+                "ratio": 1.0000300011709806,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "peak_texture_bytes": {
+                "high": 1.0,
+                "low": 1.0,
+                "pairs": 5,
+                "ratio": 1.0,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "pose_ms": {
+                "high": 1.0351387223687072,
+                "low": 0.9515368167094252,
+                "pairs": 5,
+                "ratio": 0.9775636581060008,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "process_peak_bytes": {
+                "high": 1.0289998287152324,
+                "low": 1.0080284873331231,
+                "pairs": 5,
+                "ratio": 1.026200988121518,
+                "resamples": 10000,
+                "seed": 604
+              }
+            },
+            "original-drift": {
+              "complete_ms": {
+                "high": 1.0028398867485857,
+                "low": 0.997196130814774,
+                "pairs": 5,
+                "ratio": 0.9999797895794359,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "dispatch_ms": {
+                "high": 1.005626827061648,
+                "low": 0.9813577378057461,
+                "pairs": 5,
+                "ratio": 0.9958995336055806,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "first_scene_ms": {
+                "high": 1.0042574727327274,
+                "low": 0.9682153087216491,
+                "pairs": 5,
+                "ratio": 0.9941221089411463,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "impact_ms": {
+                "high": 1.0168924830342152,
+                "low": 0.9997515516961591,
+                "pairs": 5,
+                "ratio": 1.0083458230079,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "next_ready_ms": {
+                "high": 1.0028398867485857,
+                "low": 0.997196130814774,
+                "pairs": 5,
+                "ratio": 0.9999797895794359,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "peak_texture_bytes": {
+                "high": 1.0,
+                "low": 1.0,
+                "pairs": 5,
+                "ratio": 1.0,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "pose_ms": {
+                "high": 1.0415464567799313,
+                "low": 0.9884492990868573,
+                "pairs": 5,
+                "ratio": 1.0154857864661426,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "process_peak_bytes": {
+                "high": 1.000355745286375,
+                "low": 0.9866505485363698,
+                "pairs": 5,
+                "ratio": 0.9975034163775885,
+                "resamples": 10000,
+                "seed": 604
+              }
+            },
+            "rest": {
+              "deadline": {
+                "high": 0.8330882523846433,
+                "low": 0.7789415644007127,
+                "pairs": 5,
+                "ratio": 0.7973757510748903,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "full": {
+                "high": 1.0199997849667455,
+                "low": 0.9530290208431784,
+                "pairs": 5,
+                "ratio": 0.9727392263953872,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "original-drift": {
+                "high": 1.1087474141220581,
+                "low": 0.9882825114236029,
+                "pairs": 5,
+                "ratio": 1.0002175014030583,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "visible": {
+                "high": 0.8049143508165623,
+                "low": 0.7824260949595282,
+                "pairs": 5,
+                "ratio": 0.7988209592188249,
+                "resamples": 10000,
+                "seed": 604
+              }
+            },
+            "visible": {
+              "complete_ms": {
+                "high": 1.0427390062403379,
+                "low": 1.036787705157403,
+                "pairs": 5,
+                "ratio": 1.0397127238139396,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "dispatch_ms": {
+                "high": 1.025805079802825,
+                "low": 0.984154457497683,
+                "pairs": 5,
+                "ratio": 1.0077559617416891,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "first_scene_ms": {
+                "high": 1.0482987204535525,
+                "low": 0.9804025193051809,
+                "pairs": 5,
+                "ratio": 1.0033495847099065,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "impact_ms": {
+                "high": 0.921613968683807,
+                "low": 0.8983099467061739,
+                "pairs": 5,
+                "ratio": 0.910743691371932,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "next_ready_ms": {
+                "high": 1.0426310857999486,
+                "low": 1.0366567987921793,
+                "pairs": 5,
+                "ratio": 1.0396036551174292,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "peak_texture_bytes": {
+                "high": 1.0,
+                "low": 1.0,
+                "pairs": 5,
+                "ratio": 1.0,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "pose_ms": {
+                "high": 0.3025959807695557,
+                "low": 0.27327818844973345,
+                "pairs": 5,
+                "ratio": 0.2877864047216226,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "process_peak_bytes": {
+                "high": 0.8436410638047863,
+                "low": 0.8269501368741525,
+                "pairs": 5,
+                "ratio": 0.8273835437527209,
+                "resamples": 10000,
+                "seed": 604
+              }
+            }
+          },
+          "zhaivra": {
+            "deadline": {
+              "complete_ms": {
+                "high": 0.9552220015871908,
+                "low": 0.9471330523258658,
+                "pairs": 5,
+                "ratio": 0.9512160098983627,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "dispatch_ms": {
+                "high": 1.056509641136654,
+                "low": 0.9953069037001848,
+                "pairs": 5,
+                "ratio": 1.0123375191796458,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "first_scene_ms": {
+                "high": 1.058667274727673,
+                "low": 0.9878595892162939,
+                "pairs": 5,
+                "ratio": 1.0038022015193904,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "impact_ms": {
+                "high": 0.8515284338635162,
+                "low": 0.8266712730544078,
+                "pairs": 5,
+                "ratio": 0.839963576679794,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "next_ready_ms": {
+                "high": 0.9553841286805119,
+                "low": 0.947392350228684,
+                "pairs": 5,
+                "ratio": 0.9514367210916543,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "peak_texture_bytes": {
+                "high": 1.0,
+                "low": 1.0,
+                "pairs": 5,
+                "ratio": 1.0,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "pose_ms": {
+                "high": 0.3911172441183871,
+                "low": 0.33318718470671804,
+                "pairs": 5,
+                "ratio": 0.3831516493906556,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "process_peak_bytes": {
+                "high": 0.836022904737116,
+                "low": 0.8229985572534817,
+                "pairs": 5,
+                "ratio": 0.8314568305198186,
+                "resamples": 10000,
+                "seed": 604
+              }
+            },
+            "full": {
+              "complete_ms": {
+                "high": 0.996110316243789,
+                "low": 0.9800206728426457,
+                "pairs": 5,
+                "ratio": 0.9958934609489517,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "dispatch_ms": {
+                "high": 1.0351333314359386,
+                "low": 0.9828689710337563,
+                "pairs": 5,
+                "ratio": 0.9917878809994563,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "first_scene_ms": {
+                "high": 1.0304573135171478,
+                "low": 0.9566396951877977,
+                "pairs": 5,
+                "ratio": 0.9619384621132486,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "impact_ms": {
+                "high": 0.9867938805050734,
+                "low": 0.9382224689247753,
+                "pairs": 5,
+                "ratio": 0.986718762890472,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "next_ready_ms": {
+                "high": 1.0000746458639216,
+                "low": 0.9840235717645313,
+                "pairs": 5,
+                "ratio": 0.9999174086507491,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "peak_texture_bytes": {
+                "high": 1.0,
+                "low": 1.0,
+                "pairs": 5,
+                "ratio": 1.0,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "pose_ms": {
+                "high": 1.0048914055371776,
+                "low": 0.8168633634511019,
+                "pairs": 5,
+                "ratio": 0.9527974311344892,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "process_peak_bytes": {
+                "high": 1.0239688856729379,
+                "low": 1.0134686736448373,
+                "pairs": 5,
+                "ratio": 1.0139649218054865,
+                "resamples": 10000,
+                "seed": 604
+              }
+            },
+            "original-drift": {
+              "complete_ms": {
+                "high": 1.0000751581394582,
+                "low": 0.9801391040590381,
+                "pairs": 5,
+                "ratio": 0.9999409471852855,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "dispatch_ms": {
+                "high": 1.0122815719078717,
+                "low": 0.9749517965608986,
+                "pairs": 5,
+                "ratio": 0.9837988632103609,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "first_scene_ms": {
+                "high": 1.005745332789361,
+                "low": 0.9676010303555689,
+                "pairs": 5,
+                "ratio": 0.9729605114250576,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "impact_ms": {
+                "high": 1.0000532888033105,
+                "low": 0.9383845557616869,
+                "pairs": 5,
+                "ratio": 0.9999893422317541,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "next_ready_ms": {
+                "high": 1.0000751581394582,
+                "low": 0.9801391040590381,
+                "pairs": 5,
+                "ratio": 0.9999409471852855,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "peak_texture_bytes": {
+                "high": 1.0,
+                "low": 1.0,
+                "pairs": 5,
+                "ratio": 1.0,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "pose_ms": {
+                "high": 1.0063402681292368,
+                "low": 0.8095954279182219,
+                "pairs": 5,
+                "ratio": 0.9898529700693456,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "process_peak_bytes": {
+                "high": 1.0075261681397243,
+                "low": 0.9997889532079113,
+                "pairs": 5,
+                "ratio": 1.0001658899998491,
+                "resamples": 10000,
+                "seed": 604
+              }
+            },
+            "rest": {
+              "deadline": {
+                "high": 0.8859715941788083,
+                "low": 0.8075510315077618,
+                "pairs": 5,
+                "ratio": 0.8527177082232347,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "full": {
+                "high": 1.060778097417075,
+                "low": 0.9699578602994527,
+                "pairs": 5,
+                "ratio": 1.0029027934238974,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "original-drift": {
+                "high": 1.0173314042282513,
+                "low": 0.966113771239738,
+                "pairs": 5,
+                "ratio": 1.0021018256096887,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "visible": {
+                "high": 0.9671979122704426,
+                "low": 0.8049872801984878,
+                "pairs": 5,
+                "ratio": 0.859422270028067,
+                "resamples": 10000,
+                "seed": 604
+              }
+            },
+            "visible": {
+              "complete_ms": {
+                "high": 1.0576102116314032,
+                "low": 1.0325164320437494,
+                "pairs": 5,
+                "ratio": 1.0487713795726064,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "dispatch_ms": {
+                "high": 1.0785527654223317,
+                "low": 0.9875736175464619,
+                "pairs": 5,
+                "ratio": 1.0241789095783362,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "first_scene_ms": {
+                "high": 1.07056381100932,
+                "low": 0.9766972650113629,
+                "pairs": 5,
+                "ratio": 1.0156674277241866,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "impact_ms": {
+                "high": 0.8876392162783026,
+                "low": 0.8567745983425644,
+                "pairs": 5,
+                "ratio": 0.8574969200515963,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "next_ready_ms": {
+                "high": 1.0571235250454942,
+                "low": 1.0324736896279947,
+                "pairs": 5,
+                "ratio": 1.048564979458928,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "peak_texture_bytes": {
+                "high": 1.0,
+                "low": 1.0,
+                "pairs": 5,
+                "ratio": 1.0,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "pose_ms": {
+                "high": 0.46368355788639926,
+                "low": 0.32838548844358906,
+                "pairs": 5,
+                "ratio": 0.3385208719540468,
+                "resamples": 10000,
+                "seed": 604
+              },
+              "process_peak_bytes": {
+                "high": 0.8344668502120693,
+                "low": 0.8228366163177575,
+                "pairs": 5,
+                "ratio": 0.8315163233434967,
+                "resamples": 10000,
+                "seed": 604
+              }
+            }
+          }
+        }
+      },
+      "sha256": "7826140e5a13b49f4924b7f16f4e123705872c9f14f1e38aebb65605d0599d3e"
+    }
+  },
+  "schema": 1,
+  "source": {
+    "revision": "5c8b1f705f438608db6dcc4a0625f2276a688ec7",
+    "tracked_delta": "ce2b9c856e7b8ac23de84e98a9014319b0f026887c18e52d987425cf025dd61a",
+    "untracked": {
+      "presentation/tests/r4_gates.py": "ff0ffbfb505e405b98eec8c664dc47cf65531d7d1d62da55fb7aeb074e0608fb",
+      "presentation/tests/r4_stages.py": "cb4cd9e2f4e30210912be56e5d9b86d870c182e8353ae46a96a483d14d182f79",
+      "presentation/tests/test_r4_gates.py": "c38bfbf7b0955919d3ce424a5db976df757dfceea380181838c0a2d9235796ca",
+      "tests_graphics/r4_rest_fixture.py": "40a003a8055729a5bf91369adc755614c10251c7d749c9115df3383a922e42f1"
+    }
+  },
+  "status": "incomplete"
+}

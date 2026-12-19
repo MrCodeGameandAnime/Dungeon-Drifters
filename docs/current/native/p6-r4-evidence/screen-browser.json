@@ -1,0 +1,79 @@
+{
+  "artifacts": {
+    "client": "c1de513283e0ba3ddbe31fd6b0e2472c2ccbdfb045c96581b28be56b476f472d",
+    "manifest": "27fd63de0a17f4f68c6d1e1b48df58af36fe63604acf1a51dd531f1a9b1a3605",
+    "selector": "90da280154b76051f34901533cc35d0175a56a186496e5b9f45293bb7e4a5d36"
+  },
+  "baseline_revision": "58aab418b54740f3c02490b255e6f9e91fc6b85d",
+  "checks": {},
+  "code": "21986dddb61574e6cf42bc3287e143ca4eec782591d5eab1c4106be420e6a58b",
+  "host": "browser",
+  "pairs": 5,
+  "preflight": {
+    "deadline": [
+      {
+        "exit": 1,
+        "fallbacks": [
+          "DD_R4|JOURNEY_FALLBACK|surface_goblin_pair|woodland-road|Error: Visible frame swap exceeds resource budget (268860928/268435456 bytes)",
+          "DD_R4|JOURNEY_FALLBACK|surface_warrior_pair|woodland-road|Error: Visible presentation exceeds resource budget (299073024/268435456 bytes, 9 pages)",
+          "DD_R4|JOURNEY_FALLBACK|surface_shaman_pair|ritual-clearing|Error: Visible frame swap exceeds resource budget (365873664/268435456 bytes)",
+          "DD_R4|JOURNEY_FALLBACK|surface_elite_patrol|final-approach|Error: Visible presentation exceeds resource budget (291118592/268435456 bytes, 8 pages)",
+          "DD_R4|JOURNEY_FALLBACK|surface_goblin_lord|lord-battlefield|Error: Visible frame swap exceeds resource budget (271317888/268435456 bytes)"
+        ],
+        "starter": "branoc",
+        "status": "fail"
+      }
+    ],
+    "visible": [
+      {
+        "exit": 1,
+        "fallbacks": [
+          "DD_R4|JOURNEY_FALLBACK|surface_goblin_pair|woodland-road|Error: Visible frame swap exceeds resource budget (268860928/268435456 bytes)",
+          "DD_R4|JOURNEY_FALLBACK|surface_warrior_pair|woodland-road|Error: Visible presentation exceeds resource budget (299073024/268435456 bytes, 9 pages)",
+          "DD_R4|JOURNEY_FALLBACK|surface_shaman_pair|ritual-clearing|Error: Visible frame swap exceeds resource budget (365873664/268435456 bytes)",
+          "DD_R4|JOURNEY_FALLBACK|surface_elite_patrol|final-approach|Error: Visible presentation exceeds resource budget (291118592/268435456 bytes, 8 pages)",
+          "DD_R4|JOURNEY_FALLBACK|surface_goblin_lord|lord-battlefield|Error: Visible frame swap exceeds resource budget (271317888/268435456 bytes)"
+        ],
+        "starter": "branoc",
+        "status": "fail"
+      }
+    ]
+  },
+  "rests": [],
+  "samples": [],
+  "schema": 1,
+  "screen": {
+    "candidates": {
+      "deadline": {
+        "reasons": [
+          "Live journey fell back"
+        ],
+        "status": "rejected"
+      },
+      "full": {
+        "reasons": [
+          "Control only"
+        ],
+        "status": "not-screened"
+      },
+      "visible": {
+        "reasons": [
+          "Live journey fell back"
+        ],
+        "status": "rejected"
+      }
+    },
+    "comparisons": {}
+  },
+  "source": {
+    "revision": "5c8b1f705f438608db6dcc4a0625f2276a688ec7",
+    "tracked_delta": "ce2b9c856e7b8ac23de84e98a9014319b0f026887c18e52d987425cf025dd61a",
+    "untracked": {
+      "presentation/tests/r4_gates.py": "ff0ffbfb505e405b98eec8c664dc47cf65531d7d1d62da55fb7aeb074e0608fb",
+      "presentation/tests/r4_stages.py": "cb4cd9e2f4e30210912be56e5d9b86d870c182e8353ae46a96a483d14d182f79",
+      "presentation/tests/test_r4_gates.py": "c38bfbf7b0955919d3ce424a5db976df757dfceea380181838c0a2d9235796ca",
+      "tests_graphics/r4_rest_fixture.py": "40a003a8055729a5bf91369adc755614c10251c7d749c9115df3383a922e42f1"
+    }
+  },
+  "status": "rejected"
+}
