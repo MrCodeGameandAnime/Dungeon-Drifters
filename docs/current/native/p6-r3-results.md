@@ -218,3 +218,32 @@ native evaluator CTest passed 2/2 and R3 Python tests passed 13/13.
 & $py tools/package_presentation_assets.py --compiled "$o/compiled-a" --bundle "$o/bundle" --site $testSite --data $testData --demand
 node tests_graphics/r3_demand_wasm.mjs $testSite $nativeChecker "$o/bundle/bundle.json"
 ```
+
+## R3.6 - Browser deadline scheduling
+
+The opt-in browser proof compares full barrier, visible-first, deadline and
+prediction policies with the same evaluator and decoded inputs. It reserves
+visible work, bounds workers and memory, shares leases, cancels stale work and
+holds the last coherent frame on a miss. The normal browser path is unchanged.
+The fake-clock suite passed 4/4. The source-bound screen contains 84 samples
+across Branoc, Zhaivra and Woodland Rest, including zero dwell, wrong prediction
+and 4x playback. It recorded no held frames. An earlier prototype screen, without
+a frozen source identity, recorded one visible-first hold (114.6 ms) and two
+deadline holds (14.6 ms total), all for Branoc. These are not discarded or
+treated as qualified results.
+
+The three-pair first-scene ratios for visible/deadline/predict were
+0.858/0.910/0.978 for Branoc, 1.084/0.969/1.034 for Zhaivra and
+1.047/1.203/1.170 for Rest. Intervals are wide; Rest deadline's 95% interval
+was 1.034-1.340. Prediction did not establish a consistent benefit. These are
+short diagnostic screens, not the 20-pair cold gate or physical measurements.
+No policy was adopted as the production default.
+
+[Browser raw screens](p6-r3-browser-schedule.json.gz) include the preliminary
+rows, frozen source identity and paired summaries. SHA-256:
+`ee88ed63a14aca9e8e3f7fefd56442324412e08d3a19fd64941e28cb2bf9de3b`.
+
+```powershell
+node --test tests_graphics/r3_deadline_schedule.test.mjs
+& $py presentation/tests/r3.py schedule --baseline $baseline --run $o --host browser --zero-dwell --wrong-prediction --faults
+```

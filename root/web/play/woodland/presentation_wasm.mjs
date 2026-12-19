@@ -186,9 +186,10 @@ export function createPacketPainter(viewport, runtime, images = new Map()) {
   const decoded=new Map();
   async function prepare(keys) {
     const unique=[...new Set(keys)].filter(Boolean);
-    await ensure(unique);
-    const ready=await Promise.all(unique.map(key=>images.get(key)));
-    if (!disposed) unique.forEach((key,i)=>decoded.set(key,ready[i]));
+    const loading=ensure(unique), refs=unique.map(key=>images.get(key));
+    await loading;
+    const ready=await Promise.all(refs);
+    if (!disposed) unique.forEach((key,i)=>{if (images.get(key)===refs[i]) decoded.set(key,ready[i]);});
   }
   function paint(pictures) {
     if (disposed) return;
@@ -215,6 +216,8 @@ export function createPacketPainter(viewport, runtime, images = new Map()) {
     for (const [id,layer] of layers) if (!visible.has(id)) {layer.remove();layers.delete(id);}
   }
   return {prepare,paint,
+    // The deadline adapter owns its image map and releases only unpinned keys.
+    release(keys) { for (const key of keys) {decoded.delete(key);images.delete(key);} },
     dispose() {
       if (disposed) return;
       disposed=true; observer.disconnect(); layers.clear(); decoded.clear(); images.clear(); world.remove();

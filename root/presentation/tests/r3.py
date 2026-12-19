@@ -508,6 +508,16 @@ def main():
     p.add_argument("--counts", type=int, nargs="+", default=[0, 1, 2])
     p.add_argument("--pairs", type=int, default=5)
     p.add_argument("--faults", action="store_true")
+    p = sub.add_parser("schedule")
+    for name in ("run", "baseline"):
+        p.add_argument("--" + name, required=True, type=Path)
+    p.add_argument("--host", choices=("browser", "windows"), required=True)
+    p.add_argument("--benchmark", type=Path)
+    p.add_argument("--policy-test", type=Path)
+    p.add_argument("--upload", choices=("one", "adaptive"), default="one")
+    p.add_argument("--zero-dwell", action="store_true")
+    p.add_argument("--wrong-prediction", action="store_true")
+    p.add_argument("--faults", action="store_true")
     args = parser.parse_args()
     try:
         for name in ("run", "baseline", "r2", "r2_rebuilt", "diagnostic"):
@@ -516,7 +526,12 @@ def main():
                 if not path.is_absolute() or not path.exists():
                     raise ValueError("Expected existing absolute path: " + name)
                 setattr(args, name, path.resolve())
-        if args.command == "uploads":
+        if args.command == "schedule":
+            if not args.zero_dwell or not args.wrong_prediction:
+                raise ValueError("Schedule qualification requires zero dwell and wrong prediction")
+            from r3_schedule import collect
+            collect(args)
+        elif args.command == "uploads":
             for path in (args.benchmark, args.replay_check):
                 if not path.is_absolute() or not path.is_file():
                     raise ValueError("Expected absolute executable")
