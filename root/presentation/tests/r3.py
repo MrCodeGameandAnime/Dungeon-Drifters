@@ -7,13 +7,15 @@ import json
 import math
 import platform
 import re
+import shutil
 import statistics
 import subprocess
 import sys
+import tempfile
 import uuid
 from pathlib import Path
 
-from p6 import FIXTURE, ROOT, command, revision, sha, site, verify_baseline, write
+from p6 import FIXTURE, ROOT, command, paired_ratio, revision, sha, site, verify_baseline, write
 from r3_trace import critical_path, exclusive_spans, require_fault, validate_trace
 
 
@@ -209,6 +211,106 @@ def trace(args):
     print("DD_R3|TRACE|PASS|" + str(output))
 
 
+def browser_summary(raw, pairs, faults):
+    if raw.get("schema") != 1:
+        raise ValueError("Invalid browser experiment")
+    arms = ("canonical", "canonical-overlap", "atlas-serial", "atlas-overlap")
+    cases = ("branoc", "zhaivra", "woodland-rest")
+    records = {}
+    for row in raw["records"]:
+        key = (row["name"], row["arm"], row["pair"])
+        if key in records or key[0] not in cases or key[1] not in arms or not 0 <= key[2] < pairs:
+            raise ValueError("Unexpected browser sample")
+        if row["fallback"] or row["unhandled"] or not row["layers"] or not row["resources"]:
+            raise ValueError("Invalid browser sample")
+        for field in ("ready_ms",) + (() if key[0] == "woodland-rest" else
+                                      ("pose_ms", "impact_ms", "complete_ms", "next_ready_ms")):
+            if not isinstance(row[field], (int, float)) or not math.isfinite(row[field]) or row[field] <= 0:
+                raise ValueError("Invalid browser timing: " + field)
+        records[key] = row
+    if len(records) != len(arms) * len(cases) * pairs:
+        raise ValueError("Incomplete browser experiment")
+    expected = {(arm, fault) for arm in arms[1::2] for fault in ("glue", "manifest", "catalog", "image")}
+    expected |= {(arm, "dispose") for arm in arms[1::2]}
+    actual = {(c["arm"], c.get("fault", "dispose")) for c in raw["checks"]}
+    if faults and (actual != expected or len(raw["checks"]) != len(expected)):
+        raise ValueError("Incomplete browser fault checks")
+    result = {}
+    for case in cases:
+        result[case] = {}
+        for control, candidate in ((arms[0], arms[1]), (arms[2], arms[3]), (arms[0], arms[2])):
+            fields = ("ready_ms",) + (() if case == "woodland-rest" else
+                                      ("pose_ms", "impact_ms", "complete_ms", "next_ready_ms", "launch_pose_ms"))
+            def values(arm, field):
+                rows = [records[case, arm, i] for i in range(pairs)]
+                return [r["ready_ms"] + r["pose_ms"] if field == "launch_pose_ms" else r[field] for r in rows]
+            result[case][candidate + " vs " + control] = {
+                field: {"control_median": statistics.median(values(control, field)),
+                        "candidate_median": statistics.median(values(candidate, field)),
+                        "control_range": [min(values(control, field)), max(values(control, field))],
+                        "candidate_range": [min(values(candidate, field)), max(values(candidate, field))],
+                        **paired_ratio(values(control, field), values(candidate, field))} for field in fields}
+    return result
+
+
+def browser(args):
+    baseline = verify_baseline(args.baseline)
+    r2 = verify_r2(args.r2)
+    patch = ROOT.parent / "docs/current/native/p6-r3-r2-overlap.patch"
+    output = args.run / "results/r3/browser" / uuid.uuid4().hex
+    output.mkdir(parents=True, exist_ok=False)
+    identity = {"source": source_identity(), "baseline": baseline["files"], "r2": r2,
+                "overlap_patch": sha(patch), "helper": sha(ROOT / "tests_graphics/fixtures/r3_verified_images.mjs")}
+    with tempfile.TemporaryDirectory(prefix="dd-r3-overlap-") as temp:
+        temp = Path(temp)
+        module = temp / "root/web/play/woodland/presentation_wasm.mjs"
+        module.parent.mkdir(parents=True)
+        shutil.copyfile(args.r2 / ".pytest-tmp-r2-site/woodland/presentation_wasm.mjs", module)
+        for options in (("--check",), ()):
+            command(["git", "apply", "-p2", "--ignore-space-change", *options, patch], cwd=temp)
+        identity["atlas_overlap_module"] = sha(module)
+        if args.atlas_identity:
+            require_hash(module, args.atlas_identity)
+        canonical = temp / "canonical/root/web/play/woodland/presentation_wasm.mjs"
+        build = temp / "canonical/root/tools/build_presentation_wasm.py"
+        canonical.parent.mkdir(parents=True)
+        build.parent.mkdir(parents=True)
+        shutil.copyfile(ROOT / "web/play/woodland/presentation_wasm.mjs", canonical)
+        shutil.copyfile(ROOT / "tools/build_presentation_wasm.py", build)
+        overlap_patch = ROOT.parent / "docs/current/native/p6-r3-browser-overlap.patch"
+        identity["canonical_overlap_patch"] = sha(overlap_patch)
+        for options in (("--check",), ()):
+            command(["git", "apply", "--ignore-space-change", *options, overlap_patch], cwd=temp / "canonical")
+        # Git's Windows checkout may use CRLF; the measured experimental module used LF.
+        canonical.write_bytes(canonical.read_bytes().replace(b"\r\n", b"\n"))
+        identity["canonical_overlap_module"] = sha(canonical)
+        raw = output / "raw.json"
+        cmd = ["node", ROOT / "tests_graphics/r3_browser_overlap.mjs", site(args.baseline),
+               args.baseline / "wasm", args.r2 / ".pytest-tmp-r2-site",
+               args.r2 / ".pytest-tmp-r2-site/presentation-proof", module, canonical, raw]
+        if args.faults:
+            cmd.append("--faults")
+        if args.pairs == 1:
+            cmd.append("--quick")
+        elif args.pairs != 5:
+            raise ValueError("Browser screening requires five pairs")
+        command(cmd, cwd=ROOT)
+        data = read(raw)
+        if data["identity"]["atlas_module"] != identity["atlas_overlap_module"]:
+            raise ValueError("Atlas module identity mismatch")
+        if data["identity"]["canonical_module"] != identity["canonical_overlap_module"]:
+            raise ValueError("Canonical module identity mismatch")
+        if data["identity"]["helper"] != identity["helper"]:
+            raise ValueError("Helper identity mismatch")
+    summary = browser_summary(data, args.pairs, args.faults)
+    verify_baseline(args.baseline)
+    if verify_r2(args.r2) != r2:
+        raise ValueError("R2 control changed during measurement")
+    write(output / "summary.json", {"schema": 1, "identity": identity, "raw_sha256": sha(raw),
+                                   "browser": data["browser"], "pairs": args.pairs, "summary": summary})
+    print("DD_R3|BROWSER|PASS|" + str(output))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -221,6 +323,12 @@ def main():
     p.add_argument("--host", choices=("windows", "browser", "both"), default="both")
     p.add_argument("--faults", action="store_true")
     p.add_argument("--action-timing", action="store_true")
+    p = sub.add_parser("browser")
+    for name in ("run", "baseline", "r2"):
+        p.add_argument("--" + name, required=True, type=Path)
+    p.add_argument("--pairs", type=int, default=5)
+    p.add_argument("--faults", action="store_true")
+    p.add_argument("--atlas-identity")
     args = parser.parse_args()
     try:
         for name in ("run", "baseline", "r2", "r2_rebuilt", "diagnostic"):
@@ -229,7 +337,10 @@ def main():
                 if not path.is_absolute() or not path.exists():
                     raise ValueError("Expected existing absolute path: " + name)
                 setattr(args, name, path.resolve())
-        trace(args)
+        if args.command == "browser":
+            browser(args)
+        else:
+            trace(args)
     except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as error:
         print("DD_R3|INCOMPLETE|" + str(error), file=sys.stderr)
         return 2

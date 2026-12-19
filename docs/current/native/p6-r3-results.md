@@ -85,3 +85,44 @@ benchmark. Supply the corrected benchmark builds for Rest and action timing:
 
 The driver rejects changed frozen artifacts, changed R2 inputs, missing
 faults and fallback. Timing screens are not production adoption gates.
+
+## R3.2 - Verified browser overlap
+
+The [screening evidence](p6-r3-browser-evidence.json.gz) records five
+alternating pairs for each of four arms and three scenes, including individual
+resource timings. The experiment overlaps verified metadata and first-scene
+image preparation; the bounded repeat allows two simultaneous image decodes.
+Corrupt glue, images, manifests and catalogs, retry and disposal were exercised
+on both representations. No unverified glue executed and no duplicate
+first-scene transfers occurred. Five focused lease tests passed.
+
+Scene-ready medians in ms (control to candidate):
+
+| Case | Canonical overlap | Atlas overlap vs serial |
+| --- | ---: | ---: |
+| Branoc | 714.1 to 610.3 | 500.0 to 512.9 |
+| Zhaivra | 508.9 to 515.5 | 555.3 to 579.2 |
+| Woodland Rest | 380.1 to 483.5 | 502.7 to 489.9 |
+
+Canonical Rest was 1.272x control (paired bootstrap 95% interval 1.179 to
+1.476). The first unbounded screen also showed a Rest regression (1.188x);
+the capped repeat did not remove it. Atlas overlap did not produce a
+repeatable improvement across cases. The screen is noisy and does not
+satisfy the full cold gate. The runtime overlap policy was withdrawn. No
+production default or package behavior changed.
+
+The [canonical experiment](p6-r3-browser-overlap.patch) and
+[R2 comparison](p6-r3-r2-overlap.patch) are inert patches. The driver applies
+them only in temporary directories; the verified-image helper is test-only.
+The evidence SHA-256 is
+`334f981a4f5b468e065c30c28db540f65c3055af5c0ee715c8a49cdb596fcdc`.
+
+```powershell
+& $py presentation/tests/r3.py browser --baseline $baseline --run $o --r2 $r2Run --pairs 5 --faults
+node --test tests_graphics/r3_verified_images.test.mjs
+node tests_graphics/r2_browser_visual.mjs $r2Site "$r2Site/presentation-proof" "$o/r3-browser-visual.json"
+```
+
+The driver verifies both controls before and after collection. The visual
+comparison uses the unchanged R2 representation; the overlap experiment uses
+the same evaluator and has no rendering changes.

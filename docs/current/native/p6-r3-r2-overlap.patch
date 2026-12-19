@@ -1,0 +1,123 @@
+diff --git a/base/root/web/play/woodland/presentation_wasm.mjs b/modified/root/web/play/woodland/presentation_wasm.mjs
+index ab96197..bcc40d3 100644
+--- a/base/root/web/play/woodland/presentation_wasm.mjs
++++ b/modified/root/web/play/woodland/presentation_wasm.mjs
+@@ -71,17 +71,37 @@ function validateCompiled(manifest, bundle, bundleHash) {
+   return manifest;
+ }
+ 
++function earlyMetadata(base, signal, compiled = false) {
++  const manifest=fetchBytes(new URL("manifest.json",base),signal).then(bytes=>{
++    const value=parse(bytes);
++    if (value.schema!==1 || value.sdk!=="7.0.5") throw Error("Unsupported presentation package");
++    return value;
++  });
++  const assets=manifest.then(m=>verified(new URL("assets.browser.json",base),m.files["assets.browser.json"],signal));
++  const atlas=compiled ? manifest.then(m=>{
++    const digest=m.compiled_assets_sha256;
++    if (typeof digest!=="string" || !/^[a-f0-9]{64}$/.test(digest)) throw Error("Missing compiled asset manifest");
++    return verified(new URL("compiled-assets/manifest.json",base),digest,signal);
++  }) : Promise.resolve(null);
++  const metadata=Promise.all([assets,atlas]).then(([a,c])=>({assets:parse(a),compiled:c?parse(c):null,base}));
++  metadata.catch(()=>{});
++  return {manifest,assets,atlas,metadata};
++}
++
+ // Compiled assets are an explicit experiment, never the default presentation.
+ export function loadPresentation(base = new URL("../presentation-proof/", import.meta.url), signal, options = {}) {
+-  const loading = loadPresentationPackage(base, signal, !!options.compiledAssets);
++  base=new URL(base);
++  const early=options.overlap ? earlyMetadata(base,signal,!!options.compiledAssets) : null;
++  const loading = loadPresentationPackage(base, signal, !!options.compiledAssets, early);
++  if (early) loading.earlyAssets=early.metadata;
+   loading.compiledAssets = !!options.compiledAssets;
+   return loading;
+ }
+ 
+ // One module and bundle per host; plans and their cursors are explicitly released.
+-async function loadPresentationPackage(base, signal, useCompiled) {
++async function loadPresentationPackage(base, signal, useCompiled, early) {
+   base = new URL(base);
+-  const manifest = parse(await fetchBytes(new URL("manifest.json", base), signal));
++  const manifest = early ? await early.manifest : parse(await fetchBytes(new URL("manifest.json", base), signal));
+   if (manifest.schema !== 1 || manifest.sdk !== "7.0.5") throw Error("Unsupported presentation package");
+   const names = ["bundle.json","assets.browser.json","present.mjs","present.wasm"];
+   // Compile while the remaining package files are being verified. Nothing is
+@@ -93,7 +113,8 @@ async function loadPresentationPackage(base, signal, useCompiled) {
+     return module;
+   });
+   const [bundleBytes, mapBytes, glueBytes, wasm] = await Promise.all([
+-    ...names.slice(0,3).map(name=>verified(new URL(name, base), manifest.files[name], signal)), compiled,
++    ...names.slice(0,3).map(name=>early && name==="assets.browser.json" ? early.assets :
++      verified(new URL(name, base), manifest.files[name], signal)), compiled,
+   ]);
+   const bundle = parse(bundleBytes), assets = parse(mapBytes);
+   if (bundle.schema !== 1) throw Error("Unsupported presentation bundle");
+@@ -103,7 +124,7 @@ async function loadPresentationPackage(base, signal, useCompiled) {
+   if (useCompiled) {
+     const digest = manifest.compiled_assets_sha256;
+     if (typeof digest !== "string" || !/^[a-f0-9]{64}$/.test(digest)) throw Error("Missing compiled asset manifest");
+-    compiledAssets = validateCompiled(parse(await verified(new URL("compiled-assets/manifest.json",base),digest,signal)),
++    compiledAssets = validateCompiled(parse(await (early ? early.atlas : verified(new URL("compiled-assets/manifest.json",base),digest,signal))),
+       bundle, manifest.files["bundle.json"]);
+   }
+   const {default:createModule}=await importVerified(glueBytes,manifest.files["present.mjs"]);
+@@ -207,6 +228,10 @@ export function createPacketPainter(viewport, runtime, images = new Map()) {
+   world.setAttribute("aria-hidden","true"); viewport.prepend(world);
+   const layers=new Map();
+   const compiledImages=new Map(), urls=new Set(), controller=new AbortController();
++  for (const [key,ready] of images) {
++    const artifact=runtime.compiledAssets?.clips[key]?.artifact;
++    if (artifact) compiledImages.set(artifact,ready);
++  }
+   let disposed=false;
+   const adjust=()=>{
+     const w=viewport.clientWidth,h=viewport.clientHeight, factor=Math.min(w/(1920*.9),h/1080);
+@@ -308,6 +333,9 @@ export function createPresentationScene(viewport, actors, sceneId, runtimePromis
+   let runtime, painter, base, current, legacy, frame=0, disposed=false, epoch=0, started=0, generation=0;
+   let playing=false, pendingFailure=null;
+   const preloaded=new Map();
++  let pool, prepareImages;
++  const leases=[];
++  const releaseImages=()=>{for (const lease of leases) lease.release(); leases.length=0; pool?.dispose();};
+   let roster=actors.map(a=>({...a,alive:a.alive??true}));
+   const input=event=>({scene:sceneId,actors:roster,...(event ? {event} : {})});
+   const sceneKeys=()=>{
+@@ -342,7 +370,7 @@ export function createPresentationScene(viewport, actors, sceneId, runtimePromis
+     if (disposed || legacy) return;
+     diagnostic({type:"fallback",reason:String(error)});
+     generation++; cancelAnimationFrame(frame);
+-    releaseCurrent(); base?.dispose(); base=null; current=null; painter?.dispose(); preloaded.clear();
++    releaseCurrent(); base?.dispose(); base=null; current=null; painter?.dispose(); releaseImages(); preloaded.clear();
+     legacy=createScene(viewport,actors,sceneId);
+     await legacy.start();
+     if (!disposed) await legacy.reconcile(roster);
+@@ -351,9 +379,18 @@ export function createPresentationScene(viewport, actors, sceneId, runtimePromis
+     async start() {
+       epoch=performance.now();
+       try {
++        if (runtimePromise.earlyAssets) {
++          const support=await import("./verified_images.mjs");
++          if (disposed) return;
++          pool=new support.VerifiedImages(); prepareImages=support.initialImages;
++        }
+         // Decode the first scene while the module and bundle are loading.
+         const scene=catalog.scenes[sceneId];
+-        if (scene && !runtimePromise.compiledAssets) {
++        if (scene && pool) {
++          const keys=[...scene.before,...scene.after].map(layer=>layer.clip)
++            .concat(roster.map(a=>catalog.actors[a.content_id]?.[a.alive?"idle":"down"]));
++          prepareImages(runtimePromise.earlyAssets,keys,artUrl,pool,preloaded,leases);
++        } else if (scene && !runtimePromise.compiledAssets) {
+           const keys=[...scene.before,...scene.after].map(layer=>layer.clip)
+             .concat(roster.map(a=>catalog.actors[a.content_id]?.[a.alive?"idle":"down"]));
+           for (const key of new Set(keys.filter(Boolean))) {
+@@ -426,7 +463,7 @@ export function createPresentationScene(viewport, actors, sceneId, runtimePromis
+       disposed=true; generation++; cancelAnimationFrame(frame);
+       if (legacy) legacy.dispose();
+       else { releaseCurrent(); base?.dispose(); painter?.dispose(); }
+-      preloaded.clear();
++      releaseImages(); preloaded.clear();
+     },
+   };
+ }

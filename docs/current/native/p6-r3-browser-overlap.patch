@@ -1,0 +1,119 @@
+diff --git a/root/tools/build_presentation_wasm.py b/root/tools/build_presentation_wasm.py
+index 96ca76c..513f685 100644
+--- a/root/tools/build_presentation_wasm.py
++++ b/root/tools/build_presentation_wasm.py
+@@ -64,6 +64,7 @@ def main():
+             raise SystemExit("Choose a fresh built site without a presentation-proof package")
+         shutil.copytree(output, site / "presentation-proof")
+         shutil.copyfile(ROOT / "web/play/woodland/presentation_wasm.mjs", site / "woodland/presentation_wasm.mjs")
++        shutil.copyfile(ROOT / "web/play/woodland/verified_images.mjs", site / "woodland/verified_images.mjs")
+     print("DD_PRESENTATION|WASM_BUILD|PASS|" + manifest["files"]["present.wasm"])
+ 
+ 
+diff --git a/root/web/play/woodland/presentation_wasm.mjs b/root/web/play/woodland/presentation_wasm.mjs
+index bb4a217..b997deb 100644
+--- a/root/web/play/woodland/presentation_wasm.mjs
++++ b/root/web/play/woodland/presentation_wasm.mjs
+@@ -45,10 +45,36 @@ export async function preloadPresentationGlue(base, signal) {
+   return importVerified(await verified(new URL("present.mjs",base),digest,signal),digest);
+ }
+ 
++// The optional path shares verified metadata with first-scene preparation.
++function earlyMetadata(base, signal, compiled = false) {
++  const manifest=fetchBytes(new URL("manifest.json",base),signal).then(bytes=>{
++    const value=parse(bytes);
++    if (value.schema!==1 || value.sdk!=="7.0.5") throw Error("Unsupported presentation package");
++    return value;
++  });
++  const assets=manifest.then(m=>verified(new URL("assets.browser.json",base),m.files["assets.browser.json"],signal));
++  const atlas=compiled ? manifest.then(m=>{
++    const digest=m.compiled_assets_sha256;
++    if (typeof digest!=="string" || !/^[a-f0-9]{64}$/.test(digest)) throw Error("Missing compiled asset manifest");
++    return verified(new URL("compiled-assets/manifest.json",base),digest,signal);
++  }) : Promise.resolve(null);
++  const metadata=Promise.all([assets,atlas]).then(([a,c])=>({assets:parse(a),compiled:c?parse(c):null,base}));
++  metadata.catch(()=>{});
++  return {manifest,assets,atlas,metadata};
++}
++
+ // One module and bundle per host; plans and their cursors are explicitly released.
+-export async function loadPresentation(base = new URL("../presentation-proof/", import.meta.url), signal) {
++export function loadPresentation(base = new URL("../presentation-proof/", import.meta.url), signal, options = {}) {
++  base=new URL(base);
++  const early=options.overlap ? earlyMetadata(base,signal) : null;
++  const loading=loadPresentationPackage(base,signal,early);
++  if (early) loading.earlyAssets=early.metadata;
++  return loading;
++}
++
++async function loadPresentationPackage(base, signal, early) {
+   base = new URL(base);
+-  const manifest = parse(await fetchBytes(new URL("manifest.json", base), signal));
++  const manifest = early ? await early.manifest : parse(await fetchBytes(new URL("manifest.json", base), signal));
+   if (manifest.schema !== 1 || manifest.sdk !== "7.0.5") throw Error("Unsupported presentation package");
+   const names = ["bundle.json","assets.browser.json","present.mjs","present.wasm"];
+   // Compile while the remaining package files are being verified. Nothing is
+@@ -60,7 +86,8 @@ export async function loadPresentation(base = new URL("../presentation-proof/",
+     return module;
+   });
+   const [bundleBytes, mapBytes, glueBytes, wasm] = await Promise.all([
+-    ...names.slice(0,3).map(name=>verified(new URL(name, base), manifest.files[name], signal)), compiled,
++    ...names.slice(0,3).map(name=>early && name==="assets.browser.json" ? early.assets :
++      verified(new URL(name, base), manifest.files[name], signal)), compiled,
+   ]);
+   const bundle = parse(bundleBytes), assets = parse(mapBytes);
+   if (bundle.schema !== 1) throw Error("Unsupported presentation bundle");
+@@ -237,6 +264,9 @@ export function createPresentationScene(viewport, actors, sceneId, runtimePromis
+   let runtime, painter, base, current, legacy, frame=0, disposed=false, epoch=0, started=0, generation=0;
+   let playing=false, pendingFailure=null;
+   const preloaded=new Map();
++  let pool, prepareImages;
++  const leases=[];
++  const releaseImages=()=>{for (const lease of leases) lease.release(); leases.length=0; pool?.dispose();};
+   let roster=actors.map(a=>({...a,alive:a.alive??true}));
+   const input=event=>({scene:sceneId,actors:roster,...(event ? {event} : {})});
+   const sceneKeys=()=>{
+@@ -271,7 +301,7 @@ export function createPresentationScene(viewport, actors, sceneId, runtimePromis
+     if (disposed || legacy) return;
+     diagnostic({type:"fallback",reason:String(error)});
+     generation++; cancelAnimationFrame(frame);
+-    releaseCurrent(); base?.dispose(); base=null; current=null; painter?.dispose(); preloaded.clear();
++    releaseCurrent(); base?.dispose(); base=null; current=null; painter?.dispose(); releaseImages(); preloaded.clear();
+     legacy=createScene(viewport,actors,sceneId);
+     await legacy.start();
+     if (!disposed) await legacy.reconcile(roster);
+@@ -280,15 +310,21 @@ export function createPresentationScene(viewport, actors, sceneId, runtimePromis
+     async start() {
+       epoch=performance.now();
+       try {
++        if (runtimePromise.earlyAssets) {
++          const support=await import("./verified_images.mjs");
++          if (disposed) return;
++          pool=new support.VerifiedImages(); prepareImages=support.initialImages;
++        }
+         // Decode the first scene while the module and bundle are loading.
+         const scene=catalog.scenes[sceneId];
+         if (scene) {
+           const keys=[...scene.before,...scene.after].map(layer=>layer.clip)
+             .concat(roster.map(a=>catalog.actors[a.content_id]?.[a.alive?"idle":"down"]));
+-          for (const key of new Set(keys.filter(Boolean))) {
+-            const image=new Image(); image.decoding="async"; image.src=artUrl(catalog.clips[key].path);
+-            preloaded.set(key,image.decode().then(()=>image));
+-          }
++          if (pool) prepareImages(runtimePromise.earlyAssets,keys,artUrl,pool,preloaded,leases);
++          else for (const key of new Set(keys.filter(Boolean))) {
++              const image=new Image(); image.decoding="async"; image.src=artUrl(catalog.clips[key].path);
++              preloaded.set(key,image.decode().then(()=>image));
++            }
+         }
+         const decoded=Promise.all(preloaded.values());
+         // Attach a rejection handler immediately, even if the module fails first.
+@@ -355,7 +391,7 @@ export function createPresentationScene(viewport, actors, sceneId, runtimePromis
+       disposed=true; generation++; cancelAnimationFrame(frame);
+       if (legacy) legacy.dispose();
+       else { releaseCurrent(); base?.dispose(); painter?.dispose(); }
+-      preloaded.clear();
++      releaseImages(); preloaded.clear();
+     },
+   };
+ }
