@@ -120,3 +120,40 @@ Reproduce from `root/` with the full Approach bundle and the R4 build contract:
 python presentation/tests/r4.py native --run $o --baseline $baseline --data $data --live --starters branoc zhaivra --zero-dwell --faults
 python presentation/tests/r4.py export-native --input $nativeRun/native.json --out $portableOutput
 ~~~
+
+## R4.4: live browser delivery
+
+The opt-in browser selector shares the verified image owner and uses the
+existing Wasm evaluator. The original proof and legacy loader remain selectable;
+no default changed. The bounded trace records continuous animation-frame gaps,
+resource waits, fetch/hash/decode, evaluator work and DOM publication on the
+browser clock. A DOM pose is a software proxy, not a physical display time.
+
+Live and packaged deadline smoke passed for Branoc and Zhaivra, with matching
+accepted outcomes. Both exercised the injected main-thread block, delayed
+image and corrupt image; the block was detected at 99.9 ms, the delayed image
+held for at least 250 ms, and corruption produced one explicit fallback without
+resubmission. Reload, cancellation, skip, disposal and background restoration
+also passed. These are functional smoke results, not a pacing pass: the runs
+include resource waits and cannot establish zero load-induced gaps.
+
+| Site | Starter | Scene ready | First DOM pose | Next ready | Maximum rAF gap |
+|---|---|---:|---:|---:|---:|
+| Live | Branoc | 1604 ms | 390 ms | 7242 ms | 34.1 ms |
+| Live | Zhaivra | 619 ms | 165 ms | 4759 ms | 33.4 ms |
+| Packaged | Branoc | 1010 ms | 184 ms | 6648 ms | 17.2 ms |
+| Packaged | Zhaivra | 824 ms | 156 ms | 4758 ms | 17.1 ms |
+
+[Portable browser observations](p6-r4-browser.json) include raw frame gaps,
+fault results and module hashes. Five focused Python tests and eleven Node
+delivery tests passed. The built-module parity suite passed 68 reference
+samples and three cues, 100 lifecycle cycles, background and late fallback;
+shared pivot/timing mutations passed. Cross-host visual comparisons passed at
+1280x720 and 1920x1080, including the two-pixel shifted negative control.
+
+~~~powershell
+node --test tests_graphics/r3_deadline_schedule.test.mjs tests_graphics/r3_verified_images.test.mjs tests_graphics/r4_delivery.test.mjs
+python -m unittest discover -s presentation/tests -p 'test_r4*.py'
+python presentation/tests/r4.py browser --run $o --baseline $baseline --site $site --live --packaged --trace-gaps --faults
+python presentation/tests/r4.py export-browser --input $browserRun/browser.json --site $site --out $portableOutput
+~~~

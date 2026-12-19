@@ -228,6 +228,11 @@ export function createPacketPainter(viewport, runtime, images = new Map()) {
     for (const [id,layer] of layers) if (!visible.has(id)) {layer.remove();layers.delete(id);}
   }
   return {prepare,paint,
+    publish(key,image) {
+      if (disposed) return;
+      if (!runtime.assets[key]) throw Error(`Unsupported clip: ${key}`);
+      decoded.set(key,image);
+    },
     // The deadline adapter owns its image map and releases only unpinned keys.
     release(keys) { for (const key of keys) {decoded.delete(key);images.delete(key);} },
     dispose() {
@@ -250,14 +255,15 @@ function wait(time, signal) {
 // The existing scene remains the fallback. No command is retried here.
 export function createPresentationScene(viewport, actors, sceneId, runtimePromise, diagnostic = ()=>{}, measure = false) {
   let runtime, painter, base, current, legacy, frame=0, disposed=false, epoch=0, started=0, generation=0;
-  let playing=false, pendingFailure=null;
+  let playing=false, pendingFailure=null, firstActionPaint=false;
   const preloaded=new Map();
   let roster=actors.map(a=>({...a,alive:a.alive??true}));
   const input=event=>({scene:sceneId,actors:roster,...(event ? {event} : {})});
   const sceneKeys=()=>{
     const scene=runtime.bundle.scenes[sceneId];
     if (!scene) throw Error("Unsupported presentation scene");
-    return [...scene.before,...scene.after].map(l=>l.clip).concat(roster.map(a=>runtime.bundle.actors[a.content_id]?.idle));
+    return [...scene.before,...scene.after].map(l=>l.clip)
+      .concat(scene.standard,roster.map(a=>runtime.bundle.actors[a.content_id]?.idle)).filter(Boolean);
   };
   function releaseCurrent() {
     if (current && current!==base) current.dispose();
@@ -272,6 +278,9 @@ export function createPresentationScene(viewport, actors, sceneId, runtimePromis
       const pictures=current.sample(ambient,current===base ? 0 : now-started);
       const sampled=measure ? performance.now() : 0;
       painter.paint(pictures);
+      if (measure && firstActionPaint && current!==base) {
+        firstActionPaint=false;diagnostic({type:"first-pose"});
+      }
       if (measure) diagnostic({type:"frame",sample:sampled-before,paint:performance.now()-sampled});
     }
     catch (error) {
@@ -299,7 +308,7 @@ export function createPresentationScene(viewport, actors, sceneId, runtimePromis
         const scene=catalog.scenes[sceneId];
         if (scene) {
           const keys=[...scene.before,...scene.after].map(layer=>layer.clip)
-            .concat(roster.map(a=>catalog.actors[a.content_id]?.[a.alive?"idle":"down"]));
+            .concat(scene.standard,roster.map(a=>catalog.actors[a.content_id]?.[a.alive?"idle":"down"]));
           for (const key of new Set(keys.filter(Boolean))) {
             const image=new Image(); image.decoding="async"; image.src=artUrl(catalog.clips[key].path);
             preloaded.set(key,image.decode().then(()=>image));
@@ -336,7 +345,7 @@ export function createPresentationScene(viewport, actors, sceneId, runtimePromis
         return;
       }
       if (disposed || signal.aborted || token!==generation) {plan.dispose();return;}
-      releaseCurrent(); current=plan; started=performance.now(); playing=true;
+      releaseCurrent(); current=plan; started=performance.now(); playing=true;firstActionPaint=true;
       const cues=plan.advance(plan.duration);
       try {
         if (reduced) {

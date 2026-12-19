@@ -10,7 +10,7 @@ import tempfile
 import uuid
 from pathlib import Path
 
-from p6 import FIXTURE, ROOT, command, directory, paired_ratio, sha, verify_baseline, write
+from p6 import FIXTURE, ROOT, command, directory, paired_ratio, percentile, sha, verify_baseline, write
 from r3 import digest, source_identity
 
 
@@ -266,6 +266,133 @@ def export_native(args):
     print("DD_R4|NATIVE_EXPORT|PASS")
 
 
+def browser_rows(raw, *, faults=False, trace=True):
+    if raw.get("schema") != 1 or not raw.get("records"):
+        raise Incomplete("Missing browser observations")
+    rows, outcomes = {}, {}
+    for row in raw["records"]:
+        key = (row.get("starter"), row.get("policy"), row.get("pair"))
+        if (key in rows or key[0] not in ("branoc", "zhaivra") or
+                key[1] not in ("legacy", "original", "full", "visible", "deadline") or
+                row.get("effective") != key[1] or row.get("fallback") != 0 or row.get("accepted") != 1):
+            raise MeasuredFailure("Invalid browser selector or duplicate observation")
+        if key[0] in outcomes and outcomes[key[0]] != row.get("outcome"):
+            raise MeasuredFailure("Browser gameplay outcomes differ")
+        outcomes[key[0]] = row.get("outcome")
+        if not outcomes[key[0]] or row.get("trace") != trace or row.get("next_ready_ms", 0) <= 0:
+            raise MeasuredFailure("Invalid browser timing")
+        events = row.get("events", [])
+        if trace:
+            if not all(any(e.get("type") == kind for e in events) for kind in ("scene-ready", "dispatch", "cue", "complete")):
+                raise MeasuredFailure("Missing browser lifecycle marker")
+            if any(e.get("type") == "fallback" for e in events):
+                raise MeasuredFailure("Browser fallback is not qualification")
+            frames = [e["time"] for e in events if e.get("type") == "raf" and row["input_at"] <= e["at"] <= row["ready_at"]]
+            gaps = [b-a for a, b in zip(frames, frames[1:])]
+            if not gaps or any(g <= 0 for g in gaps):
+                raise MeasuredFailure("Missing continuous browser frame trace")
+            row = {**row, "frame_gaps_ms": gaps, "frame_p95_ms": percentile(gaps, 95),
+                   "frame_p99_ms": percentile(gaps, 99),
+                   "sample_p95_ms": percentile([e["end"]-e["start"] for e in events if e.get("type") == "wasm-sample"], 95)
+                   if any(e.get("type") == "wasm-sample" for e in events) else None,
+                   "longtasks": sum(e.get("type") == "longtask" for e in events)}
+        rows[key] = {k: v for k, v in row.items() if k != "events"}
+    if faults:
+        checks = {row.get("fault"): row for row in raw.get("checks", [])}
+        if set(checks) != {"block", "late", "corrupt"}:
+            raise Incomplete("Browser fault evidence incomplete")
+        if (checks["block"].get("max_gap_ms", 0) < 80 or not checks["late"].get("holds") or
+                max(checks["late"]["holds"]) < 250 or checks["corrupt"].get("fallback") != 1):
+            raise MeasuredFailure("Browser fault evidence failed")
+    return rows
+
+
+def browser_site(run, site):
+    candidate = directory(site) if site else run / "site"
+    if not (candidate / "presentation-proof/manifest.json").is_file():
+        raise Incomplete("Built browser site with presentation proof is missing; supply --site")
+    for name in ("presentation_client.mjs", "presentation_delivery.mjs", "presentation_wasm.mjs",
+                 "deadline_schedule.mjs", "verified_images.mjs", "battle.mjs"):
+        if sha(candidate / "woodland" / name) != sha(ROOT / "web/play/woodland" / name):
+            raise ValueError("Browser site does not match source: " + name)
+    manifest = json.loads((candidate / "presentation-proof/manifest.json").read_text(encoding="utf-8"))
+    for name, expected in manifest["files"].items():
+        if sha(candidate / "presentation-proof" / name) != expected:
+            raise ValueError("Browser proof digest mismatch: " + name)
+    return candidate
+
+
+def export_browser(args):
+    evidence = json.loads(args.input.read_text(encoding="utf-8"))
+    if (evidence.get("schema") != 1 or evidence.get("status") != "pass" or
+            [r.get("packaged") for r in evidence.get("runs", [])] != [False, True]):
+        raise Incomplete("Both live and packaged browser results are required")
+    site = browser_site(args.input.parent, args.site)
+    if evidence["manifest"] != sha(site / "presentation-proof/manifest.json"):
+        raise ValueError("Browser manifest changed")
+    for run in evidence["runs"]:
+        if ({r["starter"] for r in run["rows"]} != {"branoc", "zhaivra"} or
+                any(r["effective"] != "deadline" or r["fallback"] for r in run["rows"]) or
+                {r["fault"] for r in run["checks"]} != {"block", "late", "corrupt"}):
+            raise MeasuredFailure("Incomplete browser arms or fault checks")
+    evidence["artifacts"] = {name: sha(site / "woodland" / name) for name in
+        ("presentation_client.mjs", "presentation_delivery.mjs", "presentation_wasm.mjs",
+         "deadline_schedule.mjs", "verified_images.mjs", "battle.mjs")}
+    write(args.out, evidence)
+    print("DD_R4|BROWSER_EXPORT|PASS")
+
+
+def run_browser(site, output, policies, pairs=1, packaged=False, trace=True, faults=False, lifecycle=False, journeys=False):
+    cmd = ["node", ROOT / "tests_graphics/r4_browser_smoke.mjs", site, output,
+           "--policies=" + ",".join(policies), "--pairs=" + str(pairs)]
+    if packaged: cmd.append("--packaged")
+    if not trace: cmd.append("--no-trace")
+    if faults: cmd.append("--faults")
+    if lifecycle: cmd.append("--lifecycle")
+    if journeys: cmd.append("--journey")
+    try:
+        result = subprocess.run([str(a) for a in cmd], check=True, capture_output=True, text=True,
+                                timeout=3600 if pairs > 1 or journeys else 900)
+    except subprocess.CalledProcessError as error:
+        detail = (error.stderr or error.stdout or "no diagnostic output")[-2000:]
+        raise MeasuredFailure("Live browser qualification failed: " + detail.replace(str(ROOT), "<root>")) from error
+    raw = json.loads(output.read_text(encoding="utf-8"))
+    rows = browser_rows(raw, faults=faults, trace=trace)
+    expected = {(s, p, i) for s in ("branoc", "zhaivra") for p in policies for i in range(pairs)}
+    if set(rows) != expected:
+        raise Incomplete("Missing browser arms")
+    if journeys and {j["starter"] for j in raw.get("journeys", []) if j.get("hub")} != {
+            "branoc", "azhvielle", "zhaivra", "joruun"}:
+        raise Incomplete("Incomplete browser journeys")
+    return raw, rows, result.stdout
+
+
+def browser(args):
+    run, baseline = directory(args.run), directory(args.baseline)
+    control = verify_baseline(baseline)
+    site = browser_site(run, args.site)
+    identity = source_identity()
+    output = run / "results/r4/browser" / uuid.uuid4().hex
+    output.mkdir(parents=True)
+    evidence = {"schema": 1, "source": identity, "baseline_revision": control["revision"],
+                "manifest": sha(site / "presentation-proof/manifest.json"), "runs": []}
+    try:
+        for packaged in ((False, True) if args.packaged else (False,)):
+            raw, rows, _ = run_browser(site, output / ("packaged.json" if packaged else "live.json"),
+                                       ("deadline",), packaged=packaged, faults=args.faults,
+                                       lifecycle=not packaged, journeys=args.journeys and not packaged)
+            evidence["runs"].append({"packaged": packaged, "rows": list(rows.values()),
+                                     "checks": [{k: v for k, v in c.items() if k != "events"} for c in raw["checks"]],
+                                     "journeys": raw.get("journeys", [])})
+        if identity != source_identity(): raise ValueError("Source changed during browser qualification")
+        verify_baseline(baseline); evidence["status"] = "pass"
+    except (ValueError, OSError, subprocess.SubprocessError) as error:
+        evidence.update(status="failed", error=type(error).__name__)
+        write(output / "browser.json", evidence); raise
+    write(output / "browser.json", evidence)
+    print("DD_R4|BROWSER_QUALIFICATION|PASS|" + str(output))
+
+
 def validate_replay(row, case, policy):
     if row.get("case") != case or row.get("policy") != policy:
         raise ValueError("Replay identity mismatch")
@@ -351,16 +478,29 @@ def main():
     n.add_argument("--live", action="store_true")
     n.add_argument("--zero-dwell", action="store_true", help="Dispatch at the first eligible frame (the live default)")
     n.add_argument("--faults", action="store_true")
+    b = sub.add_parser("browser")
+    b.add_argument("--run", type=Path, required=True)
+    b.add_argument("--baseline", type=Path, required=True)
+    b.add_argument("--site", type=Path)
+    b.add_argument("--live", action="store_true")
+    b.add_argument("--packaged", action="store_true")
+    b.add_argument("--trace-gaps", action="store_true")
+    b.add_argument("--faults", action="store_true")
+    b.add_argument("--journeys", action="store_true")
     e = sub.add_parser("export-pages")
     e.add_argument("--input", type=Path, required=True)
     e.add_argument("--out", type=Path, required=True)
     e = sub.add_parser("export-native")
     e.add_argument("--input", type=Path, nargs="+", required=True)
     e.add_argument("--out", type=Path, required=True)
+    e = sub.add_parser("export-browser")
+    e.add_argument("--input", type=Path, required=True)
+    e.add_argument("--site", type=Path, required=True)
+    e.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     try:
-        {"delivery": delivery, "pages": pages, "native": native, "export-pages": export_pages,
-         "export-native": export_native}[args.command](args)
+        {"delivery": delivery, "pages": pages, "native": native, "browser": browser, "export-pages": export_pages,
+         "export-native": export_native, "export-browser": export_browser}[args.command](args)
     except Incomplete as error:
         print("DD_R4|INCOMPLETE|" + str(error), file=sys.stderr)
         return 2

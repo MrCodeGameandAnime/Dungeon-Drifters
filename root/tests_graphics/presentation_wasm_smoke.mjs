@@ -41,7 +41,7 @@ const server=createServer(async(req,res)=>{
     let bytes=await readFile(file);
     // The production import is changed only in the served test copy.
     if (name==="woodland/battle.mjs") {
-      const text=bytes.toString(), before='import {createScene} from "./scene.mjs";';
+      const text=bytes.toString(), before='import {createClientScene as createScene} from "./presentation_client.mjs";';
       assert.equal(text.split(before).length,2);
       bytes=Buffer.from(text.replace(before,'import {createScene} from "/proof/presentation_test_entry.mjs";'));
     }

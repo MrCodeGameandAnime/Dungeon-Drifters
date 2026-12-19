@@ -1,0 +1,288 @@
+import {artUrl} from "./catalog.mjs";
+import {createScene} from "./scene.mjs";
+import {createPacketPainter,createPresentationScene,loadPresentation} from "./presentation_wasm.mjs";
+import {DeadlineQueue,firstUseNeeds} from "./deadline_schedule.mjs";
+import {VerifiedImages} from "./verified_images.mjs";
+
+const MiB=1024*1024;
+const now=()=>performance.now();
+let shared;
+function retainRuntime() {
+  if (!shared) {
+    const entry={refs:0};
+    entry.promise=loadPresentation().then(runtime=>{
+      entry.runtime=runtime;
+      if (!entry.refs) runtime.dispose();
+      return runtime;
+    }).catch(error=>{if (shared===entry) shared=null;throw error;});
+    shared=entry;
+  }
+  const entry=shared; entry.refs++;
+  let released=false;
+  return {promise:entry.promise,release(){
+    if (released) return; released=true;
+    if (!--entry.refs) {if (shared===entry) shared=null;entry.runtime?.dispose();}
+  }};
+}
+
+function bounded(promise,signal) {
+  return new Promise((resolve,reject)=>{
+    let timer;
+    const finish=(fn,value)=>{clearTimeout(timer);signal.removeEventListener("abort",abort);fn(value);};
+    const abort=()=>finish(reject,Error("Presentation cancelled"));
+    if (signal.aborted) return abort();
+    signal.addEventListener("abort",abort,{once:true});
+    timer=setTimeout(()=>finish(reject,Error("Presentation resource timeout")),5000);
+    promise.then(value=>finish(resolve,value),error=>finish(reject,error));
+  });
+}
+function frame(signal) {
+  return new Promise(resolve=>{
+    if (signal.aborted) return resolve(false);
+    const abort=()=>{cancelAnimationFrame(id);resolve(false);};
+    const id=requestAnimationFrame(()=>{signal.removeEventListener("abort",abort);resolve(true);});
+    signal.addEventListener("abort",abort,{once:true});
+  });
+}
+
+// Each scene owns its leases and cancellation; the shared evaluator never owns
+// images or executes gameplay. The existing scene is the explicit fallback.
+export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{}) {
+  const ownership=retainRuntime(), lifetime=new AbortController();
+  let runtime,painter,queue,pool,base,legacy,operation,idleControl,raf=0,disposed=false,epoch=0,started=0,reconciling=false;
+  let roster=actors.map(a=>({...a,alive:a.alive??true})), held=new Map(), pins=new Map(), published=new Map();
+  let resources=new Map(), clips=new Map(), baseUses, starting, failing;
+  const input=event=>({scene:sceneId,actors:roster,...(event?{event}:{})});
+  const bytesFor=key=>{
+    const size=runtime.bundle.clips[key]?.image_size;
+    if (!size) throw Error("Unknown presentation resource");
+    // Account for encoded, decoded and browser upload scratch, not just RGBA.
+    return Math.ceil(size[0]*size[1]*12+65536);
+  };
+  function release(map) {for (const item of map.values()) item.lease.release();map.clear();}
+  function destroyDelivery() {
+    cancelAnimationFrame(raf); operation?.abort(); idleControl?.abort();
+    release(held);release(pins);queue?.dispose();pool?.dispose();painter?.dispose();base?.dispose();
+    ownership.release();
+  }
+  async function fallback(error) {
+    if (disposed) return;
+    if (failing) return failing;
+    trace({type:"fallback",reason:String(error),sceneId});
+    failing=(async()=>{
+      destroyDelivery();
+      if (disposed) return;
+      viewport.dataset.r4Renderer="legacy";
+      legacy=createScene(viewport,actors,sceneId);
+      await legacy.start();
+      if (!disposed) await legacy.reconcile(roster);
+    })();
+    return failing;
+  }
+  function usePlan(plan) {
+    const needs=firstUseNeeds(plan,bytesFor,0);
+    const byDigest=new Map();
+    for (const n of needs) {
+      const key=clips.get(n.key);
+      if (!key) throw Error("Missing verified presentation resource");
+      const old=byDigest.get(key);
+      if (!old || n.deadline<old.first) byDigest.set(key,{key,bytes:n.bytes,first:n.deadline});
+    }
+    return [...byDigest.values()].sort((a,b)=>a.first-b.first || a.key.localeCompare(b.key));
+  }
+  function select(uses,pictures,origin,elapsed) {
+    const visible=new Set(pictures.map(p=>clips.get(p.clip)));
+    const budget=queue.budget, selected=[];
+    let bytes=0;
+    for (const n of uses) if (visible.has(n.key)) {selected.push({...n,priority:0,deadline:origin+elapsed});bytes+=n.bytes;}
+    if (bytes>budget) throw Error("Visible presentation exceeds resource budget");
+    for (const n of uses) {
+      if (visible.has(n.key)) continue;
+      if (policy!=="full" && bytes+n.bytes>budget*.72) continue;
+      const near=n.first>=elapsed && n.first-elapsed<=750;
+      selected.push({...n,priority:policy==="full" ? 0 : policy==="deadline" && near ? 1 : 2,
+        deadline:policy==="deadline" ? origin+n.first : Infinity});
+      bytes+=n.bytes;
+    }
+    if (bytes>budget) throw Error("Full presentation exceeds diagnostic budget");
+    const next=new Map();
+    for (const n of selected) {
+      const old=held.get(n.key);
+      if (old && old.priority===n.priority && old.deadline===n.deadline) next.set(n.key,old);
+      else next.set(n.key,{...n,lease:queue.acquire(n)});
+    }
+    for (const [key,old] of held) if (next.get(key)!==old) old.lease.release();
+    held=next;
+    return visible;
+  }
+  async function present(plan,uses,sceneTime,beatTime,origin,signal) {
+    const sampleStart=now(), pictures=plan.sample(sceneTime,beatTime);
+    trace({type:"wasm-sample",start:sampleStart,end:now()});
+    const visible=select(uses,pictures,origin,beatTime);
+    const required=policy==="full" ? [...held.keys()] : [...visible];
+    const waitStart=now(), missing=required.some(key=>!queue.hasReady(key));
+    const all=await bounded(Promise.all(required.map(async key=>[key,await held.get(key).lease.ready])),signal);
+    const values=all.filter(([key])=>visible.has(key));
+    if (signal.aborted || disposed) return null;
+    const nextPins=new Map();
+    for (const [key,value] of values) {
+      const r=resources.get(key);
+      nextPins.set(key,{lease:queue.acquire({key,bytes:r.bytes,priority:0,deadline:now()})});
+      for (const clip of r.clips) {
+        if (published.get(clip)!==value.image) {painter.publish(clip,value.image);published.set(clip,value.image);}
+      }
+    }
+    const paintStart=now(); painter.paint(pictures);
+    trace({type:"dom-pose",start:paintStart,end:now(),bytes:queue.bytes,peak:queue.peak});
+    release(pins);pins=nextPins;
+    const blocked=missing ? now()-waitStart : 0;
+    if (missing) trace({type:"resource-hold",start:waitStart,end:now()});
+    return {blocked};
+  }
+  function idle() {
+    cancelAnimationFrame(raf);idleControl?.abort();
+    if (disposed || legacy || operation || reconciling) return;
+    idleControl=new AbortController();const signal=idleControl.signal;
+    const token=epoch;
+    const draw=async()=>{
+      if (disposed || legacy || operation || token!==epoch) return;
+      try {
+        const t=Math.max(0,now()-started);
+        if (!await present(base,baseUses,t,0,started,signal)) return;
+        if (!disposed && !operation && token===epoch) raf=requestAnimationFrame(draw);
+      } catch (error) {if (!disposed && token===epoch) await fallback(error);}
+    };
+    raf=requestAnimationFrame(draw);
+  }
+  function resetBase() {
+    base?.dispose();base=runtime.createPlan(input());baseUses=usePlan(base);
+  }
+  async function start() {
+    if (starting) return starting;
+    starting=(async()=>{
+      try {
+        trace({type:"mount",sceneId,policy});
+        runtime=await ownership.promise;
+        if (disposed) return;
+        for (const [clip,asset] of Object.entries(runtime.assets)) {
+          const spec=runtime.bundle.clips[clip], key=asset.sha256;
+          if (!spec || !/^[a-f0-9]{64}$/.test(key)) throw Error("Invalid resource identity");
+          let r=resources.get(key);
+          if (!r) {r={key,bytes:bytesFor(clip),size:spec.image_size,url:artUrl(asset.path),clips:[]};resources.set(key,r);}
+          if (r.bytes!==bytesFor(clip)) throw Error("Conflicting resource dimensions");
+          r.clips.push(clip);clips.set(clip,key);
+        }
+        if (policy==="original") {
+          legacy=createPresentationScene(viewport,actors,sceneId,Promise.resolve(runtime),d=>{
+            if (d.type==="fallback") viewport.dataset.r4Renderer="legacy";
+            trace(d.type==="ready" ? {...d,type:"scene-ready",sceneId,policy} : d);
+          },!!trace.enabled);
+          viewport.dataset.r4Renderer=policy;
+          await legacy.start();return;
+        }
+        pool=new VerifiedImages({trace});
+        queue=new DeadlineQueue({budget:(policy==="full"?768:256)*MiB,
+          load:async (key,signal)=>{
+            const r=resources.get(key), start=now(), lease=pool.acquire(key,r.url,r.size);
+            const abort=()=>lease.release();signal.addEventListener("abort",abort,{once:true});
+            if (signal.aborted) abort();
+            try {const image=await lease.ready;trace({type:"load",start,end:now()});return {image,lease};}
+            catch (error) {lease.release();throw error;}
+            finally {signal.removeEventListener("abort",abort);}
+          },release:(key,value)=>{
+            for (const clip of resources.get(key).clips) if (published.get(clip)===value.image) {
+              published.delete(clip);painter.release([clip]);
+            }
+            value.lease.release();
+          }});
+        painter=createPacketPainter(viewport,runtime);
+        resetBase();started=now();
+        if (!await present(base,baseUses,0,0,started,lifetime.signal)) return;
+        viewport.dataset.r4Renderer=policy;
+        trace({type:"scene-ready",sceneId,policy,memory:runtime.memoryBytes()});
+        idle();
+      } catch (error) {if (!disposed) await fallback(error);}
+    })();
+    return starting;
+  }
+  async function play(event,feedback,signal,reduced) {
+    await start();
+    if (disposed || signal.aborted) return;
+    if (legacy) {
+      trace({type:"dispatch",sceneId,policy});
+      await legacy.play(event,()=>{trace({type:"cue",sceneId});feedback();},signal,reduced);
+      trace({type:"complete",sceneId});return;
+    }
+    cancelAnimationFrame(raf);idleControl?.abort();operation?.abort();
+    const op=new AbortController(), token=++epoch;
+    operation=op;
+    const abort=()=>op.abort(); signal.addEventListener("abort",abort,{once:true});
+    let plan, delivered=0, terminal=["victory","defeat"].includes(event.event_type);
+    let origin=now(), pausedAt=null, pauseTime=0;
+    const visibility=()=>{
+      if (document.hidden && pausedAt===null) pausedAt=now();
+      else if (!document.hidden && pausedAt!==null) {pauseTime+=now()-pausedAt;pausedAt=null;}
+    };
+    document.addEventListener("visibilitychange",visibility);visibility();
+    trace({type:"dispatch",sceneId,policy});
+    try {
+      const before=now();plan=runtime.createPlan(input(event));
+      const uses=usePlan(plan);trace({type:"wasm-plan",start:before,end:now()});
+      if (!await present(plan,uses,0,0,origin,op.signal)) return;
+      trace({type:"first-pose",sceneId});
+      origin=now();pauseTime=0;pausedAt=document.hidden?origin:null;
+      if (reduced) {
+        plan.advance(plan.duration,true);feedback();delivered++;trace({type:"cue",sceneId});
+        await bounded(new Promise(resolve=>setTimeout(resolve,55)),op.signal);
+      } else {
+        while (!op.signal.aborted && token===epoch) {
+          if (!await frame(op.signal)) return;
+          const t=Math.min(plan.duration,Math.max(0,Math.floor(now()-origin-pauseTime)));
+          const shown=await present(plan,uses,t,t,origin+pauseTime,op.signal);
+          if (!shown) return;
+          // Suspend only actual resource waits, not ordinary paint or long tasks.
+          pauseTime+=shown.blocked;
+          for (const cue of plan.advance(t)) {feedback();delivered++;trace({type:"cue",id:cue.id,time:cue.time});}
+          if (t===plan.duration) break;
+        }
+      }
+      trace({type:"complete",sceneId});
+      if (terminal && !reduced && !op.signal.aborted) {
+        // Keep the terminal DOM frame until the session reconciles or clears it.
+      }
+    } catch (error) {
+      if (!op.signal.aborted && !disposed && token===epoch) {
+        await fallback(error);
+        if (!disposed && !signal.aborted && legacy) {
+          if (!delivered) await legacy.play(event,feedback,signal,reduced);
+        }
+      }
+    } finally {
+      plan?.dispose();signal.removeEventListener("abort",abort);document.removeEventListener("visibilitychange",visibility);
+      if (operation===op) {operation=null;if (!disposed && !legacy && (!terminal || op.signal.aborted || token!==epoch)) idle();}
+    }
+  }
+  return {start,play,
+    clear() {
+      epoch++;operation?.abort();
+      if (legacy) legacy.clear();else if (!disposed && base && !operation) idle();
+    },
+    async reconcile(current) {
+      const alive=new Map(current.map(a=>[a.instance_id,a.alive]));
+      roster=roster.map(a=>({...a,alive:alive.get(a.instance_id)??a.alive}));
+      await start();
+      if (legacy) return legacy.reconcile(current);
+      if (disposed) return;
+      reconciling=true;epoch++;operation?.abort();idleControl?.abort();cancelAnimationFrame(raf);resetBase();started=now();
+      try {if (await present(base,baseUses,0,0,started,lifetime.signal)) idle();}
+      catch (error) {if (!disposed) await fallback(error);}
+      finally {reconciling=false;if (!disposed && !legacy) idle();}
+    },
+    dispose() {
+      if (disposed) return;
+      disposed=true;epoch++;lifetime.abort();
+      delete viewport.dataset.r4Renderer;
+      if (legacy) {legacy.dispose();ownership.release();} else destroyDelivery();
+    },
+  };
+}

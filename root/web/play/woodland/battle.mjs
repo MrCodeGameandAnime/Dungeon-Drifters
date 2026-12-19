@@ -1,6 +1,6 @@
 import {catalog} from "./catalog.mjs";
 import {actorLayout, labelStatus, moveOffers, orderedBatch, resultText, targetChoices} from "./projection.mjs";
-import {createScene} from "./scene.mjs";
+import {createClientScene as createScene} from "./presentation_client.mjs";
 
 export {sceneAvailable, routeSceneAfter, routeSceneForLocation, woodlandExploration} from "./projection.mjs";
 

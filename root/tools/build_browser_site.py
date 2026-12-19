@@ -193,7 +193,8 @@ def build_site(source_root, output_root, shell_root=None, bridge_path=None):
     parchment = asset_root / "misc" / "map_parchment.png"
     woodland = shell_root / "woodland"
     woodland_modules = (
-        "catalog.mjs", "projection.mjs", "scene.mjs",
+        "catalog.mjs", "projection.mjs", "scene.mjs", "presentation_client.mjs",
+        "presentation_delivery.mjs", "presentation_wasm.mjs", "deadline_schedule.mjs", "verified_images.mjs",
         "battle.mjs", "woodland.css",
     )
     catalog = json.loads((woodland / "catalog.json").read_text(encoding="utf-8"))
