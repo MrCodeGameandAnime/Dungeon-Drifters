@@ -23,20 +23,23 @@ bool hex_digest(const std::string &s) {
         return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
     });
 }
-std::string sha256(const std::vector<uint8_t> &bytes) {
+std::string sha256(const void *data, size_t size) {
     CRYAL_SHA256_CTX context;
     std::array<BYTE, SHA256_BLOCK_SIZE> digest{};
-    sha256_init(&context); sha256_update(&context, bytes.data(), bytes.size()); sha256_final(&context, digest.data());
+    sha256_init(&context); sha256_update(&context, static_cast<const BYTE *>(data), size); sha256_final(&context, digest.data());
     constexpr char hex[] = "0123456789abcdef";
     std::string result; result.reserve(64);
     for (auto b : digest) { result.push_back(hex[b >> 4]); result.push_back(hex[b & 15]); }
     return result;
 }
+
 bool same(const Job &a, const Job &b) {
     return a.path == b.path && a.sha256 == b.sha256 && a.width == b.width && a.height == b.height &&
         a.encoded == b.encoded && a.generation == b.generation && a.priority == b.priority && a.deadline == b.deadline;
 }
 }
+
+std::string encoded_digest(const void *data, size_t size) { return sha256(data,size); }
 
 std::string pixel_digest(SDL_Surface *surface) {
     if (!surface) return {};
@@ -136,7 +139,7 @@ Surface Batch::prepare(const Job &job, Timing &timing) {
     if (SDL_ReadIO(io.get(), bytes.data(), bytes.size()) != bytes.size()) throw std::runtime_error("Read failed");
     io.reset(); timing.read_ms = elapsed(start); live();
     start = SDL_GetPerformanceCounter();
-    if (sha256(bytes) != job.sha256) throw std::runtime_error("Digest mismatch");
+    if (sha256(bytes.data(),bytes.size()) != job.sha256) throw std::runtime_error("Digest mismatch");
     timing.hash_ms = elapsed(start); live();
     static const uint8_t signature[] = {137,80,78,71,13,10,26,10};
     if (bytes.size() < 33 || std::memcmp(bytes.data(), signature, 8) || be32(bytes.data()+8) != 13 ||

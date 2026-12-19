@@ -10,6 +10,12 @@
 #include <cmath>
 #include <string>
 #include <vector>
+#if defined(DD_GAME_SMOKE) && defined(DD_RESOURCE_EXPERIMENT) && defined(_WIN32)
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <psapi.h>
+#endif
 
 namespace {
 constexpr SDL_Color ink = {19, 22, 21, 238};
@@ -297,6 +303,84 @@ public:
 
 #ifdef DD_GAME_SMOKE
 #ifdef DD_RESOURCE_EXPERIMENT
+    bool resource_probe(const std::string &starter,uint64_t launch) {
+        if (!scenes_.resource_mode() || (starter!="branoc" && starter!="zhaivra") ||
+            !dd_vm_exec("import random; random.seed(431)")) return false;
+        auto ms=[](uint64_t start) {
+            return 1000.0*(SDL_GetPerformanceCounter()-start)/SDL_GetPerformanceFrequency();
+        };
+        uint64_t dispatched=0;
+        double scene_ms=0, dispatch_ms=0, pose_ms=0, complete_ms=0, ready_ms=0;
+        uint64_t samples=0, peak_textures=0;
+        Json intent;
+        const auto until=SDL_GetTicks()+45000;
+        while (SDL_GetTicks()<until) {
+            SDL_PumpEvents();
+            draw();
+            if (resource_error_) return false;
+            if (present_frame_) {
+                if (!SDL_RenderPresent(renderer_)) return false;
+                peak_textures=std::max(peak_textures,scenes_.texture_bytes());
+                if (!scene_ms && scenes_.texture_bytes() && shown_.contains("roster") &&
+                    roster_index_<shown_["roster"].size() &&
+                    str(shown_["roster"][roster_index_],"id")==starter) scene_ms=ms(launch);
+                if (dispatched && !pose_ms && proof_playback_ && !proof_wait_ && !proof_hold_ &&
+                    scenes_.proof_samples()>samples) pose_ms=ms(dispatched);
+                if (dispatched && !playing()) {
+                    if (!pose_ms || !scene_ms || scenes_.fallbacks() || !scenes_.uploads()) return false;
+                    complete_ms=ms(dispatched); ready_ms=complete_ms;
+                    uint64_t process_peak=0;
+#if defined(_WIN32)
+                    PROCESS_MEMORY_COUNTERS counters{};
+                    if (GetProcessMemoryInfo(GetCurrentProcess(),&counters,sizeof(counters)))
+                        process_peak=counters.PeakWorkingSetSize;
+#endif
+                    Json result={{"starter",starter},{"seed",431},{"intent",intent},{"first_scene_ms",scene_ms},
+                        {"dispatch_ms",dispatch_ms},{"pose_ms",pose_ms},{"complete_ms",complete_ms},
+                        {"next_ready_ms",ready_ms},{"peak_texture_bytes",peak_textures},
+                        {"peak_reserved_bytes",scenes_.reserved_peak()},{"process_peak_bytes",process_peak},
+                        {"uploads",scenes_.uploads()},{"draws",scenes_.draws()},{"fallbacks",scenes_.fallbacks()}};
+                    SDL_Log("DD_R4|LIVE_SAMPLE|%s",result.dump().c_str()); return true;
+                }
+            }
+            if (playing() || dispatched) continue;
+            int choice=-1;
+            if (confirm_new_) {
+                for (size_t i=1;i<entries_.size();++i)
+                    if (str(entries_[i].command,"local")=="confirm_new") choice=int(i);
+            } else if (!shown_.contains("view")) {
+                for (size_t i=1;i<entries_.size();++i) {
+                    const auto &cmd=entries_[i].command;
+                    if (str(cmd,"local")=="roster" && cmd.at("index")==roster_index_) continue;
+                    if (str(cmd,"local")=="roster" && shown_.at("roster").at(cmd.at("index").get<size_t>()).at("id")==starter)
+                        choice=int(i);
+                    if (str(cmd,"op")=="start" && str(shown_.at("roster").at(roster_index_),"id")==starter)
+                        choice=int(i);
+                }
+            } else {
+                const bool battle=shown_.contains("combat") && shown_["combat"].is_object();
+                for (size_t i=1;i<entries_.size();++i) {
+                    const auto &entry=entries_[i]; if (!entry.enabled) continue;
+                    const auto &cmd=entry.command;
+                    if (!battle && (str(cmd,"op")=="enter" || (cmd.contains("command") &&
+                        str(cmd.at("command"),"action")=="enter_encounter"))) { choice=int(i); break; }
+                    if (battle && cmd.contains("command") && str(cmd.at("command"),"kind")=="battle_intent" &&
+                        str(cmd.at("command"),"move_key")== (starter=="branoc" ? "Crestgrave Reaping" : "Mournpoint Verdict")) {
+                        choice=int(i); intent=cmd.at("command"); break;
+                    }
+                }
+                if (battle && choice>0) {
+                    dispatched=SDL_GetPerformanceCounter(); dispatch_ms=ms(launch); samples=scenes_.proof_samples();
+                }
+            }
+            if (choice>0) {
+                selected_=choice; activate();
+                if (!notice_.empty() || (dispatched && !proof_playback_)) return false;
+            }
+        }
+        SDL_Log("DD_R4|LIVE_SAMPLE|FAIL|timeout"); return false;
+    }
+
     bool smoke_draw(uint64_t time=0) {
         const auto until=SDL_GetTicks()+5000;
         do {
@@ -1199,6 +1283,9 @@ int main(int argc, char **argv) {
 #ifdef DD_GAME_SMOKE
     std::string smoke_starter;
     std::string smoke_captures;
+#ifdef DD_RESOURCE_EXPERIMENT
+    std::string resource_starter;
+#endif
 #ifdef DD_PRESENTATION_PROOF
     bool controller_check = false;
 #endif
@@ -1212,6 +1299,9 @@ int main(int argc, char **argv) {
 #ifdef DD_GAME_SMOKE
         else if (arg == "--journey" && i + 1 < argc) smoke_starter = argv[++i];
         else if (arg == "--capture-dir" && i + 1 < argc) smoke_captures = argv[++i];
+#ifdef DD_RESOURCE_EXPERIMENT
+        else if (arg == "--r4-probe" && i + 1 < argc) resource_starter = argv[++i];
+#endif
 #ifdef DD_PRESENTATION_PROOF
         else if (arg == "--controller-check") controller_check = true;
 #endif
@@ -1251,8 +1341,16 @@ int main(int argc, char **argv) {
     SDL_SetRenderVSync(renderer, 1);
     int stack_top = 0, result = 0;
     {
+#if defined(DD_GAME_SMOKE) && defined(DD_RESOURCE_EXPERIMENT)
+        const auto launch=SDL_GetPerformanceCounter();
+#endif
         Game game(window, renderer, data, profile_directory, &stack_top);
         if (!game.ready()) result = 1;
+#if defined(DD_GAME_SMOKE) && defined(DD_RESOURCE_EXPERIMENT)
+        if (!result && !resource_starter.empty()) {
+            result=game.resource_probe(resource_starter,launch) ? 0 : 1; game.stop();
+        }
+#endif
 #ifdef DD_GAME_SMOKE
         if (!result && !smoke_starter.empty()) {
             result = game.journey(smoke_starter, smoke_captures) ? 0 : 1;

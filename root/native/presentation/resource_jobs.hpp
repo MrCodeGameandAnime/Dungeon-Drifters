@@ -1,6 +1,7 @@
 #pragma once
 
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -29,6 +30,7 @@ struct Timing {
 };
 using Surface = std::shared_ptr<SDL_Surface>;
 std::string pixel_digest(SDL_Surface *surface);
+std::string encoded_digest(const void *data, size_t size);
 
 // One bounded generation. A batch is joined before its results can be published.
 class Batch {

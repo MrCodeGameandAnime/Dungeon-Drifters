@@ -15,6 +15,8 @@ class PortableScene;
 #include "json.hpp"
 #ifdef DD_RESOURCE_EXPERIMENT
 #include "resource_delivery.hpp"
+#include "resource_pages.hpp"
+#include <set>
 #endif
 
 using Json = nlohmann::json;
@@ -49,6 +51,12 @@ public:
 #ifdef DD_GAME_SMOKE
     uint64_t proof_samples() const { return proof_samples_; }
     uint64_t proof_cues() const { return proof_cues_; }
+#ifdef DD_RESOURCE_EXPERIMENT
+    uint64_t uploads() const { return uploads_; }
+    uint64_t draws() const { return draws_; }
+    uint64_t reserved_peak() const { return delivery_ ? delivery_->peak() : 0; }
+    uint64_t fallbacks() const { return fallbacks_; }
+#endif
 #endif
 #endif
 #ifdef DD_PRESENTATION_BENCHMARK
@@ -98,12 +106,16 @@ private:
     bool upload(const std::string &key, SDL_Surface *surface) override { return upload_texture(key,surface); }
     void erase(const std::string &key) override { erase_texture(key); }
     std::unique_ptr<resource_delivery::Delivery> delivery_;
-    Json native_assets_;
-    uint64_t delivery_generation_=0;
+    resource_pages::Pages pages_;
+    std::set<std::string> leased_pages_;
+    uint64_t delivery_generation_=0, device_generation_=1;
     bool resource_failed_=false, resource_unsupported_=false;
 #endif
 #ifdef DD_GAME_SMOKE
     uint64_t proof_samples_ = 0, proof_cues_ = 0;
+#ifdef DD_RESOURCE_EXPERIMENT
+    uint64_t uploads_=0, draws_=0, fallbacks_=0;
+#endif
 #endif
 #ifdef DD_PRESENTATION_BENCHMARK
     float shift_actor_ = 0;

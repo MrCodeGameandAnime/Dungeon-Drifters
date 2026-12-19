@@ -1,4 +1,5 @@
 #include "resource_delivery.hpp"
+#include "resource_pages.hpp"
 #include <SDL3/SDL.h>
 #include <cstdlib>
 #include <chrono>
@@ -41,6 +42,29 @@ Demand demand(const char *key, int priority=0) {
 }
 int main(int argc, char **argv) {
     try {
+        using Json=nlohmann::json;
+        const std::string a(64,'a'), b(64,'b'), page(64,'c');
+        const Json native={{"a",{{"sha256",a},{"path","a.png"},{"width",8},{"height",8},{"encoded_bytes",128}}},
+                           {"b",{{"sha256",b},{"path","b.png"},{"width",8},{"height",8},{"encoded_bytes",128}}}};
+        const Json spec={{"cell",{8,8}},{"pivot",{4,7}},{"times",{100}},{"columns",1}};
+        const Json catalog={{"clips",{{"a",spec},{"b",spec}}}};
+        const Json packed={{"schema",1},{"representation","atlas"},{"bundle_sha256","bundle"},
+            {"clips",{{"a",{{"artifact",page},{"source_sha256",a},{"cell",{8,8}},{"pivot",{4,7}},
+                            {"frames",Json::array({{{"rect",{0,0,4,6}},{"offset",{1,2}}}})}}},
+                      {"b",{{"artifact",page},{"source_sha256",b},{"cell",{8,8}},{"pivot",{4,7}},
+                            {"frames",Json::array({{{"rect",{8,1,3,5}},{"offset",{4,1}}}})}}}}},
+            {"artifacts",{{page,{{"path","images/"+page+".png"},{"size",{16,8}},{"bytes",128}}}}}};
+        resource_pages::Pages pages;
+        check(pages.load(native,catalog,"art",packed,"packed","bundle","atlas"),"packed mapping");
+        check(pages.job("a",1).key==pages.job("b",1).key &&
+              pages.job("a",1).key!=pages.job("a",2).key,"physical and device identity");
+        check(pages.frame("a",0)->offset_x==1 && pages.frame("b",0)->x==8 &&
+              pages.frame("b",0)->offset_x==4 && !pages.frame("b",1),"logical frame geometry");
+        auto broken=packed; broken["clips"]["b"]["frames"][0]["rect"][0]=15;
+        check(!pages.load(native,catalog,"art",broken,"packed","bundle","atlas") &&
+              !pages.load(native,catalog,"art",packed,"packed","wrong","atlas") &&
+              !pages.load(native,catalog,"art",packed,"packed","bundle","grouped"),"reject invalid mapping");
+        check(pages.frame("b",0)->x==8,"failed mapping does not replace valid map");
         TestSink sink; std::map<std::string,std::vector<std::shared_ptr<Work>>> jobs;
         Delivery queue(sink,{8,2,300000},[&](const resource_jobs::Job &job) {
             auto work=std::make_shared<Work>(); jobs[job.key].push_back(work);

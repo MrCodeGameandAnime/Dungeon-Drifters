@@ -31,7 +31,8 @@ def project(compiled, bundle):
         raise ValueError("Unsupported compiled asset profile")
     if semantic["schema"] != 1 or set(semantic["clips"]) != set(assets):
         raise ValueError("Invalid presentation bundle")
-    manifest = {"schema": 1, "profile": source["profile"], "bundle_sha256": sha(bundle / "bundle.json"),
+    representation = "grouped" if "grouping" in source else ("atlas" if source["profile"] == "atlas" else "canonical")
+    manifest = {"schema": 1, "profile": source["profile"], "representation": representation, "bundle_sha256": sha(bundle / "bundle.json"),
                 "clips": {}, "artifacts": {}}
     files = {}
     for key, logical in sorted(semantic["clips"].items()):

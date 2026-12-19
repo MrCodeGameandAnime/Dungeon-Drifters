@@ -22,6 +22,20 @@ Point point(const Json &value) { return {value.at(0).get<float>(), value.at(1).g
 std::string string_or(const Json &value, const char *key) {
     return value.contains(key) && value[key].is_string() ? value[key].get<std::string>() : "";
 }
+#ifdef DD_RESOURCE_EXPERIMENT
+bool read_file(const std::string &path, Json *value, std::string *digest) {
+    size_t size=0;
+    char *data=static_cast<char *>(SDL_LoadFile(path.c_str(),&size));
+    if (!data) return false;
+    bool ok=true;
+    if (digest) *digest=resource_jobs::encoded_digest(data,size);
+    if (value) {
+        try { *value=Json::parse(data,data+size); }
+        catch (const Json::exception &) { ok=false; }
+    }
+    SDL_free(data); return ok;
+}
+#endif
 }
 
 SceneRenderer::SceneRenderer(SDL_Renderer *renderer, const std::string &art_root)
@@ -59,14 +73,25 @@ bool SceneRenderer::load() {
     if (!mode || !*mode) mode="queued-full"; // Only the explicit experiment build enables this path.
     if (std::string(mode)!="original") {
         if (std::string(mode)!="queued-full" || !proof_) return false;
-        size_t size=0;
-        char *map=static_cast<char *>(SDL_LoadFile((root_+"/../presentation-proof/assets.native.json").c_str(),&size));
-        if (!map) return false;
-        try { native_assets_=Json::parse(map,map+size); }
-        catch (const Json::exception &) { SDL_free(map); return false; }
-        SDL_free(map);
+        const char *requested=SDL_getenv("DD_RESOURCE_REPRESENTATION");
+        const std::string representation=requested && *requested ? requested : "canonical";
+        if (representation!="canonical" && representation!="atlas" && representation!="grouped") return false;
+        Json native, compiled, manifest;
+        std::string native_sha, bundle_sha, compiled_sha;
+        const auto parent=root_+"/../";
+        if (!read_file(parent+"game-manifest.json",&manifest,nullptr) ||
+            !read_file(parent+"presentation-proof/assets.native.json",&native,&native_sha) ||
+            !read_file(parent+"presentation-proof/bundle.json",nullptr,&bundle_sha)) return false;
+        try {
+            if (manifest.at("presentation-proof/assets.native.json")!=native_sha ||
+                manifest.at("presentation-proof/bundle.json")!=bundle_sha) return false;
+            if (representation!="canonical" &&
+                (!read_file(parent+"presentation-assets/manifest.json",&compiled,&compiled_sha) ||
+                 manifest.at("presentation-assets/manifest.json")!=compiled_sha)) return false;
+        } catch (const Json::exception &) { return false; }
+        if (!pages_.load(native,catalog_,root_,compiled,parent+"presentation-assets",bundle_sha,representation)) return false;
         delivery_=std::make_unique<resource_delivery::Delivery>(static_cast<resource_delivery::Sink &>(*this));
-        SDL_Log("DD_R4|RESOURCE_MODE|queued-full|canonical|2-workers");
+        SDL_Log("DD_R4|RESOURCE_MODE|queued-full|%s|2-workers",representation.c_str());
     }
 #endif
 #endif
@@ -76,8 +101,11 @@ bool SceneRenderer::load() {
 void SceneRenderer::reset() {
 #ifdef DD_RESOURCE_EXPERIMENT
     if (delivery_) {
+        for (const auto &key:leased_pages_) delivery_->release(delivery_generation_,key);
+        leased_pages_.clear();
         if (delivery_generation_) delivery_->cancel(delivery_generation_);
         delivery_->purge(); delivery_generation_=0;
+        ++device_generation_;
     }
 #endif
     for (auto &entry : textures_) if (entry.second.ptr) SDL_DestroyTexture(entry.second.ptr);
@@ -113,22 +141,27 @@ bool SceneRenderer::prepare_resources(const std::string &scene, const Json &comb
     if (!delivery_ || resource_failed_ || !proof_ || scene.empty()) return false;
     if (scene!=scene_) { reset(); scene_=scene; }
     if (!proof_->idle(scene,combat,preview)) {
-        if (!resource_unsupported_) SDL_Log("DD_R4|RESOURCE_FALLBACK|%s|%s",scene.c_str(),preview.c_str());
+        if (!resource_unsupported_) {
+            reset(); scene_=scene;
+#ifdef DD_GAME_SMOKE
+            ++fallbacks_;
+#endif
+            SDL_Log("DD_R4|RESOURCE_FALLBACK|%s|%s",scene.c_str(),preview.c_str());
+        }
         resource_unsupported_=true; return false;
     }
     resource_unsupported_=false;
     const auto generation=proof_->generation();
     if (generation!=delivery_generation_) {
+        for (const auto &key:leased_pages_) delivery_->release(delivery_generation_,key);
+        leased_pages_.clear();
         if (delivery_generation_) delivery_->cancel(delivery_generation_);
         std::vector<resource_delivery::Demand> demand;
         try {
             for (const auto &clip:proof_->dependencies()) {
-                const auto &a=native_assets_.at(clip);
-                resource_jobs::Job job{clip,root_+"/"+a.at("path").get<std::string>(),a.at("sha256").get<std::string>(),
-                    a.at("width").get<uint32_t>(),a.at("height").get<uint32_t>(),a.at("encoded_bytes").get<uint64_t>()};
-                demand.push_back({std::move(job),0,0});
+                demand.push_back({pages_.job(clip,device_generation_),0,0});
             }
-        } catch (const Json::exception &e) {
+        } catch (const std::exception &e) {
             SDL_Log("DD_R4|RESOURCE_ERROR|metadata|%s",e.what()); resource_failed_=true; return false;
         }
         if (demand.empty() || !delivery_->request(generation,demand)) {
@@ -140,7 +173,14 @@ bool SceneRenderer::prepare_resources(const std::string &scene, const Json &comb
         SDL_Log("DD_R4|RESOURCE_ERROR|pump|bytes=%llu",(unsigned long long)delivery_->bytes());
         resource_failed_=true; return false;
     }
-    for (const auto &clip:proof_->dependencies()) if (!delivery_->ready(generation,clip)) return false;
+    for (const auto &clip:proof_->dependencies()) {
+        const auto key=pages_.job(clip,device_generation_).key;
+        if (!delivery_->ready(generation,key)) return false;
+        if (!leased_pages_.count(key)) {
+            if (!delivery_->acquire(generation,key)) return false;
+            leased_pages_.insert(key);
+        }
+    }
     prepared_generation_=generation;
     return true;
 }
@@ -198,6 +238,9 @@ bool SceneRenderer::upload_texture(const std::string &clip, SDL_Surface *surface
     bytes_ += bytes;
     max_upload_ms_ = std::max(max_upload_ms_, 1000.0 * (SDL_GetPerformanceCounter() - start) / SDL_GetPerformanceFrequency());
     textures_.emplace(clip, Texture{image, bytes, frame_});
+#if defined(DD_GAME_SMOKE) && defined(DD_RESOURCE_EXPERIMENT)
+    ++uploads_;
+#endif
     return true;
 }
 void SceneRenderer::erase_texture(const std::string &clip) {
@@ -286,6 +329,16 @@ bool SceneRenderer::draw_proof(uint64_t time_ms, uint64_t beat_ms, const std::st
         const unsigned columns = spec.at("columns").get<unsigned>();
         SDL_FRect src = {float(p.frame % columns) * w, float(p.frame / columns) * h, w, h};
         SDL_FRect dst = {float(p.x), float(p.y), float(p.width), float(p.height)};
+        const SDL_FRect logical=dst;
+#ifdef DD_RESOURCE_EXPERIMENT
+        if (delivery_ && !resource_unsupported_) {
+            const auto *frame=pages_.frame(name,p.frame);
+            if (!frame) return false;
+            src={float(frame->x),float(frame->y),float(frame->width),float(frame->height)};
+            dst={logical.x+frame->offset_x*logical.w/w,logical.y+frame->offset_y*logical.h/h,
+                 frame->width*logical.w/w,frame->height*logical.h/h};
+        }
+#endif
         const char *id = proof_->name(p.id);
 #ifdef DD_PRESENTATION_BENCHMARK
         if (shift_actor_ && !shifted && output_width > 0 && proof_->actor(id)) {
@@ -295,9 +348,12 @@ bool SceneRenderer::draw_proof(uint64_t time_ms, uint64_t beat_ms, const std::st
 #endif
         SDL_SetTextureAlphaMod(image, Uint8(255 * std::clamp(p.opacity, 0.0, 1.0)));
         if (!SDL_RenderTexture(renderer_, image, &src, &dst)) return false;
+#if defined(DD_GAME_SMOKE) && defined(DD_RESOURCE_EXPERIMENT)
+        ++draws_;
+#endif
         if (combat && !proof_->playing() && proof_->actor(id)) {
-            const float x = dst.x + spec.at("pivot").at(0).get<float>() * dst.w / w;
-            const float y = dst.y + spec.at("pivot").at(1).get<float>() * dst.h / h;
+            const float x = logical.x + spec.at("pivot").at(0).get<float>() * logical.w / w;
+            const float y = logical.y + spec.at("pivot").at(1).get<float>() * logical.h / h;
             markers_.push_back({id, {x - 55, y - 24, 110, 38}});
         }
     }
@@ -330,7 +386,14 @@ std::string SceneRenderer::scene_for(const Json &view, const Json &combat) const
 }
 
 SDL_Texture *SceneRenderer::texture(const std::string &clip) {
-    auto found = textures_.find(clip);
+    std::string key=clip;
+#ifdef DD_RESOURCE_EXPERIMENT
+    if (delivery_ && !resource_unsupported_) {
+        try { key=pages_.job(clip,device_generation_).key; }
+        catch (const std::out_of_range &) { return nullptr; }
+    }
+#endif
+    auto found = textures_.find(key);
     if (found != textures_.end()) { found->second.used = frame_; return found->second.ptr; }
 #ifdef DD_RESOURCE_EXPERIMENT
     if (delivery_ && !resource_unsupported_) return nullptr; // Only the explicit fallback may load synchronously.
@@ -418,6 +481,9 @@ bool SceneRenderer::picture(const std::string &clip, Point anchor, uint64_t ms, 
 }
 
 void SceneRenderer::trim() {
+#ifdef DD_RESOURCE_EXPERIMENT
+    if (delivery_) return; // Only the delivery owner may evict its pages.
+#endif
     constexpr uint64_t limit = 320ull * 1024 * 1024;
     while (bytes_ > limit) {
         auto oldest = textures_.end();
@@ -448,6 +514,9 @@ bool SceneRenderer::draw(const std::string &scene, const Json &combat, const std
         }
 #ifdef DD_PRESENTATION_BENCHMARK
         if (external_preparation_) return false;
+#endif
+#ifdef DD_RESOURCE_EXPERIMENT
+        if (delivery_ && !resource_unsupported_) return false;
 #endif
         // A lost renderer must not switch choreography halfway through a batch.
         if (proof_->playing()) return false;

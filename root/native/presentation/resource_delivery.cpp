@@ -73,6 +73,9 @@ bool Delivery::request(uint64_t generation, const std::vector<Demand> &demand) {
         if (!valid(d.job,limits_.bytes) || d.priority<0 || d.priority>2 || !(d.deadline_ms>=0)) return false;
         auto inserted=unique.emplace(d.job.key,&d);
         if (!inserted.second && !same(inserted.first->second->job,d.job)) return false;
+        if (!inserted.second && (d.priority<inserted.first->second->priority ||
+            (d.priority==inserted.first->second->priority && d.deadline_ms<inserted.first->second->deadline_ms)))
+            inserted.first->second=&d;
         auto old=slots_.find(d.job.key);
         if (old!=slots_.end() && !same(old->second.job,d.job)) return false;
     }

@@ -38,3 +38,36 @@ python presentation/tests/r4.py delivery --run $o --baseline $baseline --replay 
 The diagnostic result includes artifact hashes, source identity and all paired
 replay observations in the ignored run output. It does not establish cold,
 endurance, physical-device or adoption qualification.
+
+## R4.2: shared physical pages
+
+The opt-in renderer keys pages by verified digest, RGBA format, linear sampling
+and renderer generation. Clip frames retain their cell, pivot and trim offset.
+The delivery owner coalesces requests and retains a page until its leases are
+released. The ordinary renderer remains unchanged.
+
+The native page test reconstructed all 238 frames from 37 clips. The shifted
+negative control failed as expected. Actual software-renderer texture uploads,
+including one forced reset, were 38/38/35 for canonical/atlas/grouped; every
+upload was destroyed once. The live Branoc journeys also reached the Hub for
+both compiled representations.
+
+Five interleaved live first-action probes per starter and representation used
+the same seed and accepted intent. Median first-scene and first-pose times:
+
+| Starter | Canonical | Atlas | Grouped |
+|---|---:|---:|---:|
+| Branoc | 1094 / 427 ms | 1203 / 389 ms | 1238 / 380 ms |
+| Zhaivra | 1354 / 338 ms | 1190 / 302 ms | 1143 / 268 ms |
+
+The complete catalog requires 319.0/149.7/151.0 MB of RGBA page storage,
+respectively. These are logical byte counts, not GPU telemetry. The grouped
+fixture saved three uploads, but increased page bytes over atlas and did not
+show a consistent first-scene advantage. It is excluded from finalist selection;
+the reversible probe remains available for reproduction. Atlas and canonical
+continue independently.
+
+[Portable paired observations and artifact identities](p6-r4-pages.json) include
+process peak, reservations, upload and draw counts, and paired intervals.
+Reproduce with `r4.py pages` and the R3 atlas/grouped build recipes. These
+five-pair screens do not qualify the mandatory cold or endurance gates.

@@ -3,13 +3,154 @@
 import argparse
 import json
 import math
+import os
 import subprocess
 import sys
+import tempfile
 import uuid
 from pathlib import Path
 
-from p6 import FIXTURE, ROOT, command, directory, sha, verify_baseline, write
+from p6 import FIXTURE, ROOT, command, directory, paired_ratio, sha, verify_baseline, write
 from r3 import source_identity
+
+
+class Incomplete(ValueError):
+    pass
+
+
+class MeasuredFailure(ValueError):
+    pass
+
+
+def marker(output, prefix):
+    matches = [line.split(prefix, 1)[1].strip() for line in output.splitlines() if prefix in line]
+    if len(matches) != 1:
+        raise MeasuredFailure("Expected exactly one " + prefix)
+    return matches[0]
+
+
+def live_sample(exe, data, output, representation, starter, policy="queued-full"):
+    with tempfile.TemporaryDirectory(prefix="profile-", dir=output) as profile:
+        env = {**os.environ, "DD_RESOURCE_POLICY": policy, "DD_RESOURCE_REPRESENTATION": representation}
+        run = subprocess.run([str(exe), "--data", str(data), "--profile-dir", profile, "--r4-probe", starter],
+                             capture_output=True, text=True, env=env, timeout=60)
+    log = run.stdout + "\n" + run.stderr
+    if run.returncode or "DD_R4|RESOURCE_ERROR" in log or "DD_R4|RESOURCE_FALLBACK" in log:
+        raise MeasuredFailure("Live native probe failed: " + representation + "/" + starter)
+    if "DD_R4|RESOURCE_MODE|" + policy + "|" + representation + "|2-workers" not in log:
+        raise MeasuredFailure("Requested native resource selector was not active")
+    row = json.loads(marker(log, "DD_R4|LIVE_SAMPLE|"))
+    if (row.get("starter") != starter or row.get("seed") != 431 or row.get("fallbacks") != 0 or
+            not row.get("intent") or any(not isinstance(row.get(k), (int, float)) or
+            not math.isfinite(row[k]) or row[k] <= 0 for k in
+            ("first_scene_ms", "dispatch_ms", "pose_ms", "complete_ms", "next_ready_ms",
+             "peak_texture_bytes", "peak_reserved_bytes", "process_peak_bytes", "uploads", "draws")) or
+            row["first_scene_ms"] > row["dispatch_ms"] or
+            not row["pose_ms"] <= row["complete_ms"] <= row["next_ready_ms"]):
+        raise MeasuredFailure("Invalid live native measurements")
+    return row
+
+
+def page_inventory(data, representation):
+    native = json.loads((data / "presentation-proof/assets.native.json").read_text(encoding="utf-8"))
+    if representation == "canonical":
+        pages = {a["sha256"]: (a["width"], a["height"], a["encoded_bytes"]) for a in native.values()}
+        logical = sum(a["width"] * a["height"] * 4 for a in native.values())
+    else:
+        manifest = json.loads((data / "presentation-assets/manifest.json").read_text(encoding="utf-8"))
+        if manifest.get("representation") != representation:
+            raise ValueError("Packed representation mismatch")
+        pages = {key: (*a["size"], a["bytes"]) for key, a in manifest["artifacts"].items()}
+        logical = sum(a["width"] * a["height"] * 4 for a in native.values())
+    resident = sum(w * h * 4 for w, h, _ in pages.values())
+    return {"clips": len(native), "pages": len(pages), "logical_source_bytes": logical,
+            "physical_rgba_bytes": resident, "encoded_bytes": sum(b for _, _, b in pages.values()),
+            "physical_to_source_ratio": resident / logical}
+
+
+def pages(args):
+    run, baseline = directory(args.run), directory(args.baseline)
+    control = verify_baseline(baseline)
+    if args.pairs < 1 or len(set(args.representations)) != len(args.representations):
+        raise ValueError("Invalid page comparison")
+    paths = {rep: directory(getattr(args, rep + "_data") or run / ("data" if rep == "canonical" else rep + "-data"))
+             for rep in args.representations}
+    exe, test = run / "win/dd-native-game-smoke.exe", run / "win/dd-native-pages-test.exe"
+    if not exe.is_file() or not test.is_file():
+        raise Incomplete("Missing native page artifacts")
+    identity = source_identity()
+    output = run / "results/r4/pages" / uuid.uuid4().hex
+    output.mkdir(parents=True, exist_ok=False)
+    evidence = {"schema": 1, "source": identity, "baseline_revision": control["revision"],
+                "artifacts": {exe.name: sha(exe), test.name: sha(test)}, "inventory": {}, "checks": {}, "samples": []}
+    try:
+        for rep, data in paths.items():
+            evidence["inventory"][rep] = page_inventory(data, rep)
+            evidence["inventory"][rep]["game_manifest_sha256"] = sha(data / "game-manifest.json")
+            check = command([test, data, rep])
+            if "DD_R4|PAGES|PASS|" + rep not in check:
+                raise MeasuredFailure("Missing page correctness marker")
+            evidence["checks"][rep] = marker(check, "DD_R4|PAGES|PASS|")
+        if args.faults:
+            check = command([run / "win/dd-native-delivery-test.exe"])
+            if "DD_R4|DELIVERY|PASS" not in check:
+                raise MeasuredFailure("Delivery faults not qualified")
+        intents = {}
+        reps = list(paths)
+        for starter in ("branoc", "zhaivra"):
+            for pair in range(args.pairs):
+                order = reps[pair % len(reps):] + reps[:pair % len(reps)]
+                if pair % 2:
+                    order = list(reversed(order))
+                for rep in order:
+                    row = live_sample(exe, paths[rep], output, rep, starter)
+                    if starter in intents and intents[starter] != row["intent"]:
+                        raise MeasuredFailure("Live page comparison changed the accepted intent")
+                    intents[starter] = row["intent"]
+                    evidence["samples"].append({"representation": rep, "pair": pair, **row})
+        evidence["ratios"] = {}
+        if "canonical" in paths:
+            for starter in ("branoc", "zhaivra"):
+                for rep in reps:
+                    if rep == "canonical":
+                        continue
+                    def values(arm, field):
+                        return [next(r[field] for r in evidence["samples"] if r["starter"] == starter and
+                                     r["representation"] == arm and r["pair"] == i) for i in range(args.pairs)]
+                    evidence["ratios"][starter + "/" + rep] = {
+                        field: paired_ratio(values("canonical", field), values(rep, field))
+                        for field in ("first_scene_ms", "dispatch_ms", "pose_ms", "next_ready_ms",
+                                      "peak_texture_bytes", "process_peak_bytes")}
+        if identity != source_identity():
+            raise ValueError("Source changed during page qualification")
+        verify_baseline(baseline)
+        evidence["status"] = "pass"
+    except (ValueError, OSError, subprocess.SubprocessError) as error:
+        evidence["status"] = "failed"
+        evidence["error"] = type(error).__name__
+        write(output / "pages.json", evidence)
+        raise
+    write(output / "pages.json", evidence)
+    print("DD_R4|PAGES_QUALIFICATION|PASS|" + str(output))
+
+
+def export_pages(args):
+    evidence = json.loads(args.input.read_text(encoding="utf-8"))
+    if (evidence.get("schema") != 1 or evidence.get("status") != "pass" or
+            set(evidence.get("inventory", {})) != {"canonical", "atlas", "grouped"} or
+            len(evidence.get("samples", [])) < 6):
+        raise ValueError("Incomplete page evidence")
+    # Publish only reproducible identities and measured fields, never local paths.
+    fields = ("representation", "pair", "starter", "seed", "intent", "first_scene_ms", "dispatch_ms",
+              "pose_ms", "complete_ms", "next_ready_ms", "peak_texture_bytes", "peak_reserved_bytes",
+              "process_peak_bytes", "uploads", "draws", "fallbacks")
+    clean = {key: evidence[key] for key in ("schema", "status", "source", "baseline_revision",
+                                             "artifacts", "inventory", "checks", "ratios")}
+    clean["samples"] = [{key: row[key] for key in fields} for row in evidence["samples"]]
+    if any("\\" in str(value) or "/" in str(value) for value in clean["checks"].values()):
+        raise ValueError("Nonportable check evidence")
+    write(args.out, clean)
+    print("DD_R4|PAGES_EXPORT|PASS")
 
 
 def validate_replay(row, case, policy):
@@ -80,12 +221,30 @@ def main():
     d.add_argument("--baseline", type=Path, required=True)
     d.add_argument("--replay", action="store_true")
     d.add_argument("--faults", action="store_true")
+    p = sub.add_parser("pages")
+    p.add_argument("--run", type=Path, required=True)
+    p.add_argument("--baseline", type=Path, required=True)
+    p.add_argument("--representations", nargs="+", choices=("canonical", "atlas", "grouped"),
+                   default=("canonical", "atlas", "grouped"))
+    for rep in ("canonical", "atlas", "grouped"):
+        p.add_argument("--" + rep + "-data", type=Path)
+    p.add_argument("--faults", action="store_true")
+    p.add_argument("--pairs", type=int, default=5)
+    e = sub.add_parser("export-pages")
+    e.add_argument("--input", type=Path, required=True)
+    e.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     try:
-        delivery(args)
-    except (ValueError, subprocess.CalledProcessError, OSError) as error:
+        {"delivery": delivery, "pages": pages, "export-pages": export_pages}[args.command](args)
+    except Incomplete as error:
+        print("DD_R4|INCOMPLETE|" + str(error), file=sys.stderr)
+        return 2
+    except MeasuredFailure as error:
         print("DD_R4|FAIL|" + str(error), file=sys.stderr)
         return 1
+    except (ValueError, subprocess.CalledProcessError, OSError) as error:
+        print("DD_R4|FAIL|" + str(error), file=sys.stderr)
+        return 3
     return 0
 
 
