@@ -478,6 +478,9 @@ def uploads(args):
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "amplification":
+        from r3_amplification import main as amplification_main
+        return amplification_main(sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("trace")

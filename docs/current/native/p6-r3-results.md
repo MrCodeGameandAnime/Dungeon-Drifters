@@ -282,3 +282,59 @@ physical qualification. Keep the original default; do not infer a cold pass.
 & $py presentation/tests/r3.py schedule --baseline $baseline --run $o --host windows --benchmark $benchmark --policy-test $policyTest --upload one --zero-dwell --wrong-prediction --faults
 & $py presentation/tests/r3.py schedule --baseline $baseline --run $o --host windows --benchmark $benchmark --policy-test $policyTest --upload adaptive --zero-dwell --wrong-prediction --faults
 ```
+
+## R3.7 - Atlas demand and bounded grouping
+
+The evaluator was sampled at every millisecond for startup, hit/miss actions
+and 5,120 ms of scene idle. Each trimmed rectangle counts once per window;
+overlapping rectangles use their union. The page accounting separates padding,
+unused cells and entirely unused required pages. A sparse 1,024-square control
+with one 8-square rectangle detected 16,384x amplification. The 256 MiB LRU
+replay is a model of logical page demand, not observed GPU residency. No
+evictions or reloads occurred in these bounded traces.
+
+| Window | Original decoded / needed MiB | Amplification | Grouped decoded MiB |
+| --- | ---: | ---: | ---: |
+| Branoc startup | 28.3 / 18.3 | 1.54x | 28.8 |
+| Branoc hit | 51.3 / 44.2 | 1.16x | 51.8 |
+| Zhaivra startup | 25.8 / 17.9 | 1.44x | See evidence |
+| Woodland Rest startup | 16.4 / 9.4 | 1.75x | 17.2 |
+
+The bounded alternative groups at most two whole pages with identical observed
+co-use and 250 ms first-use buckets, compatible color metadata, at most
+4,096 pixels per side and 10% layout overhead. Two clean manifests matched.
+All source page pixels, frame offsets and registration were reconstructed.
+This cannot remove unused frames within an indivisible clip page. It reduced
+browser image requests by 17-20%, but slightly increased encoded bytes.
+
+Five alternating fixed-barrier pairs per case did not establish a browser
+startup win: Branoc scene 1.017x (95% interval 0.830-1.145), Zhaivra 0.938x
+(0.924-1.129), Rest 1.035x (1.002-1.133). Browser pose ratios were 0.983x
+and 0.914x. The archived SDL atlas host uploads a shared page per clip, so
+grouping increased logical texture bytes by 36%, 54% and 92% respectively;
+first-scene ratios were 1.378x, 1.441x and 1.352x. The native action figure
+is the first action frame, not a separately measured pose. Reject this grouping.
+
+The initial archived SDL executable crashed for Rest even on canonical input.
+The isolated rebuild applies the archived R2 patch and the benchmark-only
+[Rest fixture correction](../../../root/presentation/tests/fixtures/r3-atlas-rest.patch),
+using an empty roster instead of a null combat object. Neither patch is applied
+to production. The corrected host passed the Rest screen. The first browser
+visual run used the canonical painter and was discarded; the verified
+atlas-capable painter passed 18 captures (maximum RGB MAE 0.210). Native passed
+12 captures (maximum MAE 0.00331). Both detected the two-pixel negative control;
+Wasm/native evaluator parity passed 617 samples.
+
+[Raw demand, timings and visual metrics](p6-r3-atlas-demand.json.gz), SHA-256
+`2553fd19612cdb1cf4d3991876c3a2cdb9988cf87f745d21a5d318f1612a0971`.
+The atlas host is an isolated R2 experiment, not the production renderer. The
+original source is `0cd651cd2c568df17a08d93840d34ee231a77c4a`; the archived
+R2 patch SHA-256 is `0eb173978c11667eab579d37fcb2a9acc72e3a8fb75511e2c5f7e3d9ad147094`.
+No generated atlas or binary is committed.
+
+```powershell
+& $py presentation/tests/r3.py amplification --baseline $baseline --run $o --checker $nativeChecker --bundle "$o/bundle/bundle.json" --compiled "$o/r3-demand-compiled-a" --sparse-control --compare-if-warranted
+& $py tools/compile_presentation_groups.py --source "$o/r3-demand-compiled-a" --traces $trace --out "$o/r3-group-a"
+& $py presentation/tests/r3.py amplification --baseline $baseline --run $o --checker $nativeChecker --bundle "$o/bundle/bundle.json" --compiled "$o/r3-demand-compiled-a" --grouped "$o/r3-group-a" --sparse-control --compare-if-warranted
+node tests_graphics/r3_atlas_screen.mjs $atlasSite $groupSite "$o/group-browser-screen.json"
+```

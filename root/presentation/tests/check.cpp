@@ -6,6 +6,7 @@
 #include <fstream>
 #include <iostream>
 #include <memory>
+#include <map>
 #include <stdexcept>
 
 using dd::Json;
@@ -222,6 +223,40 @@ int main(int argc, char **argv) {
             Json result=Json::array();
             for (int i=0;i<n;++i) result.push_back(dd_clip_name(bundle.get(),clips[size_t(i)]));
             std::cout<<result.dump(); return 0;
+        }
+        if (argc==4 && std::string(argv[1])=="--demand-trace") {
+            auto bytes=read(argv[2]); Json request; std::cin>>request;
+            std::unique_ptr<DD_Bundle,decltype(&dd_release_bundle)> bundle(dd_load(bytes.data(),bytes.size()),dd_release_bundle);
+            check(bool(bundle),dd_error()); auto wire=request.dump();
+            std::unique_ptr<DD_Plan,decltype(&dd_release_plan)> plan(dd_prepare(bundle.get(),wire.data(),wire.size()),dd_release_plan);
+            check(bool(plan),dd_error());
+            const auto horizon=std::string(argv[3])=="auto" ? dd_duration(plan.get()) : uint32_t(std::stoul(argv[3]));
+            check(horizon<=60000,"demand trace horizon");
+            std::array<uint32_t,DD_MAX_CLIPS> required{}; uint32_t need=0;
+            const int n=dd_required_clips(plan.get(),required.data(),required.size(),&need);
+            check(n>=0,dd_error()); Json keys=Json::array();
+            for (int i=0;i<n;++i) keys.push_back(dd_clip_name(bundle.get(),required[size_t(i)]));
+            std::map<std::string,std::map<uint32_t,uint32_t>> frames;
+            std::array<DD_Picture,128> pictures{}; uint64_t draw_ms=0; int peak=0;
+            Json changes=Json::array(), previous;
+            for (uint32_t t=0;t<=horizon;++t) {
+                const int count=dd_sample(plan.get(),t,t,pictures.data(),pictures.size(),&need);
+                check(count>=0,dd_error()); draw_ms+=count; peak=std::max(peak,count);
+                Json current=Json::array();
+                for (int i=0;i<count;++i) {
+                    const auto &p=pictures[size_t(i)]; const char *key=dd_clip_name(bundle.get(),p.clip);
+                    check(key,"unknown demand clip"); frames[key].emplace(p.frame,t);
+                    current.push_back({key,p.frame});
+                }
+                if (current!=previous) { changes.push_back({t,current}); previous=std::move(current); }
+            }
+            Json used=Json::object();
+            for (const auto &clip:frames) {
+                auto &list=used[clip.first]=Json::array();
+                for (const auto &frame:clip.second) list.push_back({frame.first,frame.second});
+            }
+            std::cout<<Json{{"horizon_ms",horizon},{"required",keys},{"frames",used},
+                           {"changes",changes},{"draw_ms",draw_ms},{"peak_draws",peak}}.dump(); return 0;
         }
         if (argc==5 && std::string(argv[1])=="--sample") {
             auto bytes=read(argv[2]); Json request; std::cin>>request;

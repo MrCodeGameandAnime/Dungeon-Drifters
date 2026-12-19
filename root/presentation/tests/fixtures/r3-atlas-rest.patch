@@ -1,0 +1,11 @@
+diff --git a/root/native/tests_game/presentation_benchmark.cpp b/root/native/tests_game/presentation_benchmark.cpp
+--- a/root/native/tests_game/presentation_benchmark.cpp
++++ b/root/native/tests_game/presentation_benchmark.cpp
+@@ -194,6 +194,6 @@ int main(int argc, char **argv) {
+     const bool rest = case_name == "woodland-rest";
+     const std::string scene_id = rest ? "woodland-rest" : "woodland-road";
+-    const Json combat = rest ? Json() : Json{{"combatants", case_->at("combatants")}};
++    const Json combat = Json{{"combatants", rest ? Json::array() : case_->at("combatants")}};
+     const Json events = rest ? Json::array() : Json::array({case_->at("event")});
+     if (rest && mode == "replay") return 2;
+     if (!fault.empty() && !trace) return 2;
