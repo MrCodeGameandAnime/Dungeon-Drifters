@@ -261,9 +261,16 @@ def main():
     parser.add_argument("--keys", required=True, type=Path)
     parser.add_argument("--profile", required=True, choices=("control", "reencode", "trim", "atlas", "raw"))
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--demand-bundle", type=Path, help="Optionally emit a versioned demand sidecar")
     args = parser.parse_args()
     metrics = compile_assets(args.art.resolve(), json.loads(args.keys.read_text(encoding="utf-8")),
                              args.profile, args.out.resolve())
+    if args.demand_bundle:
+        from compile_presentation_demand import build_demand, encode as encode_demand
+        from package_presentation_assets import project, read
+        compiled, _ = project(args.out.resolve(), args.demand_bundle.resolve())
+        value = build_demand(read(args.demand_bundle / "bundle.json"), compiled)
+        (args.out / "demand.v1.json").write_bytes(encode_demand(value))
     print("DD_R2|COMPILE|PASS|" + json.dumps(metrics, sort_keys=True))
 
 

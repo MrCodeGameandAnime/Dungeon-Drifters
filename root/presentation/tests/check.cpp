@@ -141,6 +141,76 @@ void routes() {
 int main(int argc, char **argv) {
     try {
         if (argc==2 && std::string(argv[1])=="--route") {routes(); return 0;}
+        if (argc==6 && std::string(argv[1])=="--demand-check") {
+            auto bytes=read(argv[2]); auto demand=Json::parse(read(argv[3]));
+            auto reference=Json::parse(read(argv[4])), inputs=Json::parse(read(argv[5]));
+            check(demand.at("schema")==1 && demand.at("coverage")=="conservative-evaluator-owned", "demand schema");
+            std::unique_ptr<DD_Bundle,decltype(&dd_release_bundle)> bundle(dd_load(bytes.data(),bytes.size()),dd_release_bundle);
+            check(bool(bundle),dd_error()); size_t samples=0;
+            for (const auto &c:reference.at("cases")) {
+                const Json *input=nullptr;
+                for (const auto &i:inputs.at("inputs")) if (i.at("name")==c.at("name")) input=&i;
+                check(input,"missing demand fixture");
+                Json actors=input->contains("combatants") ? input->at("combatants") : c.at("actors");
+                Json request={{"scene",c.at("sceneId")},{"actors",actors}};
+                if (input->contains("event")) request["event"]=input->at("event");
+                auto wire=request.dump();
+                std::unique_ptr<DD_Plan,decltype(&dd_release_plan)> plan(dd_prepare(bundle.get(),wire.data(),wire.size()),dd_release_plan);
+                check(bool(plan),dd_error());
+                std::array<uint32_t,DD_MAX_CLIPS> clips{}; uint32_t need=0;
+                int count=dd_required_clips(plan.get(),clips.data(),clips.size(),&need);
+                check(count>=0,"demand dependency list");
+                for (int i=0;i<count;++i) check(demand.at("clips").contains(dd_clip_name(bundle.get(),clips[i])),"missing demand dependency");
+                std::array<DD_Picture,128> pictures{};
+                auto sample=[&](uint32_t scene_time,uint32_t beat_time) {
+                    int n=dd_sample(plan.get(),scene_time,beat_time,pictures.data(),pictures.size(),&need);
+                    check(n>=0,"demand sample"); ++samples;
+                    for (int i=0;i<n;++i) {
+                        const auto &p=pictures[size_t(i)]; const char *key=dd_clip_name(bundle.get(),p.clip);
+                        check(key && demand.at("clips").contains(key),"unknown demand clip");
+                        check(p.frame<demand.at("clips").at(key).at("frames").size(),"demand frame");
+                    }
+                };
+                const uint32_t duration=dd_duration(plan.get());
+                for (uint32_t t=0;t<=duration+1;++t) sample(t,t);
+                for (const auto &clip:demand.at("clips")) for (const auto &end:clip.at("ends_ms")) {
+                    uint32_t t=end.get<uint32_t>();
+                    if (t) sample(t-1,duration); sample(t,duration); sample(t+1,duration);
+                }
+                sample(UINT32_MAX,duration);
+            }
+            // A target-placed layer is conditional on a hit. Keep the decision
+            // in the evaluator even when the conservative sidecar lists it.
+            auto synthetic=Json::parse(bytes);
+            const std::string action="zhaivra_starting_mournpoint_verdict";
+            auto &layer=synthetic.at("actions").at(action).at("layers").at(0);
+            const std::string effect=layer.at("clip"); layer["place"]="target";
+            auto synthetic_bytes=synthetic.dump();
+            std::unique_ptr<DD_Bundle,decltype(&dd_release_bundle)> test_bundle(
+                dd_load(synthetic_bytes.data(),synthetic_bytes.size()),dd_release_bundle);
+            check(bool(test_bundle),dd_error());
+            const Json *source=nullptr, *scene=nullptr;
+            for (const auto &i:inputs.at("inputs")) if (i.at("name")=="zhaivra") source=&i;
+            for (const auto &c:reference.at("cases")) if (c.at("name")=="zhaivra") scene=&c;
+            check(source && scene,"missing conditional fixture");
+            for (bool hit:{false,true}) {
+                Json request={{"scene",scene->at("sceneId")},{"actors",source->at("combatants")},
+                              {"event",source->at("event")}};
+                request["event"]["hit"]=hit;
+                auto wire=request.dump();
+                std::unique_ptr<DD_Plan,decltype(&dd_release_plan)> plan(
+                    dd_prepare(test_bundle.get(),wire.data(),wire.size()),dd_release_plan);
+                check(bool(plan),dd_error());
+                bool shown=false; uint32_t need=0; std::array<DD_Picture,128> pictures{};
+                for (uint32_t t=0;t<=dd_duration(plan.get());++t) {
+                    int n=dd_sample(plan.get(),t,t,pictures.data(),pictures.size(),&need);
+                    check(n>=0,"conditional sample");
+                    for (int i=0;i<n;++i) if (effect==dd_clip_name(test_bundle.get(),pictures[size_t(i)].clip)) shown=true;
+                }
+                check(shown==hit,"conditional target effect");
+            }
+            std::cout<<"DD_R3|DEMAND_SAMPLES|PASS|"<<samples<<'\n'; return 0;
+        }
         if (argc==3 && std::string(argv[1])=="--required") {
             auto bytes=read(argv[2]); Json request; std::cin>>request;
             std::unique_ptr<DD_Bundle,decltype(&dd_release_bundle)> bundle(dd_load(bytes.data(),bytes.size()),dd_release_bundle);

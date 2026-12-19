@@ -194,3 +194,27 @@ integrated qualification pass. Evidence SHA-256:
 ```powershell
 & $py presentation/tests/r3.py uploads --baseline $baseline --run $o --benchmark $benchmark --replay-check $policyTest --policies drain one adaptive --replay --live --faults
 ```
+
+## R3.5 - Static demand metadata
+
+The optional `demand.v1.json` sidecar records clip and page identities,
+encoded and RGBA sizes, frame rectangles, offsets, pivots and authored
+windows. Placement is descriptive only: dynamic actor, hit, branch, seek and
+speed decisions remain with the evaluator. Existing package manifests and
+default builds are unchanged unless `--demand` is requested. Both browser
+and native packages record the sidecar digest.
+
+Two clean atlas builds produced the same manifest and sidecar. The sidecar
+SHA-256 is `baddeec1b97033e85293ca1eb2ca00ba6cc1cf107657c1a697b3dd87f101e349`.
+Native verification passed 8,877 sample checks including terminal holds and
+a synthetic hit-only layer; the browser/Wasm comparison matched native
+packets at 617 boundary and hit/miss samples. The existing visual comparator
+passed 18 captures across both resolutions (maximum RGB MAE 0.288). The
+native evaluator CTest passed 2/2 and R3 Python tests passed 13/13.
+
+```powershell
+& $py tools/compile_presentation_assets.py --art "$o/data/art" --keys $keys --profile atlas --out "$o/compiled-a" --demand-bundle "$o/bundle"
+& $py tools/compile_presentation_demand.py --compiled "$o/compiled-a" --bundle "$o/bundle" --out "$o/compiled-a/demand.v1.json" --verify
+& $py tools/package_presentation_assets.py --compiled "$o/compiled-a" --bundle "$o/bundle" --site $testSite --data $testData --demand
+node tests_graphics/r3_demand_wasm.mjs $testSite $nativeChecker "$o/bundle/bundle.json"
+```

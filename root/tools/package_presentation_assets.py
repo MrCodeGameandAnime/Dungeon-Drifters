@@ -75,8 +75,15 @@ def install(destination, manifest, files):
     (destination / "manifest.json").write_bytes(encode(manifest))
 
 
-def package(compiled, bundle, site=None, data=None):
+def package(compiled, bundle, site=None, data=None, demand=False):
     manifest, files = project(compiled, bundle)
+    sidecar = None
+    if demand:
+        from compile_presentation_demand import build_demand, encode as encode_demand
+        sidecar = encode_demand(build_demand(read(bundle / "bundle.json"), manifest))
+        existing = compiled / "demand.v1.json"
+        if existing.exists() and existing.read_bytes() != sidecar:
+            raise ValueError("Stale compiled demand sidecar")
     if not site and not data:
         raise ValueError("Select a browser site or native data directory")
     browser_proof = site / "presentation-proof" if site else None
@@ -87,16 +94,22 @@ def package(compiled, bundle, site=None, data=None):
     if site:
         destination = browser_proof / "compiled-assets"
         install(destination, manifest, files)
+        if sidecar:
+            (destination / "demand.v1.json").write_bytes(sidecar)
         outer = read(browser_proof / "manifest.json")
         if outer["files"]["bundle.json"] != manifest["bundle_sha256"]:
             raise ValueError("Browser bundle identity mismatch")
         outer["compiled_assets_sha256"] = sha(destination / "manifest.json")
+        if sidecar:
+            outer["demand_v1_sha256"] = sha(destination / "demand.v1.json")
         (browser_proof / "manifest.json").write_bytes(encode(outer))
     if data:
         if sha(data / "presentation-proof/bundle.json") != manifest["bundle_sha256"]:
             raise ValueError("Native bundle identity mismatch")
         destination = data / "presentation-assets"
         install(destination, manifest, files)
+        if sidecar:
+            (destination / "demand.v1.json").write_bytes(sidecar)
         game_manifest = read(data / "game-manifest.json")
         for path in sorted(destination.rglob("*")):
             if path.is_file():
@@ -108,8 +121,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("compiled", "bundle", "site", "data"):
         parser.add_argument("--" + name, type=Path, required=name in ("compiled", "bundle"))
+    parser.add_argument("--demand", action="store_true")
     args = parser.parse_args()
-    package(args.compiled.resolve(), args.bundle.resolve(), args.site, args.data)
+    package(args.compiled.resolve(), args.bundle.resolve(), args.site, args.data, args.demand)
     print("DD_R2|PACKAGE|PASS")
 
 
