@@ -1,5 +1,6 @@
 #include "scene_renderer.hpp"
 #include "resource_jobs.hpp"
+#include "upload_budget.hpp"
 #include "p6_trace.hpp"
 
 #include <algorithm>
@@ -195,6 +196,32 @@ bool worker_checks(const resource_jobs::Job &job) {
     return true;
 }
 
+bool load_jobs(SceneRenderer &scene, const std::string &data, const std::string &name,
+               const Json &combat, const Json &events, std::vector<resource_jobs::Job> &jobs) {
+    using namespace resource_jobs;
+    const auto scene_id = name == "woodland-rest" ? "woodland-rest" : "woodland-road";
+    if (!scene.load()) return false;
+    std::vector<std::string> clips;
+    if (!scene.benchmark_dependencies(scene_id, combat, name, events, clips)) return false;
+    Json bundle;
+    try {
+        std::ifstream file(data + "/presentation-proof/bundle.json", std::ios::binary);
+        file >> bundle;
+    } catch (const Json::exception &) { return false; }
+    try {
+        for (const auto &clip : clips) {
+            const auto &source = bundle.at("clips").at(clip);
+            const auto path = data + "/art/" + scene.catalog().at("clips").at(clip).at("path").get<std::string>();
+            std::unique_ptr<SDL_IOStream, decltype(&SDL_CloseIO)> io(SDL_IOFromFile(path.c_str(), "rb"), SDL_CloseIO);
+            if (!io || SDL_GetIOSize(io.get()) <= 0) return false;
+            const auto &size = source.at("image_size");
+            jobs.push_back({clip, path, source.at("sha256").get<std::string>(), size.at(0).get<uint32_t>(),
+                size.at(1).get<uint32_t>(), uint64_t(SDL_GetIOSize(io.get())), 1, 0, 0});
+        }
+    } catch (const Json::exception &) { return false; }
+    return !jobs.empty();
+}
+
 Json measure_workers(SDL_Renderer *renderer, const std::string &data, const std::string &name,
                      const Json &combat, const Json &events, unsigned workers, uint64_t start,
                      bool checks, bool pixels) {
@@ -202,26 +229,8 @@ Json measure_workers(SDL_Renderer *renderer, const std::string &data, const std:
     const auto main_thread = SDL_GetCurrentThreadID();
     const auto scene_id = name == "woodland-rest" ? "woodland-rest" : "woodland-road";
     SceneRenderer scene(renderer, data + "/art");
-    if (!scene.load()) return nullptr;
-    std::vector<std::string> clips;
-    if (!scene.benchmark_dependencies(scene_id, combat, name, events, clips)) return nullptr;
-    Json bundle;
-    try {
-        std::ifstream file(data + "/presentation-proof/bundle.json", std::ios::binary);
-        file >> bundle;
-    } catch (const Json::exception &) { return nullptr; }
     std::vector<Job> jobs;
-    try {
-        for (const auto &clip : clips) {
-            const auto &source = bundle.at("clips").at(clip);
-            const auto path = data + "/art/" + scene.catalog().at("clips").at(clip).at("path").get<std::string>();
-            std::unique_ptr<SDL_IOStream, decltype(&SDL_CloseIO)> io(SDL_IOFromFile(path.c_str(), "rb"), SDL_CloseIO);
-            if (!io || SDL_GetIOSize(io.get()) <= 0) return nullptr;
-            const auto &size = source.at("image_size");
-            jobs.push_back({clip, path, source.at("sha256").get<std::string>(), size.at(0).get<uint32_t>(),
-                size.at(1).get<uint32_t>(), uint64_t(SDL_GetIOSize(io.get())), 1, 0, 0});
-        }
-    } catch (const Json::exception &) { return nullptr; }
+    if (!load_jobs(scene, data, name, combat, events, jobs)) return nullptr;
     Batch batch;
     const auto prep_start = SDL_GetPerformanceCounter();
     if (!batch.start(jobs, workers, 1) || !batch.wait()) {
@@ -267,6 +276,150 @@ Json measure_workers(SDL_Renderer *renderer, const std::string &data, const std:
     }
     return result;
 }
+
+Json measure_uploads(SDL_Renderer *renderer, const std::string &data, const std::string &name,
+                     const Json &combat, const Json &events, const std::string &policy, const std::string &cost_file) {
+    using namespace resource_jobs;
+    using namespace upload_budget;
+    const auto owner = SDL_GetCurrentThreadID();
+    const bool calibrate = policy == "calibrate";
+    Policy mode = Policy::adaptive;
+    if (policy == "drain") mode = Policy::drain;
+    else if (policy == "one") mode = Policy::one;
+    else if (!calibrate && policy != "adaptive") return nullptr;
+    Json costs;
+    if (!calibrate) {
+        try { std::ifstream file(cost_file, std::ios::binary); file >> costs; }
+        catch (const Json::exception &) { return nullptr; }
+    }
+    SceneRenderer previous(renderer, data + "/art");
+    const Json empty = {{"combatants", Json::array()}};
+    uint64_t last_present = 0;
+    if (!calibrate) {
+        if (!previous.load() || !previous.draw("woodland-rest", empty, "woodland-rest", 0, nullptr, 0) ||
+            !SDL_RenderPresent(renderer)) return nullptr;
+        last_present = SDL_GetPerformanceCounter();
+    }
+    const auto transition = SDL_GetPerformanceCounter();
+    SceneRenderer scene(renderer, data + "/art");
+    std::vector<resource_jobs::Job> jobs;
+    if (!load_jobs(scene, data, name, combat, events, jobs)) return nullptr;
+    Batch batch;
+    if (!batch.start(jobs, 2, 1)) return nullptr;
+    Json frames = Json::array();
+    double max_work = 0, max_gap = 0, max_age = 0, startup_ms = 0, upload_ms = 0, draw_ms = 0;
+    size_t overruns = 0, early_count = 0;
+    // Keep the last coherent scene visible while CPU workers prepare the next one.
+    auto present_previous = [&](uint64_t frame_start, double uploaded, size_t count, uint64_t bytes, bool early) {
+        const auto drawing = SDL_GetPerformanceCounter();
+        if (SDL_GetCurrentThreadID() != owner ||
+            !previous.draw("woodland-rest", empty, "woodland-rest", uint64_t(ms(frame_start - transition)), nullptr, 0)) return false;
+        draw_ms = ms(SDL_GetPerformanceCounter() - drawing);
+        if (!SDL_RenderPresent(renderer)) return false;
+        const auto presented = SDL_GetPerformanceCounter();
+        const double work = ms(presented - frame_start), gap = ms(presented - last_present);
+        max_work = std::max(max_work, work); max_gap = std::max(max_gap, gap);
+        if (work > 16.667) ++overruns;
+        frames.push_back({{"work_ms", work}, {"gap_ms", gap}, {"upload_ms", uploaded},
+                          {"uploads", count}, {"bytes", bytes}, {"early", early}});
+        last_present = presented;
+        const auto now = SDL_GetPerformanceCounter();
+        const double remainder = 16.667 - ms(now - frame_start);
+        if (remainder > 0) SDL_DelayPrecise(uint64_t(remainder * 1000000));
+        return true;
+    };
+    if (!calibrate) while (!batch.ready()) {
+        if (frames.size() >= 360 || !present_previous(SDL_GetPerformanceCounter(), 0, 0, 0, false)) return nullptr;
+    }
+    if (!batch.wait()) return nullptr;
+    auto upload = [&](size_t index) {
+        if (SDL_GetCurrentThreadID() != owner) return -1.0;
+        auto surface = batch.lease(jobs[index].key, 1);
+        const auto before = SDL_GetPerformanceCounter();
+        if (!scene.benchmark_upload(jobs[index].key, surface.get())) return -1.0;
+        const double elapsed = ms(SDL_GetPerformanceCounter() - before);
+        batch.release(jobs[index].key); upload_ms += elapsed;
+        return elapsed;
+    };
+    if (calibrate) {
+        Json measured = Json::object();
+        for (size_t i = 0; i < jobs.size(); ++i) {
+            const double elapsed = upload(i);
+            if (elapsed <= 0) return nullptr;
+            measured[jobs[i].key] = elapsed;
+        }
+        return Json{{"policy", policy}, {"case", name}, {"costs", measured}};
+    }
+    Costs model;
+    std::vector<size_t> pending;
+    for (size_t i = 0; i < jobs.size(); ++i) pending.push_back(i);
+    const auto bytes_for = [&](size_t i) { return uint64_t(jobs[i].width) * jobs[i].height * 4; };
+    auto predictions = [&] {
+        std::vector<upload_budget::Job> out;
+        for (auto i : pending) {
+            if (!costs.contains(jobs[i].key)) throw std::runtime_error("Missing upload calibration");
+            const double cold = costs.at(jobs[i].key).get<double>() * 1.25;
+            out.push_back({jobs[i].key, bytes_for(i), model.predict(bytes_for(i), cold), 5000});
+        }
+        return out;
+    };
+    auto remove = [&](const std::vector<size_t> &indices) {
+        std::vector<size_t> next;
+        for (size_t i = 0; i < pending.size(); ++i)
+            if (std::find(indices.begin(), indices.end(), i) == indices.end()) next.push_back(pending[i]);
+        pending = std::move(next);
+    };
+    try {
+        if (mode == Policy::adaptive) {
+            auto initial = predictions();
+            auto admission = choose(initial, mode, {0, 13.667, 0, 16ull << 20, false}, 0);
+            auto early = admission.needs_early;
+            std::vector<upload_budget::Job> large;
+            for (auto i : early) large.push_back(initial[i]);
+            auto startup = choose(large, mode, {100, 100, 128ull << 20, 128ull << 20, true}, 0);
+            if (!startup.needs_early.empty() || startup.selected.size() != large.size()) return nullptr;
+            for (auto i : early) {
+                const double elapsed = upload(pending[i]);
+                if (elapsed < 0) return nullptr;
+                startup_ms += elapsed; ++early_count; model.observe(initial[i].bytes, elapsed);
+            }
+            if (startup_ms > 100) ++overruns;
+            remove(early);
+        }
+        size_t frame = 0;
+        while (!pending.empty()) {
+            if (++frame > 360) return nullptr;
+            const auto frame_start = SDL_GetPerformanceCounter();
+            const double age = ms(frame_start - transition); max_age = std::max(max_age, age);
+            const auto candidates = predictions();
+            const double slack = frame == 1 ? 0 : std::clamp(16.667 - draw_ms - 3.0, 0.0, 13.667);
+            auto decision = choose(candidates, mode, {slack, 13.667, 16ull << 20, 16ull << 20, false}, age);
+            // A missed deadline is a measured failure, never an implicit retry.
+            if (!decision.needs_early.empty()) return nullptr;
+            double frame_upload = 0; uint64_t bytes = 0;
+            for (auto i : decision.selected) {
+                const double elapsed = upload(pending[i]);
+                if (elapsed < 0) return nullptr;
+                frame_upload += elapsed; bytes += candidates[i].bytes; model.observe(candidates[i].bytes, elapsed);
+            }
+            if (!present_previous(frame_start, frame_upload, decision.selected.size(), bytes, false)) return nullptr;
+            remove(decision.selected);
+        }
+    } catch (const std::exception &) { return nullptr; }
+    if (!scene.draw(name == "woodland-rest" ? "woodland-rest" : "woodland-road", combat, name, 0, nullptr, 0) ||
+        !SDL_RenderPresent(renderer)) return nullptr;
+    const auto first = SDL_GetPerformanceCounter();
+    Json timing; uint64_t present = 0;
+    if (!events.empty()) {
+        timing = timed_action(scene, renderer, "woodland-road", combat, name, events, present);
+        if (timing.is_null()) return nullptr;
+    }
+    return Json{{"policy", policy}, {"case", name}, {"first_scene_ms", ms(first - transition)},
+        {"upload_ms", upload_ms}, {"startup_ms", startup_ms}, {"early_count", early_count},
+        {"max_work_ms", max_work}, {"max_gap_ms", max_gap}, {"queue_age_ms", max_age},
+        {"overruns", overruns}, {"frames", frames}, {"jobs", jobs.size()}, {"texture_bytes", scene.texture_bytes()},
+        {"renderer_on_main", true}, {"action_timing", timing}};
+}
 }
 
 int main(int argc, char **argv) {
@@ -275,7 +428,7 @@ int main(int argc, char **argv) {
     int seconds = 60, width = 1280, height = 720, sample_ms = 0, r3_workers = -1;
     float shift_actor_px = 0;
     bool visible = false, trace = false, startup = false, action_timing = false, r3_checks = false, r3_pixels = false;
-    std::string fault, warm, asset_list;
+    std::string fault, warm, asset_list, r3_upload, r3_costs;
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
         if (arg == "--data" && i + 1 < argc) data = argv[++i];
@@ -296,12 +449,14 @@ int main(int argc, char **argv) {
         else if (arg == "--r3-workers" && i + 1 < argc) r3_workers = std::stoi(argv[++i]);
         else if (arg == "--r3-checks") r3_checks = true;
         else if (arg == "--r3-pixels") r3_pixels = true;
+        else if (arg == "--r3-upload" && i + 1 < argc) r3_upload = argv[++i];
+        else if (arg == "--r3-costs" && i + 1 < argc) r3_costs = argv[++i];
         else if (arg == "--fault" && i + 1 < argc) fault = argv[++i];
         else if (arg == "--warm" && i + 1 < argc) { warm = argv[++i]; trace = true; startup = true; }
         else return 2;
     }
     if (data.empty() || (fixture.empty() && asset_list.empty()) || seconds < 0 || seconds > 600 || sample_ms < 0 ||
-        r3_workers < -1 || r3_workers > 2 || ((r3_checks || r3_pixels) && r3_workers < 0) ||
+        r3_workers < -1 || r3_workers > 2 || ((r3_checks || r3_pixels || !r3_upload.empty()) && r3_workers < 0) ||
         (mode != "legacy" && mode != "proof" && mode != "replay")) return 2;
     std::ifstream input(asset_list.empty() ? fixture : asset_list, std::ios::binary);
     Json reference;
@@ -358,7 +513,8 @@ int main(int argc, char **argv) {
     if (r3_workers >= 0) {
         if (mode != "proof" || visible || trace || startup || !fault.empty()) result = 2;
         else {
-            report = measure_workers(renderer, data, case_name, combat, events, unsigned(r3_workers), start, r3_checks, r3_pixels);
+            if (!r3_upload.empty()) report = measure_uploads(renderer, data, case_name, combat, events, r3_upload, r3_costs);
+            else report = measure_workers(renderer, data, case_name, combat, events, unsigned(r3_workers), start, r3_checks, r3_pixels);
             if (report.is_null()) result = 4;
         }
         SDL_DestroyRenderer(renderer); SDL_DestroyWindow(window); SDL_Quit();

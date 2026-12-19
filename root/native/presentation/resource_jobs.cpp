@@ -122,6 +122,7 @@ void Batch::work() {
                 error_ = e.what(); error_lock_.clear();
             }
         } catch (...) { failed_.store(true); }
+        finished_.fetch_add(1);
     }
 }
 Surface Batch::prepare(const Job &job, Timing &timing) {

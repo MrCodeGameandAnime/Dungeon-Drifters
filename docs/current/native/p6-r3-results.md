@@ -162,3 +162,35 @@ suite passed 4/4. This is a build/package check, not a physical-device result.
 ```
 
 Evidence SHA-256: `8d3b2b6a799eb705d0c9ef594fe4e039414442b6fff5034e9b82f370be633b07`.
+
+## R3.4 - Upload pacing screen
+
+The [upload evidence](p6-r3-upload-evidence.json.gz) contains 45 fresh hidden
+SDL processes: five alternating rounds of drain, one per frame and adaptive
+for each case. All use the same two-worker full-set readiness barrier and
+retain a coherent previous scene. GPU handles are created on the render
+thread. A 2 ms cap rejected the live indivisible uploads; the screen uses
+measured frame slack (up to 13.667 ms), conservative size buckets, a 16 MiB
+per-frame budget and explicit bounded early admission instead. No production
+renderer default changed. The fake-clock test covers eight small jobs, an
+oversized job and zero slack; native CTest passed 5/5.
+
+Median drain to adaptive first-scene and maximum frame-work times, in ms:
+
+| Case | First scene | Maximum work | Maximum gap |
+| --- | ---: | ---: | ---: |
+| Branoc | 833.7 to 871.6 | 67.6 to 11.9 | 81.7 to 24.6 |
+| Zhaivra | 786.3 to 713.8 | 52.2 to 9.5 | 63.5 to 22.6 |
+| Woodland Rest | 281.2 to 310.7 | 17.9 to 4.4 | 30.0 to 23.7 |
+
+Adaptive increased queue age and did not demonstrate a reliable first-scene
+gain. Branoc's paired first-scene ratio was 1.045 (95% interval 1.008 to
+1.108); Rest was 1.105 (0.746 to 1.216). One Branoc adaptive frame overran
+in five runs. The pacing result is a diagnostic, not a cold-gate pass.
+The reference remains the ordinary rendering path until scheduling and
+integrated qualification pass. Evidence SHA-256:
+`d8e23ec69df9cac04b3590685e7c85d6a13660787e136f1f9884e360abbad80b`.
+
+```powershell
+& $py presentation/tests/r3.py uploads --baseline $baseline --run $o --benchmark $benchmark --replay-check $policyTest --policies drain one adaptive --replay --live --faults
+```

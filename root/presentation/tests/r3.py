@@ -398,6 +398,85 @@ def workers(args):
     print("DD_R3|WORKERS|PASS|" + str(output))
 
 
+def upload_sample(exe, data, case, policy, costs=None):
+    args = [exe, "--data", data, "--fixture", FIXTURE, "--case", case, "--seconds", "0",
+            "--r3-workers", "2", "--r3-upload", policy]
+    if costs:
+        args += ["--r3-costs", costs]
+    result = json.loads(command(args))
+    if result.get("case") != case or result.get("policy") != policy:
+        raise ValueError("Upload workload mismatch")
+    if policy == "calibrate":
+        if not result.get("costs") or any(not math.isfinite(v) or v <= 0 for v in result["costs"].values()):
+            raise ValueError("Invalid upload calibration")
+    else:
+        if (not result.get("renderer_on_main") or not result.get("frames") or
+                sum(f["uploads"] for f in result["frames"]) + result["early_count"] != result["jobs"] or
+                any(not math.isfinite(result[k]) or result[k] <= 0 for k in
+                    ("first_scene_ms", "upload_ms", "max_work_ms", "max_gap_ms", "queue_age_ms"))):
+            raise ValueError("Incomplete upload sample")
+        if case != "woodland-rest":
+            timing = result["action_timing"]
+            if not 0 < timing["pose_ms"] <= timing["impact_ms"] <= timing["complete_ms"] <= timing["next_ready_ms"]:
+                raise ValueError("Invalid upload action timing")
+    return result
+
+
+def upload_summary(records):
+    cases, policies = ("branoc", "zhaivra", "woodland-rest"), ("drain", "one", "adaptive")
+    rows = {}
+    for r in records:
+        key = r["case"], r["policy"], r["pair"]
+        if key in rows or key[0] not in cases or key[1] not in policies or not 0 <= key[2] < 5:
+            raise ValueError("Unexpected upload pair")
+        rows[key] = r["sample"]
+    if len(rows) != 45:
+        raise ValueError("Incomplete upload screen")
+    result = {}
+    for case in cases:
+        result[case] = {}
+        for policy in policies[1:]:
+            result[case][policy] = {}
+            for field in ("first_scene_ms", "upload_ms", "max_work_ms", "max_gap_ms", "queue_age_ms"):
+                control = [rows[case, "drain", i][field] for i in range(5)]
+                candidate = [rows[case, policy, i][field] for i in range(5)]
+                result[case][policy][field] = {"control_median": statistics.median(control),
+                    "candidate_median": statistics.median(candidate), **paired_ratio(control, candidate)}
+            result[case][policy]["startup_ms"] = [rows[case, policy, i]["startup_ms"] for i in range(5)]
+            result[case][policy]["overruns"] = [rows[case, policy, i]["overruns"] for i in range(5)]
+    return result
+
+
+def uploads(args):
+    baseline = verify_baseline(args.baseline)
+    executable, replay_exe = sha(args.benchmark), sha(args.replay_check)
+    if not args.replay or not args.live or tuple(args.policies) != ("drain", "one", "adaptive"):
+        raise ValueError("Upload qualification requires replay and live policies")
+    replay = json.loads(command([args.replay_check]))
+    if not replay["drain_max_ms"] > replay["one_max_ms"] > replay["adaptive_max_ms"]:
+        raise ValueError("Invalid upload replay")
+    output = args.run / "results/r3/uploads" / uuid.uuid4().hex
+    output.mkdir(parents=True, exist_ok=False)
+    identity = {"source": source_identity(), "baseline": baseline["files"], "benchmark": executable,
+                "replay_executable": replay_exe}
+    records, calibrations = [], {}
+    for case in ("branoc", "zhaivra", "woodland-rest"):
+        calibration = upload_sample(args.benchmark, args.baseline / "data", case, "calibrate")
+        costs = output / (case + "-costs.json")
+        write(costs, calibration["costs"])
+        calibrations[case] = calibration["costs"]
+        for pair in range(5):
+            for policy in (args.policies if pair % 2 == 0 else reversed(args.policies)):
+                records.append({"case": case, "policy": policy, "pair": pair,
+                                "sample": upload_sample(args.benchmark, args.baseline / "data", case, policy, costs)})
+    summary = upload_summary(records)
+    verify_baseline(args.baseline)
+    require_hash(args.benchmark, executable); require_hash(args.replay_check, replay_exe)
+    write(output / "uploads.json", {"schema": 1, "identity": identity, "replay": replay,
+        "calibrations": calibrations, "records": records, "summary": summary})
+    print("DD_R3|UPLOADS|PASS|" + str(output))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -410,6 +489,13 @@ def main():
     p.add_argument("--host", choices=("windows", "browser", "both"), default="both")
     p.add_argument("--faults", action="store_true")
     p.add_argument("--action-timing", action="store_true")
+    p = sub.add_parser("uploads")
+    for name in ("run", "baseline", "benchmark", "replay-check"):
+        p.add_argument("--" + name, required=True, type=Path)
+    p.add_argument("--policies", nargs="+", default=["drain", "one", "adaptive"])
+    p.add_argument("--replay", action="store_true")
+    p.add_argument("--live", action="store_true")
+    p.add_argument("--faults", action="store_true")
     p = sub.add_parser("browser")
     for name in ("run", "baseline", "r2"):
         p.add_argument("--" + name, required=True, type=Path)
@@ -430,7 +516,12 @@ def main():
                 if not path.is_absolute() or not path.exists():
                     raise ValueError("Expected existing absolute path: " + name)
                 setattr(args, name, path.resolve())
-        if args.command == "workers":
+        if args.command == "uploads":
+            for path in (args.benchmark, args.replay_check):
+                if not path.is_absolute() or not path.is_file():
+                    raise ValueError("Expected absolute executable")
+            uploads(args)
+        elif args.command == "workers":
             if not args.benchmark.is_absolute() or not args.benchmark.is_file():
                 raise ValueError("Expected absolute benchmark executable")
             workers(args)

@@ -40,6 +40,7 @@ public:
     bool start(std::vector<Job> jobs, unsigned workers, uint64_t generation, Limits limits = {});
     void cancel();
     bool wait();
+    bool ready() const { return cancelled_.load() || failed_.load() || finished_.load() == jobs_.size(); }
     Surface lease(const std::string &key, uint64_t generation) const;
     void release(const std::string &key);
     uint64_t reserved_bytes() const { return reserved_; }
@@ -55,7 +56,7 @@ private:
     std::vector<Timing> timings_;
     std::unordered_map<std::string, size_t> indices_;
     std::vector<std::thread> threads_;
-    std::atomic<size_t> next_{0};
+    std::atomic<size_t> next_{0}, finished_{0};
     std::atomic<bool> cancelled_{false}, failed_{false};
     std::atomic_flag error_lock_ = ATOMIC_FLAG_INIT;
     std::string error_;
