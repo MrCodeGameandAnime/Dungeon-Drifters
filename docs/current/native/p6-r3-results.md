@@ -338,3 +338,32 @@ No generated atlas or binary is committed.
 & $py presentation/tests/r3.py amplification --baseline $baseline --run $o --checker $nativeChecker --bundle "$o/bundle/bundle.json" --compiled "$o/r3-demand-compiled-a" --grouped "$o/r3-group-a" --sparse-control --compare-if-warranted
 node tests_graphics/r3_atlas_screen.mjs $atlasSite $groupSite "$o/group-browser-screen.json"
 ```
+
+## R3.8 - Integrated qualification and assessment
+
+Fresh browser, shared-core, Wasm, packaged-data and Windows builds completed.
+The Windows build was repeated without `-PresentationProof` to verify the
+ordinary default. Frozen control and clean workload identities matched.
+Shared-core CTest passed 2/2 and Windows CTest 6/6. The presentation suite
+passed 56 tests, native Python 8, battle operations 39 and projection/movement
+10. The P6 assessor suite passed 18. Browser reference verification passed
+four cases; built-module parity, 100-cycle lifecycle, background, fallback,
+live journeys, packaged reload and shared-edit controls passed.
+
+The proof-disabled Windows smoke reached the Hub for Branoc, Azhvielle,
+Joruun and Zhaivra. An extra Azhvielle proof-host run reached the Hub but
+failed the proof-specific playback assertion: that assertion only exercises
+Branoc and Zhaivra. The frozen control failed identically. The two prescribed
+proof-host journeys passed. This does not qualify physical input or a new
+resource-delivery policy.
+
+The assessor verifies indexed artifact and patch hashes, source identities
+and recomputed screen summaries. Synthetic assessor controls cover startup
+regression, retained pins, delayed actions and dropped effects. Separate
+checks reject a changed authored-reward snapshot and a two-pixel visual shift.
+Two builds of the decision produced identical SHA-256
+`cddea7809cec532c49e96158f95a132c5e3aeae6bd1fd4ffd5140462aba95a3c`.
+The result is REVISE: the grouped native atlas regressed all three scene
+intervals. No integrated finalist was frozen, so the full cold, warm, soak and
+physical gates were not run. See the [assessment](p6-r3-assessment.md) and
+[portable summary](p6-r3-assessment.json).

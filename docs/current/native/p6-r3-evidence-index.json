@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "baseline_source": "a8a93efd4bd54e35ab0d27f4299dbeec50e63891",
+  "atlas_host_source": "0cd651cd2c568df17a08d93840d34ee231a77c4a",
+  "patches": {
+    "p6-r3-browser-overlap.patch": "b7e143a79bcfe907811a883abcf82a5926cd2f3e39b1e0729f58fd62370c497a",
+    "p6-r3-r2-overlap.patch": "7a04c9575ce0f88a2eb0b50317719c9e5a371065f3a5823678ea3de742d0e102"
+  },
+  "tracks": {
+    "atlas": {"file": "p6-r3-atlas-demand.json.gz", "sha256": "2553fd19612cdb1cf4d3991876c3a2cdb9988cf87f745d21a5d318f1612a0971", "source": "710203f3eb9c1acb6339a138c170533520d63aef"},
+    "browser": {"file": "p6-r3-browser-evidence.json.gz", "sha256": "334f981a4f5b468e065c30c28db540f65c305c5af4c0ee715c8a49cdb596fcdc", "source": "88114d5485676f6f52631799599e8120fe8d9775"},
+    "browser_schedule": {"file": "p6-r3-browser-schedule.json.gz", "sha256": "ee88ed63a14aca9e8e3f7fefd56442324412e08d3a19fd64941e28cb2bf9de3b", "source": "ea4dfc4703b1f3575febc68fb577ab998b2de06f"},
+    "native_one": {"file": "p6-r3-native-schedule-one.json.gz", "sha256": "04d89dcebed4ce2573ef38a174f9101f1dcc2afcd21d92192da473e5d6597d0a", "source": "ea4dfc4703b1f3575febc68fb577ab998b2de06f"},
+    "native_adaptive": {"file": "p6-r3-native-schedule-adaptive.json.gz", "sha256": "e8094f7866ae3a775ddc812c8f2e16922a3879d92f297778a4a861db268004f7", "source": "ea4dfc4703b1f3575febc68fb577ab998b2de06f"},
+    "trace": {"file": "p6-r3-trace-evidence.json.gz", "sha256": "7abb40ffd2ee3d254412227032c98fdfaed480af7cfd0d03846bba64f597752b", "source": "a8a93efd4bd54e35ab0d27f4299dbeec50e63891"},
+    "uploads": {"file": "p6-r3-upload-evidence.json.gz", "sha256": "d8e23ec69df9cac04b3590685e7c85d6a13660787e136f1f9884e360abbad80b", "source": "e2f792210cdab352a06264c99d8e916cd13e8cf9"},
+    "workers": {"file": "p6-r3-worker-evidence.json.gz", "sha256": "8d3b2b6a799eb705d0c9ef594fe4e039414442b6fff5034e9b82f370be633b07", "source": "daafe84eadea3536595cfebec95db72e3d2e3b24"}
+  }
+}

@@ -478,6 +478,9 @@ def uploads(args):
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "assess":
+        from r3_assess import main as assess_main
+        return assess_main(sys.argv[2:])
     if len(sys.argv) > 1 and sys.argv[1] == "amplification":
         from r3_amplification import main as amplification_main
         return amplification_main(sys.argv[2:])
