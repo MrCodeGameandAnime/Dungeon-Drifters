@@ -1,0 +1,240 @@
+"""R3 experiment driver. Measurements are immutable; missing evidence is not a pass."""
+
+import argparse
+import gzip
+import hashlib
+import json
+import math
+import platform
+import re
+import statistics
+import subprocess
+import sys
+import uuid
+from pathlib import Path
+
+from p6 import FIXTURE, ROOT, command, revision, sha, site, verify_baseline, write
+from r3_trace import critical_path, exclusive_spans, require_fault, validate_trace
+
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"),
+                                     allow_nan=False).encode()).hexdigest()
+
+
+def source_identity():
+    diff = subprocess.run(["git", "diff", "--binary", "HEAD"], cwd=ROOT, check=True,
+                          capture_output=True).stdout
+    names = command(["git", "ls-files", "--others", "--exclude-standard", "--",
+                     "presentation/tests", "tests_graphics", "native", "web/play/woodland"],
+                    cwd=ROOT).splitlines()
+    return {"revision": revision(), "tracked_delta": hashlib.sha256(diff).hexdigest(),
+            "untracked": {name: sha(ROOT / name) for name in sorted(names) if (ROOT / name).is_file()}}
+
+
+def require_hash(path, expected):
+    if not path.is_file() or sha(path) != expected:
+        raise ValueError("Artifact identity mismatch: " + path.name)
+
+
+def verify_r2(run):
+    """Bind archived R2 artifacts to the original published evidence, not filenames."""
+    evidence_path = ROOT.parent / "docs/current/native/p6-r2-evidence.json.gz"
+    with gzip.open(evidence_path, "rt", encoding="utf-8") as stream:
+        evidence = json.load(stream)["evidence"]
+    patch = ROOT.parent / "docs/current/native/p6-r2-rejected-host.patch"
+    require_hash(patch, evidence["original_file_sha256"]["rejected_host_patch"])
+    native = evidence["native_summary"]["identity"]
+    browser = evidence["browser_summary"]["identity"]
+    browser_site = run / ".pytest-tmp-r2-site"
+    proof = browser_site / "presentation-proof"
+    require_hash(run / "win/dd-native-presentation-benchmark.exe", native["candidate"])
+    require_hash(run / "r2-host/data/game-manifest.json", native["package"])
+    require_hash(run / "r2-atlas/manifest.json", evidence["original_file_sha256"]["manifest_atlas"])
+    require_hash(run / "r2-host/data/presentation-assets/manifest.json", native["compiled_manifest"])
+    require_hash(FIXTURE, native["fixture"])
+    require_hash(browser_site / "woodland/presentation_wasm.mjs", browser["module"])
+    require_hash(proof / "compiled-assets/manifest.json", browser["manifest"])
+    for name, expected in browser["proof"].items():
+        require_hash(proof / name, expected)
+    manifest = read(proof / "compiled-assets/manifest.json")
+    for artifact in manifest["artifacts"].values():
+        path = (proof / "compiled-assets" / artifact["path"]).resolve()
+        if (proof / "compiled-assets").resolve() not in path.parents:
+            raise ValueError("R2 artifact outside package")
+        require_hash(path, path.stem)
+    return {"evidence": sha(evidence_path), "patch": sha(patch), "native": native,
+            "browser_module": browser["module"], "browser_manifest": browser["manifest"]}
+
+
+def native_sample(exe, data, case, trace=False, fault=""):
+    args = [exe, "--data", data, "--fixture", FIXTURE, "--mode", "proof", "--case", case,
+            "--seconds", "0", "--trace" if trace else "--startup"]
+    if fault:
+        args.extend(["--fault", fault])
+    result = json.loads(command(args))
+    if result.get("case") != case or result.get("mode") != "proof" or result.get("visible"):
+        raise ValueError("Native workload mismatch")
+    if any(not math.isfinite(result[k]) or result[k] <= 0 for k in ("first_scene_ms", "first_action_ms")):
+        raise ValueError("Invalid native timing")
+    if trace:
+        rows = [dict(row, deps=[]) for row in result["trace"]]
+        validate_trace(rows)
+        if fault:
+            if not result.get("injected"):
+                raise ValueError("Native fault not exercised")
+            require_fault(rows, fault)
+        result["exclusive"] = exclusive_spans(rows)
+    return result
+
+
+def native_action(exe, data, case):
+    result = json.loads(command([exe, "--data", data, "--fixture", FIXTURE, "--mode", "proof",
+                                 "--case", case, "--seconds", "0", "--action-timing"]))
+    timing = result.get("action_timing")
+    if (result.get("case") != case or result.get("mode") != "proof" or result.get("visible")
+            or not timing or any(not math.isfinite(timing[k]) or timing[k] <= 0 for k in
+                                 ("pose_ms", "impact_ms", "complete_ms", "next_ready_ms", "authored_duration_ms"))
+            or not timing["pose_ms"] <= timing["impact_ms"] <= timing["complete_ms"] <= timing["next_ready_ms"]
+            or timing["complete_ms"] < timing["authored_duration_ms"]):
+        raise ValueError("Invalid presented action timing")
+    return {"scene_ms": result["first_scene_ms"], **timing}
+
+
+def browser_rows(path):
+    data = read(path)
+    def clean(resource):
+        resource = re.sub(r"http://127[.]0[.]0[.]1:[0-9]+", "http://localhost", resource)
+        return re.sub(r"blob:http://localhost/[a-f0-9-]+", "blob:http://localhost/<id>", resource)
+
+    for record in data["records"]:
+        rows = validate_trace(record["rows"])
+        if record["fault"]:
+            require_fault(rows, record["fault"])
+        if record["diagnostics"] and any(d["type"] == "fallback" for d in record["diagnostics"]):
+            raise ValueError("Browser fell back")
+        record["exclusive"] = exclusive_spans(rows)
+        record["paths"] = {r["name"]: critical_path(rows, r["id"]) for r in rows
+                           if r["name"] in ("scene.ready", "action.pose", "action.impact", "action.complete")}
+        for row in rows:
+            row["resource"] = clean(row.get("resource", ""))
+        for resource in record.get("network", []):
+            resource["resource"] = clean(resource["resource"])
+    return data
+
+
+def ranking(rows):
+    groups = {}
+    for row in rows:
+        groups.setdefault(row["name"], []).append(row["exclusive_ms"])
+    return sorted(({"name": name, "ms": sum(values), "count": len(values)}
+                   for name, values in groups.items()), key=lambda row: (-row["ms"], row["name"]))
+
+
+def trace(args):
+    baseline = verify_baseline(args.baseline)
+    r2_identity = verify_r2(args.r2) if args.r2 else None
+    identity = {"source": source_identity(), "baseline": baseline["files"],
+                "fixture": sha(FIXTURE), "r2": r2_identity}
+    if args.diagnostic:
+        identity["rest_diagnostic_executable"] = sha(args.diagnostic)
+    if args.r2_rebuilt:
+        identity["rebuilt_r2_executable"] = sha(args.r2_rebuilt)
+    output = args.run / "results/r3/trace" / uuid.uuid4().hex
+    output.mkdir(parents=True, exist_ok=False)
+    result = {"schema": 1, "identity": identity, "conditions": {
+        "os": platform.platform(), "machine": platform.machine(), "python": platform.python_version(),
+        "cache": "Fresh browser contexts / native processes; OS cache retained",
+        "display": "1280x720 headless browser and hidden SDL",
+        "power_thermal": "Not instrumented", "timing": "Software presentation, not physical input latency"}}
+    if args.host in ("windows", "both"):
+        arms = {"canonical": (args.baseline / "frozen/dd-native-presentation-benchmark.exe", args.baseline / "data")}
+        if args.r2:
+            exe = args.r2_rebuilt or args.r2 / "win/dd-native-presentation-benchmark.exe"
+            arms["r2"] = (exe, args.r2 / "r2-host/data")
+        records = []
+        for arm, (exe, data) in arms.items():
+            for case in ("branoc", "zhaivra", "woodland-rest"):
+                # The frozen executable's Rest fixture has an invalid preview
+                # actor. Only the test harness is corrected in this rebuild.
+                measured = args.diagnostic if arm == "canonical" and case == "woodland-rest" else exe
+                if measured is None:
+                    raise ValueError("Rest requires the corrected diagnostic benchmark")
+                for i in range(5):
+                    for instrument in ((False, True) if i % 2 == 0 else (True, False)):
+                        sample = native_sample(measured, data, case, instrument)
+                        records.append({"arm": arm, "case": case, "pair": i, "trace": instrument, "sample": sample})
+                if args.faults and arm == "canonical" and case == "branoc":
+                    for fault in ("read", "decode", "plan", "upload", "first-action"):
+                        records.append({"arm": arm, "case": case, "fault": fault,
+                                        "sample": native_sample(exe, data, case, True, fault)})
+        result["windows"] = records
+        if args.action_timing:
+            if not args.diagnostic or not args.r2_rebuilt or not args.r2:
+                raise ValueError("Action timing requires both diagnostic builds")
+            actions = []
+            for case in ("branoc", "zhaivra"):
+                for i in range(5):
+                    for arm in (("canonical", "r2") if i % 2 == 0 else ("r2", "canonical")):
+                        exe = args.diagnostic if arm == "canonical" else args.r2_rebuilt
+                        data = args.baseline / "data" if arm == "canonical" else args.r2 / "r2-host/data"
+                        actions.append({"arm": arm, "case": case, "pair": i,
+                                        "timing": native_action(exe, data, case)})
+            result["windows_actions"] = actions
+    if args.host in ("browser", "both"):
+        arms = {"canonical": (site(args.baseline), args.baseline / "wasm")}
+        if args.r2:
+            arms["r2"] = (args.r2 / ".pytest-tmp-r2-site", args.r2 / ".pytest-tmp-r2-site/presentation-proof")
+        result["browser"] = {}
+        for arm, (browser_site, proof) in arms.items():
+            raw = output / (arm + "-browser.json")
+            cmd = ["node", ROOT / "tests_graphics/r3_browser_trace.mjs", browser_site, proof, raw]
+            if arm == "r2":
+                cmd.append("--compiled-assets")
+            if args.faults and arm == "canonical":
+                cmd.append("--faults")
+            command(cmd, cwd=ROOT)
+            data = browser_rows(raw)
+            for record in data["records"]:
+                record["ranking"] = ranking(record["exclusive"])
+            result["browser"][arm] = data
+    verify_baseline(args.baseline)
+    if args.r2 and verify_r2(args.r2) != r2_identity:
+        raise ValueError("R2 artifacts changed during measurement")
+    write(output / "trace.json", result)
+    print("DD_R3|TRACE|PASS|" + str(output))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    p = sub.add_parser("trace")
+    for name in ("run", "baseline"):
+        p.add_argument("--" + name, required=True, type=Path)
+    p.add_argument("--r2", type=Path)
+    p.add_argument("--r2-rebuilt", type=Path)
+    p.add_argument("--diagnostic", type=Path)
+    p.add_argument("--host", choices=("windows", "browser", "both"), default="both")
+    p.add_argument("--faults", action="store_true")
+    p.add_argument("--action-timing", action="store_true")
+    args = parser.parse_args()
+    try:
+        for name in ("run", "baseline", "r2", "r2_rebuilt", "diagnostic"):
+            path = getattr(args, name, None)
+            if path is not None:
+                if not path.is_absolute() or not path.exists():
+                    raise ValueError("Expected existing absolute path: " + name)
+                setattr(args, name, path.resolve())
+        trace(args)
+    except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as error:
+        print("DD_R3|INCOMPLETE|" + str(error), file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

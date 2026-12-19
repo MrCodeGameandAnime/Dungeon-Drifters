@@ -39,6 +39,8 @@ public:
 #ifdef DD_PRESENTATION_BENCHMARK
     void benchmark_legacy();
     bool benchmark_cache();
+    std::string benchmark_actor_clip(const std::string &actor) const;
+    int benchmark_advance(uint32_t time);
     void benchmark_replay(bool enabled) { replay_ = enabled; }
     void benchmark_shift_actor(float pixels) { shift_actor_ = pixels; }
     double benchmark_sample_ms() const { return sample_ms_; }
@@ -77,6 +79,7 @@ private:
     std::vector<std::vector<DD_Picture>> replay_frames_;
     bool replay_ = false, skip_proof_ = false;
     double sample_ms_ = 0;
+    int benchmark_picture_count_ = 0;
 #endif
 #endif
 };

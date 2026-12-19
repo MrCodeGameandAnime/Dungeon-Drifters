@@ -116,6 +116,21 @@ bool SceneRenderer::benchmark_cache() {
     }
     return true;
 }
+std::string SceneRenderer::benchmark_actor_clip(const std::string &actor) const {
+    if (!proof_) return "";
+    for (int i = 0; i < benchmark_picture_count_; ++i) {
+        const auto &picture = proof_->picture(i);
+        const char *id = proof_->name(picture.id);
+        if (id && actor == id) {
+            const char *clip = proof_->clip(picture.clip);
+            return clip ? clip : "";
+        }
+    }
+    return "";
+}
+int SceneRenderer::benchmark_advance(uint32_t time) {
+    return proof_ ? proof_->advance(time, false) : -1;
+}
 #endif
 
 std::string SceneRenderer::target_at(float x, float y) const {
@@ -143,6 +158,9 @@ bool SceneRenderer::draw_proof(uint64_t time_ms, uint64_t beat_ms, const std::st
     }
 #endif
     if (count < 0) return false;
+#ifdef DD_PRESENTATION_BENCHMARK
+    benchmark_picture_count_ = count;
+#endif
 #ifdef DD_GAME_SMOKE
     ++proof_samples_;
 #endif

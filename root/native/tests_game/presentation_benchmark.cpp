@@ -58,6 +58,46 @@ Json renderer_device(SDL_Renderer *renderer) {
     return nullptr;
 }
 
+// Measure presented software frames without changing the authored action clock.
+// A cue from the evaluator is the impact; a changed actor clip is the first pose.
+Json timed_action(SceneRenderer &scene, SDL_Renderer *renderer, const std::string &scene_id,
+                  const Json &combat, const std::string &preview, const Json &events,
+                  uint64_t &first_present) {
+    const std::string actor = events.at(0).at("actor_instance_id");
+    const std::string idle = scene.benchmark_actor_clip(actor);
+    if (idle.empty()) return nullptr;
+    const auto start = SDL_GetPerformanceCounter();
+    if (!scene.begin_proof(scene_id, combat, preview, events)) return nullptr;
+    const uint32_t duration = scene.proof_duration();
+    if (!duration || duration > 30000) return nullptr;
+    const auto playback = SDL_GetPerformanceCounter();
+    double pose = -1, impact = -1;
+    uint32_t frame = 0;
+    while (true) {
+        const auto now = SDL_GetPerformanceCounter();
+        const uint32_t t = std::min(duration, uint32_t(ms(now - playback)));
+        if (!scene.draw(scene_id, combat, preview, 0, &events.at(0), t)) return nullptr;
+        const auto clip = scene.benchmark_actor_clip(actor);
+        const int cues = scene.benchmark_advance(t);
+        if (cues < 0 || !SDL_RenderPresent(renderer)) return nullptr;
+        const auto presented = SDL_GetPerformanceCounter();
+        if (!first_present) first_present = presented;
+        if (pose < 0 && !clip.empty() && clip != idle) pose = ms(presented - start);
+        if (cues && impact < 0) impact = ms(presented - start);
+        if (t == duration) break;
+        const auto next = playback + uint64_t(++frame) * SDL_GetPerformanceFrequency() / 60;
+        const auto after = SDL_GetPerformanceCounter();
+        if (next > after) SDL_DelayPrecise((next - after) * 1000000000ull / SDL_GetPerformanceFrequency());
+    }
+    const auto complete = SDL_GetPerformanceCounter();
+    scene.end_proof();
+    if (!scene.draw(scene_id, combat, preview, 0, nullptr, 0) || !SDL_RenderPresent(renderer)) return nullptr;
+    const double ready = ms(SDL_GetPerformanceCounter() - start);
+    if (pose < 0 || impact < 0) return nullptr;
+    return {{"pose_ms", pose}, {"impact_ms", impact}, {"complete_ms", ms(complete - start)},
+            {"next_ready_ms", ready}, {"authored_duration_ms", duration}};
+}
+
 // R2 build-time experiments only. Raw surfaces borrow the loaded buffer until
 // the texture and surface have both been destroyed.
 int measure_r2(const char *manifest) {
@@ -123,7 +163,7 @@ int main(int argc, char **argv) {
     std::string data, fixture, mode = "proof", capture, case_name = "branoc";
     int seconds = 60, width = 1280, height = 720, sample_ms = 0;
     float shift_actor_px = 0;
-    bool visible = false, trace = false, startup = false;
+    bool visible = false, trace = false, startup = false, action_timing = false;
     std::string fault, warm, asset_list;
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
@@ -141,6 +181,7 @@ int main(int argc, char **argv) {
         else if (arg == "--visible") visible = true;
         else if (arg == "--trace") { trace = true; startup = true; }
         else if (arg == "--startup") startup = true;
+        else if (arg == "--action-timing") { action_timing = true; startup = true; }
         else if (arg == "--fault" && i + 1 < argc) fault = argv[++i];
         else if (arg == "--warm" && i + 1 < argc) { warm = argv[++i]; trace = true; startup = true; }
         else return 2;
@@ -174,8 +215,11 @@ int main(int argc, char **argv) {
     for (const auto &input : reference.at("inputs")) if (input.at("name") == case_name) case_ = &input;
     if (!case_ || (case_name != "branoc" && case_name != "zhaivra" && case_name != "woodland-rest")) return 2;
     const bool rest = case_name == "woodland-rest";
+    if (action_timing && (rest || mode != "proof")) return 2;
     const std::string scene_id = rest ? "woodland-rest" : "woodland-road";
-    const Json combat = rest ? Json() : Json{{"combatants", case_->at("combatants")}};
+    // An empty roster is the Rest fixture; a null combat otherwise creates a
+    // preview actor named after the scene, which is not a valid archetype.
+    const Json combat = Json{{"combatants", rest ? Json::array() : case_->at("combatants")}};
     const Json events = rest ? Json::array() : Json::array({case_->at("event")});
     if (rest && mode == "replay") return 2;
     if (!fault.empty() && !trace) return 2;
@@ -225,6 +269,7 @@ int main(int argc, char **argv) {
         }
         const auto scene_start = SDL_GetPerformanceCounter();
         uint64_t first_scene = 0, first_action = 0;
+        Json timing;
         {
             if (!warmed) warmed = std::make_unique<SceneRenderer>(renderer, data + "/art");
             SceneRenderer &scene = *warmed;
@@ -235,12 +280,15 @@ int main(int argc, char **argv) {
               if (!result && !scene.draw(scene_id, combat, case_name, 0, nullptr, 0)) result = 4;
               if (!result && !SDL_RenderPresent(renderer)) result = 3;
               first_scene = SDL_GetPerformanceCounter(); }
-            { p6::Span span("first-action");
+            if (action_timing && !result) {
+                timing = timed_action(scene, renderer, scene_id, combat, case_name, events, first_action);
+                if (timing.is_null()) result = 4;
+            } else { p6::Span span("first-action");
               if (!rest && mode != "legacy" && !scene.begin_proof(scene_id, combat, case_name, events)) result = 4;
               if (!result && !scene.draw(scene_id, combat, case_name, 0, rest ? nullptr : &events.at(0), 0)) result = 4;
               if (!result && !SDL_RenderPresent(renderer)) result = 3;
               first_action = SDL_GetPerformanceCounter(); }
-            report = {{"mode", mode}, {"case", case_name}, {"visible", visible},
+            report = {{"mode", mode}, {"case", case_name}, {"visible", visible}, {"action_timing", timing},
                       {"renderer", SDL_GetRendererName(renderer)}, {"device", renderer_device(renderer)},
                       {"first_scene_ms", ms(first_scene - start)},
                       {"first_action_ms", ms(first_action - first_scene)},
