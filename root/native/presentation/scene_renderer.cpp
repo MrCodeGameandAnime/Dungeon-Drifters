@@ -54,11 +54,32 @@ bool SceneRenderer::load() {
     auto proof = std::make_unique<PortableScene>();
     if (proof->load(root_ + "/../presentation-proof/bundle.json")) proof_ = std::move(proof);
     else SDL_Log("Portable presentation unavailable; retaining the existing renderer.");
+#ifdef DD_RESOURCE_EXPERIMENT
+    const char *mode=SDL_getenv("DD_RESOURCE_POLICY");
+    if (!mode || !*mode) mode="queued-full"; // Only the explicit experiment build enables this path.
+    if (std::string(mode)!="original") {
+        if (std::string(mode)!="queued-full" || !proof_) return false;
+        size_t size=0;
+        char *map=static_cast<char *>(SDL_LoadFile((root_+"/../presentation-proof/assets.native.json").c_str(),&size));
+        if (!map) return false;
+        try { native_assets_=Json::parse(map,map+size); }
+        catch (const Json::exception &) { SDL_free(map); return false; }
+        SDL_free(map);
+        delivery_=std::make_unique<resource_delivery::Delivery>(static_cast<resource_delivery::Sink &>(*this));
+        SDL_Log("DD_R4|RESOURCE_MODE|queued-full|canonical|2-workers");
+    }
+#endif
 #endif
     return catalog_.contains("scenes") && catalog_.contains("clips");
 }
 
 void SceneRenderer::reset() {
+#ifdef DD_RESOURCE_EXPERIMENT
+    if (delivery_) {
+        if (delivery_generation_) delivery_->cancel(delivery_generation_);
+        delivery_->purge(); delivery_generation_=0;
+    }
+#endif
     for (auto &entry : textures_) if (entry.second.ptr) SDL_DestroyTexture(entry.second.ptr);
     textures_.clear();
     bytes_ = 0;
@@ -71,6 +92,9 @@ void SceneRenderer::reset() {
 #ifdef DD_PRESENTATION_PROOF
 bool SceneRenderer::prepare_proof_textures() {
     if (!proof_) return false;
+#ifdef DD_RESOURCE_EXPERIMENT
+    if (delivery_) return prepared_generation_==proof_->generation();
+#endif
 #ifdef DD_PRESENTATION_BENCHMARK
     if (external_preparation_) return true;
 #endif
@@ -83,10 +107,52 @@ bool SceneRenderer::prepare_proof_textures() {
     return true;
 }
 
+#ifdef DD_RESOURCE_EXPERIMENT
+bool SceneRenderer::prepare_resources(const std::string &scene, const Json &combat, const std::string &preview,
+                                      uint32_t, uint32_t) {
+    if (!delivery_ || resource_failed_ || !proof_ || scene.empty()) return false;
+    if (scene!=scene_) { reset(); scene_=scene; }
+    if (!proof_->idle(scene,combat,preview)) {
+        if (!resource_unsupported_) SDL_Log("DD_R4|RESOURCE_FALLBACK|%s|%s",scene.c_str(),preview.c_str());
+        resource_unsupported_=true; return false;
+    }
+    resource_unsupported_=false;
+    const auto generation=proof_->generation();
+    if (generation!=delivery_generation_) {
+        if (delivery_generation_) delivery_->cancel(delivery_generation_);
+        std::vector<resource_delivery::Demand> demand;
+        try {
+            for (const auto &clip:proof_->dependencies()) {
+                const auto &a=native_assets_.at(clip);
+                resource_jobs::Job job{clip,root_+"/"+a.at("path").get<std::string>(),a.at("sha256").get<std::string>(),
+                    a.at("width").get<uint32_t>(),a.at("height").get<uint32_t>(),a.at("encoded_bytes").get<uint64_t>()};
+                demand.push_back({std::move(job),0,0});
+            }
+        } catch (const Json::exception &e) {
+            SDL_Log("DD_R4|RESOURCE_ERROR|metadata|%s",e.what()); resource_failed_=true; return false;
+        }
+        if (demand.empty() || !delivery_->request(generation,demand)) {
+            SDL_Log("DD_R4|RESOURCE_ERROR|request|%zu",demand.size()); resource_failed_=true; return false;
+        }
+        delivery_generation_=generation;
+    }
+    if (!delivery_->pump(0,upload_budget::Policy::drain)) {
+        SDL_Log("DD_R4|RESOURCE_ERROR|pump|bytes=%llu",(unsigned long long)delivery_->bytes());
+        resource_failed_=true; return false;
+    }
+    for (const auto &clip:proof_->dependencies()) if (!delivery_->ready(generation,clip)) return false;
+    prepared_generation_=generation;
+    return true;
+}
+#endif
+
 bool SceneRenderer::begin_proof(const std::string &scene, const Json &combat, const std::string &preview,
                                 const Json &events) {
     if (!proof_ || !proof_->begin(scene, combat, preview, events)) return false;
     if (scene != scene_) { reset(); scene_ = scene; }
+#ifdef DD_RESOURCE_EXPERIMENT
+    if (delivery_) return true;
+#endif
     if (!prepare_proof_textures()) { proof_->stop(); return false; }
     return true;
 }
@@ -116,7 +182,12 @@ bool SceneRenderer::benchmark_dependencies(const std::string &scene, const Json 
     proof_->stop();
     return true;
 }
-bool SceneRenderer::benchmark_upload(const std::string &clip, SDL_Surface *surface) {
+bool SceneRenderer::benchmark_upload(const std::string &clip, SDL_Surface *surface) { return upload_texture(clip,surface); }
+void SceneRenderer::benchmark_evict(const std::string &clip) { erase_texture(clip); }
+void SceneRenderer::benchmark_legacy() { skip_proof_ = true; proof_.reset(); }
+#endif
+
+bool SceneRenderer::upload_texture(const std::string &clip, SDL_Surface *surface) {
     if (!surface || textures_.count(clip)) return false;
     const auto start = SDL_GetPerformanceCounter();
     SDL_Texture *image = SDL_CreateTextureFromSurface(renderer_, surface);
@@ -129,15 +200,14 @@ bool SceneRenderer::benchmark_upload(const std::string &clip, SDL_Surface *surfa
     textures_.emplace(clip, Texture{image, bytes, frame_});
     return true;
 }
-void SceneRenderer::benchmark_evict(const std::string &clip) {
+void SceneRenderer::erase_texture(const std::string &clip) {
     auto found = textures_.find(clip);
     if (found == textures_.end()) return;
     bytes_ -= found->second.bytes;
     if (found->second.ptr) SDL_DestroyTexture(found->second.ptr);
     textures_.erase(found);
 }
-void SceneRenderer::benchmark_legacy() { skip_proof_ = true; proof_.reset(); }
-
+#ifdef DD_PRESENTATION_BENCHMARK
 bool SceneRenderer::benchmark_cache() {
     if (!proof_ || !proof_->playing()) return false;
     const uint32_t duration = proof_->duration();
@@ -262,6 +332,9 @@ std::string SceneRenderer::scene_for(const Json &view, const Json &combat) const
 SDL_Texture *SceneRenderer::texture(const std::string &clip) {
     auto found = textures_.find(clip);
     if (found != textures_.end()) { found->second.used = frame_; return found->second.ptr; }
+#ifdef DD_RESOURCE_EXPERIMENT
+    if (delivery_ && !resource_unsupported_) return nullptr; // Only the explicit fallback may load synchronously.
+#endif
 #ifdef DD_PRESENTATION_BENCHMARK
     if (external_preparation_) return nullptr;
 #endif

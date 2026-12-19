@@ -123,6 +123,18 @@ export async function loadPresentation(base = new URL("../presentation-proof/", 
         }
         return result;
       },
+      clipUses() {
+        live();
+        const count=module._dd_clip_uses(plan,packet,clipCapacity,need);
+        if (count<0) throw error();
+        const view=new DataView(module.HEAPU8.buffer), result=[];
+        for (let i=0;i<count;i++) {
+          const clip=clips[view.getUint32(packet+i*8,true)];
+          if (!clip) throw Error("Unknown presentation clip");
+          result.push({clip,firstMs:view.getUint32(packet+i*8+4,true)});
+        }
+        return result;
+      },
       sample(sceneTime, beatTime) {
         live();
         const count = module._dd_sample(plan,ms(sceneTime),ms(beatTime),packet,pictureCapacity,need);

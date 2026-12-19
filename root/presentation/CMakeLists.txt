@@ -22,4 +22,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_
     find_program(DD_NODE node REQUIRED)
     add_test(NAME browser_routes COMMAND "${DD_NODE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/routes.mjs"
         "$<TARGET_FILE:dd-present-check>" "${DD_PROOF_BUNDLE}")
+    add_test(NAME clip_first_use COMMAND dd-present-check --first-use-check
+        "${DD_PROOF_BUNDLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/browser-reference.json"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/browser-reference.inputs.json")
 endif()

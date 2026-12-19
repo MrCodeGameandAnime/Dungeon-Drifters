@@ -98,6 +98,18 @@ void PortableScene::stop() {
 }
 
 uint32_t PortableScene::duration() const { return dd_duration(plan_); }
+std::vector<std::pair<std::string,uint32_t>> PortableScene::clip_uses() const {
+    std::array<DD_ClipUse,DD_MAX_CLIPS> uses{}; uint32_t required=0;
+    const int count=dd_clip_uses(plan_,uses.data(),uint32_t(uses.size()),&required);
+    std::vector<std::pair<std::string,uint32_t>> result;
+    if (count<0) return result;
+    for (int i=0;i<count;++i) {
+        const char *name=dd_clip_name(bundle_,uses[size_t(i)].clip);
+        if (!name) return {};
+        result.emplace_back(name,uses[size_t(i)].first_ms);
+    }
+    return result;
+}
 int PortableScene::sample(uint32_t scene_ms, uint32_t beat_ms) {
     uint32_t required = 0;
     return dd_sample(plan_, scene_ms, beat_ms, pictures_.data(), uint32_t(pictures_.size()), &required);

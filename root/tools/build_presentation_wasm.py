@@ -13,7 +13,7 @@ SDK_VERSION = "7.0.5"
 SDK_REVISION = "8a4769663e53a3b44b1da03809cb079b45e032a4"
 JSON_SHA = "aaf127c04cb31c406e5b04a63f1ae89369fccde6d8fa7cdda1ed4f32dfc5de63"
 EXPORTS = ("malloc", "free", "dd_load", "dd_prepare", "dd_error", "dd_clip_name",
-           "dd_name", "dd_duration", "dd_required_clips", "dd_sample", "dd_advance", "dd_cancel",
+           "dd_name", "dd_duration", "dd_required_clips", "dd_clip_uses", "dd_sample", "dd_advance", "dd_cancel",
            "dd_release_plan", "dd_release_bundle")
 
 

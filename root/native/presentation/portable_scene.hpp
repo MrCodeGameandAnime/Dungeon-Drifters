@@ -5,6 +5,7 @@
 #include <array>
 #include <string>
 #include <vector>
+#include <utility>
 
 // Owns one evaluator bundle and one current plan. It never calls the game runtime.
 class PortableScene {
@@ -25,6 +26,7 @@ public:
     const char *name(uint32_t id) const;
     bool actor(const char *id) const;
     const std::vector<std::string> &dependencies() const { return dependencies_; }
+    std::vector<std::pair<std::string,uint32_t>> clip_uses() const;
 
 private:
     Json roster(const Json &combat, const std::string &preview) const;

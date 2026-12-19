@@ -429,32 +429,47 @@ const char *dd_name(const DD_Plan *p, uint32_t i) {
     return p && i<p->names.size() ? p->names[i].c_str() : nullptr;
 }
 uint32_t dd_duration(const DD_Plan *p) { return p ? p->duration : 0; }
-int32_t dd_required_clips(const DD_Plan *p, uint32_t *output, uint32_t capacity, uint32_t *required) {
+int32_t dd_clip_uses(const DD_Plan *p, DD_ClipUse *output, uint32_t capacity, uint32_t *required) {
     if (!p || !required) return DD_INVALID;
     if (p->cancelled) return DD_CANCELLED;
-    std::array<bool,max_clips> used{};
-    const auto add=[&](int clip) { if (clip>=0) used[size_t(clip)]=true; };
-    for (const auto &layer:p->scene->before) add(layer.clip);
-    for (const auto &layer:p->scene->after) add(layer.clip);
-    for (const auto &actor:p->actors) add(p->bundle->actors.at(actor.content).idle);
-    for (int clip:p->final_held) add(clip);
+    std::array<uint64_t,max_clips> first; first.fill(UINT64_MAX);
+    const auto add=[&](int clip, uint64_t time) {
+        if (clip>=0) first[size_t(clip)]=std::min(first[size_t(clip)],time);
+    };
+    for (const auto &layer:p->scene->before) add(layer.clip,0);
+    for (const auto &layer:p->scene->after) add(layer.clip,0);
+    for (const auto &actor:p->actors) add(p->bundle->actors.at(actor.content).idle,0);
+    for (int clip:p->final_held) add(clip,p->duration);
     for (const auto &beat:p->beats) {
-        for (int clip:beat.held) add(clip);
-        for (int clip:beat.terminal_poses) add(clip);
-        add(beat.hit); add(beat.approach.clip); add(beat.retreat.clip);
+        for (int clip:beat.held) add(clip,beat.start);
+        for (int clip:beat.terminal_poses) add(clip,beat.start);
+        add(beat.hit,beat.cue); add(beat.approach.clip,beat.start);
         const Action *action=action_for(beat);
+        const double lead=beat.approach.total;
+        const auto at=[&](double offset) { return uint64_t(beat.start)+uint64_t(offset); };
+        add(beat.retreat.clip,at(lead+(action ? p->bundle->duration(action->clip) : 0)));
         if (action) {
-            add(action->clip);
-            for (const auto &layer:action->layers) add(layer.clip);
+            add(action->clip,at(lead));
+            for (const auto &layer:action->layers) add(layer.clip,at(lead+layer.offset));
         }
     }
     uint32_t count=0;
-    for (bool present:used) if (present) ++count;
+    for (auto time:first) if (time!=UINT64_MAX) ++count;
     *required=count;
     if (capacity<count || (!output && count)) return DD_CAPACITY;
     uint32_t index=0;
-    for (uint32_t i=0;i<used.size();++i) if (used[i]) output[index++]=i;
+    for (uint32_t i=0;i<first.size();++i) if (first[i]!=UINT64_MAX)
+        output[index++]={i,uint32_t(std::min<uint64_t>(first[i],UINT32_MAX))};
     return int32_t(count);
+}
+int32_t dd_required_clips(const DD_Plan *p, uint32_t *output, uint32_t capacity, uint32_t *required) {
+    if (!p || !required) return DD_INVALID;
+    std::array<DD_ClipUse,max_clips> uses;
+    const int32_t count=dd_clip_uses(p,uses.data(),uint32_t(uses.size()),required);
+    if (count<0) return count;
+    if (capacity<*required || (!output && *required)) return DD_CAPACITY;
+    for (int32_t i=0;i<count;++i) output[i]=uses[size_t(i)].clip;
+    return count;
 }
 int32_t dd_sample(const DD_Plan *p, uint32_t scene_ms, uint32_t beat_ms,
                   DD_Picture *output, uint32_t capacity, uint32_t *required) {

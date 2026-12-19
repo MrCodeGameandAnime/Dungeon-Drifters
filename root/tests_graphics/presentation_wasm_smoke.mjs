@@ -178,10 +178,13 @@ try {
       const source=inputs.inputs.find(x=>x.name===test.name);
       const request={scene:test.sceneId,actors:source.combatants??test.actors,...(source.event?{event:source.event}:{})};
       const plan=runtime.createPlan(request);
+      const uses=new Map(plan.clipUses().map(({clip,firstMs})=>[clip,firstMs]));
+      if (JSON.stringify([...uses.keys()])!==JSON.stringify(plan.requiredClips())) throw Error(`${test.name}: clip union`);
       painter=createPacketPainter(stage,runtime);
       await painter.prepare([...new Set(test.samples.flatMap(s=>s.pictures.map(p=>p.clip)))]);
       for (const sample of test.samples) {
         const pictures=plan.sample(sample.time,sample.time);
+        for (const p of pictures) if (!uses.has(p.clip) || uses.get(p.clip)>sample.time) throw Error(`${test.name}: late clip boundary`);
         if (pictures.length!==sample.pictures.length) throw Error(`${test.name}: count`);
         for (let i=0;i<pictures.length;i++) {
           const p=pictures[i], expected=sample.pictures[i], clip=runtime.bundle.clips[p.clip];

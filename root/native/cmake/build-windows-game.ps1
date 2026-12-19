@@ -2,10 +2,12 @@ param(
     [string]$VisualStudio = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\18\BuildTools",
     [string]$Build = "out/windows-game-ndk-clang18",
     [string]$Clang = "$env:LOCALAPPDATA\Android\Sdk\ndk\27.0.12077973\toolchains\llvm\prebuilt\windows-x86_64\bin\clang-cl.exe",
-    [switch]$PresentationProof
+    [switch]$PresentationProof,
+    [switch]$ResourceExperiment
 )
 
 $ErrorActionPreference = "Stop"
+if ($ResourceExperiment -and !$PresentationProof) { throw "ResourceExperiment requires PresentationProof" }
 $native = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $tools = Join-Path $VisualStudio "Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
 Import-Module $tools
@@ -21,6 +23,7 @@ try {
         "-DCMAKE_CXX_FLAGS=/EHsc /D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH /D_MSVC_STL_USE_ABORT_AS_DOOM_FUNCTION" `
         "-DCMAKE_LINKER=$linker" -DCMAKE_BUILD_TYPE=Release -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded `
         -DSDL_FORCE_STATIC_VCRT=ON -DDD_BUILD_GAME=ON -DDD_BUILD_GAME_TESTS=ON `
+        "-DDD_RESOURCE_EXPERIMENT=$($ResourceExperiment.IsPresent.ToString().ToUpperInvariant())" `
         "-DDD_PRESENTATION_PROOF=$($PresentationProof.IsPresent.ToString().ToUpperInvariant())"
     if ($LASTEXITCODE -ne 0) { throw "Native game configuration failed" }
     & $cmake --build $Build --parallel 8

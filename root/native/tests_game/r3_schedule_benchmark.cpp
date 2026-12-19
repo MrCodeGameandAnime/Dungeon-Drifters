@@ -2,6 +2,7 @@
 #include "deadline_schedule.hpp"
 #include "portable_scene.hpp"
 #include "resource_jobs.hpp"
+#include "resource_delivery.hpp"
 #include "upload_budget.hpp"
 
 #include <fstream>
@@ -20,108 +21,48 @@ uint64_t ticks() { return SDL_GetPerformanceCounter(); }
 uint64_t pixels(const Job &j) { return uint64_t(j.width) * j.height * 4; }
 uint64_t reservation(const Job &j) { return pixels(j) * 2 + j.encoded + 65536; }
 
-enum class State { idle, queued, loading, ready, cancelling };
-struct Slot {
-    Job job;
-    Need need;
-    State state = State::idle;
-    bool pinned = false;
-    uint64_t reserved = 0, used = 0;
-    std::unique_ptr<Batch> batch;
-};
-
-// The benchmark owns leases; SDL textures stay on the renderer thread.
-class Queue {
+// The benchmark and live client use the same bounded delivery owner.
+class Queue : private resource_delivery::Sink {
 public:
-    explicit Queue(SceneRenderer &renderer) : renderer_(renderer), owner_(SDL_GetCurrentThreadID()) {}
-    ~Queue() { for (auto &p : slots_) if (p.second.batch) p.second.batch->cancel(); }
-    void register_job(const Job &job) {
-        Slot s; s.job=job; s.need={job.key,2,std::numeric_limits<double>::infinity(),estimate(job),pixels(job)};
-        slots_.emplace(job.key,std::move(s));
-    }
-    bool contains(const std::string &key) const { return slots_.count(key)!=0; }
+    explicit Queue(SceneRenderer &renderer) : renderer_(renderer), delivery_(*this,{128,2,budget}) {}
+    void register_job(const Job &job) { jobs_.emplace(job.key,job); }
+    bool contains(const std::string &key) const { return jobs_.count(key)!=0; }
     void demand(const std::vector<Need> &needs) {
-        std::set<std::string> next;
-        for (const auto &n : needs) {
-            auto &s=slots_.at(n.key); next.insert(n.key); s.pinned=true; s.need=n; s.used=++serial_;
-            if (s.state==State::idle) s.state=State::queued;
-        }
-        for (auto &pair : slots_) {
-            auto &s=pair.second;
-            if (!s.pinned || next.count(pair.first)) continue;
-            s.pinned=false; s.used=++serial_;
-            if (s.state==State::queued) s.state=State::idle;
-            if (s.state==State::loading) { s.batch->cancel(); s.state=State::cancelling; }
-        }
+        base_=needs; visible_.clear(); update();
     }
     void promote(const std::string &key) {
-        auto &s=slots_.at(key); s.pinned=true; s.need.priority=0; s.need.deadline_ms=0;
-        if (s.state==State::idle) s.state=State::queued;
+        if (visible_.insert(key).second) update();
+    }
+    void visible(const std::vector<std::string> &keys) {
+        std::set<std::string> next(keys.begin(),keys.end());
+        if (next!=visible_) { visible_=std::move(next); update(); }
     }
     bool ready(const std::vector<std::string> &keys) const {
-        for (const auto &key : keys) if (slots_.at(key).state!=State::ready) return false;
+        for (const auto &key:keys) if (!delivery_.ready(1,key)) return false;
         return true;
     }
-    uint64_t peak() const { return peak_; }
+    uint64_t peak() const { return delivery_.peak(); }
     bool pump(double now, bool drain, bool adaptive) {
-        if (SDL_GetCurrentThreadID()!=owner_) return false;
-        size_t uploads=0; double spent=0; uint64_t uploaded_bytes=0;
-        std::vector<Need> completed;
-        for (auto &pair : slots_) {
-            auto &s=pair.second;
-            if (!s.batch || !s.batch->quiescent()) continue;
-            if (s.state==State::cancelling) {
-                s.batch.reset(); bytes_-=s.reserved; s.reserved=0; s.state=s.pinned?State::queued:State::idle; continue;
-            }
-            if (!s.batch->wait()) return false;
-            completed.push_back(s.need);
-        }
-        rank(completed,now);
-        for (const auto &n : completed) {
-            auto &s=slots_.at(n.key);
-            const double cost=std::max(estimate(s.job),s.need.estimate_ms);
-            if (!drain && uploads && (!adaptive || spent+cost>13.667 || uploaded_bytes+pixels(s.job)>(16ull<<20))) continue;
-            auto surface=s.batch->lease(n.key,1);
-            if (!surface || !renderer_.benchmark_upload(n.key,surface.get())) return false;
-            s.batch.reset(); bytes_-=s.reserved; s.reserved=pixels(s.job); bytes_+=s.reserved;
-            s.state=State::ready; s.used=++serial_; ++uploads; spent+=cost; uploaded_bytes+=pixels(s.job);
-        }
-        std::vector<Need> pending; unsigned active=0;
-        for (auto &pair : slots_) {
-            auto &s=pair.second;
-            if (s.batch) ++active;
-            if (s.state==State::queued && s.pinned) pending.push_back(s.need);
-        }
-        rank(pending,now);
-        for (const auto &n : pending) {
-            auto &s=slots_.at(n.key); const uint64_t need=reservation(s.job);
-            if (active>=2 || (n.priority==2 && active>=1)) break;
-            if (!room(need) || !admit(n.priority,active,bytes_,need,budget)) break;
-            s.batch=std::make_unique<Batch>();
-            if (!s.batch->start({s.job},1,1,{1,budget})) return false;
-            s.state=State::loading; s.reserved=need; bytes_+=need; peak_=std::max(peak_,bytes_); ++active;
-        }
-        return true;
+        return valid_ && delivery_.pump(now,drain ? upload_budget::Policy::drain :
+            adaptive ? upload_budget::Policy::adaptive : upload_budget::Policy::one);
     }
 private:
-    static double estimate(const Job &j) { return 4.0 + double(pixels(j))/(8.0*1024*1024); }
-    bool room(uint64_t need) {
-        if (need>budget) return false;
-        while (bytes_>budget-need) {
-            Slot *old=nullptr;
-            for (auto &p : slots_) {
-                auto &s=p.second;
-                if (!s.pinned && s.state==State::ready && (!old || s.used<old->used)) old=&s;
-            }
-            if (!old) return false;
-            renderer_.benchmark_evict(old->job.key); bytes_-=old->reserved; old->reserved=0; old->state=State::idle;
+    bool upload(const std::string &key, SDL_Surface *surface) override { return renderer_.benchmark_upload(key,surface); }
+    void erase(const std::string &key) override { renderer_.benchmark_evict(key); }
+    void update() {
+        std::vector<resource_delivery::Demand> demand;
+        for (const auto &n:base_) {
+            const bool visible=visible_.count(n.key)!=0;
+            demand.push_back({jobs_.at(n.key),visible?0:n.priority,visible?0:n.deadline_ms});
         }
-        return true;
+        valid_=delivery_.request(1,demand);
     }
     SceneRenderer &renderer_;
-    SDL_ThreadID owner_;
-    std::map<std::string,Slot> slots_;
-    uint64_t bytes_=0, peak_=0, serial_=0;
+    std::map<std::string,Job> jobs_;
+    std::vector<Need> base_;
+    std::set<std::string> visible_;
+    bool valid_=true;
+    resource_delivery::Delivery delivery_;
 };
 
 std::vector<std::string> visible(PortableScene &plan, uint32_t t) {
@@ -140,11 +81,9 @@ std::vector<Need> needs(PortableScene &plan, const std::map<std::string,Job> &jo
     std::map<std::string,uint32_t> first;
     const auto duration=plan.duration();
     if (duration>30000) throw std::runtime_error("Invalid schedule horizon");
-    for (uint32_t t=0;;t=std::min(duration,t+16)) {
-        for (const auto &key : visible(plan,t)) first.emplace(key,t);
-        if (t==duration) break;
-        if (policy=="visible" || policy=="full") break;
-    }
+    if (policy=="deadline" || policy=="predict") {
+        for (const auto &use:plan.clip_uses()) first.emplace(use.first,use.second);
+    } else for (const auto &key:visible(plan,0)) first.emplace(key,0);
     std::vector<Need> out;
     for (const auto &key : plan.dependencies()) {
         const auto &job=jobs.at(key); auto it=first.find(key);
@@ -240,6 +179,7 @@ Json measure_schedule(SDL_Renderer *renderer, const std::string &data, const std
     while (true) {
         const auto now=ticks(); const uint32_t t=std::min(plan.duration(),uint32_t(ms(now-playback-paused)*speed));
         current=visible(plan,t);
+        q.visible(current);
         if (!q.ready(current)) {
             ++misses; for (const auto &key : current) q.promote(key);
             const auto wait=ticks(); if (!wait_visible(q,current,false,adaptive)) return nullptr;

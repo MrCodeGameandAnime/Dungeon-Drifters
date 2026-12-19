@@ -103,6 +103,11 @@ public:
     bool ready() const { return ready_; }
     bool running() const { return running_; }
     bool suspended() const { return suspended_; }
+#ifdef DD_RESOURCE_EXPERIMENT
+    bool present_frame() const { return present_frame_; }
+#else
+    bool present_frame() const { return true; }
+#endif
     void stop() { running_ = false; }
     void update_suspension() {
         const bool suspended = app_background_ || focus_lost_;
@@ -122,7 +127,12 @@ public:
         if (event.type == SDL_EVENT_DID_ENTER_FOREGROUND) { app_background_ = false; update_suspension(); return; }
         if (event.type == SDL_EVENT_WINDOW_FOCUS_LOST) { focus_lost_ = true; update_suspension(); return; }
         if (event.type == SDL_EVENT_WINDOW_FOCUS_GAINED) { focus_lost_ = false; update_suspension(); return; }
-        if (event.type == SDL_EVENT_RENDER_DEVICE_RESET) { scenes_.reset(); return; }
+        if (event.type == SDL_EVENT_RENDER_DEVICE_RESET) {
+#ifdef DD_RESOURCE_EXPERIMENT
+            if (proof_playback_ && !proof_wait_) { proof_hold_=true; held_elapsed_=last_elapsed_; }
+#endif
+            scenes_.reset(); return;
+        }
         if (suspended_) return;
         if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat) {
             switch (event.key.key) {
@@ -186,7 +196,13 @@ public:
 
     void draw(uint64_t test_now = 0) {
         uint64_t now = test_now ? test_now : (suspended_ ? paused_at_ : SDL_GetTicks());
+#ifdef DD_RESOURCE_EXPERIMENT
+        present_frame_=true;
+        resource_pending_=false;
+        if (!proof_wait_ && !proof_hold_) advance_playback(now);
+#else
         advance_playback(now);
+#endif
         std::string target;
 #ifdef DD_PRESENTATION_PROOF
         if (selected_ >= 0 && size_t(selected_) < entries_.size()) {
@@ -207,11 +223,53 @@ public:
             preview = str(shown_["roster"][std::min<size_t>(roster_index_, shown_["roster"].size()-1)], "id");
         else preview = str(view, "lead_drifter_id");
         std::string scene = title ? "woodland-road" : scenes_.scene_for(view, combat);
+#ifdef DD_RESOURCE_EXPERIMENT
+        // There is no authored actor before the title roster has loaded.
+        if (title && preview.empty()) scene.clear();
+#endif
+#ifdef DD_RESOURCE_EXPERIMENT
+        if (scenes_.resource_mode() && !resource_error_ && !scene.empty()) {
+            const uint32_t beat=proof_hold_ ? held_elapsed_ :
+                (proof_playback_ && !proof_wait_ ? uint32_t(now-playback_start_) : 0);
+            if (!scenes_.prepare_resources(scene,combat,preview,uint32_t(now-epoch_),beat)) {
+                if (scenes_.resource_unsupported()) {
+                    // Preserve the established renderer for scenes outside the proof's authored coverage.
+                } else if (scenes_.resource_failed()) {
+                    resource_error_=true;
+                    if (proof_playback_) skip();
+                    notice_="Experimental artwork preparation failed. Restart without the resource experiment.";
+                } else {
+                    resource_pending_=true;
+                    if (proof_playback_ && !proof_wait_ && !proof_hold_) {
+                        proof_hold_=true; held_elapsed_=last_elapsed_;
+                    }
+                    // Keep the last presented frame while the worker owns the next packet.
+                    present_frame_=!has_frame_;
+                    if (present_frame_) {
+                        SDL_SetRenderDrawColor(renderer_,15,23,22,255); SDL_RenderClear(renderer_);
+                        text_.draw("Preparing artwork...",80,80,.7f,ivory); has_frame_=true;
+                    }
+                    return;
+                }
+            } else if (proof_wait_) { proof_wait_=false; playback_start_=now; }
+            else if (proof_hold_) { proof_hold_=false; playback_start_=now-held_elapsed_; }
+        }
+#endif
         SDL_SetRenderDrawColor(renderer_, 15, 23, 22, 255);
         SDL_RenderClear(renderer_);
+#ifdef DD_RESOURCE_EXPERIMENT
+        has_frame_=true;
+#endif
         const Json *event = steps_.empty() ? nullptr : &steps_[step_].event;
-        bool art = !scene.empty() && scenes_.draw(scene, combat, preview, now - epoch_, event,
+        bool art = !scene.empty() &&
+#ifdef DD_RESOURCE_EXPERIMENT
+            !resource_error_ &&
+#endif
+            scenes_.draw(scene, combat, preview, now - epoch_, event,
             playing() ? now - playback_start_ : 0, target);
+#ifdef DD_RESOURCE_EXPERIMENT
+        if (proof_playback_ && art) last_elapsed_=uint32_t(now-playback_start_);
+#endif
         safe_bounds();
         std::string heading = title ? "Dungeon Drifters" : str(view, "location_label");
         if (combat.is_object()) heading = str(view, "encounter_label");
@@ -226,7 +284,11 @@ public:
         else if (title) draw_title();
         else if (combat.is_object()) draw_combat(view, combat);
         else draw_overworld(view);
-        if (!art && !scene.empty()) notice_ = "Artwork unavailable; gameplay remains available.";
+        if (!art && !scene.empty()
+#ifdef DD_RESOURCE_EXPERIMENT
+            && !resource_error_
+#endif
+        ) notice_ = "Artwork unavailable; gameplay remains available.";
         if (!notice_.empty()) {
             fill(renderer_, {left_, top_ + 68, std::min(900.0f, right_ - left_), 52}, ink);
             text_.draw(notice_, left_ + 16, top_ + 70, .6f, ivory);
@@ -234,18 +296,32 @@ public:
     }
 
 #ifdef DD_GAME_SMOKE
+#ifdef DD_RESOURCE_EXPERIMENT
+    bool smoke_draw(uint64_t time=0) {
+        const auto until=SDL_GetTicks()+5000;
+        do {
+            draw(time);
+            if (!resource_pending_) return !resource_error_;
+            SDL_Delay(1);
+        } while (SDL_GetTicks()<until);
+        SDL_Log("DD_R4|SMOKE_WAIT_TIMEOUT"); return false;
+    }
+#else
+    bool smoke_draw(uint64_t time=0) { draw(time); return true; }
+#endif
 #ifdef DD_PRESENTATION_PROOF
     bool controller_complete() const { return controller_buttons_ && proof_terminal_ && controller_hub_; }
     bool check_proof_playback() {
+        if (!smoke_draw()) return false;
         if (!proof_playback_ || !scenes_.proof_duration()) return false;
         const Json state = state_, shown = shown_;
         const auto calls = request_count_, start = playback_start_;
         const auto samples = scenes_.proof_samples(), cues = scenes_.proof_cues();
         const uint32_t duration = scenes_.proof_duration();
-        for (uint32_t time : {0u, 1u, duration / 2, duration - 1}) draw(start + time);
+        for (uint32_t time : {0u, 1u, duration / 2, duration - 1}) if (!smoke_draw(start+time)) return false;
         const auto delivered = scenes_.proof_cues();
         SDL_Event reset{}; reset.type = SDL_EVENT_RENDER_DEVICE_RESET; event(reset);
-        draw(start + duration - 1);
+        if (!smoke_draw(start+duration-1)) return false;
         return proof_playback_ && state_ == state && shown_ == shown && request_count_ == calls &&
             scenes_.proof_samples() >= samples + 5 && delivered > cues && scenes_.proof_cues() == delivered;
     }
@@ -255,7 +331,7 @@ public:
             return false;
         const int previous_scroll = scroll_;
         scroll_ = std::max(0, int(entries_.size()) - 1 - action_capacity());
-        draw();
+        if (!smoke_draw()) return false;
         bool last_visible = false, in_bounds = true;
         for (const auto &button : buttons_) {
             const auto &rect = button.rect;
@@ -264,34 +340,37 @@ public:
             last_visible |= button.index == int(entries_.size()) - 1;
         }
         scroll_ = previous_scroll;
-        draw();
+        if (!smoke_draw()) return false;
         return last_visible && in_bounds;
     }
 
     bool check_title_layout() {
-        if (!shown_.contains("roster") || !shown_["roster"].is_array()) return false;
+        const auto fail=[](const char *why, size_t index) {
+            SDL_Log("DD_NATIVE|TITLE_DETAIL|%s|%zu",why,index); return false;
+        };
+        if (!shown_.contains("roster") || !shown_["roster"].is_array()) return fail("roster",0);
         const size_t count = shown_["roster"].size();
         for (size_t i = 0; i < count; ++i) {
-            draw();
+            if (!smoke_draw()) return fail("draw",i);
             const Button *roster_button = nullptr;
             for (size_t a = 0; a < buttons_.size(); ++a) {
                 const auto &button = buttons_[a];
                 const auto &rect = button.rect;
                 if (rect.x < left_ || rect.y < top_ || rect.x + rect.w > right_ ||
-                    rect.y + rect.h > bottom_) return false;
+                    rect.y + rect.h > bottom_) return fail("bounds",i);
                 for (size_t b = a + 1; b < buttons_.size(); ++b) {
                     const auto &other = buttons_[b].rect;
                     if (rect.x < other.x + other.w && other.x < rect.x + rect.w &&
-                        rect.y < other.y + other.h && other.y < rect.y + rect.h) return false;
+                        rect.y < other.y + other.h && other.y < rect.y + rect.h) return fail("overlap",i);
                 }
                 const auto &command = entries_.at(button.index).command;
                 if (str(command, "local") == "roster" && command.at("index").get<size_t>() == i)
                     roster_button = &button;
             }
-            if (!roster_button) return false;
+            if (!roster_button) return fail("button",i);
             const SDL_FRect rect = roster_button->rect;
             click(rect.x + rect.w / 2, rect.y + rect.h / 2);
-            if (roster_index_ != i) return false;
+            if (roster_index_ != i) return fail("click",i);
         }
         roster_index_ = 0; selected_ = 1;
         SDL_Log("DD_NATIVE|TITLE_LAYOUT|PASS|%d", int(count));
@@ -352,7 +431,7 @@ public:
         uint64_t peak_textures = 0;
         for (int turn = 0; turn < 1800; ++turn) {
             const uint64_t frame_begin = SDL_GetPerformanceCounter();
-            draw();
+            if (!smoke_draw()) return false;
             if (!captures.empty()) {
                 std::string phase = "title";
                 if (shown_.contains("combat") && shown_["combat"].is_object()) phase = "battle";
@@ -921,7 +1000,14 @@ private:
                     if (str(event, "event_type") == "victory" || str(event, "event_type") == "defeat") proof_terminal_ = true;
 #endif
                 if (previous.contains("combat") && previous["combat"].is_object()) shown_ = previous;
-                proof_playback_ = true; playback_start_ = SDL_GetTicks(); return;
+                proof_playback_ = true;
+#ifdef DD_RESOURCE_EXPERIMENT
+                proof_wait_=scenes_.resource_mode();
+                playback_start_=proof_wait_ ? 0 : SDL_GetTicks();
+#else
+                playback_start_ = SDL_GetTicks();
+#endif
+                return;
             }
         }
 #endif
@@ -963,6 +1049,9 @@ private:
         return !steps_.empty();
     }
     void skip() {
+#ifdef DD_RESOURCE_EXPERIMENT
+        proof_wait_=false; proof_hold_=false; held_elapsed_=last_elapsed_=0;
+#endif
 #ifdef DD_PRESENTATION_PROOF
         if (proof_playback_) {
             scenes_.advance_proof(scenes_.proof_duration(), true);
@@ -1083,6 +1172,11 @@ private:
 #endif
 #ifdef DD_PRESENTATION_PROOF
     bool proof_playback_ = false;
+#ifdef DD_RESOURCE_EXPERIMENT
+    bool proof_wait_=false, proof_hold_=false, resource_error_=false, resource_pending_=false,
+         present_frame_=true, has_frame_=false;
+    uint32_t held_elapsed_=0, last_elapsed_=0;
+#endif
 #ifdef DD_GAME_SMOKE
     bool proof_terminal_ = false, controller_hub_ = false;
     uint64_t request_count_ = 0, proof_batches_ = 0, controller_buttons_ = 0;
@@ -1177,7 +1271,7 @@ int main(int argc, char **argv) {
                 if (surface) SDL_DestroySurface(surface);
                 break;
             }
-            SDL_RenderPresent(renderer);
+            if (game.present_frame()) SDL_RenderPresent(renderer);
 #ifdef __ANDROID__
             // Bound CPU use when the Android renderer cannot provide vsync.
             const uint64_t elapsed = SDL_GetTicks() - frame_start;

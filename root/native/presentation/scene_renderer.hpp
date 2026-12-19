@@ -13,10 +13,17 @@ class PortableScene;
 #include "dd_present.h"
 #endif
 #include "json.hpp"
+#ifdef DD_RESOURCE_EXPERIMENT
+#include "resource_delivery.hpp"
+#endif
 
 using Json = nlohmann::json;
 
-class SceneRenderer {
+class SceneRenderer
+#ifdef DD_RESOURCE_EXPERIMENT
+    : private resource_delivery::Sink
+#endif
+{
 public:
     SceneRenderer(SDL_Renderer *renderer, const std::string &art_root);
     ~SceneRenderer();
@@ -31,6 +38,14 @@ public:
     void advance_proof(uint32_t ms, bool silent);
     void end_proof();
     std::string target_at(float x, float y) const;
+#ifdef DD_RESOURCE_EXPERIMENT
+    bool resource_mode() const { return bool(delivery_); }
+    // Called before drawing; false means the current packet is not ready yet.
+    bool prepare_resources(const std::string &scene, const Json &combat, const std::string &preview,
+                           uint32_t scene_ms, uint32_t beat_ms);
+    bool resource_failed() const { return resource_failed_; }
+    bool resource_unsupported() const { return resource_unsupported_; }
+#endif
 #ifdef DD_GAME_SMOKE
     uint64_t proof_samples() const { return proof_samples_; }
     uint64_t proof_cues() const { return proof_cues_; }
@@ -64,6 +79,8 @@ private:
     bool picture(const std::string &clip, Point anchor, uint64_t ms, bool loop,
                  float scale = 1, float opacity = 1, const Json *size = nullptr);
     void trim();
+    bool upload_texture(const std::string &clip, SDL_Surface *surface);
+    void erase_texture(const std::string &clip);
     SDL_Renderer *renderer_;
     std::string root_, scene_;
     Json catalog_;
@@ -77,6 +94,14 @@ private:
     std::unique_ptr<PortableScene> proof_;
     std::vector<Marker> markers_;
     uint64_t prepared_generation_ = 0;
+#ifdef DD_RESOURCE_EXPERIMENT
+    bool upload(const std::string &key, SDL_Surface *surface) override { return upload_texture(key,surface); }
+    void erase(const std::string &key) override { erase_texture(key); }
+    std::unique_ptr<resource_delivery::Delivery> delivery_;
+    Json native_assets_;
+    uint64_t delivery_generation_=0;
+    bool resource_failed_=false, resource_unsupported_=false;
+#endif
 #ifdef DD_GAME_SMOKE
     uint64_t proof_samples_ = 0, proof_cues_ = 0;
 #endif

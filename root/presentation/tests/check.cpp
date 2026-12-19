@@ -141,6 +141,43 @@ void routes() {
 }
 int main(int argc, char **argv) {
     try {
+        if (argc==5 && std::string(argv[1])=="--first-use-check") {
+            auto bytes=read(argv[2]);
+            auto reference=Json::parse(read(argv[3])), inputs=Json::parse(read(argv[4]));
+            auto synthetic=Json::parse(bytes);
+            const std::string action="zhaivra_starting_mournpoint_verdict";
+            auto &layers=synthetic.at("actions").at(action).at("layers");
+            check(!layers.empty(),"missing short-effect fixture");
+            Json layer=layers.at(0); layer["offset"]=7; layer["flight"]=1; layer["place"]="actor";
+            const std::string effect=layer.at("clip"); layers=Json::array({layer});
+            bytes=synthetic.dump();
+            std::unique_ptr<DD_Bundle,decltype(&dd_release_bundle)> bundle(dd_load(bytes.data(),bytes.size()),dd_release_bundle);
+            check(bool(bundle),dd_error());
+            const Json *source=nullptr, *scene=nullptr;
+            for (const auto &i:inputs.at("inputs")) if (i.at("name")=="zhaivra") source=&i;
+            for (const auto &c:reference.at("cases")) if (c.at("name")=="zhaivra") scene=&c;
+            check(source && scene,"missing first-use fixture");
+            Json request={{"scene",scene->at("sceneId")},{"actors",source->at("combatants")},{"event",source->at("event")}};
+            auto wire=request.dump();
+            std::unique_ptr<DD_Plan,decltype(&dd_release_plan)> plan(dd_prepare(bundle.get(),wire.data(),wire.size()),dd_release_plan);
+            check(bool(plan),dd_error());
+            std::array<DD_ClipUse,DD_MAX_CLIPS> uses{}; uint32_t need=0;
+            check(dd_clip_uses(plan.get(),uses.data(),0,&need)==DD_CAPACITY && need>0,"short first-use buffer");
+            int count=dd_clip_uses(plan.get(),uses.data(),uses.size(),&need); check(count>=0,"first-use query");
+            std::map<uint32_t,uint32_t> first;
+            for (int i=0;i<count;++i) first.emplace(uses[i].clip,uses[i].first_ms);
+            std::array<DD_Picture,128> pictures{}; bool seen=false;
+            for (uint32_t t=0;t<=dd_duration(plan.get());++t) {
+                int n=dd_sample(plan.get(),t,t,pictures.data(),pictures.size(),&need); check(n>=0,"sample");
+                for (int i=0;i<n;++i) {
+                    const auto clip=pictures[i].clip;
+                    check(first.count(clip) && first.at(clip)<=t,"late or missing first-use boundary");
+                    if (effect==dd_clip_name(bundle.get(),clip)) { check(t==7,"short effect timing"); seen=true; }
+                }
+            }
+            check(seen,"one-millisecond effect not sampled");
+            std::cout<<"DD_R4|FIRST_USE|PASS|1ms\n"; return 0;
+        }
         if (argc==2 && std::string(argv[1])=="--route") {routes(); return 0;}
         if (argc==6 && std::string(argv[1])=="--demand-check") {
             auto bytes=read(argv[2]); auto demand=Json::parse(read(argv[3]));
