@@ -6,7 +6,8 @@ param(
     [string]$Data = "",
     [switch]$GenerateOnly,
     [switch]$Release,
-    [switch]$PresentationProof
+    [switch]$PresentationProof,
+    [switch]$ResourceExperiment
 )
 
 $ErrorActionPreference = "Stop"
@@ -40,5 +41,9 @@ $task = if ($Release) { ":app:assembleRelease" } else { ":app:assembleDebug" }
 $args = @("-p", $project, $task)
 if ($Data) { $args += "-PddGameData=$((Resolve-Path $Data).Path)" }
 if ($PresentationProof) { $args += '-PddPresentationProof=true' }
+if ($ResourceExperiment) {
+    if (!$PresentationProof) { throw 'ResourceExperiment requires PresentationProof' }
+    $args += '-PddResourceExperiment=true'
+}
 & $gradleExe @args
 if ($LASTEXITCODE -ne 0) { throw "Android game build failed" }

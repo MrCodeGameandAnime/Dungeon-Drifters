@@ -1,4 +1,5 @@
 #include "scene_renderer.hpp"
+#include "resource_jobs.hpp"
 #include "p6_trace.hpp"
 
 #include <algorithm>
@@ -156,14 +157,124 @@ int measure_r2(const char *manifest) {
     SDL_Quit();
     return result;
 }
+
+bool worker_checks(const resource_jobs::Job &job) {
+    using namespace resource_jobs;
+    {
+        Batch batch;
+        if (!batch.start({job, job}, 2, job.generation) || !batch.wait() || batch.size() != 1) return false;
+        auto a = batch.lease(job.key, job.generation), b = batch.lease(job.key, job.generation);
+        if (!a || a != b || batch.lease(job.key, job.generation + 1)) return false;
+        batch.release(job.key);
+        if (batch.lease(job.key, job.generation) || !a || !b) return false;
+    }
+    {
+        auto bad = job; bad.sha256[0] = bad.sha256[0] == '0' ? '1' : '0';
+        Batch batch;
+        if (!batch.start({bad}, 1, job.generation) || batch.wait() || batch.lease(job.key, job.generation)) return false;
+    }
+    {
+        auto bad = job; ++bad.width;
+        Batch batch;
+        if (!batch.start({bad}, 1, job.generation) || batch.wait()) return false;
+    }
+    {
+        Batch batch;
+        if (batch.start({job}, 2, job.generation, {1, 65536})) return false;
+    }
+    {
+        Batch batch;
+        if (!batch.start({job}, 2, job.generation)) return false;
+        batch.cancel();
+        if (batch.wait() || batch.lease(job.key, job.generation)) return false;
+    }
+    { // The destructor must join in-flight work before releasing CPU buffers.
+        Batch batch;
+        if (!batch.start({job}, 2, job.generation)) return false;
+    }
+    return true;
+}
+
+Json measure_workers(SDL_Renderer *renderer, const std::string &data, const std::string &name,
+                     const Json &combat, const Json &events, unsigned workers, uint64_t start,
+                     bool checks, bool pixels) {
+    using namespace resource_jobs;
+    const auto main_thread = SDL_GetCurrentThreadID();
+    const auto scene_id = name == "woodland-rest" ? "woodland-rest" : "woodland-road";
+    SceneRenderer scene(renderer, data + "/art");
+    if (!scene.load()) return nullptr;
+    std::vector<std::string> clips;
+    if (!scene.benchmark_dependencies(scene_id, combat, name, events, clips)) return nullptr;
+    Json bundle;
+    try {
+        std::ifstream file(data + "/presentation-proof/bundle.json", std::ios::binary);
+        file >> bundle;
+    } catch (const Json::exception &) { return nullptr; }
+    std::vector<Job> jobs;
+    try {
+        for (const auto &clip : clips) {
+            const auto &source = bundle.at("clips").at(clip);
+            const auto path = data + "/art/" + scene.catalog().at("clips").at(clip).at("path").get<std::string>();
+            std::unique_ptr<SDL_IOStream, decltype(&SDL_CloseIO)> io(SDL_IOFromFile(path.c_str(), "rb"), SDL_CloseIO);
+            if (!io || SDL_GetIOSize(io.get()) <= 0) return nullptr;
+            const auto &size = source.at("image_size");
+            jobs.push_back({clip, path, source.at("sha256").get<std::string>(), size.at(0).get<uint32_t>(),
+                size.at(1).get<uint32_t>(), uint64_t(SDL_GetIOSize(io.get())), 1, 0, 0});
+        }
+    } catch (const Json::exception &) { return nullptr; }
+    Batch batch;
+    const auto prep_start = SDL_GetPerformanceCounter();
+    if (!batch.start(jobs, workers, 1) || !batch.wait()) {
+        SDL_Log("R3 preparation failed: %s", batch.error().c_str()); return nullptr;
+    }
+    const auto prepared = SDL_GetPerformanceCounter();
+    double upload_ms = 0;
+    for (const auto &job : jobs) {
+        if (SDL_GetCurrentThreadID() != main_thread) return nullptr;
+        auto surface = batch.lease(job.key, 1);
+        const auto upload_start = SDL_GetPerformanceCounter();
+        if (!scene.benchmark_upload(job.key, surface.get())) return nullptr;
+        upload_ms += ms(SDL_GetPerformanceCounter() - upload_start);
+        batch.release(job.key);
+    }
+    if (!scene.draw(scene_id, combat, name, 0, nullptr, 0) || !SDL_RenderPresent(renderer)) return nullptr;
+    const auto first = SDL_GetPerformanceCounter();
+    Json timing;
+    uint64_t present = 0;
+    if (!events.empty()) {
+        timing = timed_action(scene, renderer, scene_id, combat, name, events, present);
+        if (timing.is_null()) return nullptr;
+    }
+    Json result = {{"workers", workers}, {"case", name}, {"first_scene_ms", ms(first - start)},
+        {"prepare_ms", ms(prepared - prep_start)}, {"upload_ms", upload_ms},
+        {"reserved_bytes", batch.reserved_bytes()}, {"texture_bytes", scene.texture_bytes()},
+        {"jobs", jobs.size()}, {"action_timing", timing}, {"renderer_on_main", true}};
+    if (checks && (jobs.empty() || !worker_checks(jobs.front()))) return nullptr;
+    result["checks"] = checks;
+    if (pixels) {
+        // Pixel verification is deliberately outside the measured interval.
+        Batch verify;
+        if (!verify.start(jobs, workers, 1) || !verify.wait()) return nullptr;
+        for (const auto &job : jobs) {
+            auto surface = verify.lease(job.key, 1);
+            auto hash = pixel_digest(surface.get());
+            Surface reference(SDL_LoadPNG(job.path.c_str()), SDL_DestroySurface);
+            if (hash.empty() || hash != pixel_digest(reference.get())) return nullptr;
+            result["pixels"][job.key] = hash;
+            verify.release(job.key);
+        }
+        result["reference_pixels_match"] = true;
+    }
+    return result;
+}
 }
 
 int main(int argc, char **argv) {
     if (argc == 3 && std::string(argv[1]) == "--measure-r2") return measure_r2(argv[2]);
     std::string data, fixture, mode = "proof", capture, case_name = "branoc";
-    int seconds = 60, width = 1280, height = 720, sample_ms = 0;
+    int seconds = 60, width = 1280, height = 720, sample_ms = 0, r3_workers = -1;
     float shift_actor_px = 0;
-    bool visible = false, trace = false, startup = false, action_timing = false;
+    bool visible = false, trace = false, startup = false, action_timing = false, r3_checks = false, r3_pixels = false;
     std::string fault, warm, asset_list;
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
@@ -182,11 +293,15 @@ int main(int argc, char **argv) {
         else if (arg == "--trace") { trace = true; startup = true; }
         else if (arg == "--startup") startup = true;
         else if (arg == "--action-timing") { action_timing = true; startup = true; }
+        else if (arg == "--r3-workers" && i + 1 < argc) r3_workers = std::stoi(argv[++i]);
+        else if (arg == "--r3-checks") r3_checks = true;
+        else if (arg == "--r3-pixels") r3_pixels = true;
         else if (arg == "--fault" && i + 1 < argc) fault = argv[++i];
         else if (arg == "--warm" && i + 1 < argc) { warm = argv[++i]; trace = true; startup = true; }
         else return 2;
     }
     if (data.empty() || (fixture.empty() && asset_list.empty()) || seconds < 0 || seconds > 600 || sample_ms < 0 ||
+        r3_workers < -1 || r3_workers > 2 || ((r3_checks || r3_pixels) && r3_workers < 0) ||
         (mode != "legacy" && mode != "proof" && mode != "replay")) return 2;
     std::ifstream input(asset_list.empty() ? fixture : asset_list, std::ios::binary);
     Json reference;
@@ -240,6 +355,16 @@ int main(int argc, char **argv) {
     const bool vsync = SDL_SetRenderVSync(renderer, 1);
     int result = 0;
     Json report;
+    if (r3_workers >= 0) {
+        if (mode != "proof" || visible || trace || startup || !fault.empty()) result = 2;
+        else {
+            report = measure_workers(renderer, data, case_name, combat, events, unsigned(r3_workers), start, r3_checks, r3_pixels);
+            if (report.is_null()) result = 4;
+        }
+        SDL_DestroyRenderer(renderer); SDL_DestroyWindow(window); SDL_Quit();
+        if (!result) std::cout << report.dump() << '\n';
+        return result;
+    }
     if (startup) {
         std::unique_ptr<SceneRenderer> warmed;
         double warm_ms = 0;

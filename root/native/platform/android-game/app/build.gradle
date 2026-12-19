@@ -8,6 +8,7 @@ def gameData = project.findProperty('ddGameData') ? file(project.property('ddGam
     new File(nativeRoot, 'out/game-data-v1')
 def assetStage = layout.buildDirectory.dir('generated/dd-assets')
 def presentationProof = project.hasProperty('ddPresentationProof') && project.property('ddPresentationProof') == 'true'
+def resourceExperiment = project.hasProperty('ddResourceExperiment') && project.property('ddResourceExperiment') == 'true'
 if (presentationProof) {
     layout.buildDirectory.set(new File(nativeRoot, 'out/android-presentation-proof/app'))
     assetStage = layout.buildDirectory.dir('generated/dd-assets')
@@ -30,6 +31,7 @@ android {
                 arguments '-DDD_BUILD_GAME=ON', '-DANDROID_STL=c++_static',
                           '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON',
                           "-DDD_PRESENTATION_PROOF=${presentationProof ? 'ON' : 'OFF'}",
+                          "-DDD_RESOURCE_EXPERIMENT=${resourceExperiment ? 'ON' : 'OFF'}",
                           "-DMICROPYTHON_SOURCE=${nativeRoot}/out/vendor/micropython"
                 targets 'main'
             }

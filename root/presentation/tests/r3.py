@@ -311,6 +311,93 @@ def browser(args):
     print("DD_R3|BROWSER|PASS|" + str(output))
 
 
+def worker_sample(exe, data, case, workers, checks=False, pixels=False):
+    args = [exe, "--data", data, "--fixture", FIXTURE, "--mode", "proof", "--case", case,
+            "--seconds", "0", "--r3-workers", str(workers)]
+    if checks:
+        args.append("--r3-checks")
+    if pixels:
+        args.append("--r3-pixels")
+    result = json.loads(command(args))
+    if (result.get("workers") != workers or result.get("case") != case or not result.get("renderer_on_main")
+            or result.get("checks") != checks or not result.get("jobs") or not result.get("reserved_bytes")
+            or any(not math.isfinite(result[k]) or result[k] <= 0 for k in
+                   ("first_scene_ms", "prepare_ms", "upload_ms", "texture_bytes"))):
+        raise ValueError("Invalid native worker sample")
+    if pixels and (not result.get("reference_pixels_match") or len(result.get("pixels", {})) != result["jobs"]):
+        raise ValueError("Native worker pixel verification failed")
+    if case != "woodland-rest":
+        timing = result["action_timing"]
+        values = [timing[k] for k in ("pose_ms", "impact_ms", "complete_ms", "next_ready_ms")]
+        if any(not math.isfinite(v) or v <= 0 for v in values) or values != sorted(values):
+            raise ValueError("Invalid native action timing")
+    return result
+
+
+def worker_summary(records, pairs):
+    cases, counts = ("branoc", "zhaivra", "woodland-rest"), (0, 1, 2)
+    rows = {}
+    for record in records:
+        key = record["case"], record["workers"], record["pair"]
+        if key in rows or key[0] not in cases or key[1] not in counts or not 0 <= key[2] < pairs:
+            raise ValueError("Unexpected worker pair")
+        rows[key] = record["sample"]
+    if len(rows) != len(cases) * len(counts) * pairs:
+        raise ValueError("Incomplete worker pairs")
+    result = {}
+    for case in cases:
+        result[case] = {}
+        for count in (1, 2):
+            fields = ["first_scene_ms", "prepare_ms", "upload_ms"]
+            if case != "woodland-rest":
+                fields += ["launch_pose_ms", "launch_impact_ms", "launch_complete_ms", "launch_next_ready_ms"]
+            def values(workers, field):
+                samples = [rows[case, workers, i] for i in range(pairs)]
+                if field.startswith("launch_"):
+                    part = field.removeprefix("launch_")
+                    return [s["first_scene_ms"] + s["action_timing"][part] for s in samples]
+                return [s[field] for s in samples]
+            result[case][str(count)] = {
+                field: {"control_median": statistics.median(values(0, field)),
+                        "candidate_median": statistics.median(values(count, field)),
+                        **paired_ratio(values(0, field), values(count, field))} for field in fields}
+    return result
+
+
+def workers(args):
+    baseline = verify_baseline(args.baseline)
+    executable = sha(args.benchmark)
+    identity = {"source": source_identity(), "baseline": baseline["files"], "benchmark": executable,
+                "data_manifest": sha(args.baseline / "data/game-manifest.json")}
+    output = args.run / "results/r3/workers" / uuid.uuid4().hex
+    output.mkdir(parents=True, exist_ok=False)
+    verification = []
+    if args.faults:
+        for case in ("branoc", "zhaivra", "woodland-rest"):
+            reference = None
+            for count in (0, 1, 2):
+                sample = worker_sample(args.benchmark, args.baseline / "data", case, count, True, True)
+                if reference is not None and sample["pixels"] != reference:
+                    raise ValueError("Worker pixel identities differ")
+                reference = sample["pixels"]
+                verification.append(sample)
+    records = []
+    if tuple(args.counts) != (0, 1, 2) or args.pairs != 5:
+        raise ValueError("Worker screen requires 0/1/2 workers and five pairs")
+    for case in ("branoc", "zhaivra", "woodland-rest"):
+        for pair in range(args.pairs):
+            for count in (args.counts if pair % 2 == 0 else reversed(args.counts)):
+                records.append({"case": case, "workers": count, "pair": pair,
+                                "sample": worker_sample(args.benchmark, args.baseline / "data", case, count)})
+    summary = worker_summary(records, args.pairs)
+    verify_baseline(args.baseline)
+    require_hash(args.benchmark, executable)
+    write(output / "workers.json", {"schema": 1, "identity": identity, "records": records,
+                                    "verification": verification, "summary": summary,
+                                    "conditions": "Fresh hidden SDL processes; OS cache retained; full-set barrier"})
+    print("DD_R3|WORKERS|PASS|" + str(output))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -329,6 +416,12 @@ def main():
     p.add_argument("--pairs", type=int, default=5)
     p.add_argument("--faults", action="store_true")
     p.add_argument("--atlas-identity")
+    p = sub.add_parser("workers")
+    for name in ("run", "baseline", "benchmark"):
+        p.add_argument("--" + name, required=True, type=Path)
+    p.add_argument("--counts", type=int, nargs="+", default=[0, 1, 2])
+    p.add_argument("--pairs", type=int, default=5)
+    p.add_argument("--faults", action="store_true")
     args = parser.parse_args()
     try:
         for name in ("run", "baseline", "r2", "r2_rebuilt", "diagnostic"):
@@ -337,7 +430,11 @@ def main():
                 if not path.is_absolute() or not path.exists():
                     raise ValueError("Expected existing absolute path: " + name)
                 setattr(args, name, path.resolve())
-        if args.command == "browser":
+        if args.command == "workers":
+            if not args.benchmark.is_absolute() or not args.benchmark.is_file():
+                raise ValueError("Expected absolute benchmark executable")
+            workers(args)
+        elif args.command == "browser":
             browser(args)
         else:
             trace(args)

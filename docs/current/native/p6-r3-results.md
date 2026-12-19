@@ -126,3 +126,39 @@ node tests_graphics/r2_browser_visual.mjs $r2Site "$r2Site/presentation-proof" "
 The driver verifies both controls before and after collection. The visual
 comparison uses the unchanged R2 representation; the overlap experiment uses
 the same evaluator and has no rendering changes.
+
+## R3.3 - Bounded native preparation
+
+The [native screen](p6-r3-worker-evidence.json.gz) compares 0, 1 and 2 workers
+with the same full-set barrier and main-thread upload order. Every job reads,
+hashes and decodes the same bytes. Admission bounds the job count and a
+conservative encoded, retained RGBA and scratch reservation. This is not a
+measurement of allocator or GPU peak usage. Generation checks prevent stale
+publication; shared leases survive release by the batch. Cancellation joins
+in-flight work, including a decoder that cannot be interrupted mid-call.
+
+| Case | 0 workers, scene ms | 1 worker | 2 workers |
+| --- | ---: | ---: | ---: |
+| Branoc | 1325.4 | 1297.6 | 1048.3 |
+| Zhaivra | 1036.7 | 1019.7 | 819.5 |
+| Woodland Rest | 500.2 | 489.3 | 459.4 |
+
+Two workers reduced median full-set scene time to 0.791x for both starters;
+the paired 95% intervals were 0.538 to 0.894 and 0.560 to 0.824. One worker
+did not show a repeatable benefit. All 0/1/2-worker pixel hashes matched SDL's
+original PNG loader, for all three cases. Corrupt hashes, invalid dimensions,
+admission limits, cancellation, stale generations, shared leases and shutdown
+were checked. Branoc's two-worker reservation was 108,519,425 bytes for
+93,956,608 logical texture bytes. This full-set preloading is not a win against
+the original first-scene barrier by itself; deadline scheduling remains open.
+The opt-in Android proof built for arm64 and x86_64; package validation passed
+for 563 assets and 16 KiB-aligned native libraries. The Windows native CTest
+suite passed 4/4. This is a build/package check, not a physical-device result.
+
+```powershell
+& ./native/cmake/build-windows-game.ps1 -Build "$o/r3-worker-win" -PresentationProof
+& $py presentation/tests/r3.py workers --baseline $baseline --run $o --benchmark "$o/r3-worker-win/dd-native-presentation-benchmark.exe" --counts 0 1 2 --pairs 5 --faults
+& ./native/cmake/build-android-game.ps1 -Data "$o/data" -PresentationProof -ResourceExperiment -Java $java -Gradle $gradle -GradleUserHome $gradleHome
+```
+
+Evidence SHA-256: `8d3b2b6a799eb705d0c9ef594fe4e039414442b6fff5034e9b82f370be633b07`.

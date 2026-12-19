@@ -45,6 +45,9 @@ public:
     void benchmark_shift_actor(float pixels) { shift_actor_ = pixels; }
     double benchmark_sample_ms() const { return sample_ms_; }
     bool benchmark_texture(const std::string &clip) { return texture(clip) != nullptr; }
+    bool benchmark_dependencies(const std::string &scene, const Json &combat, const std::string &preview,
+                                const Json &events, std::vector<std::string> &clips);
+    bool benchmark_upload(const std::string &clip, SDL_Surface *surface);
 #endif
     uint64_t texture_bytes() const { return bytes_; }
     double max_upload_ms() const { return max_upload_ms_; }

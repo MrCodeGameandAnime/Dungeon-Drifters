@@ -101,6 +101,31 @@ void SceneRenderer::advance_proof(uint32_t ms, bool silent) {
 void SceneRenderer::end_proof() { if (proof_) proof_->stop(); markers_.clear(); }
 
 #ifdef DD_PRESENTATION_BENCHMARK
+bool SceneRenderer::benchmark_dependencies(const std::string &scene, const Json &combat, const std::string &preview,
+                                            const Json &events, std::vector<std::string> &clips) {
+    if (!proof_ || !proof_->idle(scene, combat, preview)) return false;
+    clips = proof_->dependencies();
+    if (!events.empty()) {
+        if (!proof_->begin(scene, combat, preview, events)) return false;
+        for (const auto &clip : proof_->dependencies())
+            if (std::find(clips.begin(), clips.end(), clip) == clips.end()) clips.push_back(clip);
+    }
+    proof_->stop();
+    return true;
+}
+bool SceneRenderer::benchmark_upload(const std::string &clip, SDL_Surface *surface) {
+    if (!surface || textures_.count(clip)) return false;
+    const auto start = SDL_GetPerformanceCounter();
+    SDL_Texture *image = SDL_CreateTextureFromSurface(renderer_, surface);
+    if (!image) return false;
+    SDL_SetTextureBlendMode(image, SDL_BLENDMODE_BLEND);
+    SDL_SetTextureScaleMode(image, SDL_SCALEMODE_LINEAR);
+    const uint64_t bytes = uint64_t(surface->w) * surface->h * 4;
+    bytes_ += bytes;
+    max_upload_ms_ = std::max(max_upload_ms_, 1000.0 * (SDL_GetPerformanceCounter() - start) / SDL_GetPerformanceFrequency());
+    textures_.emplace(clip, Texture{image, bytes, frame_});
+    return true;
+}
 void SceneRenderer::benchmark_legacy() { skip_proof_ = true; proof_.reset(); }
 
 bool SceneRenderer::benchmark_cache() {
