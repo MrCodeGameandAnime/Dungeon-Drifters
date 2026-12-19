@@ -1,0 +1,710 @@
+diff --git a/root/native/CMakeLists.txt b/root/native/CMakeLists.txt
+index c07f60c..3303d4b 100644
+--- a/root/native/CMakeLists.txt
++++ b/root/native/CMakeLists.txt
+@@ -39,6 +39,7 @@ set_target_properties(dd_vm PROPERTIES POSITION_INDEPENDENT_CODE ON)
+ target_include_directories(dd_vm PUBLIC runtime PRIVATE
+     "${MICROPYTHON_EMBED_DIR}" "${MICROPYTHON_EMBED_DIR}/port" "${MICROPYTHON_SOURCE}")
+ if(WIN32)
++    target_sources(dd_vm PRIVATE runtime/dd_sha256_platform.c)
+     target_include_directories(dd_vm PRIVATE runtime/win_compat)
+     target_compile_definitions(dd_vm PRIVATE _CRT_SECURE_NO_WARNINGS)
+     target_link_libraries(dd_vm PUBLIC bcrypt)
+@@ -85,7 +86,7 @@ if(DD_BUILD_GAME)
+     if(DD_PRESENTATION_PROOF)
+         set(DD_JSON_INCLUDE_DIR "${DD_VENDOR_DIR}" CACHE PATH "Pinned json.hpp directory" FORCE)
+         add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../presentation" "${CMAKE_BINARY_DIR}/dd-presentation")
+-        target_sources(${DD_GAME_TARGET} PRIVATE presentation/portable_scene.cpp)
++        target_sources(${DD_GAME_TARGET} PRIVATE presentation/portable_scene.cpp presentation/compiled_assets.cpp)
+         target_compile_definitions(${DD_GAME_TARGET} PRIVATE DD_PRESENTATION_PROOF=1)
+         target_link_libraries(${DD_GAME_TARGET} PRIVATE dd_present)
+     endif()
+@@ -108,16 +109,16 @@ if(DD_BUILD_GAME_TESTS AND NOT ANDROID)
+         target_include_directories(dd-native-game-smoke PRIVATE "${DD_VENDOR_DIR}" presentation)
+         target_link_libraries(dd-native-game-smoke PRIVATE dd_vm SDL3::SDL3)
+         if(DD_PRESENTATION_PROOF)
+-            target_sources(dd-native-game-smoke PRIVATE presentation/portable_scene.cpp)
++            target_sources(dd-native-game-smoke PRIVATE presentation/portable_scene.cpp presentation/compiled_assets.cpp)
+             target_compile_definitions(dd-native-game-smoke PRIVATE DD_PRESENTATION_PROOF=1)
+             target_link_libraries(dd-native-game-smoke PRIVATE dd_present)
+             add_executable(dd-native-presentation-benchmark tests_game/presentation_benchmark.cpp
+-                presentation/scene_renderer.cpp presentation/portable_scene.cpp)
++                presentation/scene_renderer.cpp presentation/portable_scene.cpp presentation/compiled_assets.cpp)
+             target_compile_features(dd-native-presentation-benchmark PRIVATE cxx_std_17)
+             target_compile_definitions(dd-native-presentation-benchmark PRIVATE
+                 DD_PRESENTATION_PROOF=1 DD_PRESENTATION_BENCHMARK=1 DD_PRESENTATION_TRACE=1)
+             target_include_directories(dd-native-presentation-benchmark PRIVATE "${DD_VENDOR_DIR}" presentation)
+-            target_link_libraries(dd-native-presentation-benchmark PRIVATE SDL3::SDL3 dd_present)
++            target_link_libraries(dd-native-presentation-benchmark PRIVATE SDL3::SDL3 dd_present dd_vm)
+             if(WIN32)
+                 target_link_libraries(dd-native-presentation-benchmark PRIVATE psapi)
+             endif()
+diff --git a/root/native/presentation/compiled_assets.cpp b/root/native/presentation/compiled_assets.cpp
+new file mode 100644
+index 0000000..b386d5b
+--- /dev/null
++++ b/root/native/presentation/compiled_assets.cpp
+@@ -0,0 +1,142 @@
++#include "compiled_assets.hpp"
++#include "dd_sha256.h"
++#ifdef DD_PRESENTATION_TRACE
++#include "../tests_game/p6_trace.hpp"
++#endif
++
++#include <algorithm>
++#include <memory>
++
++namespace {
++struct Free { void operator()(void *p) const { SDL_free(p); } };
++using Bytes = std::unique_ptr<void, Free>;
++
++bool hash_valid(const std::string &hash) {
++    return hash.size() == 64 && std::all_of(hash.begin(), hash.end(), [](char c) {
++        return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
++    });
++}
++
++bool matches(const void *bytes, size_t length, const std::string &expected) {
++    char actual[65];
++    dd_sha256_hex(bytes, length, actual);
++    return hash_valid(expected) && expected == actual;
++}
++
++bool read_json(const std::string &path, nlohmann::json &result, const std::string &hash = {}) {
++    size_t length = 0;
++    Bytes data(SDL_LoadFile(path.c_str(), &length));
++    if (!data || length > 8 * 1024 * 1024 || (!hash.empty() && !matches(data.get(), length, hash))) return false;
++    try {
++        const auto *start = static_cast<const char *>(data.get());
++        result = nlohmann::json::parse(start, start + length);
++        return true;
++    } catch (const nlohmann::json::exception &) { return false; }
++}
++}
++
++bool CompiledAssets::load(const std::string &art_root, const nlohmann::json &catalog) {
++    const std::string base = art_root + "/..";
++    const std::string root = base + "/presentation-assets";
++    SDL_PathInfo info{};
++    if (!SDL_GetPathInfo((root + "/manifest.json").c_str(), &info) || info.type != SDL_PATHTYPE_FILE) return false;
++    nlohmann::json package, manifest, sources, bundle;
++    if (!read_json(base + "/game-manifest.json", package)) return false;
++    try {
++        const auto manifest_hash = package.at("presentation-assets/manifest.json").get<std::string>();
++        const auto sources_hash = package.at("presentation-proof/assets.native.json").get<std::string>();
++        const auto bundle_hash = package.at("presentation-proof/bundle.json").get<std::string>();
++        if (!hash_valid(manifest_hash) || !hash_valid(sources_hash) || !hash_valid(bundle_hash) ||
++            !read_json(root + "/manifest.json", manifest, manifest_hash) ||
++            !read_json(base + "/presentation-proof/assets.native.json", sources, sources_hash) ||
++            !read_json(base + "/presentation-proof/bundle.json", bundle, bundle_hash) ||
++            manifest.at("schema") != 1 || manifest.at("bundle_sha256") != bundle_hash ||
++            bundle.at("schema") != 1 || manifest.at("clips").size() != bundle.at("clips").size() ||
++            manifest.at("clips").size() > 512) return false;
++        std::unordered_map<std::string, Artifact> artifacts;
++        std::unordered_map<std::string, Clip> clips;
++        for (auto it = manifest.at("artifacts").begin(); it != manifest.at("artifacts").end(); ++it) {
++            const std::string hash = it.key(), path = "images/" + hash + ".png";
++            if (!hash_valid(hash) || it.value().at("path") != path ||
++                package.at("presentation-assets/" + path) != hash) return false;
++            const auto &size = it.value().at("size");
++            const int w = size.at(0).get<int>(), h = size.at(1).get<int>();
++            if (w <= 0 || h <= 0 || w > 16384 || h > 16384) return false;
++            artifacts.emplace(hash, Artifact{hash, w, h});
++        }
++        for (auto it = manifest.at("clips").begin(); it != manifest.at("clips").end(); ++it) {
++            const auto &key = it.key();
++            const auto &value = it.value();
++            const auto &spec = catalog.at("clips").at(key);
++            const auto &logical = bundle.at("clips").at(key);
++            if (value.at("source_sha256") != sources.at(key).at("sha256") ||
++                value.at("source_sha256") != logical.at("sha256") ||
++                value.at("cell") != spec.at("cell") || value.at("pivot") != spec.at("pivot") ||
++                value.at("cell") != logical.at("cell") || value.at("pivot") != logical.at("pivot")) return false;
++            const int w = spec.at("cell").at(0).get<int>(), h = spec.at("cell").at(1).get<int>();
++            const auto artifact = value.at("artifact").get<std::string>();
++            const auto found = artifacts.find(artifact);
++            if (found == artifacts.end() || w <= 0 || h <= 0) return false;
++            const auto count = std::max<size_t>(1, spec.at("times").size());
++            if (value.at("frames").size() != count) return false;
++            Clip clip{artifact, {}};
++            for (const auto &frame : value.at("frames")) {
++                const auto &r = frame.at("rect"), &o = frame.at("offset");
++                const int x = r.at(0).get<int>(), y = r.at(1).get<int>();
++                const int fw = r.at(2).get<int>(), fh = r.at(3).get<int>();
++                const int ox = o.at(0).get<int>(), oy = o.at(1).get<int>();
++                if (x < 0 || y < 0 || ox < 0 || oy < 0 || fw <= 0 || fh <= 0 ||
++                    int64_t(x) + fw > found->second.width || int64_t(y) + fh > found->second.height ||
++                    int64_t(ox) + fw > w || int64_t(oy) + fh > h) return false;
++                clip.frames.push_back({{float(x), float(y), float(fw), float(fh)}, float(ox), float(oy)});
++            }
++            clips.emplace(key, std::move(clip));
++        }
++        root_ = root;
++        artifacts_ = std::move(artifacts);
++        clips_ = std::move(clips);
++        return true;
++    } catch (const nlohmann::json::exception &) { return false; }
++}
++
++bool CompiledAssets::has(const std::string &clip) const { return clips_.find(clip) != clips_.end(); }
++
++const CompiledAssets::Frame *CompiledAssets::frame(const std::string &clip, unsigned index) const {
++    const auto it = clips_.find(clip);
++    if (it == clips_.end() || index >= it->second.frames.size()) return nullptr;
++    return &it->second.frames[index];
++}
++
++SDL_Surface *CompiledAssets::surface(const std::string &clip) const {
++    const auto it = clips_.find(clip);
++    if (it == clips_.end()) return nullptr;
++    const auto &artifact = artifacts_.at(it->second.artifact);
++    size_t length = 0;
++    void *raw = nullptr;
++#ifdef DD_PRESENTATION_TRACE
++    { p6::Span read("read", clip); raw = SDL_LoadFile((root_ + "/images/" + artifact.hash + ".png").c_str(), &length); read.bytes(length); }
++#else
++    raw = SDL_LoadFile((root_ + "/images/" + artifact.hash + ".png").c_str(), &length);
++#endif
++    Bytes bytes(raw);
++    if (!bytes) return nullptr;
++    {
++#ifdef DD_PRESENTATION_TRACE
++        p6::Span verify("verify", clip, length);
++#endif
++        if (!matches(bytes.get(), length, artifact.hash)) return nullptr;
++    }
++    SDL_Surface *result = nullptr;
++    {
++#ifdef DD_PRESENTATION_TRACE
++        p6::Span decode("decode", clip, length);
++#endif
++        SDL_IOStream *io = SDL_IOFromConstMem(bytes.get(), length);
++        if (io) result = SDL_LoadPNG_IO(io, true);
++    }
++    if (result && (result->w != artifact.width || result->h != artifact.height)) {
++        SDL_DestroySurface(result);
++        return nullptr;
++    }
++    return result;
++}
+diff --git a/root/native/presentation/compiled_assets.hpp b/root/native/presentation/compiled_assets.hpp
+new file mode 100644
+index 0000000..ac8aeed
+--- /dev/null
++++ b/root/native/presentation/compiled_assets.hpp
+@@ -0,0 +1,25 @@
++#pragma once
++
++#include <SDL3/SDL.h>
++#include <string>
++#include <unordered_map>
++#include <vector>
++#include "json.hpp"
++
++// Optional proof-package resources. Geometry is relative to the canonical
++// logical frame; the evaluator remains the authority for pose and timing.
++class CompiledAssets {
++public:
++    struct Frame { SDL_FRect source; float x, y; };
++    bool load(const std::string &art_root, const nlohmann::json &catalog);
++    bool has(const std::string &clip) const;
++    const Frame *frame(const std::string &clip, unsigned index) const;
++    SDL_Surface *surface(const std::string &clip) const;
++
++private:
++    struct Artifact { std::string hash; int width, height; };
++    struct Clip { std::string artifact; std::vector<Frame> frames; };
++    std::string root_;
++    std::unordered_map<std::string, Artifact> artifacts_;
++    std::unordered_map<std::string, Clip> clips_;
++};
+diff --git a/root/native/presentation/scene_renderer.cpp b/root/native/presentation/scene_renderer.cpp
+index 018e333..175c134 100644
+--- a/root/native/presentation/scene_renderer.cpp
++++ b/root/native/presentation/scene_renderer.cpp
+@@ -7,6 +7,7 @@
+ #include "../tests_game/p6_trace.hpp"
+ #endif
+ #ifdef DD_PRESENTATION_PROOF
++#include "compiled_assets.hpp"
+ #include "portable_scene.hpp"
+ #include <limits>
+ #endif
+@@ -52,7 +53,11 @@ bool SceneRenderer::load() {
+     if (skip_proof_) return catalog_.contains("scenes") && catalog_.contains("clips");
+ #endif
+     auto proof = std::make_unique<PortableScene>();
+-    if (proof->load(root_ + "/../presentation-proof/bundle.json")) proof_ = std::move(proof);
++    if (proof->load(root_ + "/../presentation-proof/bundle.json")) {
++        proof_ = std::move(proof);
++        auto compiled = std::make_unique<CompiledAssets>();
++        if (compiled->load(root_, catalog_)) compiled_ = std::move(compiled);
++    }
+     else SDL_Log("Portable presentation unavailable; retaining the existing renderer.");
+ #endif
+     return catalog_.contains("scenes") && catalog_.contains("clips");
+@@ -64,18 +69,42 @@ void SceneRenderer::reset() {
+     bytes_ = 0;
+     scene_.clear();
+ #ifdef DD_PRESENTATION_PROOF
+-    prepared_generation_ = 0; markers_.clear();
++    prepared_generation_ = 0; markers_.clear(); failed_compiled_.clear();
+ #endif
+ }
+ 
+ #ifdef DD_PRESENTATION_PROOF
++SDL_Texture *SceneRenderer::proof_texture(const std::string &clip) {
++    if (!compiled_ || !compiled_->has(clip) || failed_compiled_.count(clip)) return texture(clip);
++    const std::string key = "r2:" + clip;
++    auto found = textures_.find(key);
++    if (found != textures_.end()) { found->second.used = frame_; return found->second.ptr; }
++    SDL_Surface *surface = compiled_->surface(clip);
++    const uint64_t bytes = surface ? uint64_t(surface->w) * surface->h * 4 : 0;
++#ifdef DD_PRESENTATION_TRACE
++    p6::Span upload("upload", clip, bytes);
++#endif
++    SDL_Texture *image = surface ? SDL_CreateTextureFromSurface(renderer_, surface) : nullptr;
++    if (surface) SDL_DestroySurface(surface);
++    if (!image) {
++        failed_compiled_.insert(clip);
++        SDL_Log("Compiled artwork unavailable; retaining canonical clip: %s", clip.c_str());
++        return texture(clip);
++    }
++    SDL_SetTextureBlendMode(image, SDL_BLENDMODE_BLEND);
++    SDL_SetTextureScaleMode(image, SDL_SCALEMODE_LINEAR);
++    bytes_ += bytes;
++    textures_.emplace(key, Texture{image, bytes, frame_});
++    return image;
++}
++
+ bool SceneRenderer::prepare_proof_textures() {
+     if (!proof_) return false;
+     if (prepared_generation_ == proof_->generation()) return true;
+ #ifdef DD_PRESENTATION_TRACE
+     p6::Span preparing("textures.prepare");
+ #endif
+-    for (const auto &clip : proof_->dependencies()) if (!texture(clip)) return false;
++    for (const auto &clip : proof_->dependencies()) if (!proof_texture(clip)) return false;
+     prepared_generation_ = proof_->generation();
+     return true;
+ }
+@@ -157,7 +186,7 @@ bool SceneRenderer::draw_proof(uint64_t time_ms, uint64_t beat_ms, const std::st
+         const char *name = proof_->clip(p.clip);
+         if (!name || !catalog_.at("clips").contains(name)) return false;
+         const auto &spec = catalog_.at("clips").at(name);
+-        SDL_Texture *image = texture(name);
++        SDL_Texture *image = proof_texture(name);
+         if (!image) return false;
+         const float w = spec.at("cell").at(0).get<float>(), h = spec.at("cell").at(1).get<float>();
+         const unsigned columns = spec.at("columns").get<unsigned>();
+@@ -171,7 +200,15 @@ bool SceneRenderer::draw_proof(uint64_t time_ms, uint64_t beat_ms, const std::st
+         }
+ #endif
+         SDL_SetTextureAlphaMod(image, Uint8(255 * std::clamp(p.opacity, 0.0, 1.0)));
+-        if (!SDL_RenderTexture(renderer_, image, &src, &dst)) return false;
++        SDL_FRect drawn = dst;
++        if (compiled_ && textures_.count(std::string("r2:") + name)) {
++            const auto *f = compiled_->frame(name, p.frame);
++            if (!f) return false;
++            const float sx = dst.w / w, sy = dst.h / h;
++            src = f->source;
++            drawn = {dst.x + f->x * sx, dst.y + f->y * sy, src.w * sx, src.h * sy};
++        }
++        if (!SDL_RenderTexture(renderer_, image, &src, &drawn)) return false;
+         if (combat && !proof_->playing() && proof_->actor(id)) {
+             const float x = dst.x + spec.at("pivot").at(0).get<float>() * dst.w / w;
+             const float y = dst.y + spec.at("pivot").at(1).get<float>() * dst.h / h;
+@@ -295,8 +332,9 @@ void SceneRenderer::trim() {
+         for (auto it = textures_.begin(); it != textures_.end(); ++it) {
+             if (it->second.used == frame_ || !it->second.ptr) continue;
+ #ifdef DD_PRESENTATION_PROOF
++            const std::string clip = it->first.compare(0, 3, "r2:") == 0 ? it->first.substr(3) : it->first;
+             if (proof_ && prepared_generation_ == proof_->generation() &&
+-                std::find(proof_->dependencies().begin(), proof_->dependencies().end(), it->first) != proof_->dependencies().end()) continue;
++                std::find(proof_->dependencies().begin(), proof_->dependencies().end(), clip) != proof_->dependencies().end()) continue;
+ #endif
+             if (oldest == textures_.end() || it->second.used < oldest->second.used) oldest = it;
+         }
+diff --git a/root/native/presentation/scene_renderer.hpp b/root/native/presentation/scene_renderer.hpp
+index a7b8028..e05217e 100644
+--- a/root/native/presentation/scene_renderer.hpp
++++ b/root/native/presentation/scene_renderer.hpp
+@@ -6,8 +6,10 @@
+ #include <unordered_map>
+ #ifdef DD_PRESENTATION_PROOF
+ #include <memory>
++#include <unordered_set>
+ #include <vector>
+ class PortableScene;
++class CompiledAssets;
+ #endif
+ #ifdef DD_PRESENTATION_BENCHMARK
+ #include "dd_present.h"
+@@ -63,10 +65,13 @@ private:
+     uint64_t frame_ = 0, bytes_ = 0;
+     double max_upload_ms_ = 0;
+ #ifdef DD_PRESENTATION_PROOF
++    SDL_Texture *proof_texture(const std::string &clip);
+     bool prepare_proof_textures();
+     bool draw_proof(uint64_t time_ms, uint64_t beat_ms, const std::string &target, bool combat);
+     struct Marker { std::string id; SDL_FRect rect; };
+     std::unique_ptr<PortableScene> proof_;
++    std::unique_ptr<CompiledAssets> compiled_;
++    std::unordered_set<std::string> failed_compiled_;
+     std::vector<Marker> markers_;
+     uint64_t prepared_generation_ = 0;
+ #ifdef DD_GAME_SMOKE
+diff --git a/root/native/runtime/dd_sha256.c b/root/native/runtime/dd_sha256.c
+index 8404c5d..1fb9b31 100644
+--- a/root/native/runtime/dd_sha256.c
++++ b/root/native/runtime/dd_sha256.c
+@@ -2,3 +2,26 @@
+ #include <stdint.h>
+ #include <string.h>
+ #include "lib/crypto-algorithms/sha256.c"
++#ifdef _WIN32
++int dd_sha256_platform(const void *data, size_t length, unsigned char digest[32]);
++#endif
++
++void dd_sha256_hex(const void *data, size_t length, char output[65]) {
++    static const char hex[] = "0123456789abcdef";
++    BYTE digest[SHA256_BLOCK_SIZE];
++    int hashed = 0;
++#ifdef _WIN32
++    hashed = dd_sha256_platform(data, length, digest);
++#endif
++    if (!hashed) {
++        CRYAL_SHA256_CTX context;
++        sha256_init(&context);
++        sha256_update(&context, (const BYTE *)data, length);
++        sha256_final(&context, digest);
++    }
++    for (size_t i = 0; i < sizeof(digest); ++i) {
++        output[i * 2] = hex[digest[i] >> 4];
++        output[i * 2 + 1] = hex[digest[i] & 15];
++    }
++    output[64] = '\0';
++}
+diff --git a/root/native/runtime/dd_sha256.h b/root/native/runtime/dd_sha256.h
+new file mode 100644
+index 0000000..f39efa7
+--- /dev/null
++++ b/root/native/runtime/dd_sha256.h
+@@ -0,0 +1,10 @@
++#pragma once
++#include <stddef.h>
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++void dd_sha256_hex(const void *data, size_t length, char output[65]);
++#ifdef __cplusplus
++}
++#endif
+diff --git a/root/native/runtime/dd_sha256_platform.c b/root/native/runtime/dd_sha256_platform.c
+new file mode 100644
+index 0000000..9118db7
+--- /dev/null
++++ b/root/native/runtime/dd_sha256_platform.c
+@@ -0,0 +1,9 @@
++#include <limits.h>
++#include <stddef.h>
++#include <windows.h>
++#include <bcrypt.h>
++
++int dd_sha256_platform(const void *data, size_t length, unsigned char digest[32]) {
++    if (length > ULONG_MAX) return 0;
++    return BCryptHash(BCRYPT_SHA256_ALG_HANDLE, NULL, 0, (PUCHAR)data, (ULONG)length, digest, 32) >= 0;
++}
+diff --git a/root/native/tests_game/presentation_benchmark.cpp b/root/native/tests_game/presentation_benchmark.cpp
+index 0880e03..26da6dd 100644
+--- a/root/native/tests_game/presentation_benchmark.cpp
++++ b/root/native/tests_game/presentation_benchmark.cpp
+@@ -1,5 +1,6 @@
+ #include "scene_renderer.hpp"
+ #include "p6_trace.hpp"
++#include "dd_sha256.h"
+ 
+ #include <algorithm>
+ #include <fstream>
+@@ -11,6 +12,7 @@
+ #include <d3d11.h>
+ #include <dxgi1_2.h>
+ #include <psapi.h>
++extern "C" int dd_sha256_platform(const void *, size_t, unsigned char *);
+ #endif
+ 
+ namespace {
+@@ -57,9 +59,86 @@ Json renderer_device(SDL_Renderer *renderer) {
+ #endif
+     return nullptr;
+ }
++
++// R2 build-time experiments only. Raw surfaces borrow the loaded buffer until
++// the texture and surface have both been destroyed.
++int measure_r2(const char *manifest) {
++    std::ifstream input(manifest, std::ios::binary);
++    Json assets;
++    try { input >> assets; } catch (const Json::exception &) { return 2; }
++    if (!assets.is_array() || !SDL_Init(SDL_INIT_VIDEO)) return 2;
++    SDL_Window *window = SDL_CreateWindow("R2 asset probe", 1280, 720, SDL_WINDOW_HIDDEN);
++    SDL_Renderer *renderer = window ? SDL_CreateRenderer(window, nullptr) : nullptr;
++    if (!renderer) {
++        if (window) SDL_DestroyWindow(window);
++        SDL_Quit();
++        return 3;
++    }
++    p6::start("");
++    int result = 0;
++    try {
++        for (const auto &asset : assets) {
++            const auto key = asset.at("key").get<std::string>();
++            const auto path = asset.at("path").get<std::string>();
++            const auto format = asset.at("format").get<std::string>();
++            const int width = asset.at("width").get<int>(), height = asset.at("height").get<int>();
++            if (width <= 0 || height <= 0 || width > 16384 || height > 16384 ||
++                (format != "png" && format != "rgba")) { result = 2; break; }
++            size_t size = 0;
++            void *bytes = nullptr;
++            { p6::Span read("read", key); bytes = SDL_LoadFile(path.c_str(), &size); read.bytes(size); }
++            if (!bytes) { result = 4; break; }
++            SDL_Surface *surface = nullptr;
++            {
++                p6::Span decode("decode", key, size);
++                if (format == "rgba" && size == uint64_t(width) * height * 4) {
++                    surface = SDL_CreateSurfaceFrom(width, height, SDL_PIXELFORMAT_RGBA32, bytes, width * 4);
++                } else if (format == "png") {
++                    SDL_IOStream *io = SDL_IOFromConstMem(bytes, size);
++                    if (io) surface = SDL_LoadPNG_IO(io, true);
++                }
++            }
++            if (!surface || surface->w != width || surface->h != height) {
++                if (surface) SDL_DestroySurface(surface);
++                SDL_free(bytes);
++                result = 4; break;
++            }
++            SDL_Texture *texture = nullptr;
++            { p6::Span upload("upload", key, uint64_t(width) * height * 4);
++              texture = SDL_CreateTextureFromSurface(renderer, surface); }
++            if (texture) SDL_DestroyTexture(texture);
++            SDL_DestroySurface(surface);
++            SDL_free(bytes);
++            if (!texture) { result = 4; break; }
++        }
++    } catch (const Json::exception &) { result = 2; }
++    if (!result) std::cout << Json{{"trace", p6::rows}, {"device", renderer_device(renderer)}}.dump() << '\n';
++    SDL_DestroyRenderer(renderer);
++    SDL_DestroyWindow(window);
++    SDL_Quit();
++    return result;
++}
+ }
+ 
+ int main(int argc, char **argv) {
++#ifdef _WIN32
++    if (argc == 3 && std::string(argv[1]) == "--hash-r2") {
++        size_t length = 0;
++        void *data = SDL_LoadFile(argv[2], &length);
++        if (!data) return 2;
++        unsigned char digest[32];
++        const auto start = SDL_GetPerformanceCounter();
++        const bool platform = dd_sha256_platform(data, length, digest) != 0;
++        const auto middle = SDL_GetPerformanceCounter();
++        char hex[65]; dd_sha256_hex(data, length, hex);
++        const auto end = SDL_GetPerformanceCounter();
++        SDL_free(data);
++        std::cout << Json{{"platform", platform}, {"bytes", length}, {"digest", hex},
++                          {"platform_ms", ms(middle - start)}, {"hash_ms", ms(end - middle)}}.dump() << '\n';
++        return platform ? 0 : 3;
++    }
++#endif
++    if (argc == 3 && std::string(argv[1]) == "--measure-r2") return measure_r2(argv[2]);
+     std::string data, fixture, mode = "proof", capture, case_name = "branoc";
+     int seconds = 60, width = 1280, height = 720, sample_ms = 0;
+     float shift_actor_px = 0;
+diff --git a/root/tests_graphics/p6_startup.mjs b/root/tests_graphics/p6_startup.mjs
+index 5dd2aae..f888d31 100644
+--- a/root/tests_graphics/p6_startup.mjs
++++ b/root/tests_graphics/p6_startup.mjs
+@@ -110,14 +110,15 @@ async function trial(arm, instrument, fault="") {
+   await page.goto(url);
+   const navigationMs=performance.now()-navigationStart;
+   const launchToDispatch=performance.now()-processStart;
+-  const result=await page.evaluate(async({arm,instrument,test,event})=>{
++  const result=await page.evaluate(async({arm,instrument,test,event,compiled})=>{
+     const p=window.__p6, stage=document.querySelector("#stage"), diagnostics=[];
+     p.begin(); let scene, runtime;
+     if (arm==="proof" || arm==="frozen-proof") {
+       const prefix=arm==="frozen-proof"?"/control":"";
+       const mod=await p.asyncSpan("module.import",()=>import(`${prefix}/woodland/presentation_wasm.mjs`));
+       let loading;
+-      const promise=p.asyncSpan("runtime.load",()=>loading=mod.loadPresentation(new URL(arm==="frozen-proof"?"/control-proof/":"/presentation-proof/",location.href)))
++      const compiledAssets=arm==="proof" && compiled;
++      const promise=p.asyncSpan("runtime.load",()=>loading=mod.loadPresentation(new URL(arm==="frozen-proof"?"/control-proof/":"/presentation-proof/",location.href),undefined,{compiledAssets}))
+         .then(rt=>{
+           runtime=rt;
+           return {...rt,createPlan(input) {
+@@ -132,6 +133,7 @@ async function trial(arm, instrument, fault="") {
+             }};
+           }};
+         });
++      promise.compiledAssets=compiledAssets;
+       scene=mod.createPresentationScene(stage,test.actors,test.sceneId,promise,d=>diagnostics.push(d));
+     } else {
+       const mod=await p.asyncSpan("module.import",()=>import(arm==="frozen-legacy"?"/control/woodland/scene.mjs":"/woodland/scene.mjs"));
+@@ -154,7 +156,7 @@ async function trial(arm, instrument, fault="") {
+     return {arm,instrument,ready_ms:ready,first_pose_ms:pose,feedback_ms:feedbackTime,action_complete_ms:complete-actionStart,layers,feedback,
+       injected:p.injected,rows:p.rows,resources:performance.getEntriesByType("resource").map(r=>({
+         name:r.name,transfer:r.transferSize,body:r.decodedBodySize,start_ms:r.startTime,end_ms:r.responseEnd}))};
+-  },{arm,instrument,test,event});
++  },{arm,instrument,test,event,compiled:flags.includes("--compiled-assets")});
+   assert.deepEqual(errors,[]); assert.equal(result.feedback,1);
+   result.requests=requests.slice(offset); result.fault=fault;
+   result.navigation_ms=navigationMs; result.process_launch_ms=launchMs;
+diff --git a/root/web/play/woodland/presentation_wasm.mjs b/root/web/play/woodland/presentation_wasm.mjs
+index bb4a217..ab96197 100644
+--- a/root/web/play/woodland/presentation_wasm.mjs
++++ b/root/web/play/woodland/presentation_wasm.mjs
+@@ -45,8 +45,41 @@ export async function preloadPresentationGlue(base, signal) {
+   return importVerified(await verified(new URL("present.mjs",base),digest,signal),digest);
+ }
+ 
++function validateCompiled(manifest, bundle, bundleHash) {
++  const hash = value => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
++  const integer = value => Number.isSafeInteger(value) && value >= 0;
++  if (manifest.schema !== 1 || manifest.bundle_sha256 !== bundleHash ||
++      Object.keys(manifest.clips).length !== Object.keys(bundle.clips).length) throw Error("Invalid compiled assets");
++  for (const [key, logical] of Object.entries(bundle.clips)) {
++    const clip = manifest.clips[key], artifact = manifest.artifacts[clip?.artifact];
++    if (!clip || !hash(clip.artifact) || !artifact || artifact.path !== `images/${clip.artifact}.png` ||
++        clip.source_sha256 !== logical.sha256 || JSON.stringify(clip.cell) !== JSON.stringify(logical.cell) ||
++        JSON.stringify(clip.pivot) !== JSON.stringify(logical.pivot) ||
++        !Array.isArray(artifact.size) || artifact.size.length !== 2 ||
++        artifact.size.some(n => !integer(n) || !n || n > 16384) ||
++        !Array.isArray(clip.frames) || clip.frames.length !== (logical.ends.length || 1))
++      throw Error(`Invalid compiled clip: ${key}`);
++    for (const {rect, offset} of clip.frames) {
++      if (!Array.isArray(rect) || rect.length !== 4 || rect.some(n => !integer(n)) ||
++          !Array.isArray(offset) || offset.length !== 2 || offset.some(n => !integer(n)))
++        throw Error(`Invalid compiled frame: ${key}`);
++      const [x,y,w,h] = rect, [ox,oy] = offset;
++      if (!w || !h || x+w > artifact.size[0] || y+h > artifact.size[1] ||
++          ox+w > logical.cell[0] || oy+h > logical.cell[1]) throw Error(`Invalid compiled bounds: ${key}`);
++    }
++  }
++  return manifest;
++}
++
++// Compiled assets are an explicit experiment, never the default presentation.
++export function loadPresentation(base = new URL("../presentation-proof/", import.meta.url), signal, options = {}) {
++  const loading = loadPresentationPackage(base, signal, !!options.compiledAssets);
++  loading.compiledAssets = !!options.compiledAssets;
++  return loading;
++}
++
+ // One module and bundle per host; plans and their cursors are explicitly released.
+-export async function loadPresentation(base = new URL("../presentation-proof/", import.meta.url), signal) {
++async function loadPresentationPackage(base, signal, useCompiled) {
+   base = new URL(base);
+   const manifest = parse(await fetchBytes(new URL("manifest.json", base), signal));
+   if (manifest.schema !== 1 || manifest.sdk !== "7.0.5") throw Error("Unsupported presentation package");
+@@ -66,6 +99,13 @@ export async function loadPresentation(base = new URL("../presentation-proof/",
+   if (bundle.schema !== 1) throw Error("Unsupported presentation bundle");
+   for (const [key, clip] of Object.entries(bundle.clips))
+     if (assets[key]?.sha256 !== clip.sha256) throw Error(`Invalid presentation asset: ${key}`);
++  let compiledAssets = null;
++  if (useCompiled) {
++    const digest = manifest.compiled_assets_sha256;
++    if (typeof digest !== "string" || !/^[a-f0-9]{64}$/.test(digest)) throw Error("Missing compiled asset manifest");
++    compiledAssets = validateCompiled(parse(await verified(new URL("compiled-assets/manifest.json",base),digest,signal)),
++      bundle, manifest.files["bundle.json"]);
++  }
+   const {default:createModule}=await importVerified(glueBytes,manifest.files["present.mjs"]);
+   const module = await createModule({instantiateWasm(imports, receive) {
+     const instance=new WebAssembly.Instance(wasm, imports); receive(instance, wasm); return instance.exports;
+@@ -154,7 +194,8 @@ export async function loadPresentation(base = new URL("../presentation-proof/",
+       },
+     };
+   }
+-  return {bundle,assets,createPlan,
++  return {bundle,assets,compiledAssets,createPlan,
++    compiledImageUrl: path => new URL(`compiled-assets/${path}`,base),
+     memoryBytes:()=>module.HEAPU8.byteLength,
+     dispose() { closed=true; release(); },
+   };
+@@ -165,6 +206,7 @@ export function createPacketPainter(viewport, runtime, images = new Map()) {
+   const world=document.createElement("div"); world.className="woodland-world";
+   world.setAttribute("aria-hidden","true"); viewport.prepend(world);
+   const layers=new Map();
++  const compiledImages=new Map(), urls=new Set(), controller=new AbortController();
+   let disposed=false;
+   const adjust=()=>{
+     const w=viewport.clientWidth,h=viewport.clientHeight, factor=Math.min(w/(1920*.9),h/1080);
+@@ -177,6 +219,29 @@ export function createPacketPainter(viewport, runtime, images = new Map()) {
+   async function ensure(keys) {
+     await Promise.all([...new Set(keys)].filter(Boolean).map(key=>{
+       if (images.has(key)) return images.get(key);
++      const compiled=runtime.compiledAssets?.clips[key];
++      if (compiled) {
++        let ready=compiledImages.get(compiled.artifact);
++        if (!ready) {
++          const artifact=runtime.compiledAssets.artifacts[compiled.artifact];
++          ready=(async()=>{
++            const bytes=await verified(runtime.compiledImageUrl(artifact.path),compiled.artifact,controller.signal);
++            if (disposed) throw Error("Presentation painter is closed");
++            const url=URL.createObjectURL(new Blob([bytes],{type:"image/png"})); urls.add(url);
++            try {
++              const image=new Image(); image.decoding="async"; image.src=url;
++              await image.decode();
++              if (disposed || image.naturalWidth!==artifact.size[0] || image.naturalHeight!==artifact.size[1])
++                throw Error("Invalid compiled image");
++              return image;
++            } catch (error) { URL.revokeObjectURL(url); urls.delete(url); throw error; }
++          })();
++          compiledImages.set(compiled.artifact,ready);
++          ready.catch(()=>compiledImages.delete(compiled.artifact));
++        }
++        images.set(key,ready);
++        return ready;
++      }
+       const asset=runtime.assets[key]; if (!asset) throw Error(`Unsupported clip: ${key}`);
+       const image=new Image(); image.decoding="async"; image.src=artUrl(asset.path);
+       const ready=image.decode().then(()=>image).catch(error=>{images.delete(key);throw error;});
+@@ -206,10 +271,13 @@ export function createPacketPainter(viewport, runtime, images = new Map()) {
+         layer.replaceChildren(image); layer.dataset.clip=p.clip;
+       }
+       const c=runtime.bundle.clips[p.clip], [w,h]=c.cell;
+-      const style=`width:${w}px;height:${h}px;z-index:${p.order};opacity:${p.opacity};`+
+-        `transform:translate(${p.x}px,${p.y}px) scale(${p.width/w},${p.height/h});`;
++      const frame=runtime.compiledAssets?.clips[p.clip]?.frames[p.frame];
++      const [x,y,fw,fh]=frame ? frame.rect : [p.frame%c.columns*w,Math.floor(p.frame/c.columns)*h,w,h];
++      const [ox,oy]=frame ? frame.offset : [0,0], sx=p.width/w, sy=p.height/h;
++      const style=`width:${fw}px;height:${fh}px;z-index:${p.order};opacity:${p.opacity};`+
++        `transform:translate(${p.x+ox*sx}px,${p.y+oy*sy}px) scale(${sx},${sy});`;
+       if (layer.dataset.paint!==style) { layer.style.cssText=style; layer.dataset.paint=style; }
+-      const offset=`translate(${-(p.frame%c.columns)*w}px,${-Math.floor(p.frame/c.columns)*h}px)`;
++      const offset=`translate(${-x}px,${-y}px)`;
+       if (layer.firstChild.style.transform!==offset) layer.firstChild.style.transform=offset;
+     }
+     for (const [id,layer] of layers) if (!visible.has(id)) {layer.remove();layers.delete(id);}
+@@ -217,7 +285,10 @@ export function createPacketPainter(viewport, runtime, images = new Map()) {
+   return {prepare,paint,
+     dispose() {
+       if (disposed) return;
+-      disposed=true; observer.disconnect(); layers.clear(); decoded.clear(); images.clear(); world.remove();
++      disposed=true; controller.abort(); observer.disconnect(); layers.clear(); decoded.clear(); images.clear();
++      compiledImages.clear(); world.remove();
++      for (const url of urls) URL.revokeObjectURL(url);
++      urls.clear();
+       for (const key of ["left","top","width","height"]) viewport.style.removeProperty(`--world-${key}`);
+     },
+   };
+@@ -282,7 +353,7 @@ export function createPresentationScene(viewport, actors, sceneId, runtimePromis
+       try {
+         // Decode the first scene while the module and bundle are loading.
+         const scene=catalog.scenes[sceneId];
+-        if (scene) {
++        if (scene && !runtimePromise.compiledAssets) {
+           const keys=[...scene.before,...scene.after].map(layer=>layer.clip)
+             .concat(roster.map(a=>catalog.actors[a.content_id]?.[a.alive?"idle":"down"]));
+           for (const key of new Set(keys.filter(Boolean))) {
