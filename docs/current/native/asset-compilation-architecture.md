@@ -113,3 +113,21 @@ Use per-resource identity and actual first-use dependencies to distinguish immed
 Build-time pixel preparation, deterministic resource manifests, resource identity, dependency scheduling, budgets and lifetime interfaces are candidates for later 404 Engine extraction. Dungeon Drifters owns authored artwork, gameplay event interpretation, content bindings and visual acceptance. Platform hosts own renderer resources and native services.
 
 Do not extract a new engine or introduce an editor as part of this work. Validate the pipeline within Dungeon Drifters first; broader reuse remains subject to a second consumer.
+
+## Resource policy and architectural invariants
+
+Gameplay authority, shared presentation evaluation and semantics, timely
+preparation, predictable playback, valid ownership, bounded memory, correct
+disposal, no unintended accumulation and cross-platform functionality remain
+architectural requirements. Hard budgets, soft gates, lookahead, concurrency,
+retention and eviction parameters are configurable host policies. Establish
+them with representative workloads and measured platform capabilities rather
+than treating one experimental ceiling as a universal engine constraint.
+
+Browser, Windows, Android and future consoles may use different budgets.
+Account separately for visible working sets, preparation overlap, process and
+GPU overhead, and operating headroom. The Dungeon Approach alone cannot
+establish the final campaign budget. Historical qualification thresholds and
+production defaults remain in force until explicitly replaced by qualified
+values. See [P6 R4 budget isolation](p6-r4-resource-budget-isolation.md) for the
+single-action 512 MiB experiment and its limits.

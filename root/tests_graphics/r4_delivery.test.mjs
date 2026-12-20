@@ -48,6 +48,17 @@ const choose=(queue,uses,policy="deadline")=>selectPresentationUses(uses,new Set
   {policy,budget:queue.budget,origin:100,elapsed:0,queue});
 const lease=(queue,n)=>queue.acquire({...n,priority:0,deadline:0});
 
+test("an increased hard budget can retain the exact original absolute soft gate",()=>{
+  const MiB=1024*1024,softLimit=256*MiB*.72;
+  assert.equal(softLimit,193273528.32);
+  const uses=[use("visible",Math.floor(softLimit),0),use("next",1,900)];
+  const select=budget=>selectPresentationUses(uses,new Set(["visible"]),
+    {policy:"visible",budget,softLimit,origin:0,elapsed:0,queue:null});
+  assert.deepEqual(select(256*MiB).selected.map(n=>n.key),["visible"]);
+  assert.deepEqual(select(512*MiB).selected,select(256*MiB).selected);
+  uses[0].bytes--;assert.deepEqual(select(512*MiB).selected.map(n=>n.key),["visible","next"]);
+});
+
 test("only the earliest imminent use may cross the soft gate",()=>{
   const queue=new DeadlineQueue({budget:100,load:async key=>key});
   const uses=[use("visible",60,0),use("first",25,200,10),use("second",10,300)];

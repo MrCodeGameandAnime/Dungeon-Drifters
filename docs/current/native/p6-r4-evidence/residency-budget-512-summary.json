@@ -1,0 +1,1015 @@
+{
+  "schema": 1,
+  "traceHashes": {
+    "old": "789cce4e16319e8fbc33a1abe308a9308cb840687d982c020a578ef0abc0aa57",
+    "candidate": "507d06058834b68eb617e1bc986976caf7c48667c924d85e565d9f8cb9ebadb3"
+  },
+  "matched": {
+    "browser": true,
+    "viewport": true,
+    "seed": true,
+    "proof": true,
+    "overlay": true
+  },
+  "sourceChanges": [
+    "web/play/woodland/presentation_delivery.mjs",
+    "tests_graphics/r4_browser_residency.mjs",
+    "tests_graphics/r4_budget_memory.mjs"
+  ],
+  "configuration": [
+    {
+      "policy": "deadline",
+      "hardBytes": 536870912,
+      "softBytes": 193273528.32
+    },
+    {
+      "policy": "deadline",
+      "hardBytes": 536870912,
+      "softBytes": 193273528.32
+    }
+  ],
+  "old": {
+    "firstPoseMs": 118.7,
+    "lastCompletionMs": 14640.6,
+    "activeHoldCount": 3,
+    "maxActiveHoldMs": 149,
+    "holdsOver33_4": 3,
+    "peakLogicalBytes": 267383651,
+    "peakLogicalMiB": 255,
+    "fallbacks": 0,
+    "openingHolds": [
+      {
+        "plan": 6,
+        "atMs": 31.4,
+        "ms": 87.3
+      },
+      {
+        "plan": 7,
+        "atMs": 3125.6,
+        "ms": 142.8
+      },
+      {
+        "plan": 8,
+        "atMs": 7825.8,
+        "ms": 160.6
+      },
+      {
+        "plan": 9,
+        "atMs": 10443,
+        "ms": 126.5
+      }
+    ],
+    "firstUseMisses": 2,
+    "framePacing": {
+      "preInputMedianMs": 16.7,
+      "preInputSamples": 60,
+      "duringSamples": 877,
+      "medianMs": 16.7,
+      "p95Ms": 16.9,
+      "maxMs": 50,
+      "longTasks": []
+    }
+  },
+  "candidate": {
+    "firstPoseMs": 118,
+    "lastCompletionMs": 14206.9,
+    "activeHoldCount": 0,
+    "maxActiveHoldMs": 0,
+    "holdsOver33_4": 0,
+    "peakLogicalBytes": 534048661,
+    "peakLogicalMiB": 509.3,
+    "fallbacks": 0,
+    "openingHolds": [
+      {
+        "plan": 6,
+        "atMs": 30.4,
+        "ms": 87.5
+      },
+      {
+        "plan": 7,
+        "atMs": 3125.8,
+        "ms": 183.6
+      },
+      {
+        "plan": 8,
+        "atMs": 7575,
+        "ms": 93.9
+      },
+      {
+        "plan": 9,
+        "atMs": 10125.2,
+        "ms": 91.8
+      }
+    ],
+    "firstUseMisses": 0,
+    "framePacing": {
+      "preInputMedianMs": 16.7,
+      "preInputSamples": 60,
+      "duringSamples": 848,
+      "medianMs": 16.7,
+      "p95Ms": 16.9,
+      "maxMs": 33.3,
+      "longTasks": []
+    }
+  },
+  "matchedPriorHolds": [
+    {
+      "plan": 7,
+      "key": "5fba4a786fc575c79c955c38872dd48a8ac4bbecfceaa1cdb6c9f6281861e9ab",
+      "clips": [
+        "goblin_lord-iron_decree"
+      ],
+      "old": {
+        "readyAtFirstUse": false,
+        "readyForMatchedUse": false,
+        "deadlineMs": 4548.4,
+        "referenceMs": 4548.4,
+        "referenceBasis": "first-use deadline",
+        "requestMs": 4557.2,
+        "requestLeadMs": -8.8,
+        "admissionMs": 4557.9,
+        "queueMs": 0.7,
+        "readyMs": 4706,
+        "readyLeadMs": -157.6,
+        "preparationMs": 148.8,
+        "fetchMs": 50.9,
+        "verifyMs": 15.6,
+        "decodeMs": 78.7,
+        "selection": {
+          "atMs": 3807.4,
+          "leadMs": 742,
+          "reason": "hard-budget",
+          "room": {
+            "fits": false,
+            "required": 300664822,
+            "available": 82585919,
+            "additional": 114815285,
+            "reclaimable": 50198049,
+            "charged": 236047586,
+            "budget": 268435456
+          }
+        },
+        "lastEvictionMs": null,
+        "holdMs": [
+          149
+        ]
+      },
+      "candidate": {
+        "readyAtFirstUse": true,
+        "readyForMatchedUse": true,
+        "deadlineMs": 4589.4,
+        "referenceMs": 4589.4,
+        "referenceBasis": "first-use deadline",
+        "requestMs": 3840.3,
+        "requestLeadMs": 749.1,
+        "admissionMs": 3840.9,
+        "queueMs": 0.6,
+        "readyMs": 4030,
+        "readyLeadMs": 559.4,
+        "preparationMs": 189.7,
+        "fetchMs": 53,
+        "verifyMs": 34.2,
+        "decodeMs": 98.8,
+        "selection": {
+          "atMs": 3840.2,
+          "leadMs": 750,
+          "reason": "bypass",
+          "room": {
+            "fits": true,
+            "required": 300664822,
+            "available": 351021375,
+            "additional": 114815285,
+            "reclaimable": 313146542,
+            "charged": 498996079,
+            "budget": 536870912
+          }
+        },
+        "lastEvictionMs": null,
+        "holdMs": []
+      }
+    },
+    {
+      "plan": 7,
+      "key": "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316",
+      "clips": [
+        "goblin_lord-retreat"
+      ],
+      "old": {
+        "readyAtFirstUse": false,
+        "readyForMatchedUse": false,
+        "deadlineMs": 6337.4,
+        "referenceMs": 6337.4,
+        "referenceBasis": "first-use deadline",
+        "requestMs": 6340.8,
+        "requestLeadMs": -3.4,
+        "admissionMs": 6341.3,
+        "queueMs": 0.5,
+        "readyMs": 6480.9,
+        "readyLeadMs": -143.5,
+        "preparationMs": 140.1,
+        "fetchMs": 45.3,
+        "verifyMs": 14.8,
+        "decodeMs": 76.4,
+        "selection": {
+          "atMs": 5623.9,
+          "leadMs": 714,
+          "reason": "hard-budget",
+          "room": {
+            "fits": false,
+            "required": 312503235,
+            "available": 46244910,
+            "additional": 90312689,
+            "reclaimable": 30215901,
+            "charged": 252406447,
+            "budget": 268435456
+          }
+        },
+        "lastEvictionMs": -7288,
+        "holdMs": [
+          140.3
+        ]
+      },
+      "candidate": {
+        "readyAtFirstUse": true,
+        "readyForMatchedUse": true,
+        "deadlineMs": 6229.4,
+        "referenceMs": 6229.4,
+        "referenceBasis": "first-use deadline",
+        "requestMs": 5523.5,
+        "requestLeadMs": 705.9,
+        "admissionMs": 5525.1,
+        "queueMs": 1.6,
+        "readyMs": 5703.8,
+        "readyLeadMs": 525.6,
+        "preparationMs": 180.3,
+        "fetchMs": 56.7,
+        "verifyMs": 16.2,
+        "decodeMs": 102.9,
+        "selection": {
+          "atMs": 5523.4,
+          "leadMs": 707,
+          "reason": "bypass",
+          "room": {
+            "fits": true,
+            "required": 312503235,
+            "available": 314680366,
+            "additional": 90312689,
+            "reclaimable": 266892731,
+            "charged": 489083277,
+            "budget": 536870912
+          }
+        },
+        "lastEvictionMs": 117.1,
+        "holdMs": []
+      }
+    },
+    {
+      "plan": 9,
+      "key": "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+      "clips": [
+        "branoc-idle"
+      ],
+      "old": {
+        "readyAtFirstUse": true,
+        "readyForMatchedUse": false,
+        "deadlineMs": null,
+        "referenceMs": 12956.6,
+        "referenceBasis": "reuse hold start",
+        "requestMs": 12956.4,
+        "requestLeadMs": 0.2,
+        "admissionMs": 12956.8,
+        "queueMs": 0.4,
+        "readyMs": 13035.7,
+        "readyLeadMs": -79.1,
+        "preparationMs": 79.3,
+        "fetchMs": 30.7,
+        "verifyMs": 8.5,
+        "decodeMs": 38,
+        "selection": null,
+        "lastEvictionMs": 12790.4,
+        "holdMs": [
+          79.4
+        ]
+      },
+      "candidate": {
+        "readyAtFirstUse": true,
+        "readyForMatchedUse": true,
+        "deadlineMs": 10217,
+        "referenceMs": 10217,
+        "referenceBasis": "first-use deadline",
+        "requestMs": -13581.6,
+        "requestLeadMs": 23798.6,
+        "admissionMs": -13186.6,
+        "queueMs": 395,
+        "readyMs": -13100.5,
+        "readyLeadMs": 23317.5,
+        "preparationMs": 481.1,
+        "fetchMs": 31.8,
+        "verifyMs": 8.1,
+        "decodeMs": 44.1,
+        "selection": null,
+        "lastEvictionMs": null,
+        "holdMs": []
+      }
+    }
+  ],
+  "pressure": {
+    "counts": {
+      "queueRequests": 41,
+      "repeatedQueueRequests": 11,
+      "imageRequests": 40,
+      "uniqueImageKeys": 26,
+      "evictionRequests": 18,
+      "evictionCompletions": 18,
+      "memoryWaits": 0,
+      "coexistenceRejections": 0,
+      "reloadsAfterEviction": 10,
+      "repeatedImageRequestsInScene": 10
+    },
+    "actionCounts": {
+      "evictions": 16,
+      "memoryWaits": 0,
+      "coexistenceRejections": 0
+    },
+    "invalidEvictions": [],
+    "evictions": [
+      {
+        "scene": 250,
+        "key": "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+        "clips": [
+          "goblin_lord-king_s_cleaver-fx0"
+        ],
+        "atMs": -5950.6,
+        "reason": "budget",
+        "nextRequestMs": null,
+        "gapToRequestMs": null,
+        "nextObservedUseMs": null,
+        "gapToObservedUseMs": null
+      },
+      {
+        "scene": 250,
+        "key": "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+        "clips": [
+          "goblin_lord-king_s_cleaver"
+        ],
+        "atMs": -4025.6,
+        "reason": "budget",
+        "nextRequestMs": null,
+        "gapToRequestMs": null,
+        "nextObservedUseMs": null,
+        "gapToObservedUseMs": null
+      },
+      {
+        "scene": 250,
+        "key": "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316",
+        "clips": [
+          "goblin_lord-retreat"
+        ],
+        "atMs": 116.9,
+        "reason": "budget",
+        "nextRequestMs": 5523.5,
+        "gapToRequestMs": 5406.6,
+        "nextObservedUseMs": 6240,
+        "gapToObservedUseMs": 6123.1
+      },
+      {
+        "scene": 250,
+        "key": "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+        "clips": [
+          "goblin_lord-approach"
+        ],
+        "atMs": 1673.9,
+        "reason": "budget",
+        "nextRequestMs": 3125.5,
+        "gapToRequestMs": 1451.6,
+        "nextObservedUseMs": 3324.4,
+        "gapToObservedUseMs": 1650.5
+      },
+      {
+        "scene": 250,
+        "key": "2a2ea7728f2dfac0ce0af3168ae532a9be7ba40660753cefd02459f4ed6e3f66",
+        "clips": [
+          "goblin-retreat"
+        ],
+        "atMs": 3125.9,
+        "reason": "budget",
+        "nextRequestMs": 8873.3,
+        "gapToRequestMs": 5747.4,
+        "nextObservedUseMs": 9207,
+        "gapToObservedUseMs": 6081.1
+      },
+      {
+        "scene": 250,
+        "key": "04ac74d60e3f84e75ee40250d4f237d34cf0ab5202a0f0753ee8fa0979eea0c7",
+        "clips": [
+          "goblin-approach"
+        ],
+        "atMs": 3840.4,
+        "reason": "budget",
+        "nextRequestMs": 7574.9,
+        "gapToRequestMs": 3734.5,
+        "nextObservedUseMs": 7674.3,
+        "gapToObservedUseMs": 3833.9
+      },
+      {
+        "scene": 250,
+        "key": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+        "clips": [
+          "goblin-enemy_goblin_move_slash"
+        ],
+        "atMs": 3840.7,
+        "reason": "budget",
+        "nextRequestMs": 7575,
+        "gapToRequestMs": 3734.3,
+        "nextObservedUseMs": 8540,
+        "gapToObservedUseMs": 4699.3
+      },
+      {
+        "scene": 250,
+        "key": "60bf1dfde55e75fd0b1db323cdfe71d4226e7b50e041019294bf08a2efa8693a",
+        "clips": [
+          "goblin-enemy_goblin_move_slash-fx0"
+        ],
+        "atMs": 3840.7,
+        "reason": "budget",
+        "nextRequestMs": 7575,
+        "gapToRequestMs": 3734.3,
+        "nextObservedUseMs": 8840.1,
+        "gapToObservedUseMs": 4999.4
+      },
+      {
+        "scene": 250,
+        "key": "e308ab2d2ec37b9f177d5f9372445ef5f024ecf70a28094faf336b33bd37a907",
+        "clips": [
+          "warrior-shieldbreaker-trail"
+        ],
+        "atMs": 3840.8,
+        "reason": "budget",
+        "nextRequestMs": 11606.7,
+        "gapToRequestMs": 7765.9,
+        "nextObservedUseMs": 12139.6,
+        "gapToObservedUseMs": 8298.8
+      },
+      {
+        "scene": 250,
+        "key": "bce4da5ae404824848d498bf3025b04b3d87bf8d8640eb7c7ad8504eeb905cbb",
+        "clips": [
+          "goblin_warrior-retreat"
+        ],
+        "atMs": 4673.5,
+        "reason": "budget",
+        "nextRequestMs": 12222.9,
+        "gapToRequestMs": 7549.4,
+        "nextObservedUseMs": 12806.4,
+        "gapToObservedUseMs": 8132.9
+      },
+      {
+        "scene": 250,
+        "key": "46d7d1729f80000d8bec1f23c2e394ce496f4fc54ba937075d042c0934c89aa5",
+        "clips": [
+          "goblin_warrior-approach"
+        ],
+        "atMs": 5523.6,
+        "reason": "budget",
+        "nextRequestMs": 10124.5,
+        "gapToRequestMs": 4600.9,
+        "nextObservedUseMs": 10224.3,
+        "gapToObservedUseMs": 4700.7
+      },
+      {
+        "scene": 250,
+        "key": "62e89d4498afa4ae969a7618b378d92bf6b4663beace243eeaafd45b5815f06a",
+        "clips": [
+          "goblin_warrior-enemy_goblin_warrior_move_shieldbreaker_chop"
+        ],
+        "atMs": 5524.1,
+        "reason": "budget",
+        "nextRequestMs": 10124.5,
+        "gapToRequestMs": 4600.4,
+        "nextObservedUseMs": 11606.8,
+        "gapToObservedUseMs": 6082.7
+      },
+      {
+        "scene": 250,
+        "key": "44620c570e7cdef944d5138682d52ee132e9c5e16ad514690c475fcc5a5267f5",
+        "clips": [
+          "goblin_lord-hit"
+        ],
+        "atMs": 7667.9,
+        "reason": "budget",
+        "nextRequestMs": null,
+        "gapToRequestMs": null,
+        "nextObservedUseMs": null,
+        "gapToObservedUseMs": null
+      },
+      {
+        "scene": 250,
+        "key": "8f299ceb5bb5eee8d24131555c61247449779504f4274fc5f06c34c854c62242",
+        "clips": [
+          "branoc-retreat"
+        ],
+        "atMs": 8873.4,
+        "reason": "budget",
+        "nextRequestMs": null,
+        "gapToRequestMs": null,
+        "nextObservedUseMs": null,
+        "gapToObservedUseMs": null
+      },
+      {
+        "scene": 250,
+        "key": "c07a9f01e5dcf776720576dab487b2a3db1ec35fed1eaafe95937b7f5434779f",
+        "clips": [
+          "branoc-approach"
+        ],
+        "atMs": 10125.3,
+        "reason": "budget",
+        "nextRequestMs": null,
+        "gapToRequestMs": null,
+        "nextObservedUseMs": null,
+        "gapToObservedUseMs": null
+      },
+      {
+        "scene": 250,
+        "key": "53aa2833ba622d92fdd7bcf84c189a68bad9deb73a012ce6899dfb8f5cec3395",
+        "clips": [
+          "branoc-branoc_starting_crestgrave_reaping"
+        ],
+        "atMs": 10125.5,
+        "reason": "budget",
+        "nextRequestMs": null,
+        "gapToRequestMs": null,
+        "nextObservedUseMs": null,
+        "gapToObservedUseMs": null
+      },
+      {
+        "scene": 250,
+        "key": "29d9463e381b7aa6d5c2915e72350f78f0dafcacbc3e69e7d29a39cae449db29",
+        "clips": [
+          "goblin_lord-iron_decree-fx0"
+        ],
+        "atMs": 10224.4,
+        "reason": "budget",
+        "nextRequestMs": null,
+        "gapToRequestMs": null,
+        "nextObservedUseMs": null,
+        "gapToObservedUseMs": null
+      },
+      {
+        "scene": 250,
+        "key": "5fba4a786fc575c79c955c38872dd48a8ac4bbecfceaa1cdb6c9f6281861e9ab",
+        "clips": [
+          "goblin_lord-iron_decree"
+        ],
+        "atMs": 12223.1,
+        "reason": "budget",
+        "nextRequestMs": null,
+        "gapToRequestMs": null,
+        "nextObservedUseMs": null,
+        "gapToObservedUseMs": null
+      }
+    ],
+    "idle": {
+      "key": "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+      "uses": [
+        {
+          "plan": 6,
+          "atMs": 3123.7,
+          "ready": true
+        },
+        {
+          "plan": 7,
+          "atMs": 3324.4,
+          "ready": true
+        },
+        {
+          "plan": 8,
+          "atMs": 7674.3,
+          "ready": true
+        },
+        {
+          "plan": 9,
+          "atMs": 10224.4,
+          "ready": true
+        }
+      ],
+      "evictionsDuringAction": 0,
+      "requestsDuringAction": 0
+    }
+  },
+  "oldPressure": {
+    "counts": {
+      "queueRequests": 62,
+      "repeatedQueueRequests": 32,
+      "imageRequests": 56,
+      "uniqueImageKeys": 26,
+      "evictionRequests": 38,
+      "evictionCompletions": 38,
+      "memoryWaits": 1,
+      "coexistenceRejections": 10,
+      "reloadsAfterEviction": 24,
+      "repeatedImageRequestsInScene": 26
+    },
+    "actionCounts": {
+      "evictions": 24,
+      "memoryWaits": 1,
+      "coexistenceRejections": 5
+    },
+    "idle": {
+      "key": "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+      "uses": [
+        {
+          "plan": 6,
+          "atMs": 3124,
+          "ready": true
+        },
+        {
+          "plan": 7,
+          "atMs": 3274.5,
+          "ready": true
+        },
+        {
+          "plan": 8,
+          "atMs": 7988,
+          "ready": true
+        },
+        {
+          "plan": 9,
+          "atMs": 10574,
+          "ready": true
+        }
+      ],
+      "evictionsDuringAction": 1,
+      "requestsDuringAction": 1
+    }
+  },
+  "memory": {
+    "logicalHighWater": {
+      "atMs": 3126.4,
+      "bytes": 534048661,
+      "retainedFrames": 0,
+      "unmapped": 0,
+      "components": {
+        "resident": 498996079,
+        "temporary": 35052582,
+        "encoded": 37754479,
+        "decoded": 229965440,
+        "upload": 229965440,
+        "overhead": 1310720,
+        "fetchTemporary": 9362470,
+        "decodeTemporary": 25690112
+      }
+    },
+    "samples": [
+      {
+        "label": "baseline",
+        "atMs": -1431.9,
+        "logicalBytes": 477588569,
+        "residentBytes": 477588569,
+        "temporaryBytes": 0,
+        "imageBlobBytes": 35352409,
+        "decodedRgbaEstimate": 220528256,
+        "jsHeap": {
+          "usedSize": 17673116,
+          "totalSize": 28356608,
+          "embedderHeapUsedSize": 4303400,
+          "backingStorageSize": 6391333
+        },
+        "process": {
+          "requested": 8,
+          "measured": 8,
+          "workingSetSum": 1780723712,
+          "privateBytesSum": 1047707648
+        }
+      },
+      {
+        "label": "periodic",
+        "atMs": 1460.9,
+        "logicalBytes": 500247441,
+        "residentBytes": 500247441,
+        "temporaryBytes": 0,
+        "imageBlobBytes": 37564049,
+        "decodedRgbaEstimate": 230686336,
+        "jsHeap": {
+          "usedSize": 17067812,
+          "totalSize": 28356608,
+          "embedderHeapUsedSize": 6374648,
+          "backingStorageSize": 12985944
+        },
+        "process": {
+          "requested": 8,
+          "measured": 8,
+          "workingSetSum": 1845202944,
+          "privateBytesSum": 1050034176
+        }
+      },
+      {
+        "label": "periodic",
+        "atMs": 2972.1,
+        "logicalBytes": 471102335,
+        "residentBytes": 471102335,
+        "temporaryBytes": 0,
+        "imageBlobBytes": 35026559,
+        "decodedRgbaEstimate": 217382528,
+        "jsHeap": {
+          "usedSize": 17362012,
+          "totalSize": 28684288,
+          "embedderHeapUsedSize": 3243720,
+          "backingStorageSize": 8492376
+        },
+        "process": {
+          "requested": 8,
+          "measured": 8,
+          "workingSetSum": 1902161920,
+          "privateBytesSum": 1107300352
+        }
+      },
+      {
+        "label": "periodic",
+        "atMs": 4476.9,
+        "logicalBytes": 472329634,
+        "residentBytes": 472329634,
+        "temporaryBytes": 0,
+        "imageBlobBytes": 38351010,
+        "decodedRgbaEstimate": 216432256,
+        "jsHeap": {
+          "usedSize": 20291808,
+          "totalSize": 28684288,
+          "embedderHeapUsedSize": 4126432,
+          "backingStorageSize": 17821452
+        },
+        "process": {
+          "requested": 8,
+          "measured": 8,
+          "workingSetSum": 1954361344,
+          "privateBytesSum": 1158463488
+        }
+      },
+      {
+        "label": "periodic",
+        "atMs": 5994.1,
+        "logicalBytes": 469741041,
+        "residentBytes": 469741041,
+        "temporaryBytes": 0,
+        "imageBlobBytes": 35303665,
+        "decodedRgbaEstimate": 216694400,
+        "jsHeap": {
+          "usedSize": 16498188,
+          "totalSize": 28946432,
+          "embedderHeapUsedSize": 2699560,
+          "backingStorageSize": 10747130
+        },
+        "process": {
+          "requested": 8,
+          "measured": 8,
+          "workingSetSum": 2042396672,
+          "privateBytesSum": 1246138368
+        }
+      },
+      {
+        "label": "periodic",
+        "atMs": 7507.5,
+        "logicalBytes": 469741041,
+        "residentBytes": 469741041,
+        "temporaryBytes": 0,
+        "imageBlobBytes": 35303665,
+        "decodedRgbaEstimate": 216694400,
+        "jsHeap": {
+          "usedSize": 19722232,
+          "totalSize": 28946432,
+          "embedderHeapUsedSize": 3553336,
+          "backingStorageSize": 10753289
+        },
+        "process": {
+          "requested": 8,
+          "measured": 8,
+          "workingSetSum": 2022051840,
+          "privateBytesSum": 1225056256
+        }
+      },
+      {
+        "label": "periodic",
+        "atMs": 9014.5,
+        "logicalBytes": 512698389,
+        "residentBytes": 512698389,
+        "temporaryBytes": 0,
+        "imageBlobBytes": 36514581,
+        "decodedRgbaEstimate": 237502080,
+        "jsHeap": {
+          "usedSize": 17555980,
+          "totalSize": 29253632,
+          "embedderHeapUsedSize": 4462136,
+          "backingStorageSize": 16602501
+        },
+        "process": {
+          "requested": 8,
+          "measured": 8,
+          "workingSetSum": 2028474368,
+          "privateBytesSum": 1231613952
+        }
+      },
+      {
+        "label": "periodic",
+        "atMs": 10536.1,
+        "logicalBytes": 486855665,
+        "residentBytes": 486855665,
+        "temporaryBytes": 0,
+        "imageBlobBytes": 37607153,
+        "decodedRgbaEstimate": 224067200,
+        "jsHeap": {
+          "usedSize": 20739328,
+          "totalSize": 29253632,
+          "embedderHeapUsedSize": 5552136,
+          "backingStorageSize": 22167283
+        },
+        "process": {
+          "requested": 8,
+          "measured": 8,
+          "workingSetSum": 2012475392,
+          "privateBytesSum": 1210040320
+        }
+      },
+      {
+        "label": "periodic",
+        "atMs": 12036.2,
+        "logicalBytes": 515387153,
+        "residentBytes": 515387153,
+        "temporaryBytes": 0,
+        "imageBlobBytes": 37761553,
+        "decodedRgbaEstimate": 238222976,
+        "jsHeap": {
+          "usedSize": 19874056,
+          "totalSize": 29310976,
+          "embedderHeapUsedSize": 3390304,
+          "backingStorageSize": 6536943
+        },
+        "process": {
+          "requested": 8,
+          "measured": 7,
+          "workingSetSum": 1984675840,
+          "privateBytesSum": 1196167168
+        }
+      },
+      {
+        "label": "periodic",
+        "atMs": 13552.5,
+        "logicalBytes": 477588569,
+        "residentBytes": 477588569,
+        "temporaryBytes": 0,
+        "imageBlobBytes": 35352409,
+        "decodedRgbaEstimate": 220528256,
+        "jsHeap": {
+          "usedSize": 23273088,
+          "totalSize": 29573120,
+          "embedderHeapUsedSize": 4360360,
+          "backingStorageSize": 8805988
+        },
+        "process": {
+          "requested": 7,
+          "measured": 7,
+          "workingSetSum": 1990623232,
+          "privateBytesSum": 1202434048
+        }
+      },
+      {
+        "label": "ready",
+        "atMs": 14459.9,
+        "logicalBytes": 477588569,
+        "residentBytes": 477588569,
+        "temporaryBytes": 0,
+        "imageBlobBytes": 35352409,
+        "decodedRgbaEstimate": 220528256,
+        "jsHeap": {
+          "usedSize": 25117264,
+          "totalSize": 30621696,
+          "embedderHeapUsedSize": 5039128,
+          "backingStorageSize": 8818859
+        },
+        "process": {
+          "requested": 7,
+          "measured": 7,
+          "workingSetSum": 1955287040,
+          "privateBytesSum": 1166987264
+        }
+      },
+      {
+        "label": "disposed",
+        "atMs": 15812.8,
+        "logicalBytes": 0,
+        "residentBytes": 0,
+        "temporaryBytes": 0,
+        "imageBlobBytes": 0,
+        "decodedRgbaEstimate": 0,
+        "jsHeap": {
+          "usedSize": 18086748,
+          "totalSize": 33505280,
+          "embedderHeapUsedSize": 2277432,
+          "backingStorageSize": 6374596
+        },
+        "process": {
+          "requested": 7,
+          "measured": 7,
+          "workingSetSum": 1874841600,
+          "privateBytesSum": 1085964288
+        }
+      }
+    ],
+    "sampledPeaks": {
+      "logical": 515387153,
+      "encoded": 38351010,
+      "decoded": 238222976,
+      "jsUsed": 25117264,
+      "jsTotal": 33505280,
+      "workingSetSum": 2042396672,
+      "privateBytesSum": 1246138368
+    },
+    "wasmBytesObserved": [
+      16908288
+    ],
+    "errors": [],
+    "processMeasurement": true
+  },
+  "checks": {
+    "ownership": [
+      {
+        "closed": true,
+        "active": 0,
+        "bytes": 0,
+        "peak": 70780879,
+        "resident": 0,
+        "queued": 0,
+        "stale": []
+      },
+      {
+        "closed": false,
+        "active": 0,
+        "bytes": 477588569,
+        "peak": 534048661,
+        "resident": 477588569,
+        "queued": 0,
+        "stale": []
+      }
+    ],
+    "visual": {
+      "frames": [
+        {
+          "clip": "lord-battlefield-environment-master",
+          "frame": 0,
+          "equal": true
+        },
+        {
+          "clip": "entrydust",
+          "frame": 7,
+          "equal": true
+        },
+        {
+          "clip": "battle-standard",
+          "frame": 0,
+          "equal": true
+        },
+        {
+          "clip": "goblin_warrior-idle",
+          "frame": 5,
+          "equal": true
+        },
+        {
+          "clip": "goblin_lord-idle",
+          "frame": 4,
+          "equal": true
+        },
+        {
+          "clip": "branoc-idle",
+          "frame": 0,
+          "equal": true
+        },
+        {
+          "clip": "goblin-idle",
+          "frame": 0,
+          "equal": true
+        }
+      ],
+      "passed": true,
+      "scope": "Ready-frame source-cell offsets and pixels; frozen canvases checked for dimensions only."
+    },
+    "disposed": [
+      {
+        "closed": true,
+        "active": 0,
+        "bytes": 0,
+        "entries": 0
+      },
+      {
+        "closed": true,
+        "active": 0,
+        "bytes": 0,
+        "entries": 0
+      }
+    ],
+    "errors": []
+  },
+  "accepted": [
+    true
+  ],
+  "traceOmitted": 0,
+  "presentationDropped": 0,
+  "scope": "One action per trace. Opening holds are separate from active playback holds. Process sums may double-count shared pages; samples are not continuous peaks or GPU residency."
+}

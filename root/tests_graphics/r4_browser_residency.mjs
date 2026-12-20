@@ -8,17 +8,19 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {gzipSync} from "node:zlib";
 import {chromium} from "playwright";
+import {createBudgetMemorySampler} from "./r4_budget_memory.mjs";
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 const [siteArg,out,...flags]=process.argv.slice(2);
 if (!siteArg || !out) throw Error("Usage: r4_browser_residency <built-site> <output.json> [--expect-ready]");
 const site=path.resolve(siteArg);
 const qualification=flags.includes("--qualify");
-const counterfactual=flags.includes("--counterfactual-hold");
+const budgetIsolation=flags.includes("--budget-isolation");
+const counterfactual=flags.includes("--counterfactual-hold") || budgetIsolation;
 const diagnose=flags.includes("--diagnose-hold") || counterfactual;
 const bundleArg=flags.find(f=>f.startsWith("--bundle="))?.slice(9);
 if (diagnose) {
-  const mode=counterfactual?"--counterfactual-hold":"--diagnose-hold";
+  const mode=budgetIsolation?"--budget-isolation":counterfactual?"--counterfactual-hold":"--diagnose-hold";
   if (!bundleArg || flags.some(f=>f!==mode && !f.startsWith("--bundle=")))
     throw Error("Hold diagnosis requires exactly one bundled Goblin Lord action");
   await access(out).then(()=>{throw Error("Diagnostic output already exists; refusing to repeat the action");},
@@ -67,7 +69,8 @@ const server=createServer(async(req,res)=>{
       const source=bytes.toString("utf8"), signature="export function createDeliveryScene(";
       if (!source.includes(signature)) throw Error("Missing scene observer boundary");
       bytes=source.replace(signature,"function createDeliverySceneImpl(")+
-        `\nexport function createDeliveryScene(...args) {const scene=createDeliverySceneImpl(...args);\n`+
+        `\nexport function createDeliveryScene(...args) {const scene=createDeliverySceneImpl(...args`+
+        (budgetIsolation?`,{resourceBudget:512*1024*1024}`:``)+`);\n`+
         `(globalThis.__r4Scenes??=[]).push(scene);return scene;}\n`;
     }
     if ((qualification || counterfactual) && name==="woodland/deadline_schedule.mjs") {
@@ -165,7 +168,7 @@ async function measure(node,policy) {
 async function measureLive(node,policy) {
   const page=await browser.newPage({viewport:{width:1280,height:720}});
   const errors=[];page.on("pageerror",error=>errors.push(String(error)));
-  if (!diagnose) await page.addInitScript(observeImages);
+  if (!diagnose || budgetIsolation) await page.addInitScript(observeImages);
   await page.addInitScript(({key,value})=>localStorage.setItem(key,value),profiles[node]);
   await page.route("**/python/dd_bridge.py",async route=>{
     const body=await readFile(path.join(site,"python/dd_bridge.py"),"utf8");
@@ -179,7 +182,7 @@ async function measureLive(node,policy) {
         (window.__r4Submitted??=[]).push(result.accepted);return result;};return runtime;};})();`;
     await route.fulfill({contentType:"text/javascript",body:body+hook});
   });
-  const cdp=await page.context().newCDPSession(page), heap=[];
+  const cdp=await page.context().newCDPSession(page), heap=[];let budgetMemory=null;
   let polling=false;
   const poll=async()=>{if (polling) return;polling=true;
     try {heap.push(await cdp.send("Runtime.getHeapUsage"));} catch {} finally {polling=false;}};
@@ -200,6 +203,10 @@ async function measureLive(node,policy) {
     await controls.locator("button[data-actor]:not(:disabled)").first().click();
     const move=controls.getByRole("button",{name:"Crestgrave Reaping",exact:true});
     assert.ok(await move.isEnabled(),"Reference move is unavailable");
+    if (budgetIsolation) {
+      budgetMemory=await createBudgetMemorySampler(page,browser);
+      await budgetMemory.take("baseline");budgetMemory.start();
+    }
     if (qualification || diagnose) await move.evaluate(button=>button.addEventListener("click",()=>{
       window.__r4InputAt=performance.now();
     },{capture:true,once:true}));
@@ -216,7 +223,9 @@ async function measureLive(node,policy) {
           e.type==="complete" && e.at>=window.__r4InputAt),null,{timeout:60000,polling:100});
       } catch (error) {if (!counterfactual) throw error;collectionErrors.push(String(error));}
       const checkpoint=await page.evaluate(()=>({input:window.__r4InputAt,ready:performance.now()}));
+      if (budgetMemory) {await budgetMemory.stop();await budgetMemory.take("ready");}
       const checks=counterfactual?await counterfactualChecks(page):null;
+      if (budgetMemory) await budgetMemory.take("disposed");
       return {...await page.evaluate(()=>({input:window.__r4InputAt,ready:performance.now(),
         accepted:window.__r4Submitted,visibility:document.visibilityState,
         resources:window.__ddR4ResourceTrace.snapshot(),presentation:window.__ddR4Trace.snapshot(),
@@ -224,7 +233,9 @@ async function measureLive(node,policy) {
           .map(e=>({path:new URL(e.name).pathname,start:e.startTime,fetchStart:e.fetchStart,
             responseStart:e.responseStart,end:e.responseEnd,transfer:e.transferSize,
             encoded:e.encodedBodySize,decoded:e.decodedBodySize}))})),...checkpoint,node,policy,errors,
-        ...(counterfactual?{checks,collectionErrors,observers:"test-only scene and queue handles"}:{})};
+        ...(counterfactual?{checks,collectionErrors,observers:"test-only scene and queue handles"}:{}),
+        ...(budgetMemory?{memorySamples:budgetMemory.samples,memoryErrors:budgetMemory.errors,
+          processMeasurement:budgetMemory.processMeasurement}:{})};
     }
     if (qualification) return await qualifyLive(page,cdp,heap,node,policy,errors);
     const result=await page.evaluate(()=>{
@@ -243,7 +254,7 @@ async function measureLive(node,policy) {
     return {node,scene:catalog.battleScenes[node],policy,...result,
       jsHeap:heap.length ? {used:Math.max(...heap.map(h=>h.usedSize)),total:Math.max(...heap.map(h=>h.totalSize)),
         backing:Math.max(...heap.map(h=>h.backingStorageSize??0))} : null};
-  } finally {clearInterval(timer);await cdp.detach();await page.close();}
+  } finally {clearInterval(timer);await budgetMemory?.dispose();await cdp.detach();await page.close();}
 }
 
 // Checks run after the measured action. They do not submit or replay gameplay.
@@ -299,10 +310,11 @@ async function diagnoseHold() {
   const files=["web/play/woodland/presentation_delivery.mjs","web/play/woodland/deadline_schedule.mjs",
     "web/play/woodland/verified_images.mjs","web/play/woodland/presentation_client.mjs",
     "web/play/woodland/presentation_wasm.mjs","tests_graphics/r4_browser_residency.mjs"];
+  if (budgetIsolation) files.push("tests_graphics/r4_budget_memory.mjs");
   const proof=["manifest.json","bundle.json","present.wasm","present.mjs","assets.browser.json"];
   const hashes=async(base,names)=>Object.fromEntries(await Promise.all(names.map(async name=>
     [name,hash(await readFile(path.join(base,name)))])));
-  const report={schema:1,mode:counterfactual?"counterfactual":"diagnostic",seed:431,viewport:[1280,720],
+  const report={schema:1,mode:budgetIsolation?"budget-isolation":counterfactual?"counterfactual":"diagnostic",seed:431,viewport:[1280,720],
     baseline:execFileSync("git",["rev-parse","HEAD"],{cwd:root,encoding:"utf8"}).trim(),
     browser:browser.version(),clock:"performance.now() milliseconds; network and long tasks use the same time origin",
     source:await hashes(root,files),proof:await hashes(path.join(site,"presentation-proof"),proof),
@@ -311,6 +323,11 @@ async function diagnoseHold() {
   console.log(`DD_R4|HOLD_TRACE|${row.resources.events.length} events|${row.resources.omitted} omitted`);
   assert.deepEqual(row.accepted,[true]);assert.equal(row.resources.omitted,0);assert.equal(row.presentation.dropped,0);
   assert.deepEqual(row.errors,[]);assert.equal(row.visibility,"visible");
+  if (budgetIsolation) {
+    const mount=row.presentation.events.find(e=>e.type==="mount" && e.resourceBudget===512*1024*1024);
+    assert.ok(mount,"The isolated hard budget was not applied");
+    assert.equal(mount.selectionLimit,256*1024*1024*.72,"The absolute soft gate changed");
+  }
 }
 
 // Read-only observations of the real scene and queue, followed by test-owned

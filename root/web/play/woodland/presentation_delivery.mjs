@@ -5,12 +5,14 @@ import {DeadlineQueue,firstUseNeeds} from "./deadline_schedule.mjs";
 import {VerifiedImages} from "./verified_images.mjs";
 
 const MiB=1024*1024;
+const defaultResourceBudget=256*MiB;
+const selectionLimit=defaultResourceBudget*.72;
 const now=()=>performance.now();
 let shared;
 
 // The visible set is mandatory. Only the first imminent future use can cross
 // the soft gate, and only when the queue can reserve the complete working set.
-export function selectPresentationUses(uses,visible,{policy,budget,origin,elapsed,queue}) {
+export function selectPresentationUses(uses,visible,{policy,budget,origin,elapsed,queue,softLimit=budget*.72}) {
   const selected=[];let bytes=0,imminentSeen=false,decision=null;
   for (const n of uses) if (visible.has(n.key)) {
     selected.push({...n,priority:0,deadline:origin+elapsed});bytes+=n.bytes;
@@ -21,7 +23,7 @@ export function selectPresentationUses(uses,visible,{policy,budget,origin,elapse
     const near=n.first>=elapsed && n.first-elapsed<=750;
     const firstImminent=policy==="deadline" && near && !imminentSeen;
     if (firstImminent) imminentSeen=true;
-    if (policy!=="full" && bytes+n.bytes>budget*.72) {
+    if (policy!=="full" && bytes+n.bytes>softLimit) {
       if (!firstImminent) continue;
       const room=queue.preparationRoom([...selected,n]);
       decision={key:n.key,first:n.first,elapsed,deadline:origin+n.first,leadMs:n.first-elapsed,
@@ -75,7 +77,8 @@ function frame(signal) {
 
 // Each scene owns its leases and cancellation; the shared evaluator never owns
 // images or executes gameplay. The existing scene is the explicit fallback.
-export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{}) {
+export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{},
+                                    {resourceBudget=defaultResourceBudget}={}) {
   const ownership=retainRuntime(), lifetime=new AbortController();
   let runtime,painter,queue,pool,base,legacy,operation,idleControl,raf=0,disposed=false,epoch=0,started=0,reconciling=false;
   let roster=actors.map(a=>({...a,alive:a.alive??true})), held=new Map(), pins=new Map(), published=new Map();
@@ -172,7 +175,8 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{})
     const visible=new Set(pictures.map(p=>clips.get(p.clip)));
     if (diagnostic) diagnosticVisible=visible;
     const budget=queue.budget;
-    const {selected,bytes,decision}=selectPresentationUses(uses,visible,{policy,budget,origin,elapsed,queue});
+    const {selected,bytes,decision}=selectPresentationUses(uses,visible,
+      {policy,budget,softLimit:selectionLimit,origin,elapsed,queue});
     if (diagnostic) {
       const signature=decision?`${decision.key}:${decision.reason}`:null;
       if (signature!==lastDecision && decision) diagnostic("selection-decision",{...decision,memory:memorySnapshot()});
@@ -307,7 +311,7 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{})
     if (starting) return starting;
     starting=(async()=>{
       try {
-        trace({type:"mount",sceneId,policy});
+        trace({type:"mount",sceneId,policy,resourceBudget:policy==="full"?768*MiB:resourceBudget,selectionLimit});
         runtime=await ownership.promise;
         if (disposed) return;
         if (trace.enabled) trace({type:"runtime-memory",wasmBytes:runtime.memoryBytes()});
@@ -329,7 +333,7 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{})
           await legacy.start();return;
         }
         pool=new VerifiedImages({trace,diagnostic});
-        queue=new DeadlineQueue({budget:(policy==="full"?768:256)*MiB,diagnostic,
+        queue=new DeadlineQueue({budget:policy==="full"?768*MiB:resourceBudget,diagnostic,
           load:async (key,signal)=>{
             const r=resources.get(key), start=now(), lease=pool.acquire(key,r.url,r.size,policy==="full"?undefined:r.encodedBytes);
             const abort=()=>lease.release();signal.addEventListener("abort",abort,{once:true});
