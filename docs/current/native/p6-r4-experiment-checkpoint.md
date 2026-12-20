@@ -79,3 +79,6 @@ No full browser campaign or native qualification was rerun. The historical
 native screen is not fresh evidence for this candidate. Full integrated pacing,
 endurance, Android, DualSense and calibrated video remain unqualified. No
 production adoption or issue closure is implied.
+
+The subsequent [focused residency qualification](p6-r4-focused-residency.md)
+stopped on an active-playback stall in the first Lord repetition.

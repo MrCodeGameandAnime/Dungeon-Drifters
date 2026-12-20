@@ -1,0 +1,151 @@
+{
+  "schema": 1,
+  "baseline": "b653cf2964f2801a4a498e60ab62c5ac76cc94b4",
+  "browser": "160.0.4443.27",
+  "policy": "deadline",
+  "budget": 268435456,
+  "repetitions": 3,
+  "source": {
+    "web/play/woodland/presentation_delivery.mjs": "e040477873ffbd425495c4d6739364169fdba7fbfd984378502e79c43c7aeed8",
+    "web/play/woodland/deadline_schedule.mjs": "4fbe9a73db75e771fe2dd9bd25180e9b42ce72b93c439dd88906888730cafdd5",
+    "web/play/woodland/verified_images.mjs": "3e5dff8436313685cd8fce2fe4ab25477c57d80f560afefe29a66f6cd3aac7cd",
+    "web/play/woodland/presentation_wasm.mjs": "7c690f07e489e3a3bb6389fa50e64b59aea32b6527f372dab6975b23d25544d0",
+    "web/play/woodland/presentation_client.mjs": "90da280154b76051f34901533cc35d0175a56a186496e5b9f45293bb7e4a5d36",
+    "tools/build_presentation.py": "089bc8a55111d83d083b44bbf3aaec56b4e0f7f2abb5a5b86cc2ac78fc15c94d"
+  },
+  "proof": {
+    "manifest.json": "27fd63de0a17f4f68c6d1e1b48df58af36fe63604acf1a51dd531f1a9b1a3605",
+    "bundle.json": "643e185034f5a2bad7b3a9415b45417d28eaedc143e2462de3831f9a79b2bc81",
+    "present.wasm": "badbf7ccffadb71a3d9a956b06a4474260ba2fea951d3265be97e9160f913925",
+    "present.mjs": "c4430149115119c1200333e8fec425c5bee43665f2e7982d8b56f50c3f72bf3f",
+    "assets.browser.json": "cf07adf04feb96b25e72d82f7154bf2a2d06fe438e1d32587300b315d6a9b905"
+  },
+  "overlayAssets": "2c5d48aa21c21e3a7c899a3effe36c204833ae0f59424f07efd7ce49419d2ded",
+  "scope": "One real Python action per fresh seeded browser session. Test-only scene/queue observers. Refresh is an rAF proxy; logical reservations are not process or GPU measurements. GPU residency and browser process memory are unavailable.",
+  "records": [
+    {
+      "node": "surface_goblin_lord",
+      "scene": "lord-battlefield",
+      "policy": "deadline",
+      "input": 23268.40000000596,
+      "ready": 38715.60000002384,
+      "refresh": 16.700000000000728,
+      "refreshSamples": 60,
+      "dropped": 0,
+      "visibility": "visible",
+      "accepted": [
+        true
+      ],
+      "firstPoseMs": 191.90000000596046,
+      "completeMs": 15422,
+      "nextReadyMs": 15447.200000017881,
+      "dispatches": 4,
+      "poses": 4,
+      "completions": 4,
+      "cues": 4,
+      "activeHolds": [
+        138.89999997615814,
+        103.5,
+        201.09999999403954,
+        60.900000005960464,
+        71.59999999403954,
+        218,
+        96.40000000596046,
+        28.900000005960464,
+        54.10000002384186,
+        107.19999998807907
+      ],
+      "allHolds": [
+        144.2000000178814,
+        138.89999997615814,
+        103.5,
+        171.2999999821186,
+        201.09999999403954,
+        60.900000005960464,
+        71.59999999403954,
+        218,
+        105.5,
+        96.40000000596046,
+        129.7999999821186,
+        28.900000005960464,
+        54.10000002384186,
+        107.19999998807907
+      ],
+      "maxFrameGapMs": 50,
+      "frameGaps": 921,
+      "peakReserved": 266602159,
+      "fallbacks": [],
+      "snapshots": [],
+      "wasmBytes": 16908288,
+      "imagePeaks": {
+        "blobBytes": 21221346,
+        "decodedRgbaBytes": 117079680,
+        "blobCount": 12,
+        "directRgbaBytes": 0,
+        "domImages": 0,
+        "jsHeapUsed": 41497941
+      },
+      "imageAtReady": {
+        "blobBytes": 20335860,
+        "decodedRgbaBytes": 108953216,
+        "blobCount": 11,
+        "directRgbaBytes": 0,
+        "domImages": 0,
+        "jsHeapUsed": 20177030
+      },
+      "ownership": [
+        {
+          "closed": true,
+          "active": 0,
+          "bytes": 0,
+          "peak": 70780879,
+          "resident": 0,
+          "queued": 0,
+          "unpinned": 0,
+          "stale": []
+        },
+        {
+          "closed": false,
+          "active": 0,
+          "bytes": 238963188,
+          "peak": 266602159,
+          "resident": 238963188,
+          "queued": 0,
+          "unpinned": 4,
+          "stale": []
+        }
+      ],
+      "disposed": [
+        {
+          "closed": true,
+          "active": 0,
+          "bytes": 0,
+          "entries": 0
+        },
+        {
+          "closed": true,
+          "active": 0,
+          "bytes": 0,
+          "entries": 0
+        }
+      ],
+      "issues": [
+        "active resource hold exceeds two refreshes"
+      ],
+      "jsHeap": {
+        "used": 18893424,
+        "total": 24285184,
+        "backing": 28493945
+      },
+      "repeat": 1
+    }
+  ],
+  "snapshot": {
+    "bytes": 6488064,
+    "equal": true,
+    "frozen": "CANVAS",
+    "restored": "IMG",
+    "frame": "3"
+  },
+  "status": "failed"
+}

@@ -12,11 +12,14 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 const [siteArg,out,...flags]=process.argv.slice(2);
 if (!siteArg || !out) throw Error("Usage: r4_browser_residency <built-site> <output.json> [--expect-ready]");
 const site=path.resolve(siteArg);
+const qualification=flags.includes("--qualify");
 const bundleArg=flags.find(f=>f.startsWith("--bundle="))?.slice(9);
+if (qualification && (!bundleArg || flags.some(f=>/^--(node|nodes|policy|synthetic|snapshot-check)(=|$)/.test(f))))
+  throw Error("Qualification requires a matching bundle and the fixed three repetitions of four encounters");
+const hash=bytes=>createHash("sha256").update(bytes).digest("hex");
 let packageOverlay;
 if (bundleArg) {
   const proof=path.join(site,"presentation-proof"), bundle=path.resolve(bundleArg);
-  const hash=bytes=>createHash("sha256").update(bytes).digest("hex");
   assert.equal(hash(await readFile(path.join(bundle,"bundle.json"))),hash(await readFile(path.join(proof,"bundle.json"))),
     "Generated metadata must match the installed evaluator bundle");
   const assets=await readFile(path.join(bundle,"assets.browser.json"));
@@ -28,6 +31,8 @@ if (bundleArg) {
 const source=JSON.parse(await readFile(path.join(root,"presentation/tests/fixtures/browser-reference.inputs.json"),"utf8"))
   .inputs.find(i=>i.name==="branoc");
 const catalog=JSON.parse(await readFile(path.join(root,"web/play/woodland/catalog.json"),"utf8"));
+const clipDigests=Object.fromEntries(Object.entries(JSON.parse(await readFile(
+  path.join(site,"presentation-proof/bundle.json"),"utf8")).clips).map(([key,value])=>[key,value.sha256]));
 const encounters=JSON.parse(execFileSync(process.env.DD_TEST_PYTHON??"python",
   [path.join(root,"tests_graphics/r4_action_fixture.py")],{encoding:"utf8"}));
 const profiles=JSON.parse(execFileSync(process.env.DD_TEST_PYTHON??"python",
@@ -45,7 +50,20 @@ const server=createServer(async(req,res)=>{
     const base=name.startsWith("woodland/") && name.endsWith(".mjs") ? path.join(root,"web/play") : site;
     const file=path.resolve(base,name||"index.html"), relative=path.relative(base,file);
     if (relative.startsWith("..") || path.isAbsolute(relative)) throw Error("Invalid path");
-    const bytes=packageOverlay?.get(name)??await readFile(file);
+    let bytes=packageOverlay?.get(name)??await readFile(file);
+    // Test-only observation hooks retain scene/queue handles for teardown checks.
+    if (qualification && name==="woodland/presentation_delivery.mjs") {
+      const source=bytes.toString("utf8"), signature="export function createDeliveryScene(";
+      if (!source.includes(signature)) throw Error("Missing scene observer boundary");
+      bytes=source.replace(signature,"function createDeliverySceneImpl(")+
+        `\nexport function createDeliveryScene(...args) {const scene=createDeliverySceneImpl(...args);\n`+
+        `(globalThis.__r4Scenes??=[]).push(scene);return scene;}\n`;
+    }
+    if (qualification && name==="woodland/deadline_schedule.mjs") {
+      bytes=bytes.toString("utf8")+`\n;{const pump=DeadlineQueue.prototype.pump;\n`+
+        `DeadlineQueue.prototype.pump=function(...args){(globalThis.__r4Queues??=new Set()).add(this);\n`+
+        `return pump.apply(this,args);};}\n`;
+    }
     res.writeHead(200,{"Content-Type":mime[path.extname(file)]??"application/octet-stream","Cache-Control":"no-store"});
     res.end(bytes);
   } catch {res.writeHead(404);res.end();}
@@ -135,6 +153,7 @@ async function measure(node,policy) {
 
 async function measureLive(node,policy) {
   const page=await browser.newPage({viewport:{width:1280,height:720}});
+  const errors=[];page.on("pageerror",error=>errors.push(String(error)));
   await page.addInitScript(observeImages);
   await page.addInitScript(({key,value})=>localStorage.setItem(key,value),profiles[node]);
   await page.route("**/python/dd_bridge.py",async route=>{
@@ -170,10 +189,14 @@ async function measureLive(node,policy) {
     await controls.locator("button[data-actor]:not(:disabled)").first().click();
     const move=controls.getByRole("button",{name:"Crestgrave Reaping",exact:true});
     assert.ok(await move.isEnabled(),"Reference move is unavailable");
+    if (qualification) await move.evaluate(button=>button.addEventListener("click",()=>{
+      window.__r4InputAt=performance.now();
+    },{capture:true,once:true}));
     await move.click();
     await page.waitForFunction(()=>window.__r4Submitted?.length>0,null,{timeout:60000});
     await page.waitForFunction(()=>{const b=document.querySelector("#woodland-battle");
       return b.hidden || b.dataset.stage==="commands";},null,{timeout:60000});
+    if (qualification) return await qualifyLive(page,cdp,heap,node,policy,errors);
     const result=await page.evaluate(()=>{
       const trace=window.__ddR4Trace.snapshot(), events=trace.events;
       const of=type=>events.filter(e=>e.type===type);
@@ -191,6 +214,72 @@ async function measureLive(node,policy) {
       jsHeap:heap.length ? {used:Math.max(...heap.map(h=>h.usedSize)),total:Math.max(...heap.map(h=>h.totalSize)),
         backing:Math.max(...heap.map(h=>h.backingStorageSize??0))} : null};
   } finally {clearInterval(timer);await cdp.detach();await page.close();}
+}
+
+// Read-only observations of the real scene and queue, followed by test-owned
+// teardown. No command is submitted again and no gameplay result is replayed.
+async function qualifyLive(page,cdp,heap,node,policy,errors) {
+  const timing=await page.evaluate(()=>{
+    const {events,dropped}=window.__ddR4Trace.snapshot(), input=window.__r4InputAt;
+    const ready=performance.now(), rows=events.filter(e=>e.at>=input && e.at<=ready);
+    const frames=events.filter(e=>e.type==="raf" && e.at<input).slice(-61);
+    const intervals=frames.slice(1).map((e,i)=>e.time-frames[i].time).filter(v=>v>0).sort((a,b)=>a-b);
+    const refresh=intervals.length>=10 ? intervals[Math.floor(intervals.length/2)] : null;
+    const poses=rows.filter(e=>e.type==="first-pose"), completions=rows.filter(e=>e.type==="complete");
+    let activeStart=null;const activeHolds=[],allHolds=[];
+    for (const e of rows) {
+      if (e.type==="first-pose") activeStart=e.at;
+      if (e.type==="resource-hold") {
+        const ms=e.end-e.start;allHolds.push(ms);
+        if (activeStart!==null && e.start>=activeStart) activeHolds.push(ms);
+      }
+      if (e.type==="complete" || e.type==="dispatch") activeStart=null;
+    }
+    const raf=rows.filter(e=>e.type==="raf"), gaps=raf.slice(1).map((e,i)=>e.time-raf[i].time);
+    return {input,ready,refresh,refreshSamples:intervals.length,dropped,visibility:document.visibilityState,
+      accepted:window.__r4Submitted,firstPoseMs:poses.length?poses[0].at-input:null,
+      completeMs:completions.length?completions.at(-1).at-input:null,nextReadyMs:ready-input,
+      dispatches:rows.filter(e=>e.type==="dispatch").length,poses:poses.length,completions:completions.length,
+      cues:rows.filter(e=>e.type==="cue").length,activeHolds,allHolds,
+      maxFrameGapMs:Math.max(0,...gaps),frameGaps:gaps.length,
+      peakReserved:Math.max(0,...events.filter(e=>e.type==="dom-pose").map(e=>e.peak??0)),
+      fallbacks:events.filter(e=>e.type==="fallback").map(e=>e.reason),
+      snapshots:events.filter(e=>e.type==="frame-snapshot").map(e=>({bytes:e.bytes,released:e.released})),
+      wasmBytes:Math.max(0,...events.filter(e=>e.type==="runtime-memory").map(e=>e.wasmBytes)),
+      imagePeaks:{...window.__r4Memory.peaks},imageAtReady:window.__r4Memory.snapshot()};
+  });
+  await page.waitForFunction(()=>window.__r4Queues?.size && [...window.__r4Queues].every(q=>q.active===0),null,{timeout:5000});
+  const ownership=await page.evaluate(digests=>{
+    const visible=new Set([...document.querySelectorAll("#woodland-battle .woodland-layer[data-clip]")]
+      .map(layer=>digests[layer.dataset.clip]));
+    return [...window.__r4Queues].map(q=>{
+      const entries=[...q.entries.values()], resident=entries.filter(e=>e.state==="ready").reduce((n,e)=>n+e.bytes,0);
+      const stale=entries.filter(e=>!visible.has(e.key) && (e.refs.size>1 ||
+        [...e.refs.values()].some(ref=>ref.priority===0))).map(e=>e.key);
+      return {closed:q.closed,active:q.active,bytes:q.bytes,peak:q.peak,resident,
+        queued:entries.filter(e=>e.state==="queued").length,
+        unpinned:entries.filter(e=>e.state==="ready" && !e.refs.size).length,stale};
+    });
+  },clipDigests);
+  await page.evaluate(()=>{for (const scene of window.__r4Scenes??[]) scene.dispose();});
+  await page.waitForFunction(()=>[...window.__r4Queues].every(q=>q.active===0),null,{timeout:5000});
+  const disposed=await page.evaluate(()=>[...window.__r4Queues].map(q=>({closed:q.closed,active:q.active,
+    bytes:q.bytes,entries:q.entries.size})));
+  try {heap.push(await cdp.send("Runtime.getHeapUsage"));} catch {}
+  const issues=[];
+  if (errors.length) issues.push("page errors: "+errors.join("; "));
+  if (timing.dropped || timing.visibility!=="visible") issues.push("incomplete or hidden trace");
+  if (timing.accepted?.length!==1 || timing.accepted[0]!==true) issues.push("action not accepted exactly once");
+  if (!timing.poses || timing.dispatches!==timing.completions || !timing.cues) issues.push("incomplete playback");
+  if (timing.fallbacks.length || timing.peakReserved>256*1024*1024) issues.push("fallback or budget violation");
+  if (!timing.refresh) issues.push("refresh interval unavailable");
+  else if (timing.activeHolds.some(ms=>ms>2*timing.refresh)) issues.push("active resource hold exceeds two refreshes");
+  if (!ownership.length || ownership.some(q=>q.active || q.bytes!==q.resident || q.stale.length))
+    issues.push("stale lease or unreleased temporary reservation at ready");
+  if (!disposed.length || disposed.some(q=>!q.closed || q.active || q.bytes || q.entries)) issues.push("resources remain after disposal");
+  return {node,scene:catalog.battleScenes[node],policy,...timing,ownership,disposed,issues,
+    jsHeap:heap.length?{used:Math.max(...heap.map(h=>h.usedSize)),total:Math.max(...heap.map(h=>h.totalSize)),
+      backing:Math.max(...heap.map(h=>h.backingStorageSize??0))}:null};
 }
 
 async function checkSnapshot() {
@@ -221,11 +310,47 @@ async function checkSnapshot() {
     assert.ok(result.bytes>0);assert.equal(result.equal,true);assert.equal(result.frozen,"CANVAS");
     assert.equal(result.restored,"IMG");assert.equal(result.frame,"3");
     console.log(`DD_R4|FRAME_SNAPSHOT|${JSON.stringify(result)}`);
+    return result;
   } finally {await page.close();}
 }
 
+async function qualify() {
+  const nodes=["surface_goblin_lord","surface_warrior_pair","surface_shaman_pair","surface_elite_patrol"];
+  const files=["web/play/woodland/presentation_delivery.mjs","web/play/woodland/deadline_schedule.mjs",
+    "web/play/woodland/verified_images.mjs","web/play/woodland/presentation_wasm.mjs",
+    "web/play/woodland/presentation_client.mjs","tools/build_presentation.py"];
+  const proof=["manifest.json","bundle.json","present.wasm","present.mjs","assets.browser.json"];
+  const hashes=async(base,names)=>Object.fromEntries(await Promise.all(names.map(async name=>
+    [name,hash(await readFile(path.join(base,name)))])));
+  const report={schema:1,baseline:execFileSync("git",["rev-parse","HEAD"],{cwd:root,encoding:"utf8"}).trim(),
+    browser:browser.version(),policy:"deadline",budget:256*1024*1024,repetitions:3,
+    source:await hashes(root,files),proof:await hashes(path.join(site,"presentation-proof"),proof),
+    overlayAssets:hash(await readFile(path.join(path.resolve(bundleArg),"assets.browser.json"))),
+    scope:"One real Python action per fresh seeded browser session. Test-only scene/queue observers. " +
+      "Refresh is an rAF proxy; logical reservations are not process or GPU measurements. " +
+      "GPU residency and browser process memory are unavailable.",records:[]};
+  const save=()=>writeFile(out,JSON.stringify(report,null,2)+"\n");
+  try {
+    report.snapshot=await checkSnapshot();await save();
+    for (let repeat=1;repeat<=3;repeat++) for (const node of nodes) {
+      let row;
+      try {row=await measureLive(node,"deadline");}
+      catch (error) {row={node,policy:"deadline",issues:[String(error).replaceAll(root,"<root>").replaceAll(site,"<site>")]};}
+      row.repeat=repeat;report.records.push(row);
+      report.status=row.issues.length?"failed":report.records.length===12?"passed":"incomplete";
+      await save();console.log(`DD_R4|QUALIFY|${node}|${repeat}|${report.status}`);
+      if (row.issues.length) {process.exitCode=1;return;}
+    }
+  } catch (error) {
+    report.status="failed";report.error=String(error).replaceAll(root,"<root>").replaceAll(site,"<site>");
+    await save();process.exitCode=1;
+  }
+}
+
 try {
-  if (flags.includes("--snapshot-check")) {
+  if (qualification) {
+    await qualify();
+  } else if (flags.includes("--snapshot-check")) {
     await checkSnapshot();
   } else {
   const records=[];
