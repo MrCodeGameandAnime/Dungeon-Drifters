@@ -1,0 +1,933 @@
+{
+  "schema": 1,
+  "baseline": "d101f68daf03c1c72c53171ab52317c6843ef7fe",
+  "candidateBaseline": "f2b78f00cd26a7e9bd72bbf302615b71c4ce67ae",
+  "matched": {
+    "browser": true,
+    "proof": true,
+    "overlay": true,
+    "accepted": true
+  },
+  "control": {
+    "firstPoseMs": 191.9,
+    "completionMs": 15245.8,
+    "readyMs": 15274.9,
+    "activeHoldCount": 10,
+    "maxActiveHoldMs": 213.7,
+    "holdsOver33_4": 9,
+    "peakBytes": 266602159,
+    "peakMiB": 254.25,
+    "fallbacks": 0
+  },
+  "candidate": {
+    "firstPoseMs": 118.7,
+    "completionMs": 14640.6,
+    "readyMs": 14665.8,
+    "activeHoldCount": 3,
+    "maxActiveHoldMs": 149,
+    "holdsOver33_4": 3,
+    "peakBytes": 267383651,
+    "peakMiB": 255,
+    "fallbacks": 0
+  },
+  "comparisons": [
+    {
+      "plan": 6,
+      "key": "44620c570e7cdef944d5138682d52ee132e9c5e16ad514690c475fcc5a5267f5",
+      "clip": [
+        "goblin_lord-hit"
+      ],
+      "matched": true,
+      "control": {
+        "holdMs": 103.7,
+        "holdMemory": {
+          "charged": 241579367,
+          "available": 26856089
+        },
+        "requestId": 10781,
+        "requestMs": 1746.5,
+        "requestLeadMs": -14.6,
+        "admittedMs": 1746.7,
+        "queueMs": 0.2,
+        "readyMs": 1849.9,
+        "readyLeadMs": -118,
+        "preparationMs": 103.4,
+        "fetchMs": 32.9,
+        "verifyMs": 10.4,
+        "decodeMs": 58.1,
+        "admission": null
+      },
+      "candidate": {
+        "firstUseMs": 1674,
+        "deadlineMs": 1658.7,
+        "readyAtFirstUse": true,
+        "requestId": 10281,
+        "requestMs": 1207.9,
+        "requestLeadMs": 450.8,
+        "admittedMs": 1208.1,
+        "queueMs": 0.2,
+        "readyMs": 1320.8,
+        "readyLeadMs": 337.9,
+        "preparationMs": 112.9,
+        "fetchMs": 39.9,
+        "verifyMs": 8.3,
+        "decodeMs": 62.3,
+        "admission": {
+          "charged": 253238037,
+          "available": 15197419,
+          "budget": 268435456,
+          "visible": [
+            "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+            "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+            "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+            "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+            "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+            "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+            "53aa2833ba622d92fdd7bcf84c189a68bad9deb73a012ce6899dfb8f5cec3395"
+          ],
+          "outgoing": [
+            "c07a9f01e5dcf776720576dab487b2a3db1ec35fed1eaafe95937b7f5434779f"
+          ]
+        },
+        "decision": {
+          "reason": "bypass",
+          "atMs": 1207.8,
+          "leadMs": 451,
+          "room": {
+            "fits": true,
+            "required": 212651270,
+            "available": 102014512,
+            "additional": 46230326,
+            "reclaimable": 75158423,
+            "charged": 241579367,
+            "budget": 268435456
+          }
+        },
+        "holdMs": []
+      }
+    },
+    {
+      "plan": 6,
+      "key": "8f299ceb5bb5eee8d24131555c61247449779504f4274fc5f06c34c854c62242",
+      "clip": [
+        "branoc-retreat"
+      ],
+      "matched": true,
+      "control": {
+        "holdMs": 100.3,
+        "holdMemory": {
+          "charged": 235284721,
+          "available": 33150735
+        },
+        "requestId": 11107,
+        "requestMs": 2229.6,
+        "requestLeadMs": -14,
+        "admittedMs": 2229.8,
+        "queueMs": 0.2,
+        "readyMs": 2328.6,
+        "readyLeadMs": -113,
+        "preparationMs": 99,
+        "fetchMs": 29.8,
+        "verifyMs": 8.2,
+        "decodeMs": 59,
+        "admission": null
+      },
+      "candidate": {
+        "firstUseMs": 2040.9,
+        "deadlineMs": 2038.7,
+        "readyAtFirstUse": true,
+        "requestId": 10676,
+        "requestMs": 1674,
+        "requestLeadMs": 364.7,
+        "admittedMs": 1674.2,
+        "queueMs": 0.2,
+        "readyMs": 1763.5,
+        "readyLeadMs": 275.2,
+        "preparationMs": 89.5,
+        "fetchMs": 44.7,
+        "verifyMs": 8.7,
+        "decodeMs": 33.9,
+        "admission": {
+          "charged": 238320869,
+          "available": 30114587,
+          "budget": 268435456,
+          "visible": [
+            "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+            "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+            "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+            "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+            "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+            "53aa2833ba622d92fdd7bcf84c189a68bad9deb73a012ce6899dfb8f5cec3395",
+            "44620c570e7cdef944d5138682d52ee132e9c5e16ad514690c475fcc5a5267f5"
+          ],
+          "outgoing": [
+            "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407"
+          ]
+        },
+        "decision": {
+          "reason": "bypass",
+          "atMs": 1673.9,
+          "leadMs": 365,
+          "room": {
+            "fits": true,
+            "required": 238320869,
+            "available": 73737502,
+            "additional": 43622915,
+            "reclaimable": 40586767,
+            "charged": 235284721,
+            "budget": 268435456
+          }
+        },
+        "holdMs": []
+      }
+    },
+    {
+      "plan": 7,
+      "key": "5fba4a786fc575c79c955c38872dd48a8ac4bbecfceaa1cdb6c9f6281861e9ab",
+      "clip": [
+        "goblin_lord-iron_decree"
+      ],
+      "matched": true,
+      "control": {
+        "holdMs": 157.2,
+        "holdMemory": {
+          "charged": 236047586,
+          "available": 32387870
+        },
+        "requestId": 13135,
+        "requestMs": 4846.3,
+        "requestLeadMs": -2.9,
+        "admittedMs": 4846.8,
+        "queueMs": 0.5,
+        "readyMs": 5003.1,
+        "readyLeadMs": -159.7,
+        "preparationMs": 156.8,
+        "fetchMs": 52.3,
+        "verifyMs": 16.8,
+        "decodeMs": 84.3,
+        "admission": null
+      },
+      "candidate": {
+        "firstUseMs": 4557.4,
+        "deadlineMs": 4548.4,
+        "readyAtFirstUse": false,
+        "requestId": 13010,
+        "requestMs": 4557.2,
+        "requestLeadMs": -8.8,
+        "admittedMs": 4557.9,
+        "queueMs": 0.7,
+        "readyMs": 4706,
+        "readyLeadMs": -157.6,
+        "preparationMs": 148.8,
+        "fetchMs": 50.9,
+        "verifyMs": 15.6,
+        "decodeMs": 78.7,
+        "admission": {
+          "charged": 256916506,
+          "available": 11518950,
+          "budget": 268435456,
+          "visible": [
+            "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+            "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+            "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+            "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+            "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+            "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+            "5fba4a786fc575c79c955c38872dd48a8ac4bbecfceaa1cdb6c9f6281861e9ab"
+          ],
+          "outgoing": [
+            "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658"
+          ]
+        },
+        "decision": {
+          "reason": "hard-budget",
+          "atMs": 3807.4,
+          "leadMs": 742,
+          "room": {
+            "fits": false,
+            "required": 300664822,
+            "available": 82585919,
+            "additional": 114815285,
+            "reclaimable": 50198049,
+            "charged": 236047586,
+            "budget": 268435456
+          }
+        },
+        "holdMs": [
+          149
+        ]
+      }
+    },
+    {
+      "plan": 7,
+      "key": "29d9463e381b7aa6d5c2915e72350f78f0dafcacbc3e69e7d29a39cae449db29",
+      "clip": [
+        "goblin_lord-iron_decree-fx0"
+      ],
+      "matched": true,
+      "control": {
+        "holdMs": 41.4,
+        "holdMemory": {
+          "charged": 244165161,
+          "available": 24270295
+        },
+        "requestId": 13839,
+        "requestMs": 5846.4,
+        "requestLeadMs": -15.8,
+        "admittedMs": 5846.7,
+        "queueMs": 0.3,
+        "readyMs": 5887.4,
+        "readyLeadMs": -56.8,
+        "preparationMs": 41,
+        "fetchMs": 11,
+        "verifyMs": 1.7,
+        "decodeMs": 27.1,
+        "admission": null
+      },
+      "candidate": {
+        "firstUseMs": 5540.5,
+        "deadlineMs": 5527.4,
+        "readyAtFirstUse": true,
+        "requestId": 13112,
+        "requestMs": 4806.9,
+        "requestLeadMs": 720.5,
+        "admittedMs": 4807.1,
+        "queueMs": 0.2,
+        "readyMs": 4847.9,
+        "readyLeadMs": 679.5,
+        "preparationMs": 41,
+        "fetchMs": 10.5,
+        "verifyMs": 2,
+        "decodeMs": 27.3,
+        "admission": {
+          "charged": 264917220,
+          "available": 3518236,
+          "budget": 268435456,
+          "visible": [
+            "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+            "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+            "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+            "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+            "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+            "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+            "5fba4a786fc575c79c955c38872dd48a8ac4bbecfceaa1cdb6c9f6281861e9ab"
+          ],
+          "outgoing": []
+        },
+        "decision": {
+          "reason": "bypass",
+          "atMs": 4806.9,
+          "leadMs": 721,
+          "room": {
+            "fits": true,
+            "required": 264917220,
+            "available": 80364522,
+            "additional": 76846286,
+            "reclaimable": 56094227,
+            "charged": 244165161,
+            "budget": 268435456
+          }
+        },
+        "holdMs": []
+      }
+    },
+    {
+      "plan": 7,
+      "key": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+      "clip": [
+        "branoc-hit"
+      ],
+      "matched": true,
+      "control": {
+        "holdMs": 51.7,
+        "holdMemory": {
+          "charged": 238874032,
+          "available": 29561424
+        },
+        "requestId": 13920,
+        "requestMs": 5963.3,
+        "requestLeadMs": -1.3,
+        "admittedMs": 5963.4,
+        "queueMs": 0.1,
+        "readyMs": 6014.6,
+        "readyLeadMs": -52.6,
+        "preparationMs": 51.3,
+        "fetchMs": 18.6,
+        "verifyMs": 4,
+        "decodeMs": 26.9,
+        "admission": null
+      },
+      "candidate": {
+        "firstUseMs": 5624,
+        "deadlineMs": 5617.4,
+        "readyAtFirstUse": true,
+        "requestId": 13731,
+        "requestMs": 5540.4,
+        "requestLeadMs": 77,
+        "admittedMs": 5540.6,
+        "queueMs": 0.2,
+        "readyMs": 5604.2,
+        "readyLeadMs": 13.2,
+        "preparationMs": 63.8,
+        "fetchMs": 27,
+        "verifyMs": 4.1,
+        "decodeMs": 30.3,
+        "admission": {
+          "charged": 260826285,
+          "available": 7609171,
+          "budget": 268435456,
+          "visible": [
+            "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+            "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+            "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+            "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+            "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+            "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+            "5fba4a786fc575c79c955c38872dd48a8ac4bbecfceaa1cdb6c9f6281861e9ab",
+            "29d9463e381b7aa6d5c2915e72350f78f0dafcacbc3e69e7d29a39cae449db29"
+          ],
+          "outgoing": []
+        },
+        "decision": {
+          "reason": "bypass",
+          "atMs": 5540.4,
+          "leadMs": 78,
+          "room": {
+            "fits": true,
+            "required": 260826285,
+            "available": 29561424,
+            "additional": 21952253,
+            "reclaimable": 0,
+            "charged": 238874032,
+            "budget": 268435456
+          }
+        },
+        "holdMs": []
+      }
+    },
+    {
+      "plan": 7,
+      "key": "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316",
+      "clip": [
+        "goblin_lord-retreat"
+      ],
+      "matched": true,
+      "control": {
+        "holdMs": 213.7,
+        "holdMemory": {
+          "charged": 252406447,
+          "available": 16029009
+        },
+        "requestId": 14575,
+        "requestMs": 6746.1,
+        "requestLeadMs": -12.4,
+        "admittedMs": 6746.6,
+        "queueMs": 0.5,
+        "readyMs": 6959.2,
+        "readyLeadMs": -225.5,
+        "preparationMs": 213.1,
+        "fetchMs": 50.7,
+        "verifyMs": 16.8,
+        "decodeMs": 141.6,
+        "admission": null
+      },
+      "candidate": {
+        "firstUseMs": 6340.9,
+        "deadlineMs": 6337.4,
+        "readyAtFirstUse": false,
+        "requestId": 14452,
+        "requestMs": 6340.8,
+        "requestLeadMs": -3.4,
+        "admittedMs": 6341.3,
+        "queueMs": 0.5,
+        "readyMs": 6480.9,
+        "readyLeadMs": -143.5,
+        "preparationMs": 140.1,
+        "fetchMs": 45.3,
+        "verifyMs": 14.8,
+        "decodeMs": 76.4,
+        "admission": {
+          "charged": 261700137,
+          "available": 6735319,
+          "budget": 268435456,
+          "visible": [
+            "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+            "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+            "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+            "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+            "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+            "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+            "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+          ],
+          "outgoing": [
+            "5fba4a786fc575c79c955c38872dd48a8ac4bbecfceaa1cdb6c9f6281861e9ab"
+          ]
+        },
+        "decision": {
+          "reason": "hard-budget",
+          "atMs": 5623.9,
+          "leadMs": 714,
+          "room": {
+            "fits": false,
+            "required": 312503235,
+            "available": 46244910,
+            "additional": 90312689,
+            "reclaimable": 30215901,
+            "charged": 252406447,
+            "budget": 268435456
+          }
+        },
+        "holdMs": [
+          140.3
+        ]
+      }
+    },
+    {
+      "plan": 8,
+      "key": "2a2ea7728f2dfac0ce0af3168ae532a9be7ba40660753cefd02459f4ed6e3f66",
+      "clip": [
+        "goblin-retreat"
+      ],
+      "matched": true,
+      "control": {
+        "holdMs": 105.5,
+        "holdMemory": {
+          "charged": 199738306,
+          "available": 68697150
+        },
+        "requestId": 17062,
+        "requestMs": 9929.6,
+        "requestLeadMs": -8,
+        "admittedMs": 9929.6,
+        "queueMs": 0,
+        "readyMs": 10034.7,
+        "readyLeadMs": -113.1,
+        "preparationMs": 105.1,
+        "fetchMs": 60,
+        "verifyMs": 7.8,
+        "decodeMs": 35.4,
+        "admission": null
+      },
+      "candidate": {
+        "firstUseMs": 9523.7,
+        "deadlineMs": 9516.4,
+        "readyAtFirstUse": true,
+        "requestId": 16662,
+        "requestMs": 9190.5,
+        "requestLeadMs": 325.9,
+        "admittedMs": 9190.7,
+        "queueMs": 0.2,
+        "readyMs": 9278.5,
+        "readyLeadMs": 237.9,
+        "preparationMs": 88,
+        "fetchMs": 34.5,
+        "verifyMs": 6.6,
+        "decodeMs": 44.6,
+        "admission": {
+          "charged": 244952619,
+          "available": 23482837,
+          "budget": 268435456,
+          "visible": [
+            "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+            "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+            "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+            "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+            "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+            "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+            "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+            "60bf1dfde55e75fd0b1db323cdfe71d4226e7b50e041019294bf08a2efa8693a"
+          ],
+          "outgoing": [
+            "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6"
+          ]
+        },
+        "decision": {
+          "reason": "bypass",
+          "atMs": 9190.4,
+          "leadMs": 326,
+          "room": {
+            "fits": true,
+            "required": 244952619,
+            "available": 68697150,
+            "additional": 45214313,
+            "reclaimable": 0,
+            "charged": 199738306,
+            "budget": 268435456
+          }
+        },
+        "holdMs": []
+      }
+    },
+    {
+      "plan": 9,
+      "key": "e308ab2d2ec37b9f177d5f9372445ef5f024ecf70a28094faf336b33bd37a907",
+      "clip": [
+        "warrior-shieldbreaker-trail"
+      ],
+      "matched": true,
+      "control": {
+        "holdMs": 28.6,
+        "holdMemory": {
+          "charged": 233001922,
+          "available": 35433534
+        },
+        "requestId": 19500,
+        "requestMs": 12995.6,
+        "requestLeadMs": -8.7,
+        "admittedMs": 12995.9,
+        "queueMs": 0.3,
+        "readyMs": 13023.9,
+        "readyLeadMs": -37,
+        "preparationMs": 28.3,
+        "fetchMs": 9.7,
+        "verifyMs": 0.8,
+        "decodeMs": 16.4,
+        "admission": null
+      },
+      "candidate": {
+        "firstUseMs": 12490.1,
+        "deadlineMs": 12489.6,
+        "readyAtFirstUse": true,
+        "requestId": 18935,
+        "requestMs": 11956.8,
+        "requestLeadMs": 532.8,
+        "admittedMs": 11957.2,
+        "queueMs": 0.4,
+        "readyMs": 11991.1,
+        "readyLeadMs": 498.5,
+        "preparationMs": 34.3,
+        "fetchMs": 11.3,
+        "verifyMs": 0.8,
+        "decodeMs": 20.2,
+        "admission": {
+          "charged": 250434286,
+          "available": 18001170,
+          "budget": 268435456,
+          "visible": [
+            "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+            "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+            "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+            "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+            "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+            "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+            "62e89d4498afa4ae969a7618b378d92bf6b4663beace243eeaafd45b5815f06a"
+          ],
+          "outgoing": [
+            "46d7d1729f80000d8bec1f23c2e394ce496f4fc54ba937075d042c0934c89aa5"
+          ]
+        },
+        "decision": {
+          "reason": "bypass",
+          "atMs": 11956.8,
+          "leadMs": 533,
+          "room": {
+            "fits": true,
+            "required": 234442918,
+            "available": 77054138,
+            "additional": 43061600,
+            "reclaimable": 41620604,
+            "charged": 233001922,
+            "budget": 268435456
+          }
+        },
+        "holdMs": []
+      }
+    },
+    {
+      "plan": 9,
+      "key": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+      "clip": [
+        "branoc-hit"
+      ],
+      "matched": true,
+      "control": {
+        "holdMs": 54.1,
+        "holdMemory": {
+          "charged": 235904174,
+          "available": 32531282
+        },
+        "requestId": 19582,
+        "requestMs": 13095.5,
+        "requestLeadMs": 0,
+        "admittedMs": 13095.7,
+        "queueMs": 0.2,
+        "readyMs": 13149.3,
+        "readyLeadMs": -53.8,
+        "preparationMs": 53.8,
+        "fetchMs": 20.8,
+        "verifyMs": 5.6,
+        "decodeMs": 25.4,
+        "admission": null
+      },
+      "candidate": {
+        "firstUseMs": 12573.1,
+        "deadlineMs": 12569.6,
+        "readyAtFirstUse": true,
+        "requestId": 19386,
+        "requestMs": 12490,
+        "requestLeadMs": 79.6,
+        "admittedMs": 12490.1,
+        "queueMs": 0.1,
+        "readyMs": 12539.4,
+        "readyLeadMs": 30.2,
+        "preparationMs": 49.4,
+        "fetchMs": 25.2,
+        "verifyMs": 3.7,
+        "decodeMs": 18.7,
+        "admission": {
+          "charged": 257856427,
+          "available": 10579029,
+          "budget": 268435456,
+          "visible": [
+            "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+            "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+            "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+            "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+            "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+            "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+            "62e89d4498afa4ae969a7618b378d92bf6b4663beace243eeaafd45b5815f06a",
+            "e308ab2d2ec37b9f177d5f9372445ef5f024ecf70a28094faf336b33bd37a907"
+          ],
+          "outgoing": []
+        },
+        "decision": {
+          "reason": "bypass",
+          "atMs": 12490,
+          "leadMs": 80,
+          "room": {
+            "fits": true,
+            "required": 241865059,
+            "available": 48522650,
+            "additional": 21952253,
+            "reclaimable": 15991368,
+            "charged": 235904174,
+            "budget": 268435456
+          }
+        },
+        "holdMs": []
+      }
+    },
+    {
+      "plan": 9,
+      "key": "bce4da5ae404824848d498bf3025b04b3d87bf8d8640eb7c7ad8504eeb905cbb",
+      "clip": [
+        "goblin_warrior-retreat"
+      ],
+      "matched": true,
+      "control": {
+        "holdMs": 115.3,
+        "holdMemory": {
+          "charged": 249436589,
+          "available": 18998867
+        },
+        "requestId": 20116,
+        "requestMs": 13745.6,
+        "requestLeadMs": -16,
+        "admittedMs": 13746,
+        "queueMs": 0.4,
+        "readyMs": 13860.7,
+        "readyLeadMs": -131.1,
+        "preparationMs": 115.1,
+        "fetchMs": 61.2,
+        "verifyMs": 8.5,
+        "decodeMs": 43.2,
+        "admission": null
+      },
+      "candidate": {
+        "firstUseMs": 13239.9,
+        "deadlineMs": 13229,
+        "readyAtFirstUse": true,
+        "requestId": 19839,
+        "requestMs": 13040.1,
+        "requestLeadMs": 188.9,
+        "admittedMs": 13040.3,
+        "queueMs": 0.2,
+        "readyMs": 13166.1,
+        "readyLeadMs": 62.9,
+        "preparationMs": 126,
+        "fetchMs": 33.7,
+        "verifyMs": 7.9,
+        "decodeMs": 82.4,
+        "admission": {
+          "charged": 237671238,
+          "available": 30764218,
+          "budget": 268435456,
+          "visible": [
+            "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+            "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+            "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+            "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+            "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+            "62e89d4498afa4ae969a7618b378d92bf6b4663beace243eeaafd45b5815f06a",
+            "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6"
+          ],
+          "outgoing": []
+        },
+        "decision": {
+          "reason": "bypass",
+          "atMs": 13040,
+          "leadMs": 189,
+          "room": {
+            "fits": true,
+            "required": 259820651,
+            "available": 98800326,
+            "additional": 90185521,
+            "reclaimable": 13532415,
+            "charged": 183167545,
+            "budget": 268435456
+          }
+        },
+        "holdMs": []
+      }
+    }
+  ],
+  "additionalHolds": [
+    {
+      "plan": 9,
+      "atMs": 12956.6,
+      "durationMs": 79.4,
+      "resources": [
+        {
+          "key": "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+          "clips": [
+            "branoc-idle"
+          ],
+          "authoredFirstUseDeadlineMs": 10569.6,
+          "requestId": 19819,
+          "requestMs": 12956.4,
+          "requestLeadMs": 0.2,
+          "admittedMs": 12956.8,
+          "queueMs": 0.4,
+          "readyMs": 13035.7,
+          "readyLeadMs": -79.1,
+          "preparationMs": 79.3,
+          "fetchMs": 30.7,
+          "verifyMs": 8.5,
+          "decodeMs": 38,
+          "admission": {
+            "charged": 248746682,
+            "available": 19688774,
+            "budget": 268435456,
+            "visible": [
+              "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+              "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+              "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+              "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+              "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+              "62e89d4498afa4ae969a7618b378d92bf6b4663beace243eeaafd45b5815f06a",
+              "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6"
+            ],
+            "outgoing": [
+              "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a"
+            ]
+          },
+          "lastEviction": {
+            "atMs": 12790.4,
+            "reason": "budget"
+          }
+        }
+      ]
+    }
+  ],
+  "concealed": 8,
+  "evictions": 38,
+  "invalidEvictions": [],
+  "checks": {
+    "ownership": [
+      {
+        "closed": true,
+        "active": 0,
+        "bytes": 0,
+        "peak": 70780879,
+        "resident": 0,
+        "queued": 0,
+        "stale": []
+      },
+      {
+        "closed": false,
+        "active": 0,
+        "bytes": 238963188,
+        "peak": 267383651,
+        "resident": 238963188,
+        "queued": 0,
+        "stale": []
+      }
+    ],
+    "visual": {
+      "frames": [
+        {
+          "clip": "lord-battlefield-environment-master",
+          "frame": 0,
+          "equal": true
+        },
+        {
+          "clip": "entrydust",
+          "frame": 5,
+          "equal": true
+        },
+        {
+          "clip": "battle-standard",
+          "frame": 0,
+          "equal": true
+        },
+        {
+          "clip": "goblin_warrior-idle",
+          "frame": 0,
+          "equal": true
+        },
+        {
+          "clip": "goblin_lord-idle",
+          "frame": 0,
+          "equal": true
+        },
+        {
+          "clip": "branoc-idle",
+          "frame": 0,
+          "equal": true
+        },
+        {
+          "clip": "goblin-idle",
+          "frame": 0,
+          "equal": true
+        }
+      ],
+      "passed": true,
+      "scope": "Ready-frame source-cell offsets and pixels; frozen canvases checked for dimensions only."
+    },
+    "disposed": [
+      {
+        "closed": true,
+        "active": 0,
+        "bytes": 0,
+        "entries": 0
+      },
+      {
+        "closed": true,
+        "active": 0,
+        "bytes": 0,
+        "entries": 0
+      }
+    ],
+    "errors": []
+  },
+  "collectionErrors": [],
+  "traceOmitted": 0,
+  "presentationDropped": 0,
+  "source": {
+    "web/play/woodland/presentation_delivery.mjs": "3c8916462cc6fda6be531e8ad6cb70055385096ace69c3c86a0b768f36683b78",
+    "web/play/woodland/deadline_schedule.mjs": "c8eec49b4a2a9e4c5d262073f010669105e0c971158234a2ead17277b916fc54",
+    "web/play/woodland/verified_images.mjs": "2469293fbc15c37323f15874dd04efc2fbf6a86cd4379c7c4b8543569cd6ebc9",
+    "web/play/woodland/presentation_client.mjs": "7fa80dbb06a2a345d24b00500cc47ba2e0f4abea8cb64dc812f36b477b62948f",
+    "web/play/woodland/presentation_wasm.mjs": "7c690f07e489e3a3bb6389fa50e64b59aea32b6527f372dab6975b23d25544d0",
+    "tests_graphics/r4_browser_residency.mjs": "65e79e14118af0819f90fb171c137abc813debbcd5b20bc3ffad7cd183515c98"
+  },
+  "proof": {
+    "manifest.json": "27fd63de0a17f4f68c6d1e1b48df58af36fe63604acf1a51dd531f1a9b1a3605",
+    "bundle.json": "643e185034f5a2bad7b3a9415b45417d28eaedc143e2462de3831f9a79b2bc81",
+    "present.wasm": "badbf7ccffadb71a3d9a956b06a4474260ba2fea951d3265be97e9160f913925",
+    "present.mjs": "c4430149115119c1200333e8fec425c5bee43665f2e7982d8b56f50c3f72bf3f",
+    "assets.browser.json": "cf07adf04feb96b25e72d82f7154bf2a2d06fe438e1d32587300b315d6a9b905"
+  },
+  "overlayAssets": "2c5d48aa21c21e3a7c899a3effe36c204833ae0f59424f07efd7ce49419d2ded",
+  "scope": "Single seeded action per trace. Times are monotonic wall milliseconds; logical reservations are not physical memory. Selection decisions are logged on changes. First-use deadlines do not describe later re-use of a clip."
+}

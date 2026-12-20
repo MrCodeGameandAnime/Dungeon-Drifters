@@ -14,10 +14,12 @@ const [siteArg,out,...flags]=process.argv.slice(2);
 if (!siteArg || !out) throw Error("Usage: r4_browser_residency <built-site> <output.json> [--expect-ready]");
 const site=path.resolve(siteArg);
 const qualification=flags.includes("--qualify");
-const diagnose=flags.includes("--diagnose-hold");
+const counterfactual=flags.includes("--counterfactual-hold");
+const diagnose=flags.includes("--diagnose-hold") || counterfactual;
 const bundleArg=flags.find(f=>f.startsWith("--bundle="))?.slice(9);
 if (diagnose) {
-  if (!bundleArg || flags.some(f=>f!=="--diagnose-hold" && !f.startsWith("--bundle=")))
+  const mode=counterfactual?"--counterfactual-hold":"--diagnose-hold";
+  if (!bundleArg || flags.some(f=>f!==mode && !f.startsWith("--bundle=")))
     throw Error("Hold diagnosis requires exactly one bundled Goblin Lord action");
   await access(out).then(()=>{throw Error("Diagnostic output already exists; refusing to repeat the action");},
     error=>{if (error.code!=="ENOENT") throw error;});
@@ -39,8 +41,9 @@ if (bundleArg) {
 const source=JSON.parse(await readFile(path.join(root,"presentation/tests/fixtures/browser-reference.inputs.json"),"utf8"))
   .inputs.find(i=>i.name==="branoc");
 const catalog=JSON.parse(await readFile(path.join(root,"web/play/woodland/catalog.json"),"utf8"));
-const clipDigests=Object.fromEntries(Object.entries(JSON.parse(await readFile(
-  path.join(site,"presentation-proof/bundle.json"),"utf8")).clips).map(([key,value])=>[key,value.sha256]));
+const clipBundle=JSON.parse(await readFile(path.join(site,"presentation-proof/bundle.json"),"utf8")).clips;
+const clipDigests=Object.fromEntries(Object.entries(clipBundle).map(([key,value])=>[key,value.sha256]));
+const clipGeometry=Object.fromEntries(Object.entries(clipBundle).map(([key,value])=>[key,{cell:value.cell,columns:value.columns}]));
 const encounters=JSON.parse(execFileSync(process.env.DD_TEST_PYTHON??"python",
   [path.join(root,"tests_graphics/r4_action_fixture.py")],{encoding:"utf8"}));
 const profiles=JSON.parse(execFileSync(process.env.DD_TEST_PYTHON??"python",
@@ -60,14 +63,14 @@ const server=createServer(async(req,res)=>{
     if (relative.startsWith("..") || path.isAbsolute(relative)) throw Error("Invalid path");
     let bytes=packageOverlay?.get(name)??await readFile(file);
     // Test-only observation hooks retain scene/queue handles for teardown checks.
-    if (qualification && name==="woodland/presentation_delivery.mjs") {
+    if ((qualification || counterfactual) && name==="woodland/presentation_delivery.mjs") {
       const source=bytes.toString("utf8"), signature="export function createDeliveryScene(";
       if (!source.includes(signature)) throw Error("Missing scene observer boundary");
       bytes=source.replace(signature,"function createDeliverySceneImpl(")+
         `\nexport function createDeliveryScene(...args) {const scene=createDeliverySceneImpl(...args);\n`+
         `(globalThis.__r4Scenes??=[]).push(scene);return scene;}\n`;
     }
-    if (qualification && name==="woodland/deadline_schedule.mjs") {
+    if ((qualification || counterfactual) && name==="woodland/deadline_schedule.mjs") {
       bytes=bytes.toString("utf8")+`\n;{const pump=DeadlineQueue.prototype.pump;\n`+
         `DeadlineQueue.prototype.pump=function(...args){(globalThis.__r4Queues??=new Set()).add(this);\n`+
         `return pump.apply(this,args);};}\n`;
@@ -201,19 +204,27 @@ async function measureLive(node,policy) {
       window.__r4InputAt=performance.now();
     },{capture:true,once:true}));
     await move.click();
-    await page.waitForFunction(()=>window.__r4Submitted?.length>0,null,{timeout:60000});
-    await page.waitForFunction(()=>{const b=document.querySelector("#woodland-battle");
-      return b.hidden || b.dataset.stage==="commands";},null,{timeout:60000});
+    const collectionErrors=[];
+    try {
+      await page.waitForFunction(()=>window.__r4Submitted?.length>0,null,{timeout:60000});
+      await page.waitForFunction(()=>{const b=document.querySelector("#woodland-battle");
+        return b.hidden || b.dataset.stage==="commands";},null,{timeout:60000});
+    } catch (error) {if (!counterfactual) throw error;collectionErrors.push(String(error));}
     if (diagnose) {
-      await page.waitForFunction(()=>window.__ddR4Trace.snapshot().events.some(e=>
-        e.type==="complete" && e.at>=window.__r4InputAt),null,{timeout:60000,polling:100});
+      try {
+        await page.waitForFunction(()=>window.__ddR4Trace.snapshot().events.some(e=>
+          e.type==="complete" && e.at>=window.__r4InputAt),null,{timeout:60000,polling:100});
+      } catch (error) {if (!counterfactual) throw error;collectionErrors.push(String(error));}
+      const checkpoint=await page.evaluate(()=>({input:window.__r4InputAt,ready:performance.now()}));
+      const checks=counterfactual?await counterfactualChecks(page):null;
       return {...await page.evaluate(()=>({input:window.__r4InputAt,ready:performance.now(),
         accepted:window.__r4Submitted,visibility:document.visibilityState,
         resources:window.__ddR4ResourceTrace.snapshot(),presentation:window.__ddR4Trace.snapshot(),
         network:performance.getEntriesByType("resource").filter(e=>e.initiatorType==="fetch")
           .map(e=>({path:new URL(e.name).pathname,start:e.startTime,fetchStart:e.fetchStart,
             responseStart:e.responseStart,end:e.responseEnd,transfer:e.transferSize,
-            encoded:e.encodedBodySize,decoded:e.decodedBodySize}))})),node,policy,errors};
+            encoded:e.encodedBodySize,decoded:e.decodedBodySize}))})),...checkpoint,node,policy,errors,
+        ...(counterfactual?{checks,collectionErrors,observers:"test-only scene and queue handles"}:{})};
     }
     if (qualification) return await qualifyLive(page,cdp,heap,node,policy,errors);
     const result=await page.evaluate(()=>{
@@ -235,6 +246,54 @@ async function measureLive(node,policy) {
   } finally {clearInterval(timer);await cdp.detach();await page.close();}
 }
 
+// Checks run after the measured action. They do not submit or replay gameplay.
+async function counterfactualChecks(page) {
+  const errors=[];let ownership=[],visual=null,disposed=[];
+  try {
+    await page.waitForFunction(()=>window.__r4Queues?.size && [...window.__r4Queues].every(q=>q.active===0),
+      null,{timeout:5000});
+    ({ownership,visual}=await page.evaluate(({digests,geometry})=>{
+      const layers=[...document.querySelectorAll("#woodland-battle .woodland-layer[data-clip]")];
+      const visible=new Set(layers.map(l=>digests[l.dataset.clip]));
+      const ownership=[...window.__r4Queues].map(q=>{
+        const entries=[...q.entries.values()],resident=entries.filter(e=>e.state==="ready").reduce((n,e)=>n+e.bytes,0);
+        const stale=entries.filter(e=>!visible.has(e.key) && (e.refs.size>1 ||
+          [...e.refs.values()].some(ref=>ref.priority===0))).map(e=>e.key);
+        return {closed:q.closed,active:q.active,bytes:q.bytes,peak:q.peak,resident,
+          queued:entries.filter(e=>e.state==="queued").length,stale};
+      });
+      const frames=layers.map(layer=>{
+        const clip=layer.dataset.clip,frame=Number(layer.dataset.frame),child=layer.firstElementChild,c=geometry[clip];
+        if (!c || !child || !Number.isInteger(frame)) return {clip,frame,equal:false,reason:"invalid layer"};
+        const [w,h]=c.cell;
+        if (child instanceof HTMLCanvasElement)
+          return {clip,frame,frozen:true,equal:child.width===w && child.height===h};
+        if (!(child instanceof HTMLImageElement) || !child.complete || !child.naturalWidth)
+          return {clip,frame,equal:false,reason:"image not ready"};
+        const matrix=new DOMMatrixReadOnly(getComputedStyle(child).transform),x=-matrix.m41,y=-matrix.m42;
+        const expectedX=(frame%c.columns)*w,expectedY=Math.floor(frame/c.columns)*h;
+        const a=document.createElement("canvas"),b=document.createElement("canvas");a.width=b.width=w;a.height=b.height=h;
+        try {
+          const ac=a.getContext("2d",{willReadFrequently:true}),bc=b.getContext("2d",{willReadFrequently:true});
+          ac.drawImage(child,x,y,w,h,0,0,w,h);bc.drawImage(child,expectedX,expectedY,w,h,0,0,w,h);
+          const av=ac.getImageData(0,0,w,h).data,bv=bc.getImageData(0,0,w,h).data;
+          return {clip,frame,equal:x===expectedX && y===expectedY && av.every((v,i)=>v===bv[i])};
+        } finally {a.width=b.width=1;a.height=b.height=1;}
+      });
+      return {ownership,visual:{frames,passed:frames.length>0 && frames.every(f=>f.equal),
+        scope:"Ready-frame source-cell offsets and pixels; frozen canvases checked for dimensions only."}};
+    },{digests:clipDigests,geometry:clipGeometry}));
+  } catch (error) {errors.push("ready: "+String(error));}
+  try {
+    await page.evaluate(()=>{for (const scene of window.__r4Scenes??[]) scene.dispose();});
+    await page.waitForFunction(()=>window.__r4Queues?.size && [...window.__r4Queues].every(q=>q.active===0),
+      null,{timeout:5000});
+    disposed=await page.evaluate(()=>[...(window.__r4Queues??[])].map(q=>({closed:q.closed,active:q.active,
+      bytes:q.bytes,entries:q.entries.size})));
+  } catch (error) {errors.push("disposal: "+String(error));}
+  return {ownership,visual,disposed,errors};
+}
+
 async function diagnoseHold() {
   const row=await measureLive("surface_goblin_lord","deadline");
   const files=["web/play/woodland/presentation_delivery.mjs","web/play/woodland/deadline_schedule.mjs",
@@ -243,7 +302,8 @@ async function diagnoseHold() {
   const proof=["manifest.json","bundle.json","present.wasm","present.mjs","assets.browser.json"];
   const hashes=async(base,names)=>Object.fromEntries(await Promise.all(names.map(async name=>
     [name,hash(await readFile(path.join(base,name)))])));
-  const report={schema:1,baseline:execFileSync("git",["rev-parse","HEAD"],{cwd:root,encoding:"utf8"}).trim(),
+  const report={schema:1,mode:counterfactual?"counterfactual":"diagnostic",seed:431,viewport:[1280,720],
+    baseline:execFileSync("git",["rev-parse","HEAD"],{cwd:root,encoding:"utf8"}).trim(),
     browser:browser.version(),clock:"performance.now() milliseconds; network and long tasks use the same time origin",
     source:await hashes(root,files),proof:await hashes(path.join(site,"presentation-proof"),proof),
     overlayAssets:hash(await readFile(path.join(path.resolve(bundleArg),"assets.browser.json"))),...row};

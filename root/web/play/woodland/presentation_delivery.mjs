@@ -7,6 +7,34 @@ import {VerifiedImages} from "./verified_images.mjs";
 const MiB=1024*1024;
 const now=()=>performance.now();
 let shared;
+
+// The visible set is mandatory. Only the first imminent future use can cross
+// the soft gate, and only when the queue can reserve the complete working set.
+export function selectPresentationUses(uses,visible,{policy,budget,origin,elapsed,queue}) {
+  const selected=[];let bytes=0,imminentSeen=false,decision=null;
+  for (const n of uses) if (visible.has(n.key)) {
+    selected.push({...n,priority:0,deadline:origin+elapsed});bytes+=n.bytes;
+  }
+  if (bytes>budget) return {selected,bytes,decision};
+  for (const n of uses) {
+    if (visible.has(n.key)) continue;
+    const near=n.first>=elapsed && n.first-elapsed<=750;
+    const firstImminent=policy==="deadline" && near && !imminentSeen;
+    if (firstImminent) imminentSeen=true;
+    if (policy!=="full" && bytes+n.bytes>budget*.72) {
+      if (!firstImminent) continue;
+      const room=queue.preparationRoom([...selected,n]);
+      decision={key:n.key,first:n.first,elapsed,deadline:origin+n.first,leadMs:n.first-elapsed,
+        selectedBytes:bytes,candidateBytes:n.bytes,room,reason:room.fits?"bypass":"hard-budget"};
+      if (!room.fits) continue;
+    }
+    selected.push({...n,priority:policy==="full" ? 0 : policy==="deadline" && near ? 1 : 2,
+      deadline:policy==="deadline" ? origin+n.first : Infinity});
+    bytes+=n.bytes;
+  }
+  return {selected,bytes,decision};
+}
+
 function retainRuntime() {
   if (!shared) {
     const entry={refs:0};
@@ -54,7 +82,7 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{})
   let snapshots=[],snapshotBytes=0;
   let resources=new Map(), clips=new Map(), baseUses, starting, failing;
   const sceneTrace=trace.resource?.("scene-create",{sceneId,policy});
-  let diagnosticPeak=0,diagnosticVisible=new Set(),planSerial=0;
+  let diagnosticPeak=0,diagnosticVisible=new Set(),planSerial=0,lastDecision=null;
   function memorySnapshot() {
     if (!queue) return null;
     const entries=new Set([...queue.entries.values(),...(queue.diagnosticActive??[])]);
@@ -80,6 +108,7 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{})
   }
   const diagnostic=trace.resource ? (type,detail={})=>{
     const id=trace.resource(type,{scene:sceneTrace,...detail});
+    if (type==="queue-admitted") diagnostic("admission-memory",{key:detail.key,request:detail.request,memory:memorySnapshot()});
     if (type==="queue-reservation") checkHighWater();
     return id;
   } : null;
@@ -142,23 +171,19 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{})
   function select(uses,pictures,origin,elapsed) {
     const visible=new Set(pictures.map(p=>clips.get(p.clip)));
     if (diagnostic) diagnosticVisible=visible;
-    const budget=queue.budget, selected=[];
-    let bytes=0;
-    for (const n of uses) if (visible.has(n.key)) {selected.push({...n,priority:0,deadline:origin+elapsed});bytes+=n.bytes;}
+    const budget=queue.budget;
+    const {selected,bytes,decision}=selectPresentationUses(uses,visible,{policy,budget,origin,elapsed,queue});
+    if (diagnostic) {
+      const signature=decision?`${decision.key}:${decision.reason}`:null;
+      if (signature!==lastDecision && decision) diagnostic("selection-decision",{...decision,memory:memorySnapshot()});
+      lastDecision=signature;
+    }
     if (bytes>budget) {
       if (trace.enabled) trace({type:"reservation-limit",budget,visibleBytes:bytes,
         previousBytes:[...pins.keys()].reduce((sum,key)=>sum+(visible.has(key)?0:resources.get(key).bytes),0),
         queueBytes:queue.bytes,wasmBytes:runtime.memoryBytes(),
         visible:[...visible].map(key=>({key,bytes:resources.get(key).bytes,size:resources.get(key).size}))});
       throw Error(`Visible presentation exceeds resource budget (${bytes}/${budget} bytes, ${visible.size} pages)`);
-    }
-    for (const n of uses) {
-      if (visible.has(n.key)) continue;
-      if (policy!=="full" && bytes+n.bytes>budget*.72) continue;
-      const near=n.first>=elapsed && n.first-elapsed<=750;
-      selected.push({...n,priority:policy==="full" ? 0 : policy==="deadline" && near ? 1 : 2,
-        deadline:policy==="deadline" ? origin+n.first : Infinity});
-      bytes+=n.bytes;
     }
     if (bytes>budget) throw Error("Full presentation exceeds diagnostic budget");
     const next=new Map();
@@ -208,12 +233,17 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{})
       trace({type:"frame-snapshot",bytes:cost,released:evicted?r.bytes:0,queueBytes:queue.bytes});
     }
   }
-  async function present(plan,uses,sceneTime,beatTime,origin,signal,context=null) {
+  async function present(plan,uses,sceneTime,beatTime,origin,signal,context=null,firstUses=null) {
     const sampleStart=now(), pictures=plan.sample(sceneTime,beatTime);
     trace({type:"wasm-sample",start:sampleStart,end:now()});
     const visible=select(uses,pictures,origin,beatTime);
     const required=policy==="full" ? [...held.keys()] : [...visible];
     trimPrevious(visible);
+    if (diagnostic && firstUses) for (const key of visible) if (!firstUses.has(key)) {
+      firstUses.add(key);
+      const first=uses.find(n=>n.key===key)?.first??beatTime;
+      diagnostic("first-use",{context,key,first,deadline:origin+first,ready:queue.hasReady(key)});
+    }
     const waitStart=now(), missing=required.some(key=>!queue.hasReady(key));
     let holdId;
     if (diagnostic && missing) {
@@ -337,6 +367,7 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{})
     const abort=()=>op.abort(); signal.addEventListener("abort",abort,{once:true});
     let plan, delivered=0, terminal=["victory","defeat"].includes(event.event_type);
     const planId=diagnostic?++planSerial:0;
+    const firstUses=diagnostic?new Set():null;
     let origin=now(), pausedAt=null, pauseTime=0;
     const visibility=()=>{
       if (document.hidden && pausedAt===null) pausedAt=now();
@@ -362,7 +393,7 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{})
         while (!op.signal.aborted && token===epoch) {
           if (!await frame(op.signal)) return;
           const t=Math.min(plan.duration,Math.max(0,Math.floor(now()-origin-pauseTime)));
-          const shown=await present(plan,uses,t,t,origin+pauseTime,op.signal,{phase:"playback",plan:planId});
+          const shown=await present(plan,uses,t,t,origin+pauseTime,op.signal,{phase:"playback",plan:planId},firstUses);
           if (!shown) return;
           // Suspend only actual resource waits, not ordinary paint or long tasks.
           pauseTime+=shown.blocked;

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {DeadlineQueue,firstUseNeeds} from "../web/play/woodland/deadline_schedule.mjs";
+import {selectPresentationUses} from "../web/play/woodland/presentation_delivery.mjs";
 
 test("first-use scheduling preserves sub-frame evaluator boundaries",()=>{
   const plan={duration:500,clipUses:()=>[{clip:"scene",firstMs:0},{clip:"flash",firstMs:7}]};
@@ -40,4 +41,59 @@ test("diagnostics identify blocked admission and release without changing queue 
   assert.ok(events.some(e=>e.type==="queue-wait-end" && e.key==="b"));
   assert.ok(events.some(e=>e.type==="queue-eviction-request" && e.key==="a"));
   assert.equal(queue.bytes,0);
+});
+
+const use=(key,bytes,first,transientBytes=0)=>({key,bytes,first,transientBytes});
+const choose=(queue,uses,policy="deadline")=>selectPresentationUses(uses,new Set(["visible"]),
+  {policy,budget:queue.budget,origin:100,elapsed:0,queue});
+const lease=(queue,n)=>queue.acquire({...n,priority:0,deadline:0});
+
+test("only the earliest imminent use may cross the soft gate",()=>{
+  const queue=new DeadlineQueue({budget:100,load:async key=>key});
+  const uses=[use("visible",60,0),use("first",25,200,10),use("second",10,300)];
+  const result=choose(queue,uses);
+  assert.deepEqual(result.selected.map(n=>n.key),["visible","first"]);
+  assert.equal(result.selected[1].priority,1);assert.equal(result.decision.reason,"bypass");
+  assert.equal(result.decision.room.required,95);assert.equal(queue.bytes,0);
+  assert.deepEqual(choose(queue,uses,"visible").selected.map(n=>n.key),["visible","second"]);
+  assert.deepEqual(choose(queue,[use("visible",60,0),use("first",25,751)]).selected.map(n=>n.key),["visible"]);
+  const earlierFits=choose(queue,[use("visible",60,0),use("first",10,100),use("second",15,200)]);
+  assert.deepEqual(earlierFits.selected.map(n=>n.key),["visible","first"]);
+  assert.equal(earlierFits.decision,null);queue.dispose();
+});
+
+test("hard budget includes outgoing leases and temporary work without eviction",async()=>{
+  const freed=[],queue=new DeadlineQueue({budget:100,load:async key=>key,release:key=>freed.push(key)});
+  const visible=use("visible",60,0),outgoing=use("outgoing",40,0);
+  const a=lease(queue,visible),b=lease(queue,outgoing);await Promise.all([a.ready,b.ready]);
+  const result=choose(queue,[visible,use("first",25,200,10)]);
+  assert.equal(result.decision.reason,"hard-budget");assert.equal(result.decision.room.required,135);
+  assert.deepEqual(result.selected.map(n=>n.key),["visible"]);
+  assert.equal(queue.bytes,100);assert.deepEqual(freed,[]);assert.equal(queue.evict("outgoing"),false);
+  a.release();b.release();queue.dispose();
+});
+
+test("bypass can reclaim only unpinned sheets and preserves visible and outgoing ownership",async()=>{
+  const freed=[],queue=new DeadlineQueue({budget:100,load:async key=>key,release:key=>freed.push(key)});
+  const visible=use("visible",40,0),outgoing=use("outgoing",10,0),cache=use("cache",30,0);
+  const a=lease(queue,visible),b=lease(queue,outgoing),c=lease(queue,cache);
+  await Promise.all([a.ready,b.ready,c.ready]);c.release();
+  const result=choose(queue,[visible,use("first",40,200,10)]);
+  assert.equal(result.decision.reason,"bypass");assert.equal(result.decision.room.reclaimable,30);
+  assert.equal(result.decision.room.required,100);assert.deepEqual(freed,[]);
+  const next=lease(queue,result.selected[1]);await next.ready;
+  assert.deepEqual(freed,["cache"]);assert.equal(queue.evict("visible"),false);
+  assert.equal(queue.evict("outgoing"),false);assert.ok(queue.peak<=100);
+  next.release();a.release();b.release();queue.dispose();
+});
+
+test("preparation room counts in-flight scratch and frame reservations",async()=>{
+  let finish;const queue=new DeadlineQueue({budget:100,load:()=>new Promise(resolve=>{finish=resolve;})});
+  const loading=lease(queue,use("loading",20,0,30));await new Promise(resolve=>setImmediate(resolve));
+  const releaseFrame=queue.reserve(15);
+  const room=queue.preparationRoom([use("next",30,200,10)]);
+  assert.equal(room.required,105);assert.equal(room.fits,false);
+  loading.release();assert.equal(queue.preparationRoom([use("next",30,200,10)]).fits,false);
+  finish("loading");await assert.rejects(loading.ready,/cancelled/);
+  releaseFrame();queue.dispose();
 });

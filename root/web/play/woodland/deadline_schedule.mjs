@@ -100,6 +100,24 @@ export class DeadlineQueue {
     return {priority,slack:deadline-this.now()-this.estimate(e.key,e.bytes)};
   }
   hasReady(key) { return this.entries.get(key)?.state==="ready"; }
+  preparationRoom(needs) {
+    const protectedKeys=new Set();let additional=0,reclaimable=0;
+    for (const n of needs) {
+      if (protectedKeys.has(n.key)) continue;
+      protectedKeys.add(n.key);
+      const e=this.entries.get(n.key);
+      if (this.closed || !n.key || !Number.isSafeInteger(n.bytes) || n.bytes<1 ||
+          !Number.isSafeInteger(n.transientBytes) || n.transientBytes<0 ||
+          (e && (e.bytes!==n.bytes || e.transientBytes!==n.transientBytes)))
+        return {fits:false,reason:"invalid"};
+      if (!e || e.state==="queued") additional+=n.bytes+n.transientBytes;
+    }
+    // Only unleased, completed sheets outside the proposed selection can be reclaimed.
+    for (const e of this.entries.values())
+      if (e.state==="ready" && !e.refs.size && !protectedKeys.has(e.key)) reclaimable+=e.bytes;
+    const available=this.budget-(this.bytes-reclaimable),required=this.bytes-reclaimable+additional;
+    return {fits:required<=this.budget,required,available,additional,reclaimable,charged:this.bytes,budget:this.budget};
+  }
   drop(e) {
     if (this.diagnostic) {this.endWait(e,"cancelled");this.note("queue-drop",e);}
     if (this.entries.get(e.key)===e) this.entries.delete(e.key);
