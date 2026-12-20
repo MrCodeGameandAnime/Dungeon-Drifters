@@ -214,10 +214,11 @@ export function createPacketPainter(viewport, runtime, images = new Map()) {
         layer=document.createElement("div"); layer.className="woodland-layer"; layer.dataset.layer=p.id;
         layers.set(p.id,layer); world.append(layer);
       }
-      if (layer.dataset.clip!==p.clip) {
+      if (layer.dataset.clip!==p.clip || layer.dataset.frozen) {
         const image=source.cloneNode(); image.alt=""; image.draggable=false;
-        layer.replaceChildren(image); layer.dataset.clip=p.clip;
+        layer.replaceChildren(image); layer.dataset.clip=p.clip;delete layer.dataset.frozen;
       }
+      if (layer.dataset.frame!==String(p.frame)) layer.dataset.frame=String(p.frame);
       const c=runtime.bundle.clips[p.clip], [w,h]=c.cell;
       const style=`width:${w}px;height:${h}px;z-index:${p.order};opacity:${p.opacity};`+
         `transform:translate(${p.x}px,${p.y}px) scale(${p.width/w},${p.height/h});`;
@@ -227,7 +228,29 @@ export function createPacketPainter(viewport, runtime, images = new Map()) {
     }
     for (const [id,layer] of layers) if (!visible.has(id)) {layer.remove();layers.delete(id);}
   }
-  return {prepare,paint,
+  function snapshotLayers(keys) {
+    return [...layers.values()].filter(layer=>keys.has(layer.dataset.clip) && !layer.dataset.frozen);
+  }
+  function snapshotBytes(keys) {
+    return snapshotLayers(keys).reduce((sum,layer)=>{
+      const [w,h]=runtime.bundle.clips[layer.dataset.clip].cell;
+      // Allow for the canvas backing store and its displayed copy.
+      return sum+8*w*h+65536;
+    },0);
+  }
+  function snapshot(keys) {
+    for (const layer of snapshotLayers(keys)) {
+      const clip=layer.dataset.clip, c=runtime.bundle.clips[clip], [w,h]=c.cell;
+      const source=decoded.get(clip), frame=Number(layer.dataset.frame);
+      if (!source || !Number.isInteger(frame)) throw Error("Cannot snapshot an unprepared frame");
+      const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;canvas.style.display="block";
+      const context=canvas.getContext("2d");
+      if (!context) throw Error("Frame snapshot unavailable");
+      context.drawImage(source,(frame%c.columns)*w,Math.floor(frame/c.columns)*h,w,h,0,0,w,h);
+      layer.replaceChildren(canvas);layer.dataset.frozen="1";
+    }
+  }
+  return {prepare,paint,snapshot,snapshotBytes,
     publish(key,image) {
       if (disposed) return;
       if (!runtime.assets[key]) throw Error(`Unsupported clip: ${key}`);

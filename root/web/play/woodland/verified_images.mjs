@@ -31,17 +31,19 @@ export class VerifiedImages {
       if (next) next.start(); else this.active--;
     }
   }
-  acquire(digest, url, size) {
+  acquire(digest, url, size, encodedBytes) {
     if (this.closed || !/^[a-f0-9]{64}$/.test(digest)) throw Error("Invalid image lease");
+    if (encodedBytes!==undefined && (!Number.isSafeInteger(encodedBytes) || encodedBytes<1)) throw Error("Invalid image size");
     let entry=this.entries.get(digest);
     if (!entry) {
-      entry={refs:0, controller:new AbortController(), url:null, size:size?.join("x")};
+      entry={refs:0, controller:new AbortController(), url:null, size:size?.join("x"),encodedBytes};
       const current=entry, live=()=>{if (current.controller.signal.aborted) throw Error("Image lease cancelled");};
       entry.ready=(async()=>{
         const start=performance.now();
         const response=await this.io.fetcher(url,{signal:current.controller.signal,cache:"no-cache"});
         if (!response.ok) throw Error("Image unavailable");
         const bytes=await response.arrayBuffer(); live();
+        if (encodedBytes!==undefined && bytes.byteLength!==encodedBytes) throw Error("Encoded image size changed");
         const fetched=performance.now(); this.io.trace({type:"fetch",start,end:fetched,bytes:bytes.byteLength});
         if (await this.io.hash(bytes)!==digest) throw Error("Image digest mismatch");
         this.io.trace({type:"hash",start:fetched,end:performance.now()});
@@ -53,7 +55,7 @@ export class VerifiedImages {
       entry.ready.catch(()=>{});
       this.entries.set(digest,entry);
     }
-    if (entry.size!==size?.join("x")) throw Error("Conflicting image dimensions");
+    if (entry.size!==size?.join("x") || entry.encodedBytes!==encodedBytes) throw Error("Conflicting image dimensions");
     entry.refs++;
     let released=false;
     return {ready:entry.ready, release:()=>{

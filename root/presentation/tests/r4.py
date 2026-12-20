@@ -57,14 +57,16 @@ def live_sample(exe, data, output, representation, starter, policy="queued-full"
             return {"starter": starter, "fault": fault, "recovered": True}
     if run.returncode or "DD_R4|RESOURCE_ERROR" in log or "DD_R4|RESOURCE_FALLBACK" in log:
         raise MeasuredFailure("Live native probe failed: " + representation + "/" + starter)
-    if "DD_R4|RESOURCE_MODE|" + policy + "|" + representation + "|2-workers" not in log:
+    workers = "0-workers" if policy == "original" else "2-workers"
+    if "DD_R4|RESOURCE_MODE|" + policy + "|" + representation + "|" + workers not in log:
         raise MeasuredFailure("Requested native resource selector was not active")
     row = json.loads(marker(log, "DD_R4|LIVE_SAMPLE|"))
     if (row.get("starter") != starter or row.get("seed") != 431 or row.get("fallbacks") != 0 or
             not row.get("intent") or any(not isinstance(row.get(k), (int, float)) or
             not math.isfinite(row[k]) or row[k] <= 0 for k in
             ("first_scene_ms", "dispatch_ms", "pose_ms", "complete_ms", "next_ready_ms",
-             "peak_texture_bytes", "peak_reserved_bytes", "process_peak_bytes", "uploads", "draws")) or
+             "peak_texture_bytes", "process_peak_bytes", "uploads", "draws")) or
+            (policy != "original" and row.get("peak_reserved_bytes", 0) <= 0) or
             row["first_scene_ms"] > row["dispatch_ms"] or
             not row["pose_ms"] <= row.get("impact_ms", 0) <= row["complete_ms"] <= row["next_ready_ms"] or
             (fault and not row.get("fault_injected"))):
@@ -271,10 +273,11 @@ def browser_rows(raw, *, faults=False, trace=True):
         raise Incomplete("Missing browser observations")
     rows, outcomes = {}, {}
     for row in raw["records"]:
-        key = (row.get("starter"), row.get("policy"), row.get("pair"))
+        key = (row.get("starter"), row.get("arm", row.get("policy")), row.get("pair"))
         if (key in rows or key[0] not in ("branoc", "zhaivra") or
-                key[1] not in ("legacy", "original", "full", "visible", "deadline") or
-                row.get("effective") != key[1] or row.get("fallback") != 0 or row.get("accepted") != 1):
+                key[1] not in ("legacy", "original", "original-drift", "full", "visible", "deadline") or
+                row.get("effective") != ("original" if key[1] == "original-drift" else key[1]) or
+                row.get("fallback") != 0 or row.get("accepted") != 1):
             raise MeasuredFailure("Invalid browser selector or duplicate observation")
         if key[0] in outcomes and outcomes[key[0]] != row.get("outcome"):
             raise MeasuredFailure("Browser gameplay outcomes differ")
@@ -497,8 +500,12 @@ def main():
     e.add_argument("--input", type=Path, required=True)
     e.add_argument("--site", type=Path, required=True)
     e.add_argument("--out", type=Path, required=True)
+    import r4_stages
+    r4_stages.configure(sub)
     args = parser.parse_args()
     try:
+        if args.command in ("screen", "select", "controller", "qualify", "assess"):
+            return r4_stages.execute(args, sys.modules[__name__])
         {"delivery": delivery, "pages": pages, "native": native, "browser": browser, "export-pages": export_pages,
          "export-native": export_native, "export-browser": export_browser}[args.command](args)
     except Incomplete as error:
@@ -507,7 +514,7 @@ def main():
     except MeasuredFailure as error:
         print("DD_R4|FAIL|" + str(error), file=sys.stderr)
         return 1
-    except (ValueError, subprocess.CalledProcessError, OSError) as error:
+    except (ValueError, subprocess.SubprocessError, OSError) as error:
         print("DD_R4|FAIL|" + str(error), file=sys.stderr)
         return 3
     return 0

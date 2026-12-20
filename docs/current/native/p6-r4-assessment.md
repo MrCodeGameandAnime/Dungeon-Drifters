@@ -54,3 +54,7 @@ where their source and artifacts still match; bind any final qualification to a
 clean committed candidate. Replace the redundant cold journey loop with a
 bounded first-scene/first-action measurement before running cold qualification.
 Keep #60 and #62 open for owner review.
+
+The subsequent [experimental browser checkpoint](p6-r4-experiment-checkpoint.md)
+records the bounded residency correction and isolated action checks. It does
+not change this assessment's adoption disposition.

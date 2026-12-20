@@ -1,0 +1,129 @@
+{
+  "schema": 1,
+  "browser": "160.0.4443.27",
+  "scope": "Isolated authored encounter fixtures; no campaign traversal. No GPU counter available. Decoded RGBA is a 4-byte-per-pixel estimate; browser caches and GPU residency are not observable.",
+  "records": [
+    {
+      "node": "surface_goblin_lord",
+      "scene": "lord-battlefield",
+      "policy": "deadline",
+      "accepted": [
+        true
+      ],
+      "traceDropped": 0,
+      "wasmBytes": 16908288,
+      "peakReserved": 207369704,
+      "maxHoldMs": 474.90000000596046,
+      "limits": [],
+      "stalls": [
+        {
+          "at": 15031,
+          "visibility": "visible",
+          "type": "queue-stall",
+          "budget": 268435456,
+          "queueBytes": 172317122,
+          "active": 0,
+          "wasmBytes": 16908288,
+          "missing": [
+            {
+              "key": "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+              "bytes": 71984976,
+              "size": [
+                4096,
+                2048
+              ]
+            }
+          ],
+          "entries": [
+            {
+              "key": "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+              "bytes": 21746188,
+              "state": "ready",
+              "refs": 2
+            },
+            {
+              "key": "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+              "bytes": 20213517,
+              "state": "ready",
+              "refs": 2
+            },
+            {
+              "key": "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+              "bytes": 2517458,
+              "state": "ready",
+              "refs": 2
+            },
+            {
+              "key": "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+              "bytes": 30215901,
+              "state": "ready",
+              "refs": 1
+            },
+            {
+              "key": "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+              "bytes": 17516211,
+              "state": "ready",
+              "refs": 2
+            },
+            {
+              "key": "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+              "bytes": 9005946,
+              "state": "ready",
+              "refs": 2
+            },
+            {
+              "key": "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+              "bytes": 15007674,
+              "state": "ready",
+              "refs": 2
+            },
+            {
+              "key": "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+              "bytes": 56094227,
+              "state": "ready",
+              "refs": 1
+            },
+            {
+              "key": "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+              "bytes": 71984976,
+              "state": "queued",
+              "refs": 1
+            }
+          ]
+        }
+      ],
+      "fallbacks": [
+        {
+          "at": 15031.5,
+          "visibility": "visible",
+          "type": "fallback",
+          "reason": "Error: Error: Presentation resource timeout; required=7, pinned=7, reserved=172317122, budget=268435456, active=0, missing=1",
+          "sceneId": "lord-battlefield"
+        }
+      ],
+      "snapshots": [],
+      "cues": 8,
+      "memory": {
+        "blobBytes": 11431599,
+        "decodedRgbaBytes": 52166272,
+        "blobCount": 7,
+        "directRgbaBytes": 0,
+        "domImages": 0,
+        "jsHeapUsed": 18700535
+      },
+      "peaks": {
+        "blobBytes": 26610621,
+        "decodedRgbaBytes": 168459904,
+        "blobCount": 12,
+        "directRgbaBytes": 0,
+        "domImages": 0,
+        "jsHeapUsed": 43357356
+      },
+      "jsHeap": {
+        "used": 14598952,
+        "total": 20090880,
+        "backing": 28756352
+      }
+    }
+  ]
+}

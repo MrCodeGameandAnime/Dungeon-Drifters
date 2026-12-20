@@ -154,7 +154,8 @@ def compile_bundle(catalog, authored_clips, asset_root, *, scene_ids=SCENES, act
                       "image_size": [width, height]}
         relative = PurePosixPath(clip["path"]).as_posix()
         native_path = relative if relative.isascii() else "_encoded/" + digest(relative.encode("utf-8")) + ".png"
-        browser_map[key] = {"path": relative, "sha256": content_hash}
+        browser_map[key] = {"path": relative, "sha256": content_hash,
+                            "encoded_bytes": path.stat().st_size}
         native_map[key] = {"path": native_path, "sha256": content_hash,
                            "width": width, "height": height, "encoded_bytes": path.stat().st_size}
         origin = ("web/play/woodland/catalog.json#/clips/" if key in authored_clips

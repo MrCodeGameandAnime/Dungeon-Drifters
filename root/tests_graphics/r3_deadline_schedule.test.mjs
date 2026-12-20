@@ -42,6 +42,28 @@ test("cancelled non-preemptible work stays charged until completion; eviction is
   await f.done("last");last.release();f.queue.dispose();assert.ok(f.queue.peak<=20);
 });
 
+test("frame reservations share the budget and only unpinned sheets can be evicted",async()=>{
+  const freed=[], queue=new DeadlineQueue({budget:16,load:async key=>key,release:key=>freed.push(key)});
+  const sheet=queue.acquire(need("sheet",0,0,8));await sheet.ready;
+  assert.equal(queue.evict("sheet"),false);
+  const release=queue.reserve(8);assert.ok(release);assert.equal(queue.bytes,16);
+  assert.equal(queue.reserve(1),null);
+  sheet.release();assert.equal(queue.evict("sheet"),true);assert.equal(queue.bytes,8);
+  release();release();assert.equal(queue.bytes,0);assert.equal(queue.peak,16);
+  assert.deepEqual(freed,["sheet"]);queue.dispose();
+});
+
+test("decode scratch stays charged until the load settles, including cancellation",async()=>{
+  const f=fixture(30), demand={...need("first",0,0,10),transientBytes:15};
+  const first=f.queue.acquire(demand);await flush();assert.equal(f.queue.bytes,25);
+  first.release();assert.equal(f.queue.bytes,25);
+  const next=f.queue.acquire({...need("next",0,0,10),transientBytes:15});
+  await flush();assert.deepEqual(f.started,["first"]);
+  await f.done("first");assert.deepEqual(f.started,["first","next"]);
+  await f.done("next");await next.ready;assert.equal(f.queue.bytes,10);
+  next.release();f.queue.dispose();assert.equal(f.queue.bytes,0);assert.equal(f.queue.peak,25);
+});
+
 test("plan changes, terminal seeks and speed preserve evaluator-owned identities",()=>{
   const plan={duration:32,requiredClips:()=>["idle","impact","possible"],
     sample:t=>[{clip:t<16?"idle":"impact"}]};

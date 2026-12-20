@@ -256,6 +256,7 @@ public:
                         resource_wait_started_=clock;
 #ifdef DD_GAME_SMOKE
                         resource_wait_counter_=SDL_GetPerformanceCounter();
+                        resource_wait_playing_=proof_playback_ && !proof_wait_ && !proof_hold_;
                         if (proof_playback_) ++playback_waits_;
 #endif
                     }
@@ -282,8 +283,14 @@ public:
             } else {
 #ifdef DD_GAME_SMOKE
                 if (resource_wait_counter_) {
-                    resource_blocked_ms_+=1000.0*(SDL_GetPerformanceCounter()-resource_wait_counter_)/SDL_GetPerformanceFrequency();
+                    const double blocked=1000.0*(SDL_GetPerformanceCounter()-resource_wait_counter_)/SDL_GetPerformanceFrequency();
+                    resource_blocked_ms_+=blocked;
+                    if (resource_wait_playing_) {
+                        ++active_waits_; active_blocked_ms_+=blocked;
+                        max_active_block_ms_=std::max(max_active_block_ms_,blocked);
+                    }
                     resource_wait_counter_=0;
+                    resource_wait_playing_=false;
                 }
 #endif
                 resource_wait_started_=0;
@@ -404,7 +411,11 @@ public:
                         {"peak_reserved_bytes",scenes_.reserved_peak()},{"process_peak_bytes",process_peak},
                         {"uploads",scenes_.uploads()},{"draws",scenes_.draws()},{"fallbacks",scenes_.fallbacks()},
                         {"max_gap_ms",max_gap},{"playback_waits",playback_waits_},
-                        {"blocked_ms",resource_blocked_ms_},{"fault_injected",scenes_.fault_injected()}};
+                        {"blocked_ms",resource_blocked_ms_},{"active_waits",active_waits_},
+                        {"active_blocked_ms",active_blocked_ms_},{"max_active_block_ms",max_active_block_ms_},
+                        {"fault_injected",scenes_.fault_injected()}};
+                    const auto *display_mode=SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window_));
+                    result["refresh_hz"]=display_mode ? display_mode->refresh_rate : 0;
                     SDL_Log("DD_R4|LIVE_SAMPLE|%s",result.dump().c_str()); return true;
                 }
             }
@@ -1383,6 +1394,9 @@ private:
 #ifdef DD_GAME_SMOKE
     uint64_t resource_wait_counter_=0, playback_waits_=0;
     double resource_blocked_ms_=0;
+    bool resource_wait_playing_=false;
+    uint64_t active_waits_=0;
+    double active_blocked_ms_=0, max_active_block_ms_=0;
 #endif
 #endif
 #ifdef DD_GAME_SMOKE

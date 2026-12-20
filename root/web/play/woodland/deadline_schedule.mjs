@@ -32,15 +32,16 @@ export class DeadlineQueue {
     this.entries=new Map(); this.active=0; this.bytes=0; this.peak=0; this.serial=0; this.closed=false;
   }
   acquire(need) {
-    const {key,bytes,priority,deadline}=need;
+    const {key,bytes,priority,deadline,transientBytes=0}=need;
     if (this.closed || !key || !Number.isSafeInteger(bytes) || bytes<1 || bytes>this.budget ||
+        !Number.isSafeInteger(transientBytes) || transientBytes<0 || bytes+transientBytes>this.budget ||
         ![0,1,2].includes(priority) || !(deadline>=0)) throw Error("Invalid resource demand");
     let e=this.entries.get(key);
     if (!e) {
       let resolve,reject; const ready=new Promise((a,b)=>{resolve=a;reject=b;}); ready.catch(()=>{});
-      e={key,bytes,ready,resolve,reject,refs:new Map(),state:"queued",used:++this.serial,controller:new AbortController()};
+      e={key,bytes,transientBytes,ready,resolve,reject,refs:new Map(),state:"queued",used:++this.serial,controller:new AbortController()};
       this.entries.set(key,e);
-    } else if (e.bytes!==bytes) throw Error("Conflicting resource identity");
+    } else if (e.bytes!==bytes || e.transientBytes!==transientBytes) throw Error("Conflicting resource identity");
     const token=Symbol(); e.refs.set(token,{priority,deadline}); e.used=++this.serial;
     this.schedule();
     let released=false;
@@ -70,6 +71,17 @@ export class DeadlineQueue {
     for (const e of unused) {if (this.bytes+bytes<=this.budget) break; this.drop(e);}
     return this.bytes+bytes<=this.budget;
   }
+  reserve(bytes) {
+    if (this.closed || !Number.isSafeInteger(bytes) || bytes<1 || !this.room(bytes)) return null;
+    this.bytes+=bytes;this.peak=Math.max(this.peak,this.bytes);
+    let released=false;
+    return ()=>{if (!released) {released=true;this.bytes-=bytes;this.schedule();}};
+  }
+  evict(key) {
+    const e=this.entries.get(key);
+    if (!e || e.state!=="ready" || e.refs.size) return false;
+    this.drop(e);return true;
+  }
   schedule() {
     if (this.scheduled || this.closed) return;
     this.scheduled=true;
@@ -81,14 +93,16 @@ export class DeadlineQueue {
       .map(e=>({e,...this.rank(e)})).sort((a,b)=>a.priority-b.priority || a.slack-b.slack || a.e.key.localeCompare(b.e.key));
     for (const {e,priority} of queue) {
       if (this.active>=this.workers || (priority===2 && this.active>=this.workers-1)) break;
-      if (!this.room(e.bytes)) break;
-      e.state="active";this.active++;this.bytes+=e.bytes;this.peak=Math.max(this.peak,this.bytes);
+      const charge=e.bytes+e.transientBytes;
+      if (!this.room(charge)) break;
+      e.state="active";this.active++;this.bytes+=charge;this.peak=Math.max(this.peak,this.bytes);
       Promise.resolve().then(()=>this.load(e.key,e.controller.signal)).then(value=>{
+        this.bytes-=e.transientBytes;
         if (e.cancelled || this.closed) {this.free(e.key,value);this.bytes-=e.bytes;e.state="closed";e.reject(Error("Resource cancelled"));}
         else {e.state="ready";e.value=value;e.used=++this.serial;e.resolve(value);}
       },error=>{
         if (this.entries.get(e.key)===e) this.entries.delete(e.key);
-        this.bytes-=e.bytes;e.state="closed";e.reject(error);
+        this.bytes-=charge;e.state="closed";e.reject(error);
       }).finally(()=>{this.active--;this.schedule();});
     }
   }

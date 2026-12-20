@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "browser": "160.0.4443.27",
+  "scope": "Isolated authored encounter fixtures; no campaign traversal. No GPU counter available. Decoded RGBA is a 4-byte-per-pixel estimate; browser caches and GPU residency are not observable.",
+  "records": [
+    {
+      "node": "surface_warrior_pair",
+      "scene": "woodland-road",
+      "policy": "deadline",
+      "accepted": [
+        true
+      ],
+      "traceDropped": 0,
+      "wasmBytes": 16908288,
+      "peakReserved": 262954446,
+      "maxHoldMs": 543.4000000059605,
+      "limits": [],
+      "stalls": [],
+      "fallbacks": [],
+      "snapshots": [],
+      "cues": 7,
+      "memory": {
+        "blobBytes": 19668392,
+        "decodedRgbaBytes": 115386880,
+        "blobCount": 12,
+        "directRgbaBytes": 0,
+        "domImages": 0,
+        "jsHeapUsed": 22386311
+      },
+      "peaks": {
+        "blobBytes": 21708234,
+        "decodedRgbaBytes": 115386880,
+        "blobCount": 13,
+        "directRgbaBytes": 0,
+        "domImages": 0,
+        "jsHeapUsed": 41515960
+      },
+      "jsHeap": {
+        "used": 15250760,
+        "total": 21139456,
+        "backing": 28185457
+      }
+    },
+    {
+      "node": "surface_shaman_pair",
+      "scene": "ritual-clearing",
+      "policy": "deadline",
+      "accepted": [
+        true
+      ],
+      "traceDropped": 0,
+      "wasmBytes": 16908288,
+      "peakReserved": 266376448,
+      "maxHoldMs": 252.30000001192093,
+      "limits": [],
+      "stalls": [],
+      "fallbacks": [],
+      "snapshots": [],
+      "cues": 7,
+      "memory": {
+        "blobBytes": 21186152,
+        "decodedRgbaBytes": 111472128,
+        "blobCount": 11,
+        "directRgbaBytes": 0,
+        "domImages": 0,
+        "jsHeapUsed": 22394458
+      },
+      "peaks": {
+        "blobBytes": 21599917,
+        "decodedRgbaBytes": 114159104,
+        "blobCount": 11,
+        "directRgbaBytes": 0,
+        "domImages": 0,
+        "jsHeapUsed": 41298124
+      },
+      "jsHeap": {
+        "used": 15026496,
+        "total": 20877312,
+        "backing": 28994525
+      }
+    },
+    {
+      "node": "surface_elite_patrol",
+      "scene": "final-approach",
+      "policy": "deadline",
+      "accepted": [
+        true
+      ],
+      "traceDropped": 0,
+      "wasmBytes": 16908288,
+      "peakReserved": 265480681,
+      "maxHoldMs": 337.59999999403954,
+      "limits": [],
+      "stalls": [],
+      "fallbacks": [],
+      "snapshots": [],
+      "cues": 7,
+      "memory": {
+        "blobBytes": 15881243,
+        "decodedRgbaBytes": 99551744,
+        "blobCount": 11,
+        "directRgbaBytes": 0,
+        "domImages": 0,
+        "jsHeapUsed": 23013994
+      },
+      "peaks": {
+        "blobBytes": 20727835,
+        "decodedRgbaBytes": 118393344,
+        "blobCount": 12,
+        "directRgbaBytes": 0,
+        "domImages": 0,
+        "jsHeapUsed": 40335928
+      },
+      "jsHeap": {
+        "used": 15125308,
+        "total": 20877312,
+        "backing": 25990140
+      }
+    }
+  ]
+}

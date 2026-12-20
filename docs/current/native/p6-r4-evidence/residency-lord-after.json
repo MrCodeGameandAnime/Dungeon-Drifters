@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "browser": "160.0.4443.27",
+  "scope": "Isolated authored encounter fixtures; no campaign traversal. No GPU counter available. Decoded RGBA is a 4-byte-per-pixel estimate; browser caches and GPU residency are not observable.",
+  "records": [
+    {
+      "node": "surface_goblin_lord",
+      "scene": "lord-battlefield",
+      "policy": "deadline",
+      "accepted": [
+        true
+      ],
+      "traceDropped": 0,
+      "wasmBytes": 16908288,
+      "peakReserved": 264174464,
+      "maxHoldMs": 442.19999998807907,
+      "limits": [
+        {
+          "at": 11007.59999999404,
+          "visibility": "visible",
+          "type": "reservation-limit",
+          "budget": 268435456,
+          "visibleBytes": 290716544,
+          "previousBytes": 0,
+          "queueBytes": 257686400,
+          "wasmBytes": 16908288,
+          "visible": [
+            {
+              "key": "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+              "bytes": 24948736,
+              "size": [
+                1920,
+                1080
+              ]
+            },
+            {
+              "key": "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+              "bytes": 13446016,
+              "size": [
+                1380,
+                808
+              ]
+            },
+            {
+              "key": "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+              "bytes": 3579904,
+              "size": [
+                416,
+                704
+              ]
+            },
+            {
+              "key": "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+              "bytes": 29556736,
+              "size": [
+                1920,
+                1280
+              ]
+            },
+            {
+              "key": "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+              "bytes": 18939904,
+              "size": [
+                1536,
+                1024
+              ]
+            },
+            {
+              "key": "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+              "bytes": 100728832,
+              "size": [
+                4096,
+                2048
+              ]
+            },
+            {
+              "key": "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+              "bytes": 75563008,
+              "size": [
+                3072,
+                2048
+              ]
+            },
+            {
+              "key": "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+              "bytes": 23953408,
+              "size": [
+                1728,
+                1152
+              ]
+            }
+          ]
+        }
+      ],
+      "stalls": [],
+      "fallbacks": [
+        {
+          "at": 11008.09999999404,
+          "visibility": "visible",
+          "type": "fallback",
+          "reason": "Error: Visible presentation exceeds resource budget (290716544/268435456 bytes, 8 pages)",
+          "sceneId": "lord-battlefield"
+        }
+      ],
+      "snapshots": [
+        {
+          "at": 10276.300000011921,
+          "visibility": "visible",
+          "type": "frame-snapshot",
+          "bytes": 6488064,
+          "released": 77135872,
+          "queueBytes": 163445632
+        }
+      ],
+      "cues": 8,
+      "memory": {
+        "blobBytes": 11431599,
+        "decodedRgbaBytes": 52166272,
+        "blobCount": 7,
+        "directRgbaBytes": 0,
+        "domImages": 0,
+        "jsHeapUsed": 18680926
+      },
+      "peaks": {
+        "blobBytes": 26610621,
+        "decodedRgbaBytes": 168459904,
+        "blobCount": 12,
+        "directRgbaBytes": 0,
+        "domImages": 0,
+        "jsHeapUsed": 41408989
+      },
+      "jsHeap": {
+        "used": 14906920,
+        "total": 20353024,
+        "backing": 22448793
+      }
+    }
+  ]
+}

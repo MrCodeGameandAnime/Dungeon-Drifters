@@ -36,6 +36,16 @@ test("corrupt bytes never reach decode; failures can be retried", async ()=>{
   assert.equal(calls.fetch,2); a.release(); b.release(); pool.dispose();
 });
 
+test("encoded size is verified before decode and cannot differ between leases",async()=>{
+  const {pool,calls}=fixture();
+  assert.throws(()=>pool.acquire(digest,"image",[2,3],0),/size/);
+  const bad=pool.acquire(digest,"image",[2,3],4);
+  assert.throws(()=>pool.acquire(digest,"image",[2,3],3),/dimensions/);
+  await assert.rejects(bad.ready,/size changed/);assert.equal(calls.decode,0);
+  const good=pool.acquire(digest,"image",[2,3],3);await good.ready;
+  bad.release();good.release();pool.dispose();
+});
+
 test("cancellation prevents late decode and disposal closes the pool", async ()=>{
   let finish;
   const {pool,calls}=fixture({fetcher:async()=>({ok:true,arrayBuffer:()=>new Promise(r=>{finish=r;})})});

@@ -51,18 +51,32 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{})
   const ownership=retainRuntime(), lifetime=new AbortController();
   let runtime,painter,queue,pool,base,legacy,operation,idleControl,raf=0,disposed=false,epoch=0,started=0,reconciling=false;
   let roster=actors.map(a=>({...a,alive:a.alive??true})), held=new Map(), pins=new Map(), published=new Map();
+  let snapshots=[],snapshotBytes=0;
   let resources=new Map(), clips=new Map(), baseUses, starting, failing;
   const input=event=>({scene:sceneId,actors:roster,...(event?{event}:{})});
   const bytesFor=key=>{
     const size=runtime.bundle.clips[key]?.image_size;
     if (!size) throw Error("Unknown presentation resource");
-    // Account for encoded, decoded and browser upload scratch, not just RGBA.
-    return Math.ceil(size[0]*size[1]*12+65536);
+    if (policy==="full" || policy==="original") return size[0]*size[1]*12+65536;
+    const encoded=runtime.assets[key]?.encoded_bytes;
+    if (!Number.isSafeInteger(encoded) || encoded<1) throw Error("Missing encoded image size");
+    // Retain the encoded blob, decoded RGBA and an upload allowance.
+    return size[0]*size[1]*8+encoded+65536;
+  };
+  const transientFor=key=>{
+    if (policy==="full" || policy==="original") return 0;
+    const [w,h]=runtime.bundle.clips[key].image_size;
+    // Decode scratch and temporary fetch/hash copies are charged only while loading.
+    return 4*w*h+2*runtime.assets[key].encoded_bytes+65536;
   };
   function release(map) {for (const item of map.values()) item.lease.release();map.clear();}
+  function releaseSnapshots() {
+    for (const release of snapshots) release();
+    snapshots=[];snapshotBytes=0;
+  }
   function destroyDelivery() {
     cancelAnimationFrame(raf); operation?.abort(); idleControl?.abort();
-    release(held);release(pins);queue?.dispose();pool?.dispose();painter?.dispose();base?.dispose();
+    release(held);release(pins);queue?.dispose();pool?.dispose();painter?.dispose();releaseSnapshots();base?.dispose();
     ownership.release();
   }
   async function fallback(error) {
@@ -86,7 +100,7 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{})
       const key=clips.get(n.key);
       if (!key) throw Error("Missing verified presentation resource");
       const old=byDigest.get(key);
-      if (!old || n.deadline<old.first) byDigest.set(key,{key,bytes:n.bytes,first:n.deadline});
+      if (!old || n.deadline<old.first) byDigest.set(key,{key,bytes:n.bytes,transientBytes:transientFor(n.key),first:n.deadline});
     }
     return [...byDigest.values()].sort((a,b)=>a.first-b.first || a.key.localeCompare(b.key));
   }
@@ -95,7 +109,13 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{})
     const budget=queue.budget, selected=[];
     let bytes=0;
     for (const n of uses) if (visible.has(n.key)) {selected.push({...n,priority:0,deadline:origin+elapsed});bytes+=n.bytes;}
-    if (bytes>budget) throw Error("Visible presentation exceeds resource budget");
+    if (bytes>budget) {
+      if (trace.enabled) trace({type:"reservation-limit",budget,visibleBytes:bytes,
+        previousBytes:[...pins.keys()].reduce((sum,key)=>sum+(visible.has(key)?0:resources.get(key).bytes),0),
+        queueBytes:queue.bytes,wasmBytes:runtime.memoryBytes(),
+        visible:[...visible].map(key=>({key,bytes:resources.get(key).bytes,size:resources.get(key).size}))});
+      throw Error(`Visible presentation exceeds resource budget (${bytes}/${budget} bytes, ${visible.size} pages)`);
+    }
     for (const n of uses) {
       if (visible.has(n.key)) continue;
       if (policy!=="full" && bytes+n.bytes>budget*.72) continue;
@@ -115,25 +135,73 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{})
     held=next;
     return visible;
   }
+  function trimPrevious(visible) {
+    if (policy==="full" || !pins.size) return;
+    let required=snapshotBytes;
+    let loading=0,incoming=0;
+    for (const key of visible) {
+      required+=resources.get(key).bytes;
+      if (!queue.hasReady(key)) {
+        incoming+=resources.get(key).bytes;
+        loading=Math.max(loading,resources.get(key).transientBytes);
+      }
+    }
+    required+=loading;
+    for (const key of pins.keys()) if (!visible.has(key)) required+=resources.get(key).bytes;
+    if (queue.bytes+incoming+loading>queue.budget) {
+      for (const [key,item] of held) if (!visible.has(key)) {item.lease.release();held.delete(key);}
+    }
+    if (required<=queue.budget) return;
+    const previous=[...pins.keys()].filter(key=>!visible.has(key))
+      .sort((a,b)=>resources.get(b).bytes-resources.get(a).bytes);
+    // A displayed frame can outlive its full sheet. Keep only its cell while
+    // the next frame loads, rather than pinning both complete sheets.
+    for (const [key,item] of held) if (!visible.has(key)) {item.lease.release();held.delete(key);}
+    for (const key of previous) {
+      if (required<=queue.budget) break;
+      const r=resources.get(key), clips=new Set(r.clips), cost=painter.snapshotBytes(clips);
+      if (!cost || cost>=r.bytes) continue;
+      const release=queue.reserve(cost);
+      if (!release) continue;
+      try {painter.snapshot(clips);} catch (error) {release();throw error;}
+      snapshots.push(release);snapshotBytes+=cost;
+      pins.get(key).lease.release();pins.delete(key);
+      const evicted=queue.evict(key);
+      if (evicted) required+=cost-r.bytes;
+      trace({type:"frame-snapshot",bytes:cost,released:evicted?r.bytes:0,queueBytes:queue.bytes});
+    }
+  }
   async function present(plan,uses,sceneTime,beatTime,origin,signal) {
     const sampleStart=now(), pictures=plan.sample(sceneTime,beatTime);
     trace({type:"wasm-sample",start:sampleStart,end:now()});
     const visible=select(uses,pictures,origin,beatTime);
     const required=policy==="full" ? [...held.keys()] : [...visible];
+    trimPrevious(visible);
     const waitStart=now(), missing=required.some(key=>!queue.hasReady(key));
-    const all=await bounded(Promise.all(required.map(async key=>[key,await held.get(key).lease.ready])),signal);
+    let all;
+    try {all=await bounded(Promise.all(required.map(async key=>[key,await held.get(key).lease.ready])),signal);}
+    catch (error) {
+      if (trace.enabled && !signal.aborted) trace({type:"queue-stall",budget:queue.budget,
+        queueBytes:queue.bytes,active:queue.active,wasmBytes:runtime.memoryBytes(),
+        missing:required.filter(key=>!queue.hasReady(key)).map(key=>({key,
+          bytes:resources.get(key).bytes,size:resources.get(key).size})),
+        entries:[...queue.entries.values()].map(e=>({key:e.key,bytes:e.bytes,state:e.state,refs:e.refs.size}))});
+      throw Error(`${error}; required=${required.length}, pinned=${pins.size}, reserved=${queue.bytes}, `+
+        `budget=${queue.budget}, active=${queue.active}, missing=${required.filter(key=>!queue.hasReady(key)).length}`);
+    }
     const values=all.filter(([key])=>visible.has(key));
     if (signal.aborted || disposed) return null;
     const nextPins=new Map();
     for (const [key,value] of values) {
       const r=resources.get(key);
-      nextPins.set(key,{lease:queue.acquire({key,bytes:r.bytes,priority:0,deadline:now()})});
+      nextPins.set(key,{lease:queue.acquire({key,bytes:r.bytes,transientBytes:r.transientBytes,priority:0,deadline:now()})});
       for (const clip of r.clips) {
         if (published.get(clip)!==value.image) {painter.publish(clip,value.image);published.set(clip,value.image);}
       }
     }
     const paintStart=now(); painter.paint(pictures);
     trace({type:"dom-pose",start:paintStart,end:now(),bytes:queue.bytes,peak:queue.peak});
+    releaseSnapshots();
     release(pins);pins=nextPins;
     const blocked=missing ? now()-waitStart : 0;
     if (missing) trace({type:"resource-hold",start:waitStart,end:now()});
@@ -164,11 +232,13 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{})
         trace({type:"mount",sceneId,policy});
         runtime=await ownership.promise;
         if (disposed) return;
+        if (trace.enabled) trace({type:"runtime-memory",wasmBytes:runtime.memoryBytes()});
         for (const [clip,asset] of Object.entries(runtime.assets)) {
           const spec=runtime.bundle.clips[clip], key=asset.sha256;
           if (!spec || !/^[a-f0-9]{64}$/.test(key)) throw Error("Invalid resource identity");
           let r=resources.get(key);
-          if (!r) {r={key,bytes:bytesFor(clip),size:spec.image_size,url:artUrl(asset.path),clips:[]};resources.set(key,r);}
+          if (!r) {r={key,bytes:bytesFor(clip),transientBytes:transientFor(clip),encodedBytes:asset.encoded_bytes,
+            size:spec.image_size,url:artUrl(asset.path),clips:[]};resources.set(key,r);}
           if (r.bytes!==bytesFor(clip)) throw Error("Conflicting resource dimensions");
           r.clips.push(clip);clips.set(clip,key);
         }
@@ -183,7 +253,7 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{})
         pool=new VerifiedImages({trace});
         queue=new DeadlineQueue({budget:(policy==="full"?768:256)*MiB,
           load:async (key,signal)=>{
-            const r=resources.get(key), start=now(), lease=pool.acquire(key,r.url,r.size);
+            const r=resources.get(key), start=now(), lease=pool.acquire(key,r.url,r.size,policy==="full"?undefined:r.encodedBytes);
             const abort=()=>lease.release();signal.addEventListener("abort",abort,{once:true});
             if (signal.aborted) abort();
             try {const image=await lease.ready;trace({type:"load",start,end:now()});return {image,lease};}

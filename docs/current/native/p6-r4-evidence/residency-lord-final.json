@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "browser": "160.0.4443.27",
+  "scope": "Isolated authored encounter fixtures; no campaign traversal. No GPU counter available. Decoded RGBA is a 4-byte-per-pixel estimate; browser caches and GPU residency are not observable.",
+  "records": [
+    {
+      "node": "surface_goblin_lord",
+      "scene": "lord-battlefield",
+      "policy": "deadline",
+      "accepted": [
+        true
+      ],
+      "traceDropped": 0,
+      "wasmBytes": 16908288,
+      "peakReserved": 266602159,
+      "maxHoldMs": 401.59999999403954,
+      "limits": [],
+      "stalls": [],
+      "fallbacks": [],
+      "snapshots": [],
+      "cues": 9,
+      "memory": {
+        "blobBytes": 20335860,
+        "decodedRgbaBytes": 108953216,
+        "blobCount": 11,
+        "directRgbaBytes": 0,
+        "domImages": 0,
+        "jsHeapUsed": 19460799
+      },
+      "peaks": {
+        "blobBytes": 21221346,
+        "decodedRgbaBytes": 117079680,
+        "blobCount": 12,
+        "directRgbaBytes": 0,
+        "domImages": 0,
+        "jsHeapUsed": 42196523
+      },
+      "jsHeap": {
+        "used": 18816732,
+        "total": 23760896,
+        "backing": 27216101
+      }
+    }
+  ]
+}

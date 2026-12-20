@@ -1,0 +1,262 @@
+// Isolated presentation diagnostic: real Wasm and assets, no campaign traversal.
+import assert from "node:assert/strict";
+import {execFileSync} from "node:child_process";
+import {createHash} from "node:crypto";
+import {createServer} from "node:http";
+import {readFile,writeFile} from "node:fs/promises";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+import {chromium} from "playwright";
+
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
+const [siteArg,out,...flags]=process.argv.slice(2);
+if (!siteArg || !out) throw Error("Usage: r4_browser_residency <built-site> <output.json> [--expect-ready]");
+const site=path.resolve(siteArg);
+const bundleArg=flags.find(f=>f.startsWith("--bundle="))?.slice(9);
+let packageOverlay;
+if (bundleArg) {
+  const proof=path.join(site,"presentation-proof"), bundle=path.resolve(bundleArg);
+  const hash=bytes=>createHash("sha256").update(bytes).digest("hex");
+  assert.equal(hash(await readFile(path.join(bundle,"bundle.json"))),hash(await readFile(path.join(proof,"bundle.json"))),
+    "Generated metadata must match the installed evaluator bundle");
+  const assets=await readFile(path.join(bundle,"assets.browser.json"));
+  const manifest=JSON.parse(await readFile(path.join(proof,"manifest.json"),"utf8"));
+  manifest.files["assets.browser.json"]=hash(assets);
+  packageOverlay=new Map([["presentation-proof/assets.browser.json",assets],
+    ["presentation-proof/manifest.json",Buffer.from(JSON.stringify(manifest))]]);
+}
+const source=JSON.parse(await readFile(path.join(root,"presentation/tests/fixtures/browser-reference.inputs.json"),"utf8"))
+  .inputs.find(i=>i.name==="branoc");
+const catalog=JSON.parse(await readFile(path.join(root,"web/play/woodland/catalog.json"),"utf8"));
+const encounters=JSON.parse(execFileSync(process.env.DD_TEST_PYTHON??"python",
+  [path.join(root,"tests_graphics/r4_action_fixture.py")],{encoding:"utf8"}));
+const profiles=JSON.parse(execFileSync(process.env.DD_TEST_PYTHON??"python",
+  [path.join(root,"tests_graphics/r4_action_fixture.py"),"--profiles"],{encoding:"utf8"}));
+const mime={".html":"text/html",".mjs":"text/javascript",".json":"application/json",".css":"text/css",
+  ".js":"text/javascript",".py":"text/plain",".zip":"application/zip",".ttf":"font/ttf",".m4a":"audio/mp4",
+  ".wasm":"application/wasm",".png":"image/png",".webp":"image/webp"};
+const server=createServer(async(req,res)=>{
+  try {
+    const name=decodeURIComponent(new URL(req.url,"http://localhost").pathname).replace(/^\/+/,"");
+    if (name==="residency-test") {
+      res.writeHead(200,{"Content-Type":"text/html"});
+      return res.end('<!doctype html><link rel="stylesheet" href="./woodland/woodland.css"><div id="stage" class="woodland-viewport" style="width:1280px;height:720px"></div>');
+    }
+    const base=name.startsWith("woodland/") && name.endsWith(".mjs") ? path.join(root,"web/play") : site;
+    const file=path.resolve(base,name||"index.html"), relative=path.relative(base,file);
+    if (relative.startsWith("..") || path.isAbsolute(relative)) throw Error("Invalid path");
+    const bytes=packageOverlay?.get(name)??await readFile(file);
+    res.writeHead(200,{"Content-Type":mime[path.extname(file)]??"application/octet-stream","Cache-Control":"no-store"});
+    res.end(bytes);
+  } catch {res.writeHead(404);res.end();}
+});
+await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+const url=`http://127.0.0.1:${server.address().port}/residency-test`;
+const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+  args:["--enable-precise-memory-info"]});
+
+function observeImages() {
+  const images=new Map(), direct=new Map(), peaks={};
+  function snapshot() {
+    const dom=[...document.querySelectorAll("#stage img")].map(i=>i.currentSrc||i.src);
+    const used=new Set(dom);
+    let blobBytes=0,decodedRgbaBytes=0,blobCount=0;
+    for (const [url,image] of images) if (image.active || used.has(url)) {
+      blobCount++;blobBytes+=image.bytes;decodedRgbaBytes+=image.decoded;
+    }
+    let directRgbaBytes=0;
+    for (const [url,image] of direct) if (image.ref.deref() || used.has(url)) directRgbaBytes+=image.bytes;
+    const sample={blobBytes,decodedRgbaBytes,blobCount,directRgbaBytes,domImages:dom.length,
+      jsHeapUsed:performance.memory?.usedJSHeapSize??null};
+    for (const [key,value] of Object.entries(sample)) if (value!==null) peaks[key]=Math.max(peaks[key]??0,value);
+    return sample;
+  }
+  const create=URL.createObjectURL.bind(URL), revoke=URL.revokeObjectURL.bind(URL);
+  URL.createObjectURL=blob=>{
+    const url=create(blob);
+    if (blob.type.startsWith("image/")) {images.set(url,{bytes:blob.size,decoded:0,active:true});snapshot();}
+    return url;
+  };
+  URL.revokeObjectURL=url=>{
+    const image=images.get(url);if (image) {image.active=false;snapshot();}
+    return revoke(url);
+  };
+  const decode=HTMLImageElement.prototype.decode;
+  HTMLImageElement.prototype.decode=function(...args) {
+    return decode.apply(this,args).then(result=>{
+      const url=this.currentSrc||this.src, bytes=4*this.naturalWidth*this.naturalHeight;
+      const image=images.get(url);
+      if (image) image.decoded=bytes;
+      else if (bytes) direct.set(url,{bytes,ref:new WeakRef(this)});
+      snapshot();return result;
+    });
+  };
+  window.__r4Memory={snapshot,peaks};
+}
+
+async function measure(node,policy) {
+  const page=await browser.newPage({viewport:{width:1280,height:720}});
+  await page.addInitScript(observeImages);
+  const cdp=await page.context().newCDPSession(page);
+  const heap=[];let polling=false;
+  const poll=async()=>{if (polling) return;polling=true;
+    try {heap.push(await cdp.send("Runtime.getHeapUsage"));} catch {} finally {polling=false;}};
+  const timer=setInterval(poll,100);
+  try {
+    await page.goto(url,{waitUntil:"domcontentloaded"});await poll();
+    const actors=[source.combatants[0],...encounters[node].map((content_id,i)=>({
+      ...source.combatants[1],content_id,ordinal:i+1,instance_id:`battle-1:enemy:${i+1}`}))];
+    const result=await page.evaluate(async({sceneId,actors,event,policy})=>{
+      const {createDeliveryScene}=await import("./woodland/presentation_delivery.mjs");
+      const events=[], memory=window.__r4Memory;let wasmBytes=null,peakReserved=0,maxHoldMs=0,cues=0,limit=null;
+      const trace=e=>{
+        if (e.type==="runtime-memory") wasmBytes=e.wasmBytes;
+        if (e.type==="dom-pose") peakReserved=Math.max(peakReserved,e.peak??0);
+        if (e.type==="resource-hold") maxHoldMs=Math.max(maxHoldMs,e.end-e.start);
+        if (e.type==="reservation-limit") limit={...e,memory:memory.snapshot()};
+        if (["scene-ready","fallback","first-pose","complete"].includes(e.type))
+          events.push({type:e.type,reason:e.reason??null,memory:memory.snapshot()});
+      };
+      trace.enabled=true;
+      const scene=createDeliveryScene(document.querySelector("#stage"),actors,sceneId,policy,trace);
+      try {
+        await scene.start();
+        if (!events.some(e=>e.type==="fallback"))
+          await scene.play(event,()=>cues++,new AbortController().signal,false);
+        return {events,wasmBytes,peakReserved,maxHoldMs,cues,limit,peaks:{...memory.peaks},end:memory.snapshot()};
+      } finally {scene.dispose();}
+    },{sceneId:catalog.battleScenes[node],actors,event:source.event,policy});
+    await poll();
+    return {node,scene:catalog.battleScenes[node],policy,...result,
+      jsHeap:heap.length ? {used:Math.max(...heap.map(h=>h.usedSize)),total:Math.max(...heap.map(h=>h.totalSize)),
+        backing:Math.max(...heap.map(h=>h.backingStorageSize??0))} : null};
+  } finally {clearInterval(timer);await cdp.detach();await page.close();}
+}
+
+async function measureLive(node,policy) {
+  const page=await browser.newPage({viewport:{width:1280,height:720}});
+  await page.addInitScript(observeImages);
+  await page.addInitScript(({key,value})=>localStorage.setItem(key,value),profiles[node]);
+  await page.route("**/python/dd_bridge.py",async route=>{
+    const body=await readFile(path.join(site,"python/dd_bridge.py"),"utf8");
+    await route.fulfill({contentType:"text/plain",body:body+"\nimport random as _r4_random\n_r4_random.seed(431)\n"});
+  });
+  await page.route("**/js/pyd4_runtime.js",async route=>{
+    const body=await readFile(path.join(site,"js/pyd4_runtime.js"),"utf8");
+    const hook=`\n;(()=>{const factory=window.DDPythonRuntimeFactory;
+      window.DDPythonRuntimeFactory=()=>{const runtime=factory(),submit=runtime.submitBattleIntent;
+      runtime.submitBattleIntent=async intent=>{const result=await submit(intent);
+        (window.__r4Submitted??=[]).push(result.accepted);return result;};return runtime;};})();`;
+    await route.fulfill({contentType:"text/javascript",body:body+hook});
+  });
+  const cdp=await page.context().newCDPSession(page), heap=[];
+  let polling=false;
+  const poll=async()=>{if (polling) return;polling=true;
+    try {heap.push(await cdp.send("Runtime.getHeapUsage"));} catch {} finally {polling=false;}};
+  const timer=setInterval(poll,100);
+  try {
+    const target=new URL(url);target.pathname="/";
+    target.search=new URLSearchParams({graphics:"approach",r4:policy,r4trace:"1"});
+    await page.goto(target.href,{waitUntil:"domcontentloaded"});
+    await page.waitForFunction(()=>window.__DD_BROWSER_READY__,null,{timeout:180000});
+    await page.getByRole("button",{name:"Start",exact:true}).click();
+    await page.getByRole("button",{name:"Continue",exact:true}).click();
+    await page.getByRole("button",{name:"Enter Battle",exact:true}).click();
+    await page.locator('#woodland-battle[data-stage="commands"]').waitFor({timeout:60000});
+    const eligibility=await page.evaluate(()=>window.DDCombatOperations.getEligibility());
+    assert.equal(eligibility.route_node_id,node,"Wrong seeded encounter");
+    const controls=page.locator(".woodland-controls");
+    await controls.getByRole("button",{name:"Attack",exact:true}).click();
+    await controls.locator("button[data-actor]:not(:disabled)").first().click();
+    const move=controls.getByRole("button",{name:"Crestgrave Reaping",exact:true});
+    assert.ok(await move.isEnabled(),"Reference move is unavailable");
+    await move.click();
+    await page.waitForFunction(()=>window.__r4Submitted?.length>0,null,{timeout:60000});
+    await page.waitForFunction(()=>{const b=document.querySelector("#woodland-battle");
+      return b.hidden || b.dataset.stage==="commands";},null,{timeout:60000});
+    const result=await page.evaluate(()=>{
+      const trace=window.__ddR4Trace.snapshot(), events=trace.events;
+      const of=type=>events.filter(e=>e.type===type);
+      return {accepted:window.__r4Submitted,traceDropped:trace.dropped,
+        wasmBytes:Math.max(0,...of("runtime-memory").map(e=>e.wasmBytes)),
+        peakReserved:Math.max(0,...of("dom-pose").map(e=>e.peak??0)),
+        maxHoldMs:Math.max(0,...of("resource-hold").map(e=>e.end-e.start)),
+        limits:of("reservation-limit"),stalls:of("queue-stall"),fallbacks:of("fallback"),snapshots:of("frame-snapshot"),
+        cues:of("cue").length,memory:window.__r4Memory.snapshot(),peaks:{...window.__r4Memory.peaks}};
+    });
+    assert.deepEqual(result.accepted,[true],"Action must be accepted exactly once");
+    assert.equal(result.traceDropped,0,"Trace overflow");
+    await poll();
+    return {node,scene:catalog.battleScenes[node],policy,...result,
+      jsHeap:heap.length ? {used:Math.max(...heap.map(h=>h.usedSize)),total:Math.max(...heap.map(h=>h.totalSize)),
+        backing:Math.max(...heap.map(h=>h.backingStorageSize??0))} : null};
+  } finally {clearInterval(timer);await cdp.detach();await page.close();}
+}
+
+async function checkSnapshot() {
+  const page=await browser.newPage({viewport:{width:1280,height:720}});
+  try {
+    await page.goto(url,{waitUntil:"domcontentloaded"});
+    const result=await page.evaluate(async()=>{
+      const {loadPresentation,createPacketPainter}=await import("./woodland/presentation_wasm.mjs");
+      const runtime=await loadPresentation(), stage=document.querySelector("#stage");
+      const painter=createPacketPainter(stage,runtime), clip="goblin_lord-approach";
+      try {
+        await painter.prepare([clip]);
+        const [w,h]=runtime.bundle.clips[clip].cell, columns=runtime.bundle.clips[clip].columns, frame=2;
+        const picture={id:"test",clip,frame,order:0,x:0,y:0,width:w,height:h,opacity:1};
+        painter.paint([picture]);
+        const layer=stage.querySelector('[data-layer="test"]'), image=layer.firstChild;
+        const reference=document.createElement("canvas");reference.width=w;reference.height=h;
+        const context=reference.getContext("2d");
+        context.drawImage(image,(frame%columns)*w,Math.floor(frame/columns)*h,w,h,0,0,w,h);
+        const bytes=painter.snapshotBytes(new Set([clip]));painter.snapshot(new Set([clip]));
+        const frozen=layer.firstChild, a=context.getImageData(0,0,w,h).data;
+        const b=frozen.getContext("2d").getImageData(0,0,w,h).data;
+        const equal=a.length===b.length && a.every((value,i)=>value===b[i]);
+        painter.release([clip]);await painter.prepare([clip]);painter.paint([{...picture,frame:3}]);
+        return {bytes,equal,frozen:frozen.tagName,restored:layer.firstChild.tagName,frame:layer.dataset.frame};
+      } finally {painter.dispose();runtime.dispose();}
+    });
+    assert.ok(result.bytes>0);assert.equal(result.equal,true);assert.equal(result.frozen,"CANVAS");
+    assert.equal(result.restored,"IMG");assert.equal(result.frame,"3");
+    console.log(`DD_R4|FRAME_SNAPSHOT|${JSON.stringify(result)}`);
+  } finally {await page.close();}
+}
+
+try {
+  if (flags.includes("--snapshot-check")) {
+    await checkSnapshot();
+  } else {
+  const records=[];
+  const run=flags.includes("--synthetic") ? measure : measureLive;
+  const nodeFilter=flags.find(f=>f.startsWith("--node="))?.slice(7);
+  const nodeList=flags.find(f=>f.startsWith("--nodes="))?.slice(8).split(",");
+  const policyFilter=flags.find(f=>f.startsWith("--policy="))?.slice(9);
+  if (nodeFilter && !Object.hasOwn(encounters,nodeFilter)) throw Error("Unknown encounter");
+  if (nodeList && (nodeFilter || new Set(nodeList).size!==nodeList.length ||
+      nodeList.some(n=>!Object.hasOwn(encounters,n)))) throw Error("Invalid encounter list");
+  if (policyFilter && !["deadline","full"].includes(policyFilter)) throw Error("Unknown policy");
+  const cases=nodeFilter ? [nodeFilter] : nodeList??Object.keys(encounters);
+  for (const node of cases) {
+    const policy=policyFilter??"deadline";
+    records.push(await run(node,policy));console.log(`DD_R4|RESIDENCY_CASE|${node}|${policy}`);
+  }
+  if (!nodeFilter && !nodeList && !policyFilter) records.push(await run(cases[0],"full"));
+  await writeFile(out,JSON.stringify({schema:1,browser:browser.version(),
+    scope:"Isolated authored encounter fixtures; no campaign traversal. No GPU counter available. " +
+      "Decoded RGBA is a 4-byte-per-pixel estimate; browser caches and GPU residency are not observable.",records},null,2)+"\n");
+  if (flags.includes("--expect-ready")) for (const row of records.filter(r=>r.policy==="deadline")) {
+    if (row.events) {
+      assert.equal(row.events.filter(e=>e.type==="fallback").length,0,`${row.node} fell back`);
+      assert.ok(row.events.some(e=>e.type==="complete"),`${row.node} did not complete`);
+    } else {
+      assert.equal(row.fallbacks.length,0,`${row.node} fell back`);
+      assert.ok(row.peakReserved<=256*1024*1024,`${row.node} exceeded the reservation budget`);
+      assert.ok(row.wasmBytes>0,`${row.node} did not initialize Wasm`);
+    }
+    assert.ok(row.cues>0,`${row.node} did not deliver a cue`);
+  }
+  console.log(`DD_R4|RESIDENCY|${records.length} isolated scenes`);
+  }
+} finally {await browser.close();await new Promise(resolve=>server.close(resolve));}

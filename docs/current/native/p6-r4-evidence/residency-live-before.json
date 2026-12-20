@@ -1,0 +1,195 @@
+{
+  "schema": 1,
+  "browser": "160.0.4443.27",
+  "scope": "Isolated authored encounter fixtures; no campaign traversal. No GPU counter available. Decoded RGBA is a 4-byte-per-pixel estimate; browser caches and GPU residency are not observable.",
+  "records": [
+    {
+      "node": "surface_warrior_pair",
+      "scene": "woodland-road",
+      "policy": "deadline",
+      "accepted": [
+        true
+      ],
+      "traceDropped": 0,
+      "wasmBytes": 16908288,
+      "peakReserved": 265616896,
+      "maxHoldMs": 383.40000000596046,
+      "limits": [],
+      "fallbacks": [],
+      "cues": 7,
+      "memory": {
+        "blobBytes": 14704567,
+        "decodedRgbaBytes": 75934208,
+        "blobCount": 9,
+        "directRgbaBytes": 0,
+        "domImages": 0,
+        "jsHeapUsed": 20011655
+      },
+      "peaks": {
+        "blobBytes": 20699142,
+        "decodedRgbaBytes": 97932288,
+        "blobCount": 13,
+        "directRgbaBytes": 0,
+        "domImages": 0,
+        "jsHeapUsed": 42672375
+      },
+      "jsHeap": {
+        "used": 15106928,
+        "total": 20615168,
+        "backing": 28248976
+      }
+    },
+    {
+      "node": "surface_shaman_pair",
+      "scene": "ritual-clearing",
+      "policy": "deadline",
+      "accepted": [
+        true
+      ],
+      "traceDropped": 0,
+      "wasmBytes": 16908288,
+      "peakReserved": 262261248,
+      "maxHoldMs": 248.69999998807907,
+      "limits": [],
+      "fallbacks": [],
+      "cues": 7,
+      "memory": {
+        "blobBytes": 17482046,
+        "decodedRgbaBytes": 80080384,
+        "blobCount": 8,
+        "directRgbaBytes": 0,
+        "domImages": 0,
+        "jsHeapUsed": 21322673
+      },
+      "peaks": {
+        "blobBytes": 18742803,
+        "decodedRgbaBytes": 87223808,
+        "blobCount": 9,
+        "directRgbaBytes": 0,
+        "domImages": 0,
+        "jsHeapUsed": 36421354
+      },
+      "jsHeap": {
+        "used": 14983432,
+        "total": 20615168,
+        "backing": 22679000
+      }
+    },
+    {
+      "node": "surface_elite_patrol",
+      "scene": "final-approach",
+      "policy": "deadline",
+      "accepted": [
+        true
+      ],
+      "traceDropped": 0,
+      "wasmBytes": 16908288,
+      "peakReserved": 259988992,
+      "maxHoldMs": 316.90000000596046,
+      "limits": [],
+      "fallbacks": [],
+      "cues": 7,
+      "memory": {
+        "blobBytes": 11958535,
+        "decodedRgbaBytes": 66619904,
+        "blobCount": 8,
+        "directRgbaBytes": 0,
+        "domImages": 0,
+        "jsHeapUsed": 24050228
+      },
+      "peaks": {
+        "blobBytes": 15922757,
+        "decodedRgbaBytes": 86444544,
+        "blobCount": 10,
+        "directRgbaBytes": 0,
+        "domImages": 0,
+        "jsHeapUsed": 38909484
+      },
+      "jsHeap": {
+        "used": 15017668,
+        "total": 20615168,
+        "backing": 24710409
+      }
+    },
+    {
+      "node": "surface_goblin_lord",
+      "scene": "lord-battlefield",
+      "policy": "deadline",
+      "accepted": [
+        true
+      ],
+      "traceDropped": 0,
+      "wasmBytes": 16908288,
+      "peakReserved": 234093440,
+      "maxHoldMs": 358.80000001192093,
+      "limits": [],
+      "fallbacks": [
+        {
+          "at": 14122.800000011921,
+          "visibility": "visible",
+          "type": "fallback",
+          "reason": "Error: Error: Presentation resource timeout; required=7, pinned=7, reserved=191560576, budget=268435456, active=0, missing=1",
+          "sceneId": "lord-battlefield"
+        }
+      ],
+      "cues": 8,
+      "memory": {
+        "blobBytes": 11431599,
+        "decodedRgbaBytes": 52166272,
+        "blobCount": 7,
+        "directRgbaBytes": 0,
+        "domImages": 0,
+        "jsHeapUsed": 19099680
+      },
+      "peaks": {
+        "blobBytes": 26610621,
+        "decodedRgbaBytes": 168459904,
+        "blobCount": 12,
+        "directRgbaBytes": 0,
+        "domImages": 0,
+        "jsHeapUsed": 36732624
+      },
+      "jsHeap": {
+        "used": 14378756,
+        "total": 19828736,
+        "backing": 22336622
+      }
+    },
+    {
+      "node": "surface_warrior_pair",
+      "scene": "woodland-road",
+      "policy": "full",
+      "accepted": [
+        true
+      ],
+      "traceDropped": 0,
+      "wasmBytes": 16908288,
+      "peakReserved": 477167104,
+      "maxHoldMs": 399,
+      "limits": [],
+      "fallbacks": [],
+      "cues": 7,
+      "memory": {
+        "blobBytes": 27242444,
+        "decodedRgbaBytes": 158706176,
+        "blobCount": 16,
+        "directRgbaBytes": 0,
+        "domImages": 0,
+        "jsHeapUsed": 21896793
+      },
+      "peaks": {
+        "blobBytes": 27242444,
+        "decodedRgbaBytes": 158706176,
+        "blobCount": 16,
+        "directRgbaBytes": 0,
+        "domImages": 0,
+        "jsHeapUsed": 45293509
+      },
+      "jsHeap": {
+        "used": 15531928,
+        "total": 21401600,
+        "backing": 29169857
+      }
+    }
+  ]
+}
