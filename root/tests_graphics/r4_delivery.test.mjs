@@ -25,3 +25,19 @@ test("cancelled publication cannot invalidate another consumer or exceed budget"
   assert.deepEqual(freed.sort(),[["a","A"],["b","B"]]);
   assert.equal(queue.bytes,0); assert.ok(queue.peak<=16);
 });
+
+test("diagnostics identify blocked admission and release without changing queue ownership",async()=>{
+  const events=[], pending=new Map();
+  const queue=new DeadlineQueue({budget:16,workers:2,now:()=>0,diagnostic:(type,row)=>events.push({type,...row}),
+    load:key=>new Promise(resolve=>pending.set(key,resolve))});
+  const need=key=>({key,bytes:8,transientBytes:8,priority:0,deadline:10});
+  const a=queue.acquire(need("a")), b=queue.acquire(need("b"));
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.ok(events.some(e=>e.type==="queue-wait" && e.key==="b" && e.reason==="memory"));
+  pending.get("a")("A");await a.ready;a.release();
+  await new Promise(resolve=>setImmediate(resolve));
+  pending.get("b")("B");assert.equal(await b.ready,"B");b.release();queue.dispose();
+  assert.ok(events.some(e=>e.type==="queue-wait-end" && e.key==="b"));
+  assert.ok(events.some(e=>e.type==="queue-eviction-request" && e.key==="a"));
+  assert.equal(queue.bytes,0);
+});

@@ -1,0 +1,3939 @@
+{
+  "schema": 1,
+  "baseline": "d101f68daf03c1c72c53171ab52317c6843ef7fe",
+  "browserVersion": "160.0.4443.27",
+  "inputMs": 21982.29999998212,
+  "accepted": [
+    true
+  ],
+  "omitted": 0,
+  "presentationDropped": 0,
+  "scope": "One submitted Goblin Lord command and its automatic responses; playback holds after input are active holds. Wall times share performance.now(); stages overlap across resources. Memory is logical accounting, not physical residency.",
+  "activeHoldCount": 10,
+  "maxActiveHoldMs": 213.7,
+  "activeHolds": [
+    {
+      "id": 32864,
+      "scene": 235,
+      "context": {
+        "phase": "playback",
+        "plan": 6
+      },
+      "startMs": 1746.5,
+      "endMs": 1850.2,
+      "durationMs": 103.7,
+      "afterInput": true,
+      "memoryStart": {
+        "bytes": 241579367,
+        "headroom": 26856089,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 94340442,
+          "outgoing": 30215901,
+          "speculative": 0,
+          "reclaimable": 117023024,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 21051495,
+          "decoded": 109903488,
+          "upload": 109903488,
+          "overhead": 720896,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "memoryEnd": {
+        "bytes": 235284721,
+        "headroom": 33150735,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 122617452,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 112667269,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 20786161,
+          "decoded": 106888832,
+          "upload": 106888832,
+          "overhead": 720896,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "evictionsDuringHold": [
+        {
+          "key": "46d7d1729f80000d8bec1f23c2e394ce496f4fc54ba937075d042c0934c89aa5",
+          "atMs": 1746.7
+        }
+      ],
+      "longTasks": [],
+      "resources": [
+        {
+          "key": "44620c570e7cdef944d5138682d52ee132e9c5e16ad514690c475fcc5a5267f5",
+          "clips": [
+            "goblin_lord-hit"
+          ],
+          "requestId": 10781,
+          "firstUseMs": 1540,
+          "deadlineMs": 1731.9,
+          "requestMs": 1746.5,
+          "requestLeadMs": -14.6,
+          "priority": 0,
+          "admittedMs": 1746.7,
+          "queueMs": 0.2,
+          "waits": [],
+          "fetch": {
+            "startMs": 1746.7,
+            "endMs": 1779.6,
+            "wallMs": 32.9,
+            "duringHoldMs": 32.9
+          },
+          "verify": {
+            "startMs": 1779.6,
+            "endMs": 1790,
+            "wallMs": 10.4,
+            "duringHoldMs": 10.4
+          },
+          "decodeQueueMs": 1.8,
+          "decode": {
+            "startMs": 1791.8,
+            "endMs": 1849.9,
+            "wallMs": 58.1,
+            "duringHoldMs": 58.1
+          },
+          "readyMs": 1849.9,
+          "readyToHoldEndMs": 0.3,
+          "network": {
+            "requestMs": 1747,
+            "responseStartMs": 1755.7,
+            "endMs": 1771.5,
+            "transferBytes": 2521662,
+            "bodyBytes": 2521362,
+            "postNetworkCallbackMs": 8.1
+          },
+          "preUseFrames": 93,
+          "lastDropMs": null,
+          "priorRequests": 0,
+          "priorEvictions": 0,
+          "missingEvidence": null
+        }
+      ]
+    },
+    {
+      "id": 33861,
+      "scene": 235,
+      "context": {
+        "phase": "playback",
+        "plan": 6
+      },
+      "startMs": 2229.6,
+      "endMs": 2329.9,
+      "durationMs": 100.3,
+      "afterInput": true,
+      "memoryStart": {
+        "bytes": 235284721,
+        "headroom": 33150735,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 99276330,
+          "outgoing": 23341122,
+          "speculative": 0,
+          "reclaimable": 112667269,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 20786161,
+          "decoded": 106888832,
+          "upload": 106888832,
+          "overhead": 720896,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "memoryEnd": {
+        "bytes": 221647075,
+        "headroom": 46788381,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 126225451,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 95421624,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 20124643,
+          "decoded": 100400768,
+          "upload": 100400768,
+          "overhead": 720896,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "evictionsDuringHold": [
+        {
+          "key": "62e89d4498afa4ae969a7618b378d92bf6b4663beace243eeaafd45b5815f06a",
+          "atMs": 2229.8
+        }
+      ],
+      "longTasks": [],
+      "resources": [
+        {
+          "key": "8f299ceb5bb5eee8d24131555c61247449779504f4274fc5f06c34c854c62242",
+          "clips": [
+            "branoc-retreat"
+          ],
+          "requestId": 11107,
+          "firstUseMs": 1920,
+          "deadlineMs": 2215.6,
+          "requestMs": 2229.6,
+          "requestLeadMs": -14,
+          "priority": 0,
+          "admittedMs": 2229.8,
+          "queueMs": 0.2,
+          "waits": [],
+          "fetch": {
+            "startMs": 2229.9,
+            "endMs": 2259.7,
+            "wallMs": 29.8,
+            "duringHoldMs": 29.8
+          },
+          "verify": {
+            "startMs": 2259.7,
+            "endMs": 2267.9,
+            "wallMs": 8.2,
+            "duringHoldMs": 8.2
+          },
+          "decodeQueueMs": 1.7,
+          "decode": {
+            "startMs": 2269.6,
+            "endMs": 2328.6,
+            "wallMs": 59,
+            "duringHoldMs": 59
+          },
+          "readyMs": 2328.6,
+          "readyToHoldEndMs": 1.3,
+          "network": {
+            "requestMs": 2230.4,
+            "responseStartMs": 2237.7,
+            "endMs": 2253.7,
+            "transferBytes": 2111277,
+            "bodyBytes": 2110977,
+            "postNetworkCallbackMs": 6
+          },
+          "preUseFrames": 116,
+          "lastDropMs": null,
+          "priorRequests": 0,
+          "priorEvictions": 0,
+          "missingEvidence": null
+        }
+      ]
+    },
+    {
+      "id": 40020,
+      "scene": 235,
+      "context": {
+        "phase": "playback",
+        "plan": 7
+      },
+      "startMs": 4846.4,
+      "endMs": 5003.6,
+      "durationMs": 157.2,
+      "afterInput": true,
+      "memoryStart": {
+        "bytes": 236047586,
+        "headroom": 32387870,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 86006994,
+          "outgoing": 56094227,
+          "speculative": 0,
+          "reclaimable": 93946365,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 21221346,
+          "decoded": 107052672,
+          "upload": 107052672,
+          "overhead": 720896,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "memoryEnd": {
+        "bytes": 213949260,
+        "headroom": 54486196,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 157855033,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 56094227,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 18914892,
+          "decoded": 97255040,
+          "upload": 97255040,
+          "overhead": 524288,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "evictionsDuringHold": [
+        {
+          "key": "c07a9f01e5dcf776720576dab487b2a3db1ec35fed1eaafe95937b7f5434779f",
+          "atMs": 4846.6
+        },
+        {
+          "key": "53aa2833ba622d92fdd7bcf84c189a68bad9deb73a012ce6899dfb8f5cec3395",
+          "atMs": 4846.7
+        },
+        {
+          "key": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "atMs": 4846.7
+        },
+        {
+          "key": "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+          "atMs": 4846.7
+        }
+      ],
+      "longTasks": [],
+      "resources": [
+        {
+          "key": "5fba4a786fc575c79c955c38872dd48a8ac4bbecfceaa1cdb6c9f6281861e9ab",
+          "clips": [
+            "goblin_lord-iron_decree"
+          ],
+          "requestId": 13135,
+          "firstUseMs": 1280,
+          "deadlineMs": 4843.4,
+          "requestMs": 4846.3,
+          "requestLeadMs": -2.9,
+          "priority": 0,
+          "admittedMs": 4846.8,
+          "queueMs": 0.5,
+          "waits": [],
+          "fetch": {
+            "startMs": 4846.9,
+            "endMs": 4899.2,
+            "wallMs": 52.3,
+            "duringHoldMs": 52.3
+          },
+          "verify": {
+            "startMs": 4899.2,
+            "endMs": 4916,
+            "wallMs": 16.8,
+            "duringHoldMs": 16.8
+          },
+          "decodeQueueMs": 2.8,
+          "decode": {
+            "startMs": 4918.8,
+            "endMs": 5003.1,
+            "wallMs": 84.3,
+            "duringHoldMs": 84.3
+          },
+          "readyMs": 5003.1,
+          "readyToHoldEndMs": 0.5,
+          "network": {
+            "requestMs": 4847,
+            "responseStartMs": 4856.5,
+            "endMs": 4879.3,
+            "transferBytes": 4673939,
+            "bodyBytes": 4673639,
+            "postNetworkCallbackMs": 19.9
+          },
+          "preUseFrames": 76,
+          "lastDropMs": null,
+          "priorRequests": 0,
+          "priorEvictions": 0,
+          "missingEvidence": null
+        }
+      ]
+    },
+    {
+      "id": 42180,
+      "scene": 235,
+      "context": {
+        "phase": "playback",
+        "plan": 7
+      },
+      "startMs": 5846.4,
+      "endMs": 5887.8,
+      "durationMs": 41.4,
+      "afterInput": true,
+      "memoryStart": {
+        "bytes": 244165161,
+        "headroom": 24270295,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 157855033,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 86310128,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 20753705,
+          "decoded": 111410816,
+          "upload": 111410816,
+          "overhead": 589824,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "memoryEnd": {
+        "bytes": 238874032,
+        "headroom": 29561424,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 208658131,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 30215901,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 16511152,
+          "decoded": 110886528,
+          "upload": 110886528,
+          "overhead": 589824,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "evictionsDuringHold": [
+        {
+          "key": "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "atMs": 5846.7
+        }
+      ],
+      "longTasks": [],
+      "resources": [
+        {
+          "key": "29d9463e381b7aa6d5c2915e72350f78f0dafcacbc3e69e7d29a39cae449db29",
+          "clips": [
+            "goblin_lord-iron_decree-fx0"
+          ],
+          "requestId": 13839,
+          "firstUseMs": 2110,
+          "deadlineMs": 5830.6,
+          "requestMs": 5846.4,
+          "requestLeadMs": -15.8,
+          "priority": 0,
+          "admittedMs": 5846.7,
+          "queueMs": 0.3,
+          "waits": [],
+          "fetch": {
+            "startMs": 5846.7,
+            "endMs": 5857.7,
+            "wallMs": 11,
+            "duringHoldMs": 11
+          },
+          "verify": {
+            "startMs": 5857.7,
+            "endMs": 5859.4,
+            "wallMs": 1.7,
+            "duringHoldMs": 1.7
+          },
+          "decodeQueueMs": 0.9,
+          "decode": {
+            "startMs": 5860.3,
+            "endMs": 5887.4,
+            "wallMs": 27.1,
+            "duringHoldMs": 27.1
+          },
+          "readyMs": 5887.4,
+          "readyToHoldEndMs": 0.4,
+          "network": {
+            "requestMs": 5847,
+            "responseStartMs": 5851.9,
+            "endMs": 5853.7,
+            "transferBytes": 406214,
+            "bodyBytes": 405914,
+            "postNetworkCallbackMs": 4
+          },
+          "preUseFrames": 126,
+          "lastDropMs": null,
+          "priorRequests": 0,
+          "priorEvictions": 0,
+          "missingEvidence": null
+        }
+      ]
+    },
+    {
+      "id": 42442,
+      "scene": 235,
+      "context": {
+        "phase": "playback",
+        "plan": 7
+      },
+      "startMs": 5963.3,
+      "endMs": 6015,
+      "durationMs": 51.7,
+      "afterInput": true,
+      "memoryStart": {
+        "bytes": 238874032,
+        "headroom": 29561424,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 193650457,
+          "outgoing": 15007674,
+          "speculative": 0,
+          "reclaimable": 30215901,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 16511152,
+          "decoded": 110886528,
+          "upload": 110886528,
+          "overhead": 589824,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "memoryEnd": {
+        "bytes": 252406447,
+        "headroom": 16029009,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 207182872,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 45223575,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 17591727,
+          "decoded": 117079680,
+          "upload": 117079680,
+          "overhead": 655360,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "evictionsDuringHold": [],
+      "longTasks": [],
+      "resources": [
+        {
+          "key": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "clips": [
+            "branoc-hit"
+          ],
+          "requestId": 13920,
+          "firstUseMs": 2200,
+          "deadlineMs": 5962,
+          "requestMs": 5963.3,
+          "requestLeadMs": -1.3,
+          "priority": 0,
+          "admittedMs": 5963.4,
+          "queueMs": 0.1,
+          "waits": [],
+          "fetch": {
+            "startMs": 5963.6,
+            "endMs": 5982.2,
+            "wallMs": 18.6,
+            "duringHoldMs": 18.6
+          },
+          "verify": {
+            "startMs": 5982.2,
+            "endMs": 5986.2,
+            "wallMs": 4,
+            "duringHoldMs": 4
+          },
+          "decodeQueueMs": 1.5,
+          "decode": {
+            "startMs": 5987.7,
+            "endMs": 6014.6,
+            "wallMs": 26.9,
+            "duringHoldMs": 26.9
+          },
+          "readyMs": 6014.6,
+          "readyToHoldEndMs": 0.4,
+          "network": {
+            "requestMs": 5963.9,
+            "responseStartMs": 5969,
+            "endMs": 5971.9,
+            "transferBytes": 1080875,
+            "bodyBytes": 1080575,
+            "postNetworkCallbackMs": 10.3
+          },
+          "preUseFrames": 55,
+          "lastDropMs": 4846.7,
+          "priorRequests": 3,
+          "priorEvictions": 2,
+          "missingEvidence": null
+        }
+      ]
+    },
+    {
+      "id": 44431,
+      "scene": 235,
+      "context": {
+        "phase": "playback",
+        "plan": 7
+      },
+      "startMs": 6746.2,
+      "endMs": 6959.9,
+      "durationMs": 213.7,
+      "afterInput": true,
+      "memoryStart": {
+        "bytes": 252406447,
+        "headroom": 16029009,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 86006994,
+          "outgoing": 71848039,
+          "speculative": 0,
+          "reclaimable": 94551414,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 17591727,
+          "decoded": 117079680,
+          "upload": 117079680,
+          "overhead": 655360,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "memoryEnd": {
+        "bytes": 227203635,
+        "headroom": 41231821,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 141823181,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 85380454,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 19717427,
+          "decoded": 103448192,
+          "upload": 103448192,
+          "overhead": 589824,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "evictionsDuringHold": [
+        {
+          "key": "29d9463e381b7aa6d5c2915e72350f78f0dafcacbc3e69e7d29a39cae449db29",
+          "atMs": 6746.5
+        },
+        {
+          "key": "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+          "atMs": 6746.6
+        }
+      ],
+      "longTasks": [],
+      "resources": [
+        {
+          "key": "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316",
+          "clips": [
+            "goblin_lord-retreat"
+          ],
+          "requestId": 14575,
+          "firstUseMs": 2920,
+          "deadlineMs": 6733.7,
+          "requestMs": 6746.1,
+          "requestLeadMs": -12.4,
+          "priority": 0,
+          "admittedMs": 6746.6,
+          "queueMs": 0.5,
+          "waits": [],
+          "fetch": {
+            "startMs": 6746.6,
+            "endMs": 6797.3,
+            "wallMs": 50.7,
+            "duringHoldMs": 50.7
+          },
+          "verify": {
+            "startMs": 6797.3,
+            "endMs": 6814.1,
+            "wallMs": 16.8,
+            "duringHoldMs": 16.8
+          },
+          "decodeQueueMs": 3.5,
+          "decode": {
+            "startMs": 6817.6,
+            "endMs": 6959.2,
+            "wallMs": 141.6,
+            "duringHoldMs": 141.6
+          },
+          "readyMs": 6959.2,
+          "readyToHoldEndMs": 0.7,
+          "network": {
+            "requestMs": 6746.9,
+            "responseStartMs": 6756.4,
+            "endMs": 6775.7,
+            "transferBytes": 4370727,
+            "bodyBytes": 4370427,
+            "postNetworkCallbackMs": 21.6
+          },
+          "preUseFrames": 175,
+          "lastDropMs": -7832.4,
+          "priorRequests": 1,
+          "priorEvictions": 1,
+          "missingEvidence": null
+        }
+      ]
+    },
+    {
+      "id": 51995,
+      "scene": 235,
+      "context": {
+        "phase": "playback",
+        "plan": 8
+      },
+      "startMs": 9929.6,
+      "endMs": 10035.1,
+      "durationMs": 105.5,
+      "afterInput": true,
+      "memoryStart": {
+        "bytes": 199738306,
+        "headroom": 68697150,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 97231425,
+          "outgoing": 25629236,
+          "speculative": 60886277,
+          "reclaimable": 15991368,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 16434882,
+          "decoded": 91291264,
+          "upload": 91291264,
+          "overhead": 720896,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "memoryEnd": {
+        "bytes": 227938789,
+        "headroom": 40496667,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 125431908,
+          "outgoing": 0,
+          "speculative": 60886277,
+          "reclaimable": 41620604,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 18355429,
+          "decoded": 104398464,
+          "upload": 104398464,
+          "overhead": 786432,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "evictionsDuringHold": [],
+      "longTasks": [],
+      "resources": [
+        {
+          "key": "2a2ea7728f2dfac0ce0af3168ae532a9be7ba40660753cefd02459f4ed6e3f66",
+          "clips": [
+            "goblin-retreat"
+          ],
+          "requestId": 17062,
+          "firstUseMs": 1530,
+          "deadlineMs": 9921.6,
+          "requestMs": 9929.6,
+          "requestLeadMs": -8,
+          "priority": 0,
+          "admittedMs": 9929.6,
+          "queueMs": 0,
+          "waits": [],
+          "fetch": {
+            "startMs": 9929.7,
+            "endMs": 9989.7,
+            "wallMs": 60,
+            "duringHoldMs": 60
+          },
+          "verify": {
+            "startMs": 9989.7,
+            "endMs": 9997.5,
+            "wallMs": 7.8,
+            "duringHoldMs": 7.8
+          },
+          "decodeQueueMs": 1.8,
+          "decode": {
+            "startMs": 9999.3,
+            "endMs": 10034.7,
+            "wallMs": 35.4,
+            "duringHoldMs": 35.4
+          },
+          "readyMs": 10034.7,
+          "readyToHoldEndMs": 0.4,
+          "network": {
+            "requestMs": 9930,
+            "responseStartMs": 9968.9,
+            "endMs": 9974.5,
+            "transferBytes": 1920847,
+            "bodyBytes": 1920547,
+            "postNetworkCallbackMs": 15.2
+          },
+          "preUseFrames": 92,
+          "lastDropMs": -5117.3,
+          "priorRequests": 1,
+          "priorEvictions": 1,
+          "missingEvidence": null
+        }
+      ]
+    },
+    {
+      "id": 59379,
+      "scene": 235,
+      "context": {
+        "phase": "playback",
+        "plan": 9
+      },
+      "startMs": 12995.7,
+      "endMs": 13024.3,
+      "durationMs": 28.6,
+      "afterInput": true,
+      "memoryStart": {
+        "bytes": 233001922,
+        "headroom": 35433534,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 135063474,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 97938448,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 18831042,
+          "decoded": 106724992,
+          "upload": 106724992,
+          "overhead": 720896,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "memoryEnd": {
+        "bytes": 235904174,
+        "headroom": 32531282,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 163594962,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 72309212,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 17211310,
+          "decoded": 108985984,
+          "upload": 108985984,
+          "overhead": 720896,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "evictionsDuringHold": [
+        {
+          "key": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "atMs": 12995.9
+        }
+      ],
+      "longTasks": [],
+      "resources": [
+        {
+          "key": "e308ab2d2ec37b9f177d5f9372445ef5f024ecf70a28094faf336b33bd37a907",
+          "clips": [
+            "warrior-shieldbreaker-trail"
+          ],
+          "requestId": 19500,
+          "firstUseMs": 1920,
+          "deadlineMs": 12986.9,
+          "requestMs": 12995.6,
+          "requestLeadMs": -8.7,
+          "priority": 0,
+          "admittedMs": 12995.9,
+          "queueMs": 0.3,
+          "waits": [],
+          "fetch": {
+            "startMs": 12995.9,
+            "endMs": 13005.6,
+            "wallMs": 9.7,
+            "duringHoldMs": 9.7
+          },
+          "verify": {
+            "startMs": 13005.6,
+            "endMs": 13006.4,
+            "wallMs": 0.8,
+            "duringHoldMs": 0.8
+          },
+          "decodeQueueMs": 1.1,
+          "decode": {
+            "startMs": 13007.5,
+            "endMs": 13023.9,
+            "wallMs": 16.4,
+            "duringHoldMs": 16.4
+          },
+          "readyMs": 13023.9,
+          "readyToHoldEndMs": 0.4,
+          "network": {
+            "requestMs": 12996.3,
+            "responseStartMs": 13001.6,
+            "endMs": 13002.8,
+            "transferBytes": 154700,
+            "bodyBytes": 154400,
+            "postNetworkCallbackMs": 2.8
+          },
+          "preUseFrames": 115,
+          "lastDropMs": -2385.5,
+          "priorRequests": 1,
+          "priorEvictions": 1,
+          "missingEvidence": null
+        }
+      ]
+    },
+    {
+      "id": 59642,
+      "scene": 235,
+      "context": {
+        "phase": "playback",
+        "plan": 9
+      },
+      "startMs": 13095.7,
+      "endMs": 13149.8,
+      "durationMs": 54.1,
+      "afterInput": true,
+      "memoryStart": {
+        "bytes": 235904174,
+        "headroom": 32531282,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 148587288,
+          "outgoing": 15007674,
+          "speculative": 21746188,
+          "reclaimable": 50563024,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 17211310,
+          "decoded": 108985984,
+          "upload": 108985984,
+          "overhead": 720896,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "memoryEnd": {
+        "bytes": 249436589,
+        "headroom": 18998867,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 162119703,
+          "outgoing": 0,
+          "speculative": 21746188,
+          "reclaimable": 65570698,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 18291885,
+          "decoded": 115179136,
+          "upload": 115179136,
+          "overhead": 786432,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "evictionsDuringHold": [],
+      "longTasks": [],
+      "resources": [
+        {
+          "key": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "clips": [
+            "branoc-hit"
+          ],
+          "requestId": 19582,
+          "firstUseMs": 2000,
+          "deadlineMs": 13095.5,
+          "requestMs": 13095.5,
+          "requestLeadMs": 0,
+          "priority": 0,
+          "admittedMs": 13095.7,
+          "queueMs": 0.2,
+          "waits": [],
+          "fetch": {
+            "startMs": 13095.7,
+            "endMs": 13116.5,
+            "wallMs": 20.8,
+            "duringHoldMs": 20.8
+          },
+          "verify": {
+            "startMs": 13116.5,
+            "endMs": 13122.1,
+            "wallMs": 5.6,
+            "duringHoldMs": 5.6
+          },
+          "decodeQueueMs": 1.8,
+          "decode": {
+            "startMs": 13123.9,
+            "endMs": 13149.3,
+            "wallMs": 25.4,
+            "duringHoldMs": 25.4
+          },
+          "readyMs": 13149.3,
+          "readyToHoldEndMs": 0.5,
+          "network": {
+            "requestMs": 13096.1,
+            "responseStartMs": 13102.3,
+            "endMs": 13105.7,
+            "transferBytes": 1080875,
+            "bodyBytes": 1080575,
+            "postNetworkCallbackMs": 10.8
+          },
+          "preUseFrames": 120,
+          "lastDropMs": 10964.6,
+          "priorRequests": 4,
+          "priorEvictions": 3,
+          "missingEvidence": null
+        }
+      ]
+    },
+    {
+      "id": 61266,
+      "scene": 235,
+      "context": {
+        "phase": "playback",
+        "plan": 9
+      },
+      "startMs": 13745.7,
+      "endMs": 13861,
+      "durationMs": 115.3,
+      "afterInput": true,
+      "memoryStart": {
+        "bytes": 249436589,
+        "headroom": 18998867,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 94476707,
+          "outgoing": 40586767,
+          "speculative": 0,
+          "reclaimable": 114373115,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 18291885,
+          "decoded": 115179136,
+          "upload": 115179136,
+          "overhead": 786432,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "memoryEnd": {
+        "bytes": 238963188,
+        "headroom": 29472268,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 128526162,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 110437026,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 20335860,
+          "decoded": 108953216,
+          "upload": 108953216,
+          "overhead": 720896,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "evictionsDuringHold": [
+        {
+          "key": "60bf1dfde55e75fd0b1db323cdfe71d4226e7b50e041019294bf08a2efa8693a",
+          "atMs": 13745.9
+        },
+        {
+          "key": "e308ab2d2ec37b9f177d5f9372445ef5f024ecf70a28094faf336b33bd37a907",
+          "atMs": 13746
+        }
+      ],
+      "longTasks": [],
+      "resources": [
+        {
+          "key": "bce4da5ae404824848d498bf3025b04b3d87bf8d8640eb7c7ad8504eeb905cbb",
+          "clips": [
+            "goblin_warrior-retreat"
+          ],
+          "requestId": 20116,
+          "firstUseMs": 2580,
+          "deadlineMs": 13729.6,
+          "requestMs": 13745.6,
+          "requestLeadMs": -16,
+          "priority": 0,
+          "admittedMs": 13746,
+          "queueMs": 0.4,
+          "waits": [],
+          "fetch": {
+            "startMs": 13746.1,
+            "endMs": 13807.3,
+            "wallMs": 61.2,
+            "duringHoldMs": 61.2
+          },
+          "verify": {
+            "startMs": 13807.3,
+            "endMs": 13815.8,
+            "wallMs": 8.5,
+            "duringHoldMs": 8.5
+          },
+          "decodeQueueMs": 1.7,
+          "decode": {
+            "startMs": 13817.5,
+            "endMs": 13860.7,
+            "wallMs": 43.2,
+            "duringHoldMs": 43.2
+          },
+          "readyMs": 13860.7,
+          "readyToHoldEndMs": 0.3,
+          "network": {
+            "requestMs": 13746.4,
+            "responseStartMs": 13753.1,
+            "endMs": 13793.3,
+            "transferBytes": 2264795,
+            "bodyBytes": 2264495,
+            "postNetworkCallbackMs": 14
+          },
+          "preUseFrames": 156,
+          "lastDropMs": 51.6,
+          "priorRequests": 1,
+          "priorEvictions": 1,
+          "missingEvidence": null
+        }
+      ]
+    }
+  ],
+  "otherHolds": [
+    {
+      "id": 18,
+      "scene": 5,
+      "context": {
+        "phase": "startup"
+      },
+      "startMs": -14008,
+      "endMs": -13750.2,
+      "durationMs": 257.8,
+      "afterInput": false,
+      "memoryStart": {
+        "bytes": 0,
+        "headroom": 268435456,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 0,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 0,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 0,
+          "decoded": 0,
+          "upload": 0,
+          "overhead": 0,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "memoryEnd": {
+        "bytes": 48199607,
+        "headroom": 220235849,
+        "active": 1,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 44227137,
+          "outgoing": 0,
+          "speculative": 3972470,
+          "reclaimable": 0,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 6047507,
+          "decoded": 20217472,
+          "upload": 20217472,
+          "overhead": 262144,
+          "fetchTemporary": 283556,
+          "decodeTemporary": 1171456
+        }
+      },
+      "evictionsDuringHold": [],
+      "longTasks": [
+        {
+          "startMs": -14059.2,
+          "durationMs": 54,
+          "overlapMs": 2.8
+        }
+      ],
+      "resources": [
+        {
+          "key": "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+          "clips": [
+            "lord-battlefield-environment-master"
+          ],
+          "requestId": 1,
+          "firstUseMs": null,
+          "deadlineMs": -14010.8,
+          "requestMs": -14008.7,
+          "requestLeadMs": -2.1,
+          "priority": 0,
+          "admittedMs": -14007.1,
+          "queueMs": 1.6,
+          "waits": [],
+          "fetch": {
+            "startMs": -14006.3,
+            "endMs": -13947.2,
+            "wallMs": 59.1,
+            "duringHoldMs": 59.1
+          },
+          "verify": {
+            "startMs": -13947.2,
+            "endMs": -13933.2,
+            "wallMs": 14,
+            "duringHoldMs": 14
+          },
+          "decodeQueueMs": 2.6,
+          "decode": {
+            "startMs": -13930.6,
+            "endMs": -13794.1,
+            "wallMs": 136.5,
+            "duringHoldMs": 136.5
+          },
+          "readyMs": -13794.1,
+          "readyToHoldEndMs": 43.9,
+          "network": {
+            "requestMs": -14005.6,
+            "responseStartMs": -13990.7,
+            "endMs": -13965.4,
+            "transferBytes": 3559481,
+            "bodyBytes": 3559181,
+            "postNetworkCallbackMs": 18.2
+          },
+          "preUseFrames": null,
+          "lastDropMs": null,
+          "priorRequests": 0,
+          "priorEvictions": 0,
+          "missingEvidence": null
+        },
+        {
+          "key": "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+          "clips": [
+            "entrydust"
+          ],
+          "requestId": 3,
+          "firstUseMs": null,
+          "deadlineMs": -14010.8,
+          "requestMs": -14008.4,
+          "requestLeadMs": -2.4,
+          "priority": 0,
+          "admittedMs": -14007,
+          "queueMs": 1.4,
+          "waits": [],
+          "fetch": {
+            "startMs": -14005.4,
+            "endMs": -13992.5,
+            "wallMs": 12.9,
+            "duringHoldMs": 12.9
+          },
+          "verify": {
+            "startMs": -13992.5,
+            "endMs": -13992.1,
+            "wallMs": 0.4,
+            "duringHoldMs": 0.4
+          },
+          "decodeQueueMs": 1.2,
+          "decode": {
+            "startMs": -13990.9,
+            "endMs": -13930,
+            "wallMs": 60.9,
+            "duringHoldMs": 60.9
+          },
+          "readyMs": -13929.9,
+          "readyToHoldEndMs": 179.7,
+          "network": {
+            "requestMs": -14005.1,
+            "responseStartMs": -13995.5,
+            "endMs": -13994.5,
+            "transferBytes": 20390,
+            "bodyBytes": 20090,
+            "postNetworkCallbackMs": 2
+          },
+          "preUseFrames": null,
+          "lastDropMs": null,
+          "priorRequests": 0,
+          "priorEvictions": 0,
+          "missingEvidence": null
+        },
+        {
+          "key": "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+          "clips": [
+            "branoc-idle"
+          ],
+          "requestId": 5,
+          "firstUseMs": null,
+          "deadlineMs": -14010.8,
+          "requestMs": -14008.3,
+          "requestLeadMs": -2.5,
+          "priority": 0,
+          "admittedMs": -13929.7,
+          "queueMs": 78.6,
+          "waits": [
+            {
+              "reason": "workers",
+              "blockedBy": "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+              "startMs": -14006.8,
+              "endMs": -13929.7,
+              "duringHoldMs": 77.1
+            }
+          ],
+          "fetch": {
+            "startMs": -13929.6,
+            "endMs": -13877.7,
+            "wallMs": 51.9,
+            "duringHoldMs": 51.9
+          },
+          "verify": {
+            "startMs": -13877.7,
+            "endMs": -13863.7,
+            "wallMs": 14,
+            "duringHoldMs": 14
+          },
+          "decodeQueueMs": 1.9,
+          "decode": {
+            "startMs": -13861.8,
+            "endMs": -13751.4,
+            "wallMs": 110.4,
+            "duringHoldMs": 110.4
+          },
+          "readyMs": -13751.4,
+          "readyToHoldEndMs": 1.2,
+          "network": {
+            "requestMs": -13929.3,
+            "responseStartMs": -13921.2,
+            "endMs": -13889.2,
+            "transferBytes": 2359526,
+            "bodyBytes": 2359226,
+            "postNetworkCallbackMs": 11.5
+          },
+          "preUseFrames": null,
+          "lastDropMs": null,
+          "priorRequests": 0,
+          "priorEvictions": 0,
+          "missingEvidence": null
+        }
+      ]
+    },
+    {
+      "id": 257,
+      "scene": 235,
+      "context": {
+        "phase": "startup"
+      },
+      "startMs": -13188.7,
+      "endMs": -12754.4,
+      "durationMs": 434.3,
+      "afterInput": false,
+      "memoryStart": {
+        "bytes": 0,
+        "headroom": 268435456,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 0,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 0,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 0,
+          "decoded": 0,
+          "upload": 0,
+          "overhead": 0,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "memoryEnd": {
+        "bytes": 116222895,
+        "headroom": 152212561,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 116222895,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 0,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 11431599,
+          "decoded": 52166272,
+          "upload": 52166272,
+          "overhead": 458752,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "evictionsDuringHold": [],
+      "longTasks": [],
+      "resources": [
+        {
+          "key": "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+          "clips": [
+            "lord-battlefield-environment-master"
+          ],
+          "requestId": 3,
+          "firstUseMs": null,
+          "deadlineMs": -13189.1,
+          "requestMs": -13188.7,
+          "requestLeadMs": -0.4,
+          "priority": 0,
+          "admittedMs": -13188.5,
+          "queueMs": 0.2,
+          "waits": [],
+          "fetch": {
+            "startMs": -13187.9,
+            "endMs": -13079.4,
+            "wallMs": 108.5,
+            "duringHoldMs": 108.5
+          },
+          "verify": {
+            "startMs": -13079.4,
+            "endMs": -13059.6,
+            "wallMs": 19.8,
+            "duringHoldMs": 19.8
+          },
+          "decodeQueueMs": 2.5,
+          "decode": {
+            "startMs": -13057.1,
+            "endMs": -12982.6,
+            "wallMs": 74.5,
+            "duringHoldMs": 74.5
+          },
+          "readyMs": -12982.6,
+          "readyToHoldEndMs": 228.2,
+          "network": {
+            "requestMs": -13187.6,
+            "responseStartMs": -13173.3,
+            "endMs": -13109.8,
+            "transferBytes": 3559481,
+            "bodyBytes": 3559181,
+            "postNetworkCallbackMs": 30.4
+          },
+          "preUseFrames": null,
+          "lastDropMs": null,
+          "priorRequests": 0,
+          "priorEvictions": 0,
+          "missingEvidence": null
+        },
+        {
+          "key": "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+          "clips": [
+            "entrydust"
+          ],
+          "requestId": 11,
+          "firstUseMs": null,
+          "deadlineMs": -13189.1,
+          "requestMs": -13188.7,
+          "requestLeadMs": -0.4,
+          "priority": 0,
+          "admittedMs": -12872.5,
+          "queueMs": 316.2,
+          "waits": [
+            {
+              "reason": "behind-head",
+              "blockedBy": "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+              "startMs": -13188.3,
+              "endMs": -13049.6,
+              "duringHoldMs": 138.7
+            },
+            {
+              "reason": "behind-head",
+              "blockedBy": "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+              "startMs": -13049.6,
+              "endMs": -12982.5,
+              "duringHoldMs": 67.1
+            },
+            {
+              "reason": "behind-head",
+              "blockedBy": "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+              "startMs": -12982.5,
+              "endMs": -12978.4,
+              "duringHoldMs": 4.1
+            },
+            {
+              "reason": "workers",
+              "blockedBy": "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+              "startMs": -12978.4,
+              "endMs": -12872.5,
+              "duringHoldMs": 105.9
+            }
+          ],
+          "fetch": {
+            "startMs": -12872.4,
+            "endMs": -12863.2,
+            "wallMs": 9.2,
+            "duringHoldMs": 9.2
+          },
+          "verify": {
+            "startMs": -12863.2,
+            "endMs": -12863.1,
+            "wallMs": 0.1,
+            "duringHoldMs": 0.1
+          },
+          "decodeQueueMs": 0.7,
+          "decode": {
+            "startMs": -12862.4,
+            "endMs": -12838.8,
+            "wallMs": 23.6,
+            "duringHoldMs": 23.6
+          },
+          "readyMs": -12838.8,
+          "readyToHoldEndMs": 84.4,
+          "network": {
+            "requestMs": -12872.2,
+            "responseStartMs": -12866.5,
+            "endMs": -12865.6,
+            "transferBytes": 20390,
+            "bodyBytes": 20090,
+            "postNetworkCallbackMs": 2.4
+          },
+          "preUseFrames": null,
+          "lastDropMs": null,
+          "priorRequests": 0,
+          "priorEvictions": 0,
+          "missingEvidence": null
+        },
+        {
+          "key": "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+          "clips": [
+            "battle-standard"
+          ],
+          "requestId": 5,
+          "firstUseMs": null,
+          "deadlineMs": -13189.1,
+          "requestMs": -13188.7,
+          "requestLeadMs": -0.4,
+          "priority": 0,
+          "admittedMs": -13049.8,
+          "queueMs": 138.9,
+          "waits": [
+            {
+              "reason": "workers",
+              "blockedBy": "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+              "startMs": -13188.4,
+              "endMs": -13049.8,
+              "duringHoldMs": 138.6
+            }
+          ],
+          "fetch": {
+            "startMs": -13049.6,
+            "endMs": -13026.7,
+            "wallMs": 22.9,
+            "duringHoldMs": 22.9
+          },
+          "verify": {
+            "startMs": -13026.7,
+            "endMs": -13025.9,
+            "wallMs": 0.8,
+            "duringHoldMs": 0.8
+          },
+          "decodeQueueMs": 1.7,
+          "decode": {
+            "startMs": -13024.2,
+            "endMs": -12978.6,
+            "wallMs": 45.6,
+            "duringHoldMs": 45.6
+          },
+          "readyMs": -12978.5,
+          "readyToHoldEndMs": 224.1,
+          "network": {
+            "requestMs": -13049.4,
+            "responseStartMs": -13035,
+            "endMs": -13033.3,
+            "transferBytes": 109310,
+            "bodyBytes": 109010,
+            "postNetworkCallbackMs": 6.6
+          },
+          "preUseFrames": null,
+          "lastDropMs": null,
+          "priorRequests": 0,
+          "priorEvictions": 0,
+          "missingEvidence": null
+        },
+        {
+          "key": "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+          "clips": [
+            "goblin_warrior-idle"
+          ],
+          "requestId": 1,
+          "firstUseMs": null,
+          "deadlineMs": -13189.1,
+          "requestMs": -13188.9,
+          "requestLeadMs": -0.2,
+          "priority": 0,
+          "admittedMs": -13188.5,
+          "queueMs": 0.4,
+          "waits": [],
+          "fetch": {
+            "startMs": -13188.3,
+            "endMs": -13134.7,
+            "wallMs": 53.6,
+            "duringHoldMs": 53.6
+          },
+          "verify": {
+            "startMs": -13134.7,
+            "endMs": -13122.8,
+            "wallMs": 11.9,
+            "duringHoldMs": 11.9
+          },
+          "decodeQueueMs": 2.2,
+          "decode": {
+            "startMs": -13120.6,
+            "endMs": -13049.8,
+            "wallMs": 70.8,
+            "duringHoldMs": 70.8
+          },
+          "readyMs": -13049.8,
+          "readyToHoldEndMs": 295.4,
+          "network": {
+            "requestMs": -13188,
+            "responseStartMs": -13176.9,
+            "endMs": -13167.9,
+            "transferBytes": 2020152,
+            "bodyBytes": 2019852,
+            "postNetworkCallbackMs": 33.2
+          },
+          "preUseFrames": null,
+          "lastDropMs": null,
+          "priorRequests": 0,
+          "priorEvictions": 0,
+          "missingEvidence": null
+        },
+        {
+          "key": "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+          "clips": [
+            "goblin_lord-idle"
+          ],
+          "requestId": 7,
+          "firstUseMs": null,
+          "deadlineMs": -13189.1,
+          "requestMs": -13188.7,
+          "requestLeadMs": -0.4,
+          "priority": 0,
+          "admittedMs": -12982.5,
+          "queueMs": 206.2,
+          "waits": [
+            {
+              "reason": "behind-head",
+              "blockedBy": "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+              "startMs": -13188.3,
+              "endMs": -13049.7,
+              "duringHoldMs": 138.6
+            },
+            {
+              "reason": "workers",
+              "blockedBy": "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+              "startMs": -13049.7,
+              "endMs": -12982.5,
+              "duringHoldMs": 67.2
+            }
+          ],
+          "fetch": {
+            "startMs": -12982.3,
+            "endMs": -12946.2,
+            "wallMs": 36.1,
+            "duringHoldMs": 36.1
+          },
+          "verify": {
+            "startMs": -12946.1,
+            "endMs": -12938.9,
+            "wallMs": 7.2,
+            "duringHoldMs": 7.2
+          },
+          "decodeQueueMs": 1.6,
+          "decode": {
+            "startMs": -12937.3,
+            "endMs": -12872.6,
+            "wallMs": 64.7,
+            "duringHoldMs": 64.7
+          },
+          "readyMs": -12872.6,
+          "readyToHoldEndMs": 118.2,
+          "network": {
+            "requestMs": -12982.1,
+            "responseStartMs": -12975.3,
+            "endMs": -12968.6,
+            "transferBytes": 1839113,
+            "bodyBytes": 1838813,
+            "postNetworkCallbackMs": 22.4
+          },
+          "preUseFrames": null,
+          "lastDropMs": null,
+          "priorRequests": 0,
+          "priorEvictions": 0,
+          "missingEvidence": null
+        },
+        {
+          "key": "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+          "clips": [
+            "branoc-idle"
+          ],
+          "requestId": 13,
+          "firstUseMs": null,
+          "deadlineMs": -13189.1,
+          "requestMs": -13188.7,
+          "requestLeadMs": -0.4,
+          "priority": 0,
+          "admittedMs": -12841.9,
+          "queueMs": 346.8,
+          "waits": [
+            {
+              "reason": "behind-head",
+              "blockedBy": "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+              "startMs": -13188.3,
+              "endMs": -13049.6,
+              "duringHoldMs": 138.7
+            },
+            {
+              "reason": "behind-head",
+              "blockedBy": "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+              "startMs": -13049.6,
+              "endMs": -12982.5,
+              "duringHoldMs": 67.1
+            },
+            {
+              "reason": "behind-head",
+              "blockedBy": "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+              "startMs": -12982.5,
+              "endMs": -12978.4,
+              "duringHoldMs": 4.1
+            },
+            {
+              "reason": "behind-head",
+              "blockedBy": "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+              "startMs": -12978.4,
+              "endMs": -12872.5,
+              "duringHoldMs": 105.9
+            },
+            {
+              "reason": "workers",
+              "blockedBy": "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+              "startMs": -12872.5,
+              "endMs": -12841.9,
+              "duringHoldMs": 30.6
+            }
+          ],
+          "fetch": {
+            "startMs": -12841.8,
+            "endMs": -12809.8,
+            "wallMs": 32,
+            "duringHoldMs": 32
+          },
+          "verify": {
+            "startMs": -12809.8,
+            "endMs": -12800.7,
+            "wallMs": 9.1,
+            "duringHoldMs": 9.1
+          },
+          "decodeQueueMs": 2.1,
+          "decode": {
+            "startMs": -12798.6,
+            "endMs": -12755.2,
+            "wallMs": 43.4,
+            "duringHoldMs": 43.4
+          },
+          "readyMs": -12755.1,
+          "readyToHoldEndMs": 0.7,
+          "network": {
+            "requestMs": -12841.5,
+            "responseStartMs": -12834.8,
+            "endMs": -12818.5,
+            "transferBytes": 2359526,
+            "bodyBytes": 2359226,
+            "postNetworkCallbackMs": 8.7
+          },
+          "preUseFrames": null,
+          "lastDropMs": null,
+          "priorRequests": 0,
+          "priorEvictions": 0,
+          "missingEvidence": null
+        },
+        {
+          "key": "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+          "clips": [
+            "goblin-idle"
+          ],
+          "requestId": 9,
+          "firstUseMs": null,
+          "deadlineMs": -13189.1,
+          "requestMs": -13188.7,
+          "requestLeadMs": -0.4,
+          "priority": 0,
+          "admittedMs": -12978.4,
+          "queueMs": 210.3,
+          "waits": [
+            {
+              "reason": "behind-head",
+              "blockedBy": "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+              "startMs": -13188.3,
+              "endMs": -13049.6,
+              "duringHoldMs": 138.7
+            },
+            {
+              "reason": "behind-head",
+              "blockedBy": "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+              "startMs": -13049.6,
+              "endMs": -12982.5,
+              "duringHoldMs": 67.1
+            },
+            {
+              "reason": "workers",
+              "blockedBy": "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+              "startMs": -12982.5,
+              "endMs": -12978.4,
+              "duringHoldMs": 4.1
+            }
+          ],
+          "fetch": {
+            "startMs": -12978.3,
+            "endMs": -12919,
+            "wallMs": 59.3,
+            "duringHoldMs": 59.3
+          },
+          "verify": {
+            "startMs": -12919,
+            "endMs": -12912.3,
+            "wallMs": 6.7,
+            "duringHoldMs": 6.7
+          },
+          "decodeQueueMs": 1.7,
+          "decode": {
+            "startMs": -12910.6,
+            "endMs": -12842.2,
+            "wallMs": 68.4,
+            "duringHoldMs": 68.4
+          },
+          "readyMs": -12842.1,
+          "readyToHoldEndMs": 87.7,
+          "network": {
+            "requestMs": -12978,
+            "responseStartMs": -12971.8,
+            "endMs": -12961.7,
+            "transferBytes": 1525727,
+            "bodyBytes": 1525427,
+            "postNetworkCallbackMs": 42.7
+          },
+          "preUseFrames": null,
+          "lastDropMs": null,
+          "priorRequests": 0,
+          "priorEvictions": 0,
+          "missingEvidence": null
+        }
+      ]
+    },
+    {
+      "id": 1710,
+      "scene": 235,
+      "context": {
+        "phase": "opening",
+        "plan": 3
+      },
+      "startMs": -12248.8,
+      "endMs": -12018.1,
+      "durationMs": 230.7,
+      "afterInput": false,
+      "memoryStart": {
+        "bytes": 116222895,
+        "headroom": 152212561,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 86006994,
+          "outgoing": 30215901,
+          "speculative": 0,
+          "reclaimable": 0,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 11431599,
+          "decoded": 52166272,
+          "upload": 52166272,
+          "overhead": 458752,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "memoryEnd": {
+        "bytes": 172317122,
+        "headroom": 96118334,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 142101221,
+          "outgoing": 0,
+          "speculative": 30215901,
+          "reclaimable": 0,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 16080066,
+          "decoded": 77856384,
+          "upload": 77856384,
+          "overhead": 524288,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "evictionsDuringHold": [],
+      "longTasks": [],
+      "resources": [
+        {
+          "key": "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "clips": [
+            "goblin_lord-approach"
+          ],
+          "requestId": 389,
+          "firstUseMs": 0,
+          "deadlineMs": -12251.5,
+          "requestMs": -12248.9,
+          "requestLeadMs": -2.6,
+          "priority": 0,
+          "admittedMs": -12248.8,
+          "queueMs": 0.1,
+          "waits": [],
+          "fetch": {
+            "startMs": -12248.7,
+            "endMs": -12187.4,
+            "wallMs": 61.3,
+            "duringHoldMs": 61.3
+          },
+          "verify": {
+            "startMs": -12187.4,
+            "endMs": -12171.4,
+            "wallMs": 16,
+            "duringHoldMs": 16
+          },
+          "decodeQueueMs": 3.9,
+          "decode": {
+            "startMs": -12167.5,
+            "endMs": -12019.2,
+            "wallMs": 148.3,
+            "duringHoldMs": 148.3
+          },
+          "readyMs": -12019.2,
+          "readyToHoldEndMs": 1.1,
+          "network": {
+            "requestMs": -12248.5,
+            "responseStartMs": -12233,
+            "endMs": -12208,
+            "transferBytes": 4648767,
+            "bodyBytes": 4648467,
+            "postNetworkCallbackMs": 20.6
+          },
+          "preUseFrames": 0,
+          "lastDropMs": null,
+          "priorRequests": 0,
+          "priorEvictions": 0,
+          "missingEvidence": null
+        }
+      ]
+    },
+    {
+      "id": 4853,
+      "scene": 235,
+      "context": {
+        "phase": "playback",
+        "plan": 3
+      },
+      "startMs": -10736,
+      "endMs": -10467.9,
+      "durationMs": 268.1,
+      "afterInput": false,
+      "memoryStart": {
+        "bytes": 172317122,
+        "headroom": 96118334,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 86006994,
+          "outgoing": 56094227,
+          "speculative": 0,
+          "reclaimable": 30215901,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 16080066,
+          "decoded": 77856384,
+          "upload": 77856384,
+          "overhead": 524288,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "memoryEnd": {
+        "bytes": 214086197,
+        "headroom": 54349259,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 157991970,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 56094227,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 19051829,
+          "decoded": 97255040,
+          "upload": 97255040,
+          "overhead": 524288,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "evictionsDuringHold": [
+        {
+          "key": "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+          "atMs": -10735
+        }
+      ],
+      "longTasks": [],
+      "resources": [
+        {
+          "key": "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "clips": [
+            "goblin_lord-king_s_cleaver"
+          ],
+          "requestId": 1431,
+          "firstUseMs": 1280,
+          "deadlineMs": -10738.1,
+          "requestMs": -10736.2,
+          "requestLeadMs": -1.9,
+          "priority": 0,
+          "admittedMs": -10735,
+          "queueMs": 1.2,
+          "waits": [],
+          "fetch": {
+            "startMs": -10734.9,
+            "endMs": -10673.3,
+            "wallMs": 61.6,
+            "duringHoldMs": 61.6
+          },
+          "verify": {
+            "startMs": -10673.3,
+            "endMs": -10654.6,
+            "wallMs": 18.7,
+            "duringHoldMs": 18.7
+          },
+          "decodeQueueMs": 3.7,
+          "decode": {
+            "startMs": -10650.9,
+            "endMs": -10468.4,
+            "wallMs": 182.5,
+            "duringHoldMs": 182.5
+          },
+          "readyMs": -10468.4,
+          "readyToHoldEndMs": 0.5,
+          "network": {
+            "requestMs": -10734.6,
+            "responseStartMs": -10723.2,
+            "endMs": -10690.8,
+            "transferBytes": 4810876,
+            "bodyBytes": 4810576,
+            "postNetworkCallbackMs": 17.5
+          },
+          "preUseFrames": 73,
+          "lastDropMs": null,
+          "priorRequests": 0,
+          "priorEvictions": 0,
+          "missingEvidence": null
+        }
+      ]
+    },
+    {
+      "id": 5905,
+      "scene": 235,
+      "context": {
+        "phase": "playback",
+        "plan": 3
+      },
+      "startMs": -10019.1,
+      "endMs": -9944.7,
+      "durationMs": 74.4,
+      "afterInput": false,
+      "memoryStart": {
+        "bytes": 244302098,
+        "headroom": 24133358,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 157991970,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 86310128,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 20890642,
+          "decoded": 111410816,
+          "upload": 111410816,
+          "overhead": 589824,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "memoryEnd": {
+        "bytes": 238740470,
+        "headroom": 29694986,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 208524569,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 30215901,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 16377590,
+          "decoded": 110886528,
+          "upload": 110886528,
+          "overhead": 589824,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "evictionsDuringHold": [
+        {
+          "key": "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "atMs": -10018.7
+        }
+      ],
+      "longTasks": [],
+      "resources": [
+        {
+          "key": "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "clips": [
+            "goblin_lord-king_s_cleaver-fx0"
+          ],
+          "requestId": 1771,
+          "firstUseMs": 1720,
+          "deadlineMs": -10030,
+          "requestMs": -10019.2,
+          "requestLeadMs": -10.8,
+          "priority": 0,
+          "admittedMs": -10018.7,
+          "queueMs": 0.5,
+          "waits": [],
+          "fetch": {
+            "startMs": -10018.6,
+            "endMs": -10008.5,
+            "wallMs": 10.1,
+            "duringHoldMs": 10.1
+          },
+          "verify": {
+            "startMs": -10008.5,
+            "endMs": -10007.8,
+            "wallMs": 0.7,
+            "duringHoldMs": 0.7
+          },
+          "decodeQueueMs": 2,
+          "decode": {
+            "startMs": -10005.8,
+            "endMs": -9945.1,
+            "wallMs": 60.7,
+            "duringHoldMs": 60.7
+          },
+          "readyMs": -9945.1,
+          "readyToHoldEndMs": 0.4,
+          "network": {
+            "requestMs": -10018.4,
+            "responseStartMs": -10012.3,
+            "endMs": -10011.1,
+            "transferBytes": 135715,
+            "bodyBytes": 135415,
+            "postNetworkCallbackMs": 2.6
+          },
+          "preUseFrames": 97,
+          "lastDropMs": null,
+          "priorRequests": 0,
+          "priorEvictions": 0,
+          "missingEvidence": null
+        }
+      ]
+    },
+    {
+      "id": 7636,
+      "scene": 235,
+      "context": {
+        "phase": "playback",
+        "plan": 3
+      },
+      "startMs": -9319.3,
+      "endMs": -9161.3,
+      "durationMs": 158,
+      "afterInput": false,
+      "memoryStart": {
+        "bytes": 238740470,
+        "headroom": 29694986,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 86006994,
+          "outgoing": 71984976,
+          "speculative": 0,
+          "reclaimable": 80748500,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 16377590,
+          "decoded": 110886528,
+          "upload": 110886528,
+          "overhead": 589824,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "memoryEnd": {
+        "bytes": 213808157,
+        "headroom": 54627299,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 141823181,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 71984976,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 18773789,
+          "decoded": 97255040,
+          "upload": 97255040,
+          "overhead": 524288,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "evictionsDuringHold": [
+        {
+          "key": "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "atMs": -9319
+        },
+        {
+          "key": "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+          "atMs": -9318.9
+        }
+      ],
+      "longTasks": [],
+      "resources": [
+        {
+          "key": "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316",
+          "clips": [
+            "goblin_lord-retreat"
+          ],
+          "requestId": 2340,
+          "firstUseMs": 2340,
+          "deadlineMs": -9335.6,
+          "requestMs": -9319.4,
+          "requestLeadMs": -16.2,
+          "priority": 0,
+          "admittedMs": -9318.9,
+          "queueMs": 0.5,
+          "waits": [],
+          "fetch": {
+            "startMs": -9318.8,
+            "endMs": -9268.9,
+            "wallMs": 49.9,
+            "duringHoldMs": 49.9
+          },
+          "verify": {
+            "startMs": -9268.9,
+            "endMs": -9247.8,
+            "wallMs": 21.1,
+            "duringHoldMs": 21.1
+          },
+          "decodeQueueMs": 3,
+          "decode": {
+            "startMs": -9244.8,
+            "endMs": -9161.8,
+            "wallMs": 83,
+            "duringHoldMs": 83
+          },
+          "readyMs": -9161.8,
+          "readyToHoldEndMs": 0.5,
+          "network": {
+            "requestMs": -9318.5,
+            "responseStartMs": -9309.6,
+            "endMs": -9288,
+            "transferBytes": 4370727,
+            "bodyBytes": 4370427,
+            "postNetworkCallbackMs": 19.1
+          },
+          "preUseFrames": 135,
+          "lastDropMs": null,
+          "priorRequests": 0,
+          "priorEvictions": 0,
+          "missingEvidence": null
+        }
+      ]
+    },
+    {
+      "id": 11118,
+      "scene": 235,
+      "context": {
+        "phase": "opening",
+        "plan": 4
+      },
+      "startMs": -7832.5,
+      "endMs": -7715,
+      "durationMs": 117.5,
+      "afterInput": false,
+      "memoryStart": {
+        "bytes": 263185891,
+        "headroom": 5249565,
+        "active": 1,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 98706684,
+          "outgoing": 17516211,
+          "speculative": 0,
+          "reclaimable": 55816187,
+          "other": 91146809
+        },
+        "parts": {
+          "encoded": 20450493,
+          "decoded": 103546496,
+          "upload": 103546496,
+          "overhead": 589824,
+          "fetchTemporary": 9362470,
+          "decodeTemporary": 25690112
+        }
+      },
+      "memoryEnd": {
+        "bytes": 144585287,
+        "headroom": 123850169,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 127069076,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 17516211,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 13514055,
+          "decoded": 65273472,
+          "upload": 65273472,
+          "overhead": 524288,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "evictionsDuringHold": [
+        {
+          "key": "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316",
+          "atMs": -7832.3
+        }
+      ],
+      "longTasks": [],
+      "resources": [
+        {
+          "key": "04ac74d60e3f84e75ee40250d4f237d34cf0ab5202a0f0753ee8fa0979eea0c7",
+          "clips": [
+            "goblin-approach"
+          ],
+          "requestId": 3473,
+          "firstUseMs": 0,
+          "deadlineMs": -7834.8,
+          "requestMs": -7833.8,
+          "requestLeadMs": -1,
+          "priority": 0,
+          "admittedMs": -7832.3,
+          "queueMs": 1.5,
+          "waits": [],
+          "fetch": {
+            "startMs": -7832.2,
+            "endMs": -7785,
+            "wallMs": 47.2,
+            "duringHoldMs": 47.2
+          },
+          "verify": {
+            "startMs": -7785,
+            "endMs": -7778.1,
+            "wallMs": 6.9,
+            "duringHoldMs": 6.9
+          },
+          "decodeQueueMs": 1.8,
+          "decode": {
+            "startMs": -7776.3,
+            "endMs": -7715.5,
+            "wallMs": 60.8,
+            "duringHoldMs": 60.8
+          },
+          "readyMs": -7715.5,
+          "readyToHoldEndMs": 0.5,
+          "network": {
+            "requestMs": -7831.9,
+            "responseStartMs": -7821.1,
+            "endMs": -7808.4,
+            "transferBytes": 2082756,
+            "bodyBytes": 2082456,
+            "postNetworkCallbackMs": 23.4
+          },
+          "preUseFrames": 0,
+          "lastDropMs": null,
+          "priorRequests": 0,
+          "priorEvictions": 0,
+          "missingEvidence": null
+        }
+      ]
+    },
+    {
+      "id": 14245,
+      "scene": 235,
+      "context": {
+        "phase": "playback",
+        "plan": 4
+      },
+      "startMs": -6502.8,
+      "endMs": -6444.2,
+      "durationMs": 58.6,
+      "afterInput": false,
+      "memoryStart": {
+        "bytes": 186205891,
+        "headroom": 82229565,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 125319614,
+          "outgoing": 15007674,
+          "speculative": 45878603,
+          "reclaimable": 0,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 15354307,
+          "decoded": 85098112,
+          "upload": 85098112,
+          "overhead": 655360,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "memoryEnd": {
+        "bytes": 199738306,
+        "headroom": 68697150,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 138852029,
+          "outgoing": 0,
+          "speculative": 45878603,
+          "reclaimable": 15007674,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 16434882,
+          "decoded": 91291264,
+          "upload": 91291264,
+          "overhead": 720896,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "evictionsDuringHold": [],
+      "longTasks": [],
+      "resources": [
+        {
+          "key": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "clips": [
+            "branoc-hit"
+          ],
+          "requestId": 4508,
+          "firstUseMs": 1200,
+          "deadlineMs": -6515,
+          "requestMs": -6502.8,
+          "requestLeadMs": -12.2,
+          "priority": 0,
+          "admittedMs": -6502.7,
+          "queueMs": 0.1,
+          "waits": [],
+          "fetch": {
+            "startMs": -6502.6,
+            "endMs": -6479.3,
+            "wallMs": 23.3,
+            "duringHoldMs": 23.3
+          },
+          "verify": {
+            "startMs": -6479.3,
+            "endMs": -6474.5,
+            "wallMs": 4.8,
+            "duringHoldMs": 4.8
+          },
+          "decodeQueueMs": 1.6,
+          "decode": {
+            "startMs": -6472.9,
+            "endMs": -6444.8,
+            "wallMs": 28.1,
+            "duringHoldMs": 28.1
+          },
+          "readyMs": -6444.7,
+          "readyToHoldEndMs": 0.5,
+          "network": {
+            "requestMs": -6502.3,
+            "responseStartMs": -6494.6,
+            "endMs": -6491,
+            "transferBytes": 1080875,
+            "bodyBytes": 1080575,
+            "postNetworkCallbackMs": 11.7
+          },
+          "preUseFrames": 71,
+          "lastDropMs": null,
+          "priorRequests": 0,
+          "priorEvictions": 0,
+          "missingEvidence": null
+        }
+      ]
+    },
+    {
+      "id": 15171,
+      "scene": 235,
+      "context": {
+        "phase": "playback",
+        "plan": 4
+      },
+      "startMs": -6119.6,
+      "endMs": -6045,
+      "durationMs": 74.6,
+      "afterInput": false,
+      "memoryStart": {
+        "bytes": 199738306,
+        "headroom": 68697150,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 97231425,
+          "outgoing": 25629236,
+          "speculative": 60886277,
+          "reclaimable": 15991368,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 16434882,
+          "decoded": 91291264,
+          "upload": 91291264,
+          "overhead": 720896,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "memoryEnd": {
+        "bytes": 227938789,
+        "headroom": 40496667,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 125431908,
+          "outgoing": 0,
+          "speculative": 60886277,
+          "reclaimable": 41620604,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 18355429,
+          "decoded": 104398464,
+          "upload": 104398464,
+          "overhead": 786432,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "evictionsDuringHold": [],
+      "longTasks": [],
+      "resources": [
+        {
+          "key": "2a2ea7728f2dfac0ce0af3168ae532a9be7ba40660753cefd02459f4ed6e3f66",
+          "clips": [
+            "goblin-retreat"
+          ],
+          "requestId": 4811,
+          "firstUseMs": 1530,
+          "deadlineMs": -6126.4,
+          "requestMs": -6119.6,
+          "requestLeadMs": -6.8,
+          "priority": 0,
+          "admittedMs": -6119.6,
+          "queueMs": 0,
+          "waits": [],
+          "fetch": {
+            "startMs": -6119.6,
+            "endMs": -6091,
+            "wallMs": 28.6,
+            "duringHoldMs": 28.6
+          },
+          "verify": {
+            "startMs": -6091,
+            "endMs": -6083.6,
+            "wallMs": 7.4,
+            "duringHoldMs": 7.4
+          },
+          "decodeQueueMs": 1.9,
+          "decode": {
+            "startMs": -6081.7,
+            "endMs": -6045.3,
+            "wallMs": 36.4,
+            "duringHoldMs": 36.4
+          },
+          "readyMs": -6045.3,
+          "readyToHoldEndMs": 0.3,
+          "network": {
+            "requestMs": -6119.3,
+            "responseStartMs": -6112.3,
+            "endMs": -6106.6,
+            "transferBytes": 1920847,
+            "bodyBytes": 1920547,
+            "postNetworkCallbackMs": 15.6
+          },
+          "preUseFrames": 91,
+          "lastDropMs": null,
+          "priorRequests": 0,
+          "priorEvictions": 0,
+          "missingEvidence": null
+        }
+      ]
+    },
+    {
+      "id": 17613,
+      "scene": 235,
+      "context": {
+        "phase": "opening",
+        "plan": 5
+      },
+      "startMs": -5117.8,
+      "endMs": -4993.7,
+      "durationMs": 124.1,
+      "afterInput": false,
+      "memoryStart": {
+        "bytes": 227938789,
+        "headroom": 40496667,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 94476707,
+          "outgoing": 21746188,
+          "speculative": 0,
+          "reclaimable": 111715894,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 18355429,
+          "decoded": 104398464,
+          "upload": 104398464,
+          "overhead": 786432,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "memoryEnd": {
+        "bytes": 220777547,
+        "headroom": 47657909,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 129048363,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 91729184,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 18141003,
+          "decoded": 100957824,
+          "upload": 100957824,
+          "overhead": 720896,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "evictionsDuringHold": [
+        {
+          "key": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "atMs": -5117.4
+        },
+        {
+          "key": "2a2ea7728f2dfac0ce0af3168ae532a9be7ba40660753cefd02459f4ed6e3f66",
+          "atMs": -5117
+        }
+      ],
+      "longTasks": [],
+      "resources": [
+        {
+          "key": "46d7d1729f80000d8bec1f23c2e394ce496f4fc54ba937075d042c0934c89aa5",
+          "clips": [
+            "goblin_warrior-approach"
+          ],
+          "requestId": 5611,
+          "firstUseMs": 0,
+          "deadlineMs": -5118.9,
+          "requestMs": -5118,
+          "requestLeadMs": -0.9,
+          "priority": 0,
+          "admittedMs": -5117,
+          "queueMs": 1,
+          "waits": [],
+          "fetch": {
+            "startMs": -5116.9,
+            "endMs": -5076.1,
+            "wallMs": 40.8,
+            "duringHoldMs": 40.8
+          },
+          "verify": {
+            "startMs": -5076,
+            "endMs": -5064.9,
+            "wallMs": 11.1,
+            "duringHoldMs": 11.1
+          },
+          "decodeQueueMs": 2.1,
+          "decode": {
+            "startMs": -5062.8,
+            "endMs": -4994.2,
+            "wallMs": 68.6,
+            "duringHoldMs": 68.6
+          },
+          "readyMs": -4994.2,
+          "readyToHoldEndMs": 0.5,
+          "network": {
+            "requestMs": -5116.7,
+            "responseStartMs": -5108.1,
+            "endMs": -5089.5,
+            "transferBytes": 2786996,
+            "bodyBytes": 2786696,
+            "postNetworkCallbackMs": 13.4
+          },
+          "preUseFrames": 0,
+          "lastDropMs": null,
+          "priorRequests": 0,
+          "priorEvictions": 0,
+          "missingEvidence": null
+        }
+      ]
+    },
+    {
+      "id": 22561,
+      "scene": 235,
+      "context": {
+        "phase": "playback",
+        "plan": 5
+      },
+      "startMs": -3067.9,
+      "endMs": -3040.6,
+      "durationMs": 27.3,
+      "afterInput": false,
+      "memoryStart": {
+        "bytes": 233001922,
+        "headroom": 35433534,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 135063474,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 97938448,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 18831042,
+          "decoded": 106724992,
+          "upload": 106724992,
+          "overhead": 720896,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "memoryEnd": {
+        "bytes": 235904174,
+        "headroom": 32531282,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 163594962,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 72309212,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 17211310,
+          "decoded": 108985984,
+          "upload": 108985984,
+          "overhead": 720896,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "evictionsDuringHold": [
+        {
+          "key": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "atMs": -3067.7
+        }
+      ],
+      "longTasks": [],
+      "resources": [
+        {
+          "key": "e308ab2d2ec37b9f177d5f9372445ef5f024ecf70a28094faf336b33bd37a907",
+          "clips": [
+            "warrior-shieldbreaker-trail"
+          ],
+          "requestId": 7249,
+          "firstUseMs": 1920,
+          "deadlineMs": -3073.7,
+          "requestMs": -3067.9,
+          "requestLeadMs": -5.8,
+          "priority": 0,
+          "admittedMs": -3067.7,
+          "queueMs": 0.2,
+          "waits": [],
+          "fetch": {
+            "startMs": -3067.6,
+            "endMs": -3057.6,
+            "wallMs": 10,
+            "duringHoldMs": 10
+          },
+          "verify": {
+            "startMs": -3057.6,
+            "endMs": -3056.8,
+            "wallMs": 0.8,
+            "duringHoldMs": 0.8
+          },
+          "decodeQueueMs": 1.8,
+          "decode": {
+            "startMs": -3055,
+            "endMs": -3041.1,
+            "wallMs": 13.9,
+            "duringHoldMs": 13.9
+          },
+          "readyMs": -3041.1,
+          "readyToHoldEndMs": 0.5,
+          "network": {
+            "requestMs": -3067.3,
+            "responseStartMs": -3061.3,
+            "endMs": -3060.2,
+            "transferBytes": 154700,
+            "bodyBytes": 154400,
+            "postNetworkCallbackMs": 2.6
+          },
+          "preUseFrames": 115,
+          "lastDropMs": null,
+          "priorRequests": 0,
+          "priorEvictions": 0,
+          "missingEvidence": null
+        }
+      ]
+    },
+    {
+      "id": 24385,
+      "scene": 235,
+      "context": {
+        "phase": "playback",
+        "plan": 5
+      },
+      "startMs": -2385.8,
+      "endMs": -2295.1,
+      "durationMs": 90.7,
+      "afterInput": false,
+      "memoryStart": {
+        "bytes": 235904174,
+        "headroom": 32531282,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 94476707,
+          "outgoing": 40586767,
+          "speculative": 0,
+          "reclaimable": 100840700,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 17211310,
+          "decoded": 108985984,
+          "upload": 108985984,
+          "overhead": 720896,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "memoryEnd": {
+        "bytes": 225430773,
+        "headroom": 43004683,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 128526162,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 96904611,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 19255285,
+          "decoded": 102760064,
+          "upload": 102760064,
+          "overhead": 655360,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "evictionsDuringHold": [
+        {
+          "key": "60bf1dfde55e75fd0b1db323cdfe71d4226e7b50e041019294bf08a2efa8693a",
+          "atMs": -2385.5
+        },
+        {
+          "key": "e308ab2d2ec37b9f177d5f9372445ef5f024ecf70a28094faf336b33bd37a907",
+          "atMs": -2385.4
+        }
+      ],
+      "longTasks": [],
+      "resources": [
+        {
+          "key": "bce4da5ae404824848d498bf3025b04b3d87bf8d8640eb7c7ad8504eeb905cbb",
+          "clips": [
+            "goblin_warrior-retreat"
+          ],
+          "requestId": 7849,
+          "firstUseMs": 2580,
+          "deadlineMs": -2386.4,
+          "requestMs": -2385.9,
+          "requestLeadMs": -0.5,
+          "priority": 0,
+          "admittedMs": -2385.4,
+          "queueMs": 0.5,
+          "waits": [],
+          "fetch": {
+            "startMs": -2385.3,
+            "endMs": -2352.3,
+            "wallMs": 33,
+            "duringHoldMs": 33
+          },
+          "verify": {
+            "startMs": -2352.3,
+            "endMs": -2344,
+            "wallMs": 8.3,
+            "duringHoldMs": 8.3
+          },
+          "decodeQueueMs": 1.9,
+          "decode": {
+            "startMs": -2342.1,
+            "endMs": -2295.6,
+            "wallMs": 46.5,
+            "duringHoldMs": 46.5
+          },
+          "readyMs": -2295.5,
+          "readyToHoldEndMs": 0.4,
+          "network": {
+            "requestMs": -2385.1,
+            "responseStartMs": -2378.2,
+            "endMs": -2359.5,
+            "transferBytes": 2264795,
+            "bodyBytes": 2264495,
+            "postNetworkCallbackMs": 7.2
+          },
+          "preUseFrames": 155,
+          "lastDropMs": null,
+          "priorRequests": 0,
+          "priorEvictions": 0,
+          "missingEvidence": null
+        }
+      ]
+    },
+    {
+      "id": 28851,
+      "scene": 235,
+      "context": {
+        "phase": "opening",
+        "plan": 6
+      },
+      "startMs": 51.6,
+      "endMs": 191.7,
+      "durationMs": 140.1,
+      "afterInput": true,
+      "memoryStart": {
+        "bytes": 225430773,
+        "headroom": 43004683,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 101215221,
+          "outgoing": 15007674,
+          "speculative": 0,
+          "reclaimable": 109207878,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 19255285,
+          "decoded": 102760064,
+          "upload": 102760064,
+          "overhead": 655360,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "memoryEnd": {
+        "bytes": 218238245,
+        "headroom": 50197211,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 128072148,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 90166097,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 19009573,
+          "decoded": 99286656,
+          "upload": 99286656,
+          "overhead": 655360,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "evictionsDuringHold": [
+        {
+          "key": "bce4da5ae404824848d498bf3025b04b3d87bf8d8640eb7c7ad8504eeb905cbb",
+          "atMs": 51.8
+        }
+      ],
+      "longTasks": [],
+      "resources": [
+        {
+          "key": "c07a9f01e5dcf776720576dab487b2a3db1ec35fed1eaafe95937b7f5434779f",
+          "clips": [
+            "branoc-approach"
+          ],
+          "requestId": 9456,
+          "firstUseMs": 0,
+          "deadlineMs": 50.6,
+          "requestMs": 51.4,
+          "requestLeadMs": -0.8,
+          "priority": 0,
+          "admittedMs": 51.8,
+          "queueMs": 0.4,
+          "waits": [],
+          "fetch": {
+            "startMs": 51.8,
+            "endMs": 91.3,
+            "wallMs": 39.5,
+            "duringHoldMs": 39.5
+          },
+          "verify": {
+            "startMs": 91.3,
+            "endMs": 102.6,
+            "wallMs": 11.3,
+            "duringHoldMs": 11.3
+          },
+          "decodeQueueMs": 1.9,
+          "decode": {
+            "startMs": 104.5,
+            "endMs": 191.3,
+            "wallMs": 86.8,
+            "duringHoldMs": 86.8
+          },
+          "readyMs": 191.4,
+          "readyToHoldEndMs": 0.3,
+          "network": {
+            "requestMs": 52.1,
+            "responseStartMs": 64.8,
+            "endMs": 72.9,
+            "transferBytes": 2019083,
+            "bodyBytes": 2018783,
+            "postNetworkCallbackMs": 18.4
+          },
+          "preUseFrames": 0,
+          "lastDropMs": null,
+          "priorRequests": 0,
+          "priorEvictions": 0,
+          "missingEvidence": null
+        }
+      ]
+    },
+    {
+      "id": 36722,
+      "scene": 235,
+      "context": {
+        "phase": "opening",
+        "plan": 7
+      },
+      "startMs": 3398.2,
+      "endMs": 3563.4,
+      "durationMs": 165.2,
+      "afterInput": true,
+      "memoryStart": {
+        "bytes": 221647075,
+        "headroom": 46788381,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 86006994,
+          "outgoing": 30215901,
+          "speculative": 0,
+          "reclaimable": 105424180,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 20124643,
+          "decoded": 100400768,
+          "upload": 100400768,
+          "overhead": 720896,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "memoryEnd": {
+        "bytes": 222515171,
+        "headroom": 45920285,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 142101221,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 80413950,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 20140771,
+          "decoded": 100859520,
+          "upload": 100859520,
+          "overhead": 655360,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "evictionsDuringHold": [
+        {
+          "key": "44620c570e7cdef944d5138682d52ee132e9c5e16ad514690c475fcc5a5267f5",
+          "atMs": 3398.6
+        },
+        {
+          "key": "8f299ceb5bb5eee8d24131555c61247449779504f4274fc5f06c34c854c62242",
+          "atMs": 3398.7
+        }
+      ],
+      "longTasks": [],
+      "resources": [
+        {
+          "key": "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "clips": [
+            "goblin_lord-approach"
+          ],
+          "requestId": 12047,
+          "firstUseMs": 0,
+          "deadlineMs": 3396.8,
+          "requestMs": 3398,
+          "requestLeadMs": -1.2,
+          "priority": 0,
+          "admittedMs": 3398.7,
+          "queueMs": 0.7,
+          "waits": [],
+          "fetch": {
+            "startMs": 3398.8,
+            "endMs": 3460.6,
+            "wallMs": 61.8,
+            "duringHoldMs": 61.8
+          },
+          "verify": {
+            "startMs": 3460.6,
+            "endMs": 3480.2,
+            "wallMs": 19.6,
+            "duringHoldMs": 19.6
+          },
+          "decodeQueueMs": 3.9,
+          "decode": {
+            "startMs": 3484.1,
+            "endMs": 3562.9,
+            "wallMs": 78.8,
+            "duringHoldMs": 78.8
+          },
+          "readyMs": 3563,
+          "readyToHoldEndMs": 0.4,
+          "network": {
+            "requestMs": 3399,
+            "responseStartMs": 3416.1,
+            "endMs": 3442,
+            "transferBytes": 4648767,
+            "bodyBytes": 4648467,
+            "postNetworkCallbackMs": 18.6
+          },
+          "preUseFrames": 0,
+          "lastDropMs": -7833.6,
+          "priorRequests": 2,
+          "priorEvictions": 1,
+          "missingEvidence": null
+        }
+      ]
+    },
+    {
+      "id": 47932,
+      "scene": 235,
+      "context": {
+        "phase": "opening",
+        "plan": 8
+      },
+      "startMs": 8299.1,
+      "endMs": 8391.5,
+      "durationMs": 92.4,
+      "afterInput": true,
+      "memoryStart": {
+        "bytes": 220902119,
+        "headroom": 47533337,
+        "active": 1,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 98706684,
+          "outgoing": 17516211,
+          "speculative": 0,
+          "reclaimable": 13532415,
+          "other": 91146809
+        },
+        "parts": {
+          "encoded": 17160641,
+          "decoded": 84049536,
+          "upload": 84049536,
+          "overhead": 589824,
+          "fetchTemporary": 9362470,
+          "decodeTemporary": 25690112
+        }
+      },
+      "memoryEnd": {
+        "bytes": 199255522,
+        "headroom": 69179934,
+        "active": 1,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 127069076,
+          "outgoing": 0,
+          "speculative": 58654031,
+          "reclaimable": 13532415,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 16368762,
+          "decoded": 83361408,
+          "upload": 83361408,
+          "overhead": 655360,
+          "fetchTemporary": 3613800,
+          "decodeTemporary": 11894784
+        }
+      },
+      "evictionsDuringHold": [],
+      "longTasks": [],
+      "resources": [
+        {
+          "key": "04ac74d60e3f84e75ee40250d4f237d34cf0ab5202a0f0753ee8fa0979eea0c7",
+          "clips": [
+            "goblin-approach"
+          ],
+          "requestId": 15717,
+          "firstUseMs": 0,
+          "deadlineMs": 8297.2,
+          "requestMs": 8298.6,
+          "requestLeadMs": -1.4,
+          "priority": 0,
+          "admittedMs": 8299.1,
+          "queueMs": 0.5,
+          "waits": [],
+          "fetch": {
+            "startMs": 8299.2,
+            "endMs": 8338.1,
+            "wallMs": 38.9,
+            "duringHoldMs": 38.9
+          },
+          "verify": {
+            "startMs": 8338.1,
+            "endMs": 8347.3,
+            "wallMs": 9.2,
+            "duringHoldMs": 9.2
+          },
+          "decodeQueueMs": 2,
+          "decode": {
+            "startMs": 8349.3,
+            "endMs": 8390.7,
+            "wallMs": 41.4,
+            "duringHoldMs": 41.4
+          },
+          "readyMs": 8390.8,
+          "readyToHoldEndMs": 0.7,
+          "network": {
+            "requestMs": 8299.5,
+            "responseStartMs": 8308.3,
+            "endMs": 8316.7,
+            "transferBytes": 2082756,
+            "bodyBytes": 2082456,
+            "postNetworkCallbackMs": 21.4
+          },
+          "preUseFrames": 0,
+          "lastDropMs": -4986,
+          "priorRequests": 1,
+          "priorEvictions": 1,
+          "missingEvidence": null
+        }
+      ]
+    },
+    {
+      "id": 54437,
+      "scene": 235,
+      "context": {
+        "phase": "opening",
+        "plan": 9
+      },
+      "startMs": 10964.5,
+      "endMs": 11066.9,
+      "durationMs": 102.4,
+      "afterInput": true,
+      "memoryStart": {
+        "bytes": 227938789,
+        "headroom": 40496667,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 94476707,
+          "outgoing": 21746188,
+          "speculative": 0,
+          "reclaimable": 111715894,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 18355429,
+          "decoded": 104398464,
+          "upload": 104398464,
+          "overhead": 786432,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "memoryEnd": {
+        "bytes": 220777547,
+        "headroom": 47657909,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 129048363,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 91729184,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 18141003,
+          "decoded": 100957824,
+          "upload": 100957824,
+          "overhead": 720896,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      },
+      "evictionsDuringHold": [
+        {
+          "key": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "atMs": 10964.6
+        },
+        {
+          "key": "2a2ea7728f2dfac0ce0af3168ae532a9be7ba40660753cefd02459f4ed6e3f66",
+          "atMs": 10964.9
+        }
+      ],
+      "longTasks": [],
+      "resources": [
+        {
+          "key": "46d7d1729f80000d8bec1f23c2e394ce496f4fc54ba937075d042c0934c89aa5",
+          "clips": [
+            "goblin_warrior-approach"
+          ],
+          "requestId": 17862,
+          "firstUseMs": 0,
+          "deadlineMs": 10963.1,
+          "requestMs": 10964.3,
+          "requestLeadMs": -1.2,
+          "priority": 0,
+          "admittedMs": 10964.9,
+          "queueMs": 0.6,
+          "waits": [],
+          "fetch": {
+            "startMs": 10965.1,
+            "endMs": 11007.6,
+            "wallMs": 42.5,
+            "duringHoldMs": 42.5
+          },
+          "verify": {
+            "startMs": 11007.6,
+            "endMs": 11018.6,
+            "wallMs": 11,
+            "duringHoldMs": 11
+          },
+          "decodeQueueMs": 2,
+          "decode": {
+            "startMs": 11020.6,
+            "endMs": 11066.6,
+            "wallMs": 46,
+            "duringHoldMs": 46
+          },
+          "readyMs": 11066.6,
+          "readyToHoldEndMs": 0.3,
+          "network": {
+            "requestMs": 10965.3,
+            "responseStartMs": 10973.8,
+            "endMs": 10993.8,
+            "transferBytes": 2786996,
+            "bodyBytes": 2786696,
+            "postNetworkCallbackMs": 13.8
+          },
+          "preUseFrames": 0,
+          "lastDropMs": 1746.6,
+          "priorRequests": 1,
+          "priorEvictions": 1,
+          "missingEvidence": null
+        }
+      ]
+    }
+  ],
+  "highWater": {
+    "scene": 235,
+    "atMs": 8299.2,
+    "afterInput": true,
+    "memory": {
+      "bytes": 266602159,
+      "headroom": 1833297,
+      "active": 2,
+      "retainedFrames": 0,
+      "unmapped": 0,
+      "categories": {
+        "visible": 144406724,
+        "outgoing": 17516211,
+        "speculative": 0,
+        "reclaimable": 13532415,
+        "other": 91146809
+      },
+      "parts": {
+        "encoded": 19243097,
+        "decoded": 97156736,
+        "upload": 97156736,
+        "overhead": 655360,
+        "fetchTemporary": 13592918,
+        "decodeTemporary": 38797312
+      }
+    },
+    "traceId": 47935
+  },
+  "peakSnapshots": [
+    {
+      "scene": 235,
+      "atMs": 8299.2,
+      "afterInput": true,
+      "memory": {
+        "bytes": 266602159,
+        "headroom": 1833297,
+        "active": 2,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 144406724,
+          "outgoing": 17516211,
+          "speculative": 0,
+          "reclaimable": 13532415,
+          "other": 91146809
+        },
+        "parts": {
+          "encoded": 19243097,
+          "decoded": 97156736,
+          "upload": 97156736,
+          "overhead": 655360,
+          "fetchTemporary": 13592918,
+          "decodeTemporary": 38797312
+        }
+      },
+      "traceId": 47935
+    },
+    {
+      "scene": 235,
+      "atMs": 5846.7,
+      "afterInput": true,
+      "memory": {
+        "bytes": 264917220,
+        "headroom": 3518236,
+        "active": 1,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 234701319,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 30215901,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 16511152,
+          "decoded": 110886528,
+          "upload": 110886528,
+          "overhead": 589824,
+          "fetchTemporary": 877364,
+          "decodeTemporary": 25165824
+        }
+      },
+      "traceId": 42189
+    },
+    {
+      "scene": 235,
+      "atMs": -10018.6,
+      "afterInput": false,
+      "memory": {
+        "bytes": 264242660,
+        "headroom": 4192796,
+        "active": 1,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 234026759,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 30215901,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 16377590,
+          "decoded": 110886528,
+          "upload": 110886528,
+          "overhead": 589824,
+          "fetchTemporary": 336366,
+          "decodeTemporary": 25165824
+        }
+      },
+      "traceId": 5914
+    },
+    {
+      "scene": 235,
+      "atMs": -10451.7,
+      "afterInput": false,
+      "memory": {
+        "bytes": 262201036,
+        "headroom": 6234420,
+        "active": 1,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 157991970,
+          "outgoing": 0,
+          "speculative": 48114839,
+          "reclaimable": 56094227,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 20890642,
+          "decoded": 111410816,
+          "upload": 111410816,
+          "overhead": 589824,
+          "fetchTemporary": 3743162,
+          "decodeTemporary": 14155776
+        }
+      },
+      "traceId": 4922
+    },
+    {
+      "scene": 235,
+      "atMs": -10735,
+      "afterInput": false,
+      "memory": {
+        "bytes": 257327317,
+        "headroom": 11108139,
+        "active": 1,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 201233090,
+          "outgoing": 56094227,
+          "speculative": 0,
+          "reclaimable": 0,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 19051829,
+          "decoded": 97255040,
+          "upload": 97255040,
+          "overhead": 524288,
+          "fetchTemporary": 9686688,
+          "decodeTemporary": 33554432
+        }
+      },
+      "traceId": 4862
+    },
+    {
+      "scene": 235,
+      "atMs": -12248.8,
+      "afterInput": false,
+      "memory": {
+        "bytes": 207369704,
+        "headroom": 61065752,
+        "active": 1,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 177153803,
+          "outgoing": 30215901,
+          "speculative": 0,
+          "reclaimable": 0,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 16080066,
+          "decoded": 77856384,
+          "upload": 77856384,
+          "overhead": 524288,
+          "fetchTemporary": 9362470,
+          "decodeTemporary": 25690112
+        }
+      },
+      "traceId": 1713
+    },
+    {
+      "scene": 235,
+      "atMs": -12841.8,
+      "afterInput": false,
+      "memory": {
+        "bytes": 131864215,
+        "headroom": 136571241,
+        "active": 2,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 131864215,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 0,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 11431599,
+          "decoded": 52166272,
+          "upload": 52166272,
+          "overhead": 458752,
+          "fetchTemporary": 4889704,
+          "decodeTemporary": 10751616
+        }
+      },
+      "traceId": 494
+    },
+    {
+      "scene": 235,
+      "atMs": -12978.4,
+      "afterInput": false,
+      "memory": {
+        "bytes": 121187227,
+        "headroom": 147248229,
+        "active": 2,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 121187227,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 0,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 9052283,
+          "decoded": 41414656,
+          "upload": 41414656,
+          "overhead": 327680,
+          "fetchTemporary": 6859552,
+          "decodeTemporary": 22118400
+        }
+      },
+      "traceId": 407
+    },
+    {
+      "scene": 235,
+      "atMs": -12982.5,
+      "afterInput": false,
+      "memory": {
+        "bytes": 94047014,
+        "headroom": 174388442,
+        "active": 2,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 94047014,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 0,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 7526856,
+          "decoded": 33452032,
+          "upload": 33452032,
+          "overhead": 262144,
+          "fetchTemporary": 4026718,
+          "decodeTemporary": 15327232
+        }
+      },
+      "traceId": 390
+    },
+    {
+      "scene": 235,
+      "atMs": -13188.4,
+      "afterInput": false,
+      "memory": {
+        "bytes": 71373643,
+        "headroom": 197061813,
+        "active": 2,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 71373643,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 0,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 5579033,
+          "decoded": 18124800,
+          "upload": 18124800,
+          "overhead": 131072,
+          "fetchTemporary": 11289138,
+          "decodeTemporary": 18124800
+        }
+      },
+      "traceId": 263
+    },
+    {
+      "scene": 5,
+      "atMs": -13929.7,
+      "afterInput": false,
+      "memory": {
+        "bytes": 70780879,
+        "headroom": 197654577,
+        "active": 2,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 70780879,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 0,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 5938497,
+          "decoded": 19046016,
+          "upload": 19046016,
+          "overhead": 196608,
+          "fetchTemporary": 11967886,
+          "decodeTemporary": 14585856
+        }
+      },
+      "traceId": 49
+    },
+    {
+      "scene": 5,
+      "atMs": -14006.9,
+      "afterInput": false,
+      "memory": {
+        "bytes": 49263637,
+        "headroom": 219171819,
+        "active": 2,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 49263637,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 0,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 3579271,
+          "decoded": 12754560,
+          "upload": 12754560,
+          "overhead": 131072,
+          "fetchTemporary": 7289614,
+          "decodeTemporary": 12754560
+        }
+      },
+      "traceId": 24
+    },
+    {
+      "scene": 5,
+      "atMs": -14007,
+      "afterInput": false,
+      "memory": {
+        "bytes": 35691815,
+        "headroom": 232743641,
+        "active": 1,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 35691815,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 0,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 3559181,
+          "decoded": 8294400,
+          "upload": 8294400,
+          "overhead": 65536,
+          "fetchTemporary": 7183898,
+          "decodeTemporary": 8294400
+        }
+      },
+      "traceId": 21
+    },
+    {
+      "scene": 235,
+      "atMs": -13188.5,
+      "afterInput": false,
+      "memory": {
+        "bytes": 35681828,
+        "headroom": 232753628,
+        "active": 1,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "categories": {
+          "visible": 35681828,
+          "outgoing": 0,
+          "speculative": 0,
+          "reclaimable": 0,
+          "other": 0
+        },
+        "parts": {
+          "encoded": 2019852,
+          "decoded": 9830400,
+          "upload": 9830400,
+          "overhead": 65536,
+          "fetchTemporary": 4105240,
+          "decodeTemporary": 9830400
+        }
+      },
+      "traceId": 260
+    }
+  ],
+  "memoryWaits": [
+    {
+      "key": "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+      "startMs": 8296,
+      "endMs": 8296.5,
+      "durationMs": 0.5,
+      "needed": 91146809,
+      "available": 82863959
+    }
+  ],
+  "source": {
+    "web/play/woodland/presentation_delivery.mjs": "0f9612a0006f8c5a925362f376ca11eb6aee94d21c42963c0410cdcd250c9d53",
+    "web/play/woodland/deadline_schedule.mjs": "51d98c1c7fe5c4d664451c46dedfaa152c67b12ed470dac1d23088228a686e06",
+    "web/play/woodland/verified_images.mjs": "2469293fbc15c37323f15874dd04efc2fbf6a86cd4379c7c4b8543569cd6ebc9",
+    "web/play/woodland/presentation_client.mjs": "7fa80dbb06a2a345d24b00500cc47ba2e0f4abea8cb64dc812f36b477b62948f",
+    "web/play/woodland/presentation_wasm.mjs": "7c690f07e489e3a3bb6389fa50e64b59aea32b6527f372dab6975b23d25544d0",
+    "tests_graphics/r4_browser_residency.mjs": "1688237334027e70fdf26df30a0673527fe3bfff52ebcb2877ca26361e1cb3bc"
+  },
+  "proof": {
+    "manifest.json": "27fd63de0a17f4f68c6d1e1b48df58af36fe63604acf1a51dd531f1a9b1a3605",
+    "bundle.json": "643e185034f5a2bad7b3a9415b45417d28eaedc143e2462de3831f9a79b2bc81",
+    "present.wasm": "badbf7ccffadb71a3d9a956b06a4474260ba2fea951d3265be97e9160f913925",
+    "present.mjs": "c4430149115119c1200333e8fec425c5bee43665f2e7982d8b56f50c3f72bf3f",
+    "assets.browser.json": "cf07adf04feb96b25e72d82f7154bf2a2d06fe438e1d32587300b315d6a9b905"
+  },
+  "overlayAssets": "2c5d48aa21c21e3a7c899a3effe36c204833ae0f59424f07efd7ce49419d2ded"
+}

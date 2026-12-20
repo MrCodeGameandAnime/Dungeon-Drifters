@@ -53,6 +53,41 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{})
   let roster=actors.map(a=>({...a,alive:a.alive??true})), held=new Map(), pins=new Map(), published=new Map();
   let snapshots=[],snapshotBytes=0;
   let resources=new Map(), clips=new Map(), baseUses, starting, failing;
+  const sceneTrace=trace.resource?.("scene-create",{sceneId,policy});
+  let diagnosticPeak=0,diagnosticVisible=new Set(),planSerial=0;
+  function memorySnapshot() {
+    if (!queue) return null;
+    const entries=new Set([...queue.entries.values(),...(queue.diagnosticActive??[])]);
+    const rows=[];let charged=0;
+    for (const e of entries) {
+      const r=resources.get(e.key);
+      if (!r) continue;
+      const resident=["active","ready"].includes(e.state)?e.bytes:0;
+      const temporary=e.state==="active"?e.transientBytes:0;
+      const pixels=r.size[0]*r.size[1], encoded=r.encodedBytes??0;
+      charged+=resident+temporary;
+      rows.push({key:e.key,clips:r.clips,request:e.diagnosticId,state:e.state,
+        visible:diagnosticVisible.has(e.key),incoming:diagnosticVisible.has(e.key)&&e.state!=="ready",
+        outgoing:pins.has(e.key)&&!diagnosticVisible.has(e.key),
+        speculative:held.has(e.key)&&!diagnosticVisible.has(e.key)&&!pins.has(e.key),
+        reclaimable:e.state==="ready"&&!e.refs.size,retired:queue.entries.get(e.key)!==e,refs:e.refs.size,
+        resident,temporary,charged:resident+temporary,encoded:resident?encoded:0,
+        decoded:resident?4*pixels:0,upload:resident?4*pixels:0,overhead:resident?65536:0,
+        fetchTemporary:temporary?2*encoded+65536:0,decodeTemporary:temporary?4*pixels:0});
+    }
+    return {budget:queue.budget,bytes:queue.bytes,peak:queue.peak,active:queue.active,
+      retainedFrames:snapshotBytes,unmapped:queue.bytes-snapshotBytes-charged,resources:rows};
+  }
+  const diagnostic=trace.resource ? (type,detail={})=>{
+    const id=trace.resource(type,{scene:sceneTrace,...detail});
+    if (type==="queue-reservation") checkHighWater();
+    return id;
+  } : null;
+  function checkHighWater() {
+    if (diagnostic && queue && queue.bytes>diagnosticPeak) {
+      diagnosticPeak=queue.bytes;diagnostic("memory-high-water",{memory:memorySnapshot()});
+    }
+  }
   const input=event=>({scene:sceneId,actors:roster,...(event?{event}:{})});
   const bytesFor=key=>{
     const size=runtime.bundle.clips[key]?.image_size;
@@ -106,6 +141,7 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{})
   }
   function select(uses,pictures,origin,elapsed) {
     const visible=new Set(pictures.map(p=>clips.get(p.clip)));
+    if (diagnostic) diagnosticVisible=visible;
     const budget=queue.budget, selected=[];
     let bytes=0;
     for (const n of uses) if (visible.has(n.key)) {selected.push({...n,priority:0,deadline:origin+elapsed});bytes+=n.bytes;}
@@ -165,22 +201,31 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{})
       if (!release) continue;
       try {painter.snapshot(clips);} catch (error) {release();throw error;}
       snapshots.push(release);snapshotBytes+=cost;
+      if (diagnostic) checkHighWater();
       pins.get(key).lease.release();pins.delete(key);
       const evicted=queue.evict(key);
       if (evicted) required+=cost-r.bytes;
       trace({type:"frame-snapshot",bytes:cost,released:evicted?r.bytes:0,queueBytes:queue.bytes});
     }
   }
-  async function present(plan,uses,sceneTime,beatTime,origin,signal) {
+  async function present(plan,uses,sceneTime,beatTime,origin,signal,context=null) {
     const sampleStart=now(), pictures=plan.sample(sceneTime,beatTime);
     trace({type:"wasm-sample",start:sampleStart,end:now()});
     const visible=select(uses,pictures,origin,beatTime);
     const required=policy==="full" ? [...held.keys()] : [...visible];
     trimPrevious(visible);
     const waitStart=now(), missing=required.some(key=>!queue.hasReady(key));
+    let holdId;
+    if (diagnostic && missing) {
+      const missingKeys=required.filter(key=>!queue.hasReady(key));
+      holdId=diagnostic("hold-start",{context,start:waitStart,missing:missingKeys,
+        deadlines:missingKeys.map(key=>({key,deadline:origin+(uses.find(n=>n.key===key)?.first??beatTime)})),
+        memory:memorySnapshot()});
+    }
     let all;
     try {all=await bounded(Promise.all(required.map(async key=>[key,await held.get(key).lease.ready])),signal);}
     catch (error) {
+      if (diagnostic && missing) diagnostic("hold-error",{holdId,context,start:waitStart,error:String(error),memory:memorySnapshot()});
       if (trace.enabled && !signal.aborted) trace({type:"queue-stall",budget:queue.budget,
         queueBytes:queue.bytes,active:queue.active,wasmBytes:runtime.memoryBytes(),
         missing:required.filter(key=>!queue.hasReady(key)).map(key=>({key,
@@ -204,7 +249,10 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{})
     releaseSnapshots();
     release(pins);pins=nextPins;
     const blocked=missing ? now()-waitStart : 0;
-    if (missing) trace({type:"resource-hold",start:waitStart,end:now()});
+    if (missing) {
+      const end=now();trace({type:"resource-hold",start:waitStart,end});
+      if (diagnostic) diagnostic("hold-end",{holdId,context,start:waitStart,end,memory:memorySnapshot()});
+    }
     return {blocked};
   }
   function idle() {
@@ -216,7 +264,7 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{})
       if (disposed || legacy || operation || token!==epoch) return;
       try {
         const t=Math.max(0,now()-started);
-        if (!await present(base,baseUses,t,0,started,signal)) return;
+        if (!await present(base,baseUses,t,0,started,signal,{phase:"idle"})) return;
         if (!disposed && !operation && token===epoch) raf=requestAnimationFrame(draw);
       } catch (error) {if (!disposed && token===epoch) await fallback(error);}
     };
@@ -250,8 +298,8 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{})
           viewport.dataset.r4Renderer=policy;
           await legacy.start();return;
         }
-        pool=new VerifiedImages({trace});
-        queue=new DeadlineQueue({budget:(policy==="full"?768:256)*MiB,
+        pool=new VerifiedImages({trace,diagnostic});
+        queue=new DeadlineQueue({budget:(policy==="full"?768:256)*MiB,diagnostic,
           load:async (key,signal)=>{
             const r=resources.get(key), start=now(), lease=pool.acquire(key,r.url,r.size,policy==="full"?undefined:r.encodedBytes);
             const abort=()=>lease.release();signal.addEventListener("abort",abort,{once:true});
@@ -267,7 +315,7 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{})
           }});
         painter=createPacketPainter(viewport,runtime);
         resetBase();started=now();
-        if (!await present(base,baseUses,0,0,started,lifetime.signal)) return;
+        if (!await present(base,baseUses,0,0,started,lifetime.signal,{phase:"startup"})) return;
         viewport.dataset.r4Renderer=policy;
         trace({type:"scene-ready",sceneId,policy,memory:runtime.memoryBytes()});
         idle();
@@ -288,6 +336,7 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{})
     operation=op;
     const abort=()=>op.abort(); signal.addEventListener("abort",abort,{once:true});
     let plan, delivered=0, terminal=["victory","defeat"].includes(event.event_type);
+    const planId=diagnostic?++planSerial:0;
     let origin=now(), pausedAt=null, pauseTime=0;
     const visibility=()=>{
       if (document.hidden && pausedAt===null) pausedAt=now();
@@ -298,9 +347,14 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{})
     try {
       const before=now();plan=runtime.createPlan(input(event));
       const uses=usePlan(plan);trace({type:"wasm-plan",start:before,end:now()});
-      if (!await present(plan,uses,0,0,origin,op.signal)) return;
+      if (!await present(plan,uses,0,0,origin,op.signal,{phase:"opening",plan:planId})) return;
       trace({type:"first-pose",sceneId});
       origin=now();pauseTime=0;pausedAt=document.hidden?origin:null;
+      if (diagnostic) {
+        diagnostic("playback-start",{plan:planId,origin,eventType:event.event_type});
+        for (const n of uses) diagnostic("plan-resource",{plan:planId,key:n.key,clips:resources.get(n.key).clips,
+          firstMs:n.first,deadline:origin+n.first});
+      }
       if (reduced) {
         plan.advance(plan.duration,true);feedback();delivered++;trace({type:"cue",sceneId});
         await bounded(new Promise(resolve=>setTimeout(resolve,55)),op.signal);
@@ -308,7 +362,7 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{})
         while (!op.signal.aborted && token===epoch) {
           if (!await frame(op.signal)) return;
           const t=Math.min(plan.duration,Math.max(0,Math.floor(now()-origin-pauseTime)));
-          const shown=await present(plan,uses,t,t,origin+pauseTime,op.signal);
+          const shown=await present(plan,uses,t,t,origin+pauseTime,op.signal,{phase:"playback",plan:planId});
           if (!shown) return;
           // Suspend only actual resource waits, not ordinary paint or long tasks.
           pauseTime+=shown.blocked;
@@ -344,7 +398,7 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{})
       if (legacy) return legacy.reconcile(current);
       if (disposed) return;
       reconciling=true;epoch++;operation?.abort();idleControl?.abort();cancelAnimationFrame(raf);resetBase();started=now();
-      try {if (await present(base,baseUses,0,0,started,lifetime.signal)) idle();}
+      try {if (await present(base,baseUses,0,0,started,lifetime.signal,{phase:"reconcile"})) idle();}
       catch (error) {if (!disposed) await fallback(error);}
       finally {reconciling=false;if (!disposed && !legacy) idle();}
     },

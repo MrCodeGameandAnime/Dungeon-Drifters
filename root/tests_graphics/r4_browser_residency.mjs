@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {createServer} from "node:http";
-import {readFile,writeFile} from "node:fs/promises";
+import {access,readFile,writeFile} from "node:fs/promises";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
+import {gzipSync} from "node:zlib";
 import {chromium} from "playwright";
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
@@ -13,7 +14,14 @@ const [siteArg,out,...flags]=process.argv.slice(2);
 if (!siteArg || !out) throw Error("Usage: r4_browser_residency <built-site> <output.json> [--expect-ready]");
 const site=path.resolve(siteArg);
 const qualification=flags.includes("--qualify");
+const diagnose=flags.includes("--diagnose-hold");
 const bundleArg=flags.find(f=>f.startsWith("--bundle="))?.slice(9);
+if (diagnose) {
+  if (!bundleArg || flags.some(f=>f!=="--diagnose-hold" && !f.startsWith("--bundle=")))
+    throw Error("Hold diagnosis requires exactly one bundled Goblin Lord action");
+  await access(out).then(()=>{throw Error("Diagnostic output already exists; refusing to repeat the action");},
+    error=>{if (error.code!=="ENOENT") throw error;});
+}
 if (qualification && (!bundleArg || flags.some(f=>/^--(node|nodes|policy|synthetic|snapshot-check)(=|$)/.test(f))))
   throw Error("Qualification requires a matching bundle and the fixed three repetitions of four encounters");
 const hash=bytes=>createHash("sha256").update(bytes).digest("hex");
@@ -154,7 +162,7 @@ async function measure(node,policy) {
 async function measureLive(node,policy) {
   const page=await browser.newPage({viewport:{width:1280,height:720}});
   const errors=[];page.on("pageerror",error=>errors.push(String(error)));
-  await page.addInitScript(observeImages);
+  if (!diagnose) await page.addInitScript(observeImages);
   await page.addInitScript(({key,value})=>localStorage.setItem(key,value),profiles[node]);
   await page.route("**/python/dd_bridge.py",async route=>{
     const body=await readFile(path.join(site,"python/dd_bridge.py"),"utf8");
@@ -172,10 +180,10 @@ async function measureLive(node,policy) {
   let polling=false;
   const poll=async()=>{if (polling) return;polling=true;
     try {heap.push(await cdp.send("Runtime.getHeapUsage"));} catch {} finally {polling=false;}};
-  const timer=setInterval(poll,100);
+  const timer=diagnose?null:setInterval(poll,100);
   try {
     const target=new URL(url);target.pathname="/";
-    target.search=new URLSearchParams({graphics:"approach",r4:policy,r4trace:"1"});
+    target.search=new URLSearchParams({graphics:"approach",r4:policy,r4trace:"1",...(diagnose?{r4resources:"1"}:{})});
     await page.goto(target.href,{waitUntil:"domcontentloaded"});
     await page.waitForFunction(()=>window.__DD_BROWSER_READY__,null,{timeout:180000});
     await page.getByRole("button",{name:"Start",exact:true}).click();
@@ -189,13 +197,24 @@ async function measureLive(node,policy) {
     await controls.locator("button[data-actor]:not(:disabled)").first().click();
     const move=controls.getByRole("button",{name:"Crestgrave Reaping",exact:true});
     assert.ok(await move.isEnabled(),"Reference move is unavailable");
-    if (qualification) await move.evaluate(button=>button.addEventListener("click",()=>{
+    if (qualification || diagnose) await move.evaluate(button=>button.addEventListener("click",()=>{
       window.__r4InputAt=performance.now();
     },{capture:true,once:true}));
     await move.click();
     await page.waitForFunction(()=>window.__r4Submitted?.length>0,null,{timeout:60000});
     await page.waitForFunction(()=>{const b=document.querySelector("#woodland-battle");
       return b.hidden || b.dataset.stage==="commands";},null,{timeout:60000});
+    if (diagnose) {
+      await page.waitForFunction(()=>window.__ddR4Trace.snapshot().events.some(e=>
+        e.type==="complete" && e.at>=window.__r4InputAt),null,{timeout:60000,polling:100});
+      return {...await page.evaluate(()=>({input:window.__r4InputAt,ready:performance.now(),
+        accepted:window.__r4Submitted,visibility:document.visibilityState,
+        resources:window.__ddR4ResourceTrace.snapshot(),presentation:window.__ddR4Trace.snapshot(),
+        network:performance.getEntriesByType("resource").filter(e=>e.initiatorType==="fetch")
+          .map(e=>({path:new URL(e.name).pathname,start:e.startTime,fetchStart:e.fetchStart,
+            responseStart:e.responseStart,end:e.responseEnd,transfer:e.transferSize,
+            encoded:e.encodedBodySize,decoded:e.decodedBodySize}))})),node,policy,errors};
+    }
     if (qualification) return await qualifyLive(page,cdp,heap,node,policy,errors);
     const result=await page.evaluate(()=>{
       const trace=window.__ddR4Trace.snapshot(), events=trace.events;
@@ -214,6 +233,24 @@ async function measureLive(node,policy) {
       jsHeap:heap.length ? {used:Math.max(...heap.map(h=>h.usedSize)),total:Math.max(...heap.map(h=>h.totalSize)),
         backing:Math.max(...heap.map(h=>h.backingStorageSize??0))} : null};
   } finally {clearInterval(timer);await cdp.detach();await page.close();}
+}
+
+async function diagnoseHold() {
+  const row=await measureLive("surface_goblin_lord","deadline");
+  const files=["web/play/woodland/presentation_delivery.mjs","web/play/woodland/deadline_schedule.mjs",
+    "web/play/woodland/verified_images.mjs","web/play/woodland/presentation_client.mjs",
+    "web/play/woodland/presentation_wasm.mjs","tests_graphics/r4_browser_residency.mjs"];
+  const proof=["manifest.json","bundle.json","present.wasm","present.mjs","assets.browser.json"];
+  const hashes=async(base,names)=>Object.fromEntries(await Promise.all(names.map(async name=>
+    [name,hash(await readFile(path.join(base,name)))])));
+  const report={schema:1,baseline:execFileSync("git",["rev-parse","HEAD"],{cwd:root,encoding:"utf8"}).trim(),
+    browser:browser.version(),clock:"performance.now() milliseconds; network and long tasks use the same time origin",
+    source:await hashes(root,files),proof:await hashes(path.join(site,"presentation-proof"),proof),
+    overlayAssets:hash(await readFile(path.join(path.resolve(bundleArg),"assets.browser.json"))),...row};
+  await writeFile(out,gzipSync(Buffer.from(JSON.stringify(report)),{level:9}),{flag:"wx"});
+  console.log(`DD_R4|HOLD_TRACE|${row.resources.events.length} events|${row.resources.omitted} omitted`);
+  assert.deepEqual(row.accepted,[true]);assert.equal(row.resources.omitted,0);assert.equal(row.presentation.dropped,0);
+  assert.deepEqual(row.errors,[]);assert.equal(row.visibility,"visible");
 }
 
 // Read-only observations of the real scene and queue, followed by test-owned
@@ -348,7 +385,9 @@ async function qualify() {
 }
 
 try {
-  if (qualification) {
+  if (diagnose) {
+    await diagnoseHold();
+  } else if (qualification) {
     await qualify();
   } else if (flags.includes("--snapshot-check")) {
     await checkSnapshot();

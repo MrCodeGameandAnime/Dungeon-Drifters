@@ -17,13 +17,25 @@ function traceClock() {
   record.enabled=true;
   window.__ddR4Trace={snapshot:()=>({dropped,counts:{...counts},
     events:dropped ? [...ring.slice(cursor),...ring.slice(0,cursor)] : [...ring]})};
+  if (params.get("r4resources")==="1") {
+    const resources=[],limit=250000;let omitted=0;
+    record.resource=(type,data={})=>{
+      const id=resources.length;
+      if (id<limit) resources.push({id,type,at:performance.now(),...data}); else omitted++;
+      return id;
+    };
+    window.__ddR4ResourceTrace={snapshot:()=>({omitted,events:[...resources]})};
+  }
   const frame=time=>{record({type:"raf",time});requestAnimationFrame(frame);};
   requestAnimationFrame(frame);
   for (const type of ["pointerdown","keydown","visibilitychange"])
     document.addEventListener(type,()=>record({type}),{capture:true,passive:true});
   if (globalThis.PerformanceObserver?.supportedEntryTypes?.includes("longtask")) {
     const observer=new PerformanceObserver(list=>{
-      for (const e of list.getEntries()) record({type:"longtask",start:e.startTime,duration:e.duration});
+      for (const e of list.getEntries()) {
+        record({type:"longtask",start:e.startTime,duration:e.duration});
+        record.resource?.("main-longtask",{start:e.startTime,duration:e.duration});
+      }
     });
     observer.observe({type:"longtask",buffered:true});
   }
