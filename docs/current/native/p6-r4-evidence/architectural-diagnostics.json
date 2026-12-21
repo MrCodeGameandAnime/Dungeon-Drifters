@@ -1,0 +1,226 @@
+{
+  "schema": 1,
+  "traceSha256": "507d06058834b68eb617e1bc986976caf7c48667c924d85e565d9f8cb9ebadb3",
+  "baseline": "a52c5b3d5b246202ed5a74bc9602ce76832dcf23",
+  "sourceVerification": {
+    "web/play/woodland/presentation_delivery.mjs": "0b9be43d20dc869a6ae3454afb03a105bbfc356ddb8e038b6131366ce05033c1",
+    "web/play/woodland/deadline_schedule.mjs": "c8eec49b4a2a9e4c5d262073f010669105e0c971158234a2ead17277b916fc54",
+    "web/play/woodland/verified_images.mjs": "2469293fbc15c37323f15874dd04efc2fbf6a86cd4379c7c4b8543569cd6ebc9",
+    "web/play/woodland/presentation_client.mjs": "7fa80dbb06a2a345d24b00500cc47ba2e0f4abea8cb64dc812f36b477b62948f",
+    "web/play/woodland/presentation_wasm.mjs": "7c690f07e489e3a3bb6389fa50e64b59aea32b6527f372dab6975b23d25544d0",
+    "tests_graphics/r4_browser_residency.mjs": "c8bbce1478df11e82161e07ed0a311c11d69006ed254adac85a48947b8f3ff05",
+    "tests_graphics/r4_budget_memory.mjs": "4c500c217c7247831211d35295c6b64c239bd88b89cdeb265977829a58323692"
+  },
+  "configuration": {
+    "hardBytes": 536870912,
+    "softBytes": 193273528.32,
+    "lookaheadMs": 750
+  },
+  "hitSelection": {
+    "plan": 4,
+    "planKnownMs": -8690.9,
+    "playbackOriginMs": -8583.2,
+    "deadlineMs": -7383.2,
+    "firstImminentWindowMs": -8133.2,
+    "selectedMs": -7408.8,
+    "requestedMs": -7408.7,
+    "readyMs": -7323.6,
+    "holdStartMs": -7370.7,
+    "holdEndMs": -7322.8,
+    "holdMs": 47.9,
+    "selectedBytes": 186205891,
+    "candidateBytes": 13532415,
+    "room": {
+      "fits": true,
+      "required": 208158144,
+      "available": 350665021,
+      "additional": 21952253,
+      "reclaimable": 234427989,
+      "charged": 420633880,
+      "budget": 536870912
+    },
+    "fetchMs": 29.1,
+    "verifyMs": 6,
+    "decodeMs": 48.1,
+    "uses": [
+      {
+        "clips": [
+          "goblin-enemy_goblin_move_slash"
+        ],
+        "key": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+        "firstMs": 860,
+        "deadlineMs": -7723.2
+      },
+      {
+        "clips": [
+          "goblin-enemy_goblin_move_slash-fx0"
+        ],
+        "key": "60bf1dfde55e75fd0b1db323cdfe71d4226e7b50e041019294bf08a2efa8693a",
+        "firstMs": 1160,
+        "deadlineMs": -7423.2
+      },
+      {
+        "clips": [
+          "branoc-hit"
+        ],
+        "key": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+        "firstMs": 1200,
+        "deadlineMs": -7383.2
+      },
+      {
+        "clips": [
+          "goblin-retreat"
+        ],
+        "key": "2a2ea7728f2dfac0ce0af3168ae532a9be7ba40660753cefd02459f4ed6e3f66",
+        "firstMs": 1530,
+        "deadlineMs": -7053.2
+      }
+    ]
+  },
+  "openings": [
+    {
+      "plan": 6,
+      "clips": [
+        "branoc-approach"
+      ],
+      "key": "c07a9f01e5dcf776720576dab487b2a3db1ec35fed1eaafe95937b7f5434779f",
+      "planKnownMs": 30.3,
+      "holdMs": 87.5,
+      "priorEvictionMs": null,
+      "requestMs": 30.4,
+      "readyMs": 116.7,
+      "baseBytes": 26856927,
+      "temporaryBytes": 16489406,
+      "fetchMs": 29.6,
+      "verifyMs": 7.5,
+      "decodeMs": 46.8,
+      "waits": [],
+      "residentAtFirstPlan": false
+    },
+    {
+      "plan": 7,
+      "clips": [
+        "goblin_lord-approach"
+      ],
+      "key": "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+      "planKnownMs": 3125.5,
+      "holdMs": 183.6,
+      "priorEvictionMs": 1673.9,
+      "requestMs": 3125.5,
+      "readyMs": 3308.8,
+      "baseBytes": 56094227,
+      "temporaryBytes": 35052582,
+      "fetchMs": 53.9,
+      "verifyMs": 24.2,
+      "decodeMs": 99.7,
+      "waits": [],
+      "residentAtFirstPlan": true
+    },
+    {
+      "plan": 8,
+      "clips": [
+        "goblin-approach"
+      ],
+      "key": "04ac74d60e3f84e75ee40250d4f237d34cf0ab5202a0f0753ee8fa0979eea0c7",
+      "planKnownMs": 7574.8,
+      "holdMs": 93.9,
+      "priorEvictionMs": 3840.4,
+      "requestMs": 7574.9,
+      "readyMs": 7667.8,
+      "baseBytes": 28362392,
+      "temporaryBytes": 17337648,
+      "fetchMs": 35.5,
+      "verifyMs": 9.2,
+      "decodeMs": 45.7,
+      "waits": [],
+      "residentAtFirstPlan": true
+    },
+    {
+      "plan": 9,
+      "clips": [
+        "goblin_warrior-approach"
+      ],
+      "key": "46d7d1729f80000d8bec1f23c2e394ce496f4fc54ba937075d042c0934c89aa5",
+      "planKnownMs": 10124.5,
+      "holdMs": 91.8,
+      "priorEvictionMs": 5523.6,
+      "requestMs": 10124.5,
+      "readyMs": 10216.6,
+      "baseBytes": 34571656,
+      "temporaryBytes": 21498640,
+      "fetchMs": 34.4,
+      "verifyMs": 9.8,
+      "decodeMs": 44.8,
+      "waits": [],
+      "residentAtFirstPlan": true
+    }
+  ],
+  "frozenRetention": [
+    {
+      "retained": [
+        "goblin_lord-approach"
+      ],
+      "peakBytes": 543870356,
+      "peakMiB": 518.68,
+      "peakMs": 1674.3
+    },
+    {
+      "retained": [
+        "goblin-approach"
+      ],
+      "peakBytes": 543659272,
+      "peakMiB": 518.47,
+      "peakMs": 3840.9
+    },
+    {
+      "retained": [
+        "goblin_lord-approach",
+        "goblin-approach"
+      ],
+      "peakBytes": 543870356,
+      "peakMiB": 518.68,
+      "peakMs": 1674.3
+    },
+    {
+      "retained": [
+        "goblin_warrior-approach"
+      ],
+      "peakBytes": 564283875,
+      "peakMiB": 538.14,
+      "peakMs": 8874
+    },
+    {
+      "retained": [
+        "goblin_lord-approach",
+        "goblin_warrior-approach"
+      ],
+      "peakBytes": 564283875,
+      "peakMiB": 538.14,
+      "peakMs": 8874
+    },
+    {
+      "retained": [
+        "goblin-approach",
+        "goblin_warrior-approach"
+      ],
+      "peakBytes": 567171591,
+      "peakMiB": 540.9,
+      "peakMs": 5525.1
+    },
+    {
+      "retained": [
+        "goblin_lord-approach",
+        "goblin-approach",
+        "goblin_warrior-approach"
+      ],
+      "peakBytes": 567171591,
+      "peakMiB": 540.9,
+      "peakMs": 5525.1
+    }
+  ],
+  "limitations": [
+    "Selection trace records exceptions, not every suppressed candidate or full iteration.",
+    "Batch availability is inferred from the single accepted input and browser dispatch source; no batch arrival timestamp was captured.",
+    "Frozen retention changes only the named charges and reloads; it does not model rescheduling, altered evictions or physical memory."
+  ]
+}
