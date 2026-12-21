@@ -16,11 +16,13 @@ if (!siteArg || !out) throw Error("Usage: r4_browser_residency <built-site> <out
 const site=path.resolve(siteArg);
 const qualification=flags.includes("--qualify");
 const budgetIsolation=flags.includes("--budget-isolation");
-const counterfactual=flags.includes("--counterfactual-hold") || budgetIsolation;
+const selectionDiagnosis=flags.includes("--selection-diagnosis");
+const counterfactual=flags.includes("--counterfactual-hold") || budgetIsolation || selectionDiagnosis;
 const diagnose=flags.includes("--diagnose-hold") || counterfactual;
 const bundleArg=flags.find(f=>f.startsWith("--bundle="))?.slice(9);
 if (diagnose) {
-  const mode=budgetIsolation?"--budget-isolation":counterfactual?"--counterfactual-hold":"--diagnose-hold";
+  const mode=selectionDiagnosis?"--selection-diagnosis":budgetIsolation?"--budget-isolation":
+    counterfactual?"--counterfactual-hold":"--diagnose-hold";
   if (!bundleArg || flags.some(f=>f!==mode && !f.startsWith("--bundle=")))
     throw Error("Hold diagnosis requires exactly one bundled Goblin Lord action");
   await access(out).then(()=>{throw Error("Diagnostic output already exists; refusing to repeat the action");},
@@ -70,10 +72,10 @@ const server=createServer(async(req,res)=>{
       if (!source.includes(signature)) throw Error("Missing scene observer boundary");
       bytes=source.replace(signature,"function createDeliverySceneImpl(")+
         `\nexport function createDeliveryScene(...args) {const scene=createDeliverySceneImpl(...args`+
-        (budgetIsolation?`,{resourceBudget:512*1024*1024}`:``)+`);\n`+
-        `(globalThis.__r4Scenes??=[]).push(scene);return scene;}\n`;
+        (budgetIsolation || selectionDiagnosis?`,{resourceBudget:512*1024*1024}`:``)+`);\n`+
+        (selectionDiagnosis?`return scene;}\n`:`(globalThis.__r4Scenes??=[]).push(scene);return scene;}\n`);
     }
-    if ((qualification || counterfactual) && name==="woodland/deadline_schedule.mjs") {
+    if ((qualification || (counterfactual && !selectionDiagnosis)) && name==="woodland/deadline_schedule.mjs") {
       bytes=bytes.toString("utf8")+`\n;{const pump=DeadlineQueue.prototype.pump;\n`+
         `DeadlineQueue.prototype.pump=function(...args){(globalThis.__r4Queues??=new Set()).add(this);\n`+
         `return pump.apply(this,args);};}\n`;
@@ -179,7 +181,9 @@ async function measureLive(node,policy) {
     const hook=`\n;(()=>{const factory=window.DDPythonRuntimeFactory;
       window.DDPythonRuntimeFactory=()=>{const runtime=factory(),submit=runtime.submitBattleIntent;
       runtime.submitBattleIntent=async intent=>{const result=await submit(intent);
-        (window.__r4Submitted??=[]).push(result.accepted);return result;};return runtime;};})();`;
+        (window.__r4Submitted??=[]).push(result.accepted);
+        ${selectionDiagnosis?'if (result.accepted && result.result_batch?.events?.length<=256) window.__r4Batch=result.result_batch;':''}
+        return result;};return runtime;};})();`;
     await route.fulfill({contentType:"text/javascript",body:body+hook});
   });
   const cdp=await page.context().newCDPSession(page), heap=[];let budgetMemory=null;
@@ -189,7 +193,8 @@ async function measureLive(node,policy) {
   const timer=diagnose?null:setInterval(poll,100);
   try {
     const target=new URL(url);target.pathname="/";
-    target.search=new URLSearchParams({graphics:"approach",r4:policy,r4trace:"1",...(diagnose?{r4resources:"1"}:{})});
+    target.search=new URLSearchParams({graphics:"approach",r4:policy,r4trace:"1",...(diagnose?{r4resources:"1"}:{}),
+      ...(selectionDiagnosis?{r4select:"1"}:{})});
     await page.goto(target.href,{waitUntil:"domcontentloaded"});
     await page.waitForFunction(()=>window.__DD_BROWSER_READY__,null,{timeout:180000});
     await page.getByRole("button",{name:"Start",exact:true}).click();
@@ -224,15 +229,18 @@ async function measureLive(node,policy) {
       } catch (error) {if (!counterfactual) throw error;collectionErrors.push(String(error));}
       const checkpoint=await page.evaluate(()=>({input:window.__r4InputAt,ready:performance.now()}));
       if (budgetMemory) {await budgetMemory.stop();await budgetMemory.take("ready");}
-      const checks=counterfactual?await counterfactualChecks(page):null;
+      const checks=counterfactual && !selectionDiagnosis?await counterfactualChecks(page):null;
       if (budgetMemory) await budgetMemory.take("disposed");
       return {...await page.evaluate(()=>({input:window.__r4InputAt,ready:performance.now(),
         accepted:window.__r4Submitted,visibility:document.visibilityState,
         resources:window.__ddR4ResourceTrace.snapshot(),presentation:window.__ddR4Trace.snapshot(),
+        ...(window.__ddR4SelectionTrace?{selection:window.__ddR4SelectionTrace.snapshot()}:{}),
+        ...(window.__r4Batch?{batch:window.__r4Batch}:{}),
         network:performance.getEntriesByType("resource").filter(e=>e.initiatorType==="fetch")
           .map(e=>({path:new URL(e.name).pathname,start:e.startTime,fetchStart:e.fetchStart,
             responseStart:e.responseStart,end:e.responseEnd,transfer:e.transferSize,
             encoded:e.encodedBodySize,decoded:e.decodedBodySize}))})),...checkpoint,node,policy,errors,
+        ...(selectionDiagnosis?{initialCombatants:eligibility.combatants,sceneId:catalog.battleScenes[node]}:{}),
         ...(counterfactual?{checks,collectionErrors,observers:"test-only scene and queue handles"}:{}),
         ...(budgetMemory?{memorySamples:budgetMemory.samples,memoryErrors:budgetMemory.errors,
           processMeasurement:budgetMemory.processMeasurement}:{})};
@@ -314,7 +322,8 @@ async function diagnoseHold() {
   const proof=["manifest.json","bundle.json","present.wasm","present.mjs","assets.browser.json"];
   const hashes=async(base,names)=>Object.fromEntries(await Promise.all(names.map(async name=>
     [name,hash(await readFile(path.join(base,name)))])));
-  const report={schema:1,mode:budgetIsolation?"budget-isolation":counterfactual?"counterfactual":"diagnostic",seed:431,viewport:[1280,720],
+  const report={schema:1,mode:selectionDiagnosis?"selection-diagnosis":budgetIsolation?"budget-isolation":
+    counterfactual?"counterfactual":"diagnostic",seed:431,viewport:[1280,720],
     baseline:execFileSync("git",["rev-parse","HEAD"],{cwd:root,encoding:"utf8"}).trim(),
     browser:browser.version(),clock:"performance.now() milliseconds; network and long tasks use the same time origin",
     source:await hashes(root,files),proof:await hashes(path.join(site,"presentation-proof"),proof),
@@ -323,10 +332,14 @@ async function diagnoseHold() {
   console.log(`DD_R4|HOLD_TRACE|${row.resources.events.length} events|${row.resources.omitted} omitted`);
   assert.deepEqual(row.accepted,[true]);assert.equal(row.resources.omitted,0);assert.equal(row.presentation.dropped,0);
   assert.deepEqual(row.errors,[]);assert.equal(row.visibility,"visible");
-  if (budgetIsolation) {
+  if (budgetIsolation || selectionDiagnosis) {
     const mount=row.presentation.events.find(e=>e.type==="mount" && e.resourceBudget===512*1024*1024);
     assert.ok(mount,"The isolated hard budget was not applied");
     assert.equal(mount.selectionLimit,256*1024*1024*.72,"The absolute soft gate changed");
+  }
+  if (selectionDiagnosis) {
+    assert.ok(row.selection,"Missing selection trace");
+    assert.ok(row.batch?.events?.length,"Missing accepted batch context");
   }
 }
 

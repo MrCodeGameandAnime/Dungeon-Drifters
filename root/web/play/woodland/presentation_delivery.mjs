@@ -12,28 +12,52 @@ let shared;
 
 // The visible set is mandatory. Only the first imminent future use can cross
 // the soft gate, and only when the queue can reserve the complete working set.
-export function selectPresentationUses(uses,visible,{policy,budget,origin,elapsed,queue,softLimit=budget*.72}) {
-  const selected=[];let bytes=0,imminentSeen=false,decision=null;
+export function selectPresentationUses(uses,visible,{policy,budget,origin,elapsed,queue,softLimit=budget*.72,
+  observer=null,context=null}) {
+  const selected=[];let bytes=0,imminentSeen=false,decision=null,firstKey=null;
   for (const n of uses) if (visible.has(n.key)) {
     selected.push({...n,priority:0,deadline:origin+elapsed});bytes+=n.bytes;
   }
-  if (bytes>budget) return {selected,bytes,decision};
+  const invocation=observer?.begin({context,policy,budget,softLimit,origin,elapsed},uses,visible,queue,bytes);
+  const record=invocation ? (n,before,near,first,over,reason,room=null)=>observer.candidate(invocation,{
+    key:n.key,first:n.first,deadline:origin+n.first,lead:n.first-elapsed,bytes:n.bytes,
+    visible:visible.has(n.key),near,markerBefore:before,markerAfter:imminentSeen,
+    firstKey,consumedMarker:first,softExceeded:over,exceptionUsed:reason==="bypass",
+    selectedBytesBefore:bytes,reason,room}) : null;
+  if (bytes>budget) {
+    if (invocation) observer.end(invocation,bytes);
+    return {selected,bytes,decision};
+  }
   for (const n of uses) {
-    if (visible.has(n.key)) continue;
+    if (visible.has(n.key)) {
+      if (invocation) record(n,imminentSeen,false,false,null,"mandatory-visible");
+      continue;
+    }
+    const before=imminentSeen;
     const near=n.first>=elapsed && n.first-elapsed<=750;
     const firstImminent=policy==="deadline" && near && !imminentSeen;
-    if (firstImminent) imminentSeen=true;
+    if (firstImminent) {imminentSeen=true;if (invocation) firstKey=n.key;}
     if (policy!=="full" && bytes+n.bytes>softLimit) {
-      if (!firstImminent) continue;
+      if (!firstImminent) {
+        if (invocation) record(n,before,near,false,true,"soft-skip");
+        continue;
+      }
       const room=queue.preparationRoom([...selected,n]);
       decision={key:n.key,first:n.first,elapsed,deadline:origin+n.first,leadMs:n.first-elapsed,
         selectedBytes:bytes,candidateBytes:n.bytes,room,reason:room.fits?"bypass":"hard-budget"};
-      if (!room.fits) continue;
+      if (!room.fits) {
+        if (invocation) record(n,before,near,true,true,"hard-budget",room);
+        continue;
+      }
+      if (invocation) record(n,before,near,true,true,"bypass",room);
+    } else if (invocation) {
+      record(n,before,near,firstImminent,false,"normal");
     }
     selected.push({...n,priority:policy==="full" ? 0 : policy==="deadline" && near ? 1 : 2,
       deadline:policy==="deadline" ? origin+n.first : Infinity});
     bytes+=n.bytes;
   }
+  if (invocation) observer.end(invocation,bytes);
   return {selected,bytes,decision};
 }
 
@@ -171,12 +195,13 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{},
     }
     return [...byDigest.values()].sort((a,b)=>a.first-b.first || a.key.localeCompare(b.key));
   }
-  function select(uses,pictures,origin,elapsed) {
+  function select(uses,pictures,origin,elapsed,context) {
     const visible=new Set(pictures.map(p=>clips.get(p.clip)));
     if (diagnostic) diagnosticVisible=visible;
     const budget=queue.budget;
     const {selected,bytes,decision}=selectPresentationUses(uses,visible,
-      {policy,budget,softLimit:selectionLimit,origin,elapsed,queue});
+      {policy,budget,softLimit:selectionLimit,origin,elapsed,queue,
+        observer:context?.phase==="playback" && context.plan===4 && elapsed<=1300 ? trace.selection : null,context});
     if (diagnostic) {
       const signature=decision?`${decision.key}:${decision.reason}`:null;
       if (signature!==lastDecision && decision) diagnostic("selection-decision",{...decision,memory:memorySnapshot()});
@@ -240,7 +265,7 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{},
   async function present(plan,uses,sceneTime,beatTime,origin,signal,context=null,firstUses=null) {
     const sampleStart=now(), pictures=plan.sample(sceneTime,beatTime);
     trace({type:"wasm-sample",start:sampleStart,end:now()});
-    const visible=select(uses,pictures,origin,beatTime);
+    const visible=select(uses,pictures,origin,beatTime,context);
     const required=policy==="full" ? [...held.keys()] : [...visible];
     trimPrevious(visible);
     if (diagnostic && firstUses) for (const key of visible) if (!firstUses.has(key)) {

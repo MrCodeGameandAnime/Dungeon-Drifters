@@ -4,6 +4,39 @@ const params=new URLSearchParams(globalThis.window?.location?.search??"");
 const policy=params.get("r4");
 const noop=()=>{};
 
+// Store primitive snapshots only. No queue entries, leases or images are retained.
+export function createSelectionTrace() {
+  const limits={invocations:192,candidates:16384,queueRows:16384,perInvocation:512,prioritiesPerEntry:8};
+  const invocations=[];
+  let candidates=0,queueRows=0,omittedInvocations=0,omittedCandidates=0;
+  return {
+    begin(context,uses,visible,queue,initialBytes) {
+      const count=uses.length,entries=queue.entries?.size??0;
+      if (invocations.length>=limits.invocations || count>limits.perInvocation ||
+          entries>limits.perInvocation || candidates+count>limits.candidates ||
+          queueRows+entries>limits.queueRows) {
+        omittedInvocations++;omittedCandidates+=count;return null;
+      }
+      const started=performance.now();
+      const row={id:invocations.length,started,...context,initialBytes,closed:!!queue.closed,
+        charged:queue.bytes??null,order:uses.map(n=>n.key),visible:[...visible],
+        queue:[...(queue.entries?.values()??[])].map(e=>{
+          const priorities=[];
+          for (const r of e.refs.values()) {
+            if (priorities.length===limits.prioritiesPerEntry) break;
+            priorities.push({priority:r.priority,deadline:Number.isFinite(r.deadline)?r.deadline:null});
+          }
+          return {key:e.key,state:e.state,bytes:e.bytes,temporary:e.transientBytes,refs:e.refs.size,priorities};
+        }),
+        decisions:[]};
+      candidates+=count;queueRows+=entries;invocations.push(row);return row;
+    },
+    candidate(row,value) {row.decisions.push(value);},
+    end(row,bytes) {row.selectedBytes=bytes;row.end=performance.now();},
+    snapshot() {return {limits,candidates,queueRows,omittedInvocations,omittedCandidates,invocations};},
+  };
+}
+
 // The trace is opt-in and bounded; its timestamps are browser software proxies.
 function traceClock() {
   if (params.get("r4trace")!=="1") return noop;
@@ -25,6 +58,10 @@ function traceClock() {
       return id;
     };
     window.__ddR4ResourceTrace={snapshot:()=>({omitted,events:[...resources]})};
+    if (params.get("r4select")==="1") {
+      record.selection=createSelectionTrace();
+      window.__ddR4SelectionTrace={snapshot:()=>record.selection.snapshot()};
+    }
   }
   const frame=time=>{record({type:"raf",time});requestAnimationFrame(frame);};
   requestAnimationFrame(frame);

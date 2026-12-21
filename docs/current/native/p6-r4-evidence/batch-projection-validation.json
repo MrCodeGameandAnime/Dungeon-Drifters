@@ -1,0 +1,1806 @@
+{
+  "schema": 1,
+  "proof": {
+    "manifest.json": "27fd63de0a17f4f68c6d1e1b48df58af36fe63604acf1a51dd531f1a9b1a3605",
+    "assets.browser.json": "cf07adf04feb96b25e72d82f7154bf2a2d06fe438e1d32587300b315d6a9b905",
+    "bundle.json": "643e185034f5a2bad7b3a9415b45417d28eaedc143e2462de3831f9a79b2bc81",
+    "present.mjs": "c4430149115119c1200333e8fec425c5bee43665f2e7982d8b56f50c3f72bf3f",
+    "present.wasm": "badbf7ccffadb71a3d9a956b06a4474260ba2fea951d3265be97e9160f913925"
+  },
+  "overlaySha256": "2c5d48aa21c21e3a7c899a3effe36c204833ae0f59424f07efd7ce49419d2ded",
+  "fixtureSha256": "6f65840767c224bf121c92261fa1bd1a0c3e878de7657b500638b840d77f673b",
+  "fixtures": [
+    {
+      "name": "branoc",
+      "scene": "woodland-road",
+      "batchId": "battle-1:result:2",
+      "battleId": "battle-1",
+      "roster": [
+        {
+          "instance_id": "battle-1:drifter:1",
+          "side": "drifter",
+          "ordinal": 1,
+          "alive": true,
+          "active": true,
+          "content_id": "branoc",
+          "anchor": [
+            530,
+            829
+          ]
+        },
+        {
+          "instance_id": "battle-1:enemy:1",
+          "side": "enemy",
+          "ordinal": 1,
+          "alive": true,
+          "active": false,
+          "content_id": "goblin",
+          "anchor": [
+            1340,
+            829
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "eventId": "battle-1:result:2:1",
+          "sequence": 1,
+          "event": {
+            "event_id": "battle-1:result:2:1",
+            "sequence": 1,
+            "event_type": "damage",
+            "actor_instance_id": "battle-1:drifter:1",
+            "target_instance_id": "battle-1:enemy:1",
+            "action_key": "Crestgrave Reaping",
+            "accepted": true,
+            "hit": true,
+            "critical": false,
+            "damage": 11,
+            "healing": 0,
+            "resource_spent": 0,
+            "resource_changes": [
+              {
+                "combatant_instance_id": "battle-1:enemy:1",
+                "resource_type": "health",
+                "amount": -11
+              },
+              {
+                "combatant_instance_id": "battle-1:drifter:1",
+                "resource_type": "super",
+                "amount": 10
+              }
+            ],
+            "statuses_applied": [],
+            "outcomes": [],
+            "initiative_order": [],
+            "action_name": "Crestgrave Reaping",
+            "action_content_id": "branoc_starting_crestgrave_reaping"
+          },
+          "inputSha256": "82ab57db756a08272971ec9408c8bb9e4cb37232ea781ff5ac354e9a3d912a76",
+          "duration": 3000,
+          "uses": [
+            {
+              "clip": "branoc-approach",
+              "digest": "c07a9f01e5dcf776720576dab487b2a3db1ec35fed1eaafe95937b7f5434779f",
+              "firstMs": 0,
+              "baseBytes": 26856927,
+              "temporaryBytes": 16489406
+            },
+            {
+              "clip": "branoc-branoc_starting_crestgrave_reaping",
+              "digest": "53aa2833ba622d92fdd7bcf84c189a68bad9deb73a012ce6899dfb8f5cec3395",
+              "firstMs": 1080,
+              "baseBytes": 23341122,
+              "temporaryBytes": 14766212
+            },
+            {
+              "clip": "branoc-idle",
+              "digest": "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+              "firstMs": 0,
+              "baseBytes": 15007674,
+              "temporaryBytes": 11075444
+            },
+            {
+              "clip": "branoc-retreat",
+              "digest": "8f299ceb5bb5eee8d24131555c61247449779504f4274fc5f06c34c854c62242",
+              "firstMs": 1920,
+              "baseBytes": 26949121,
+              "temporaryBytes": 16673794
+            },
+            {
+              "clip": "goblin-hit",
+              "digest": "68f76a216c628f4c9ed7e1dcefe22f62d3b42c65caf8abdaca1824e761e79618",
+              "firstMs": 1540,
+              "baseBytes": 14286512,
+              "temporaryBytes": 8846688
+            },
+            {
+              "clip": "goblin-idle",
+              "digest": "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+              "firstMs": 0,
+              "baseBytes": 17516211,
+              "temporaryBytes": 11079014
+            },
+            {
+              "clip": "leaves",
+              "digest": "c14c9ff2db033bdcf9c7d605e5d2a8cd16d85896294ae8f424a5b7de1a4e47d4",
+              "firstMs": 0,
+              "baseBytes": 9238546,
+              "temporaryBytes": 4665892
+            },
+            {
+              "clip": "woodland-road-background",
+              "digest": "7eee118c5b77856708d8e36c24b11a49a95999017274a2a83b44b4d4d905ed4d",
+              "firstMs": 0,
+              "baseBytes": 20326049,
+              "temporaryBytes": 15703362
+            },
+            {
+              "clip": "woodland-road-combat-ground",
+              "digest": "fb0d9d94f880c4fe3bcdaebc12e059a037ec7751eed15200d883f68f83ec5eca",
+              "firstMs": 0,
+              "baseBytes": 17997661,
+              "temporaryBytes": 11046586
+            },
+            {
+              "clip": "woodland-road-foreground",
+              "digest": "81ceae627844b2a94a0b9abc70a000e45e3478cc1b51f27208ddbfed0a799c79",
+              "firstMs": 0,
+              "baseBytes": 16753881,
+              "temporaryBytes": 8559026
+            },
+            {
+              "clip": "woodland-road-midground",
+              "digest": "d444bd0068889b7086fe038b91d8ca3004953f8f4b850e44faaed252c5f4a2b8",
+              "firstMs": 0,
+              "baseBytes": 18510938,
+              "temporaryBytes": 12073140
+            }
+          ],
+          "equivalent": true
+        },
+        {
+          "eventId": "battle-1:result:2:2",
+          "sequence": 2,
+          "event": {
+            "event_id": "battle-1:result:2:2",
+            "sequence": 2,
+            "event_type": "miss",
+            "actor_instance_id": "battle-1:enemy:1",
+            "target_instance_id": "battle-1:drifter:1",
+            "action_key": "jumping slash",
+            "accepted": true,
+            "hit": false,
+            "critical": false,
+            "damage": 0,
+            "healing": 0,
+            "resource_spent": 0,
+            "resource_changes": [],
+            "statuses_applied": [],
+            "outcomes": [],
+            "initiative_order": [],
+            "action_name": "jumping slash",
+            "action_content_id": "enemy_goblin_move_jumping_slash"
+          },
+          "inputSha256": "bcf0e70fec3089ef18a250e6512484ca5bf07c1bf5501a9720d1551d77a85066",
+          "duration": 2790,
+          "uses": [
+            {
+              "clip": "branoc-idle",
+              "digest": "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+              "firstMs": 0,
+              "baseBytes": 15007674,
+              "temporaryBytes": 11075444
+            },
+            {
+              "clip": "goblin-approach",
+              "digest": "04ac74d60e3f84e75ee40250d4f237d34cf0ab5202a0f0753ee8fa0979eea0c7",
+              "firstMs": 0,
+              "baseBytes": 28362392,
+              "temporaryBytes": 17337648
+            },
+            {
+              "clip": "goblin-enemy_goblin_move_jumping_slash",
+              "digest": "0e08bac03e6095707c00cec2a088097e377de1266c91d28361d69e3cd77f84b3",
+              "firstMs": 860,
+              "baseBytes": 33875432,
+              "temporaryBytes": 20106192
+            },
+            {
+              "clip": "goblin-enemy_goblin_move_jumping_slash-fx0",
+              "digest": "f2a37ec756c3b14b615a97212ceb694234a6df084d996ee2bbb8442f67ed733e",
+              "firstMs": 1280,
+              "baseBytes": 23962093,
+              "temporaryBytes": 12174298
+            },
+            {
+              "clip": "goblin-idle",
+              "digest": "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+              "firstMs": 0,
+              "baseBytes": 17516211,
+              "temporaryBytes": 11079014
+            },
+            {
+              "clip": "goblin-retreat",
+              "digest": "2a2ea7728f2dfac0ce0af3168ae532a9be7ba40660753cefd02459f4ed6e3f66",
+              "firstMs": 1870,
+              "baseBytes": 28200483,
+              "temporaryBytes": 17013830
+            },
+            {
+              "clip": "leaves",
+              "digest": "c14c9ff2db033bdcf9c7d605e5d2a8cd16d85896294ae8f424a5b7de1a4e47d4",
+              "firstMs": 0,
+              "baseBytes": 9238546,
+              "temporaryBytes": 4665892
+            },
+            {
+              "clip": "woodland-road-background",
+              "digest": "7eee118c5b77856708d8e36c24b11a49a95999017274a2a83b44b4d4d905ed4d",
+              "firstMs": 0,
+              "baseBytes": 20326049,
+              "temporaryBytes": 15703362
+            },
+            {
+              "clip": "woodland-road-combat-ground",
+              "digest": "fb0d9d94f880c4fe3bcdaebc12e059a037ec7751eed15200d883f68f83ec5eca",
+              "firstMs": 0,
+              "baseBytes": 17997661,
+              "temporaryBytes": 11046586
+            },
+            {
+              "clip": "woodland-road-foreground",
+              "digest": "81ceae627844b2a94a0b9abc70a000e45e3478cc1b51f27208ddbfed0a799c79",
+              "firstMs": 0,
+              "baseBytes": 16753881,
+              "temporaryBytes": 8559026
+            },
+            {
+              "clip": "woodland-road-midground",
+              "digest": "d444bd0068889b7086fe038b91d8ca3004953f8f4b850e44faaed252c5f4a2b8",
+              "firstMs": 0,
+              "baseBytes": 18510938,
+              "temporaryBytes": 12073140
+            }
+          ],
+          "equivalent": true
+        }
+      ],
+      "traceComparison": null
+    },
+    {
+      "name": "terminal",
+      "scene": "woodland-road",
+      "batchId": "battle-1:result:8",
+      "battleId": "battle-1",
+      "roster": [
+        {
+          "instance_id": "battle-1:drifter:1",
+          "side": "drifter",
+          "ordinal": 1,
+          "alive": true,
+          "active": true,
+          "content_id": "branoc",
+          "anchor": [
+            530,
+            829
+          ]
+        },
+        {
+          "instance_id": "battle-1:enemy:1",
+          "side": "enemy",
+          "ordinal": 1,
+          "alive": true,
+          "active": false,
+          "content_id": "goblin",
+          "anchor": [
+            1340,
+            829
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "eventId": "battle-1:result:8:1",
+          "sequence": 1,
+          "event": {
+            "event_id": "battle-1:result:8:1",
+            "sequence": 1,
+            "event_type": "damage",
+            "actor_instance_id": "battle-1:drifter:1",
+            "target_instance_id": "battle-1:enemy:1",
+            "action_key": "Crestgrave Reaping",
+            "accepted": true,
+            "hit": true,
+            "critical": false,
+            "damage": 5,
+            "healing": 0,
+            "resource_spent": 0,
+            "resource_changes": [
+              {
+                "combatant_instance_id": "battle-1:enemy:1",
+                "resource_type": "health",
+                "amount": -5
+              },
+              {
+                "combatant_instance_id": "battle-1:drifter:1",
+                "resource_type": "super",
+                "amount": 10
+              }
+            ],
+            "statuses_applied": [],
+            "outcomes": [],
+            "initiative_order": [],
+            "action_name": "Crestgrave Reaping",
+            "action_content_id": "branoc_starting_crestgrave_reaping"
+          },
+          "inputSha256": "7df72cf8abaae1e05b818a83dc2a2fe7464540d5c5f9acf4bd13150fee21f120",
+          "duration": 3000,
+          "uses": [
+            {
+              "clip": "branoc-approach",
+              "digest": "c07a9f01e5dcf776720576dab487b2a3db1ec35fed1eaafe95937b7f5434779f",
+              "firstMs": 0,
+              "baseBytes": 26856927,
+              "temporaryBytes": 16489406
+            },
+            {
+              "clip": "branoc-branoc_starting_crestgrave_reaping",
+              "digest": "53aa2833ba622d92fdd7bcf84c189a68bad9deb73a012ce6899dfb8f5cec3395",
+              "firstMs": 1080,
+              "baseBytes": 23341122,
+              "temporaryBytes": 14766212
+            },
+            {
+              "clip": "branoc-idle",
+              "digest": "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+              "firstMs": 0,
+              "baseBytes": 15007674,
+              "temporaryBytes": 11075444
+            },
+            {
+              "clip": "branoc-retreat",
+              "digest": "8f299ceb5bb5eee8d24131555c61247449779504f4274fc5f06c34c854c62242",
+              "firstMs": 1920,
+              "baseBytes": 26949121,
+              "temporaryBytes": 16673794
+            },
+            {
+              "clip": "goblin-hit",
+              "digest": "68f76a216c628f4c9ed7e1dcefe22f62d3b42c65caf8abdaca1824e761e79618",
+              "firstMs": 1540,
+              "baseBytes": 14286512,
+              "temporaryBytes": 8846688
+            },
+            {
+              "clip": "goblin-idle",
+              "digest": "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+              "firstMs": 0,
+              "baseBytes": 17516211,
+              "temporaryBytes": 11079014
+            },
+            {
+              "clip": "leaves",
+              "digest": "c14c9ff2db033bdcf9c7d605e5d2a8cd16d85896294ae8f424a5b7de1a4e47d4",
+              "firstMs": 0,
+              "baseBytes": 9238546,
+              "temporaryBytes": 4665892
+            },
+            {
+              "clip": "woodland-road-background",
+              "digest": "7eee118c5b77856708d8e36c24b11a49a95999017274a2a83b44b4d4d905ed4d",
+              "firstMs": 0,
+              "baseBytes": 20326049,
+              "temporaryBytes": 15703362
+            },
+            {
+              "clip": "woodland-road-combat-ground",
+              "digest": "fb0d9d94f880c4fe3bcdaebc12e059a037ec7751eed15200d883f68f83ec5eca",
+              "firstMs": 0,
+              "baseBytes": 17997661,
+              "temporaryBytes": 11046586
+            },
+            {
+              "clip": "woodland-road-foreground",
+              "digest": "81ceae627844b2a94a0b9abc70a000e45e3478cc1b51f27208ddbfed0a799c79",
+              "firstMs": 0,
+              "baseBytes": 16753881,
+              "temporaryBytes": 8559026
+            },
+            {
+              "clip": "woodland-road-midground",
+              "digest": "d444bd0068889b7086fe038b91d8ca3004953f8f4b850e44faaed252c5f4a2b8",
+              "firstMs": 0,
+              "baseBytes": 18510938,
+              "temporaryBytes": 12073140
+            }
+          ],
+          "equivalent": true
+        },
+        {
+          "eventId": "battle-1:result:8:2",
+          "sequence": 2,
+          "event": {
+            "event_id": "battle-1:result:8:2",
+            "sequence": 2,
+            "event_type": "victory",
+            "actor_instance_id": "battle-1:drifter:1",
+            "target_instance_id": null,
+            "action_key": "Goblin",
+            "accepted": null,
+            "hit": null,
+            "critical": false,
+            "damage": 0,
+            "healing": 0,
+            "resource_spent": 0,
+            "resource_changes": [],
+            "statuses_applied": [],
+            "outcomes": [],
+            "initiative_order": [],
+            "action_name": "Goblin",
+            "action_content_id": null
+          },
+          "inputSha256": "1dd44e1bd4471119b918700b5495c859f45e9d7762fa5a91fe16aaf558f945b8",
+          "duration": 1781,
+          "uses": [
+            {
+              "clip": "branoc-idle",
+              "digest": "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+              "firstMs": 0,
+              "baseBytes": 15007674,
+              "temporaryBytes": 11075444
+            },
+            {
+              "clip": "branoc-win",
+              "digest": "7a50038624416d0665e4625629f1bc49b9df2a08e3b6020106bff693578ee059",
+              "firstMs": 0,
+              "baseBytes": 24478888,
+              "temporaryBytes": 14829904
+            },
+            {
+              "clip": "goblin-down",
+              "digest": "b7a06d8e55c998449f12164095d87f188c99309a195e1642467500d5800ed597",
+              "firstMs": 0,
+              "baseBytes": 25086934,
+              "temporaryBytes": 14423980
+            },
+            {
+              "clip": "goblin-idle",
+              "digest": "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+              "firstMs": 0,
+              "baseBytes": 17516211,
+              "temporaryBytes": 11079014
+            },
+            {
+              "clip": "leaves",
+              "digest": "c14c9ff2db033bdcf9c7d605e5d2a8cd16d85896294ae8f424a5b7de1a4e47d4",
+              "firstMs": 0,
+              "baseBytes": 9238546,
+              "temporaryBytes": 4665892
+            },
+            {
+              "clip": "woodland-road-background",
+              "digest": "7eee118c5b77856708d8e36c24b11a49a95999017274a2a83b44b4d4d905ed4d",
+              "firstMs": 0,
+              "baseBytes": 20326049,
+              "temporaryBytes": 15703362
+            },
+            {
+              "clip": "woodland-road-combat-ground",
+              "digest": "fb0d9d94f880c4fe3bcdaebc12e059a037ec7751eed15200d883f68f83ec5eca",
+              "firstMs": 0,
+              "baseBytes": 17997661,
+              "temporaryBytes": 11046586
+            },
+            {
+              "clip": "woodland-road-foreground",
+              "digest": "81ceae627844b2a94a0b9abc70a000e45e3478cc1b51f27208ddbfed0a799c79",
+              "firstMs": 0,
+              "baseBytes": 16753881,
+              "temporaryBytes": 8559026
+            },
+            {
+              "clip": "woodland-road-midground",
+              "digest": "d444bd0068889b7086fe038b91d8ca3004953f8f4b850e44faaed252c5f4a2b8",
+              "firstMs": 0,
+              "baseBytes": 18510938,
+              "temporaryBytes": 12073140
+            }
+          ],
+          "equivalent": true
+        }
+      ],
+      "traceComparison": null
+    },
+    {
+      "name": "zhaivra",
+      "scene": "woodland-road",
+      "batchId": "battle-1:result:2",
+      "battleId": "battle-1",
+      "roster": [
+        {
+          "instance_id": "battle-1:drifter:1",
+          "side": "drifter",
+          "ordinal": 1,
+          "alive": true,
+          "active": true,
+          "content_id": "zhaivra",
+          "anchor": [
+            530,
+            829
+          ]
+        },
+        {
+          "instance_id": "battle-1:enemy:1",
+          "side": "enemy",
+          "ordinal": 1,
+          "alive": true,
+          "active": false,
+          "content_id": "goblin",
+          "anchor": [
+            1340,
+            829
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "eventId": "battle-1:result:2:1",
+          "sequence": 1,
+          "event": {
+            "event_id": "battle-1:result:2:1",
+            "sequence": 1,
+            "event_type": "damage",
+            "actor_instance_id": "battle-1:drifter:1",
+            "target_instance_id": "battle-1:enemy:1",
+            "action_key": "Mournpoint Verdict",
+            "accepted": true,
+            "hit": true,
+            "critical": true,
+            "damage": 19,
+            "healing": 0,
+            "resource_spent": 0,
+            "resource_changes": [
+              {
+                "combatant_instance_id": "battle-1:enemy:1",
+                "resource_type": "health",
+                "amount": -19
+              },
+              {
+                "combatant_instance_id": "battle-1:drifter:1",
+                "resource_type": "super",
+                "amount": 10
+              }
+            ],
+            "statuses_applied": [],
+            "outcomes": [],
+            "initiative_order": [],
+            "action_name": "Mournpoint Verdict",
+            "action_content_id": "zhaivra_starting_mournpoint_verdict"
+          },
+          "inputSha256": "a673eebd5147ca2a6c524342592368f629f58331608d59a91d8058b18d21ad55",
+          "duration": 1300,
+          "uses": [
+            {
+              "clip": "goblin-hit",
+              "digest": "68f76a216c628f4c9ed7e1dcefe22f62d3b42c65caf8abdaca1824e761e79618",
+              "firstMs": 900,
+              "baseBytes": 14286512,
+              "temporaryBytes": 8846688
+            },
+            {
+              "clip": "goblin-idle",
+              "digest": "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+              "firstMs": 0,
+              "baseBytes": 17516211,
+              "temporaryBytes": 11079014
+            },
+            {
+              "clip": "leaves",
+              "digest": "c14c9ff2db033bdcf9c7d605e5d2a8cd16d85896294ae8f424a5b7de1a4e47d4",
+              "firstMs": 0,
+              "baseBytes": 9238546,
+              "temporaryBytes": 4665892
+            },
+            {
+              "clip": "woodland-road-background",
+              "digest": "7eee118c5b77856708d8e36c24b11a49a95999017274a2a83b44b4d4d905ed4d",
+              "firstMs": 0,
+              "baseBytes": 20326049,
+              "temporaryBytes": 15703362
+            },
+            {
+              "clip": "woodland-road-combat-ground",
+              "digest": "fb0d9d94f880c4fe3bcdaebc12e059a037ec7751eed15200d883f68f83ec5eca",
+              "firstMs": 0,
+              "baseBytes": 17997661,
+              "temporaryBytes": 11046586
+            },
+            {
+              "clip": "woodland-road-foreground",
+              "digest": "81ceae627844b2a94a0b9abc70a000e45e3478cc1b51f27208ddbfed0a799c79",
+              "firstMs": 0,
+              "baseBytes": 16753881,
+              "temporaryBytes": 8559026
+            },
+            {
+              "clip": "woodland-road-midground",
+              "digest": "d444bd0068889b7086fe038b91d8ca3004953f8f4b850e44faaed252c5f4a2b8",
+              "firstMs": 0,
+              "baseBytes": 18510938,
+              "temporaryBytes": 12073140
+            },
+            {
+              "clip": "zhaivra-idle",
+              "digest": "7ff4ba5fc202874a03cee4d5b311adb5a737b105e1a00dc460689c4d9c245c16",
+              "firstMs": 0,
+              "baseBytes": 16646204,
+              "temporaryBytes": 9339000
+            },
+            {
+              "clip": "zhaivra-standard-arrow",
+              "digest": "dc7a87c9966b701e63e4a9e9df84b77f053602d3f5e3263f7c30bc1574dc3b05",
+              "firstMs": 560,
+              "baseBytes": 1068829,
+              "temporaryBytes": 597562
+            },
+            {
+              "clip": "zhaivra-zhaivra_starting_mournpoint_verdict",
+              "digest": "c4dbf4eff22b29904f572fbc267b875a9ddc09b1adc8016d53bdcbc191507db4",
+              "firstMs": 0,
+              "baseBytes": 28186047,
+              "temporaryBytes": 16984958
+            }
+          ],
+          "equivalent": true
+        },
+        {
+          "eventId": "battle-1:result:2:2",
+          "sequence": 2,
+          "event": {
+            "event_id": "battle-1:result:2:2",
+            "sequence": 2,
+            "event_type": "miss",
+            "actor_instance_id": "battle-1:enemy:1",
+            "target_instance_id": "battle-1:drifter:1",
+            "action_key": "jumping slash",
+            "accepted": true,
+            "hit": false,
+            "critical": false,
+            "damage": 0,
+            "healing": 0,
+            "resource_spent": 0,
+            "resource_changes": [],
+            "statuses_applied": [],
+            "outcomes": [],
+            "initiative_order": [],
+            "action_name": "jumping slash",
+            "action_content_id": "enemy_goblin_move_jumping_slash"
+          },
+          "inputSha256": "3c3aec60ee5ba12ad70a5dd399453e92fecdcd20ca136a77202a7946b4c2e7ba",
+          "duration": 2790,
+          "uses": [
+            {
+              "clip": "goblin-approach",
+              "digest": "04ac74d60e3f84e75ee40250d4f237d34cf0ab5202a0f0753ee8fa0979eea0c7",
+              "firstMs": 0,
+              "baseBytes": 28362392,
+              "temporaryBytes": 17337648
+            },
+            {
+              "clip": "goblin-enemy_goblin_move_jumping_slash",
+              "digest": "0e08bac03e6095707c00cec2a088097e377de1266c91d28361d69e3cd77f84b3",
+              "firstMs": 860,
+              "baseBytes": 33875432,
+              "temporaryBytes": 20106192
+            },
+            {
+              "clip": "goblin-enemy_goblin_move_jumping_slash-fx0",
+              "digest": "f2a37ec756c3b14b615a97212ceb694234a6df084d996ee2bbb8442f67ed733e",
+              "firstMs": 1280,
+              "baseBytes": 23962093,
+              "temporaryBytes": 12174298
+            },
+            {
+              "clip": "goblin-idle",
+              "digest": "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+              "firstMs": 0,
+              "baseBytes": 17516211,
+              "temporaryBytes": 11079014
+            },
+            {
+              "clip": "goblin-retreat",
+              "digest": "2a2ea7728f2dfac0ce0af3168ae532a9be7ba40660753cefd02459f4ed6e3f66",
+              "firstMs": 1870,
+              "baseBytes": 28200483,
+              "temporaryBytes": 17013830
+            },
+            {
+              "clip": "leaves",
+              "digest": "c14c9ff2db033bdcf9c7d605e5d2a8cd16d85896294ae8f424a5b7de1a4e47d4",
+              "firstMs": 0,
+              "baseBytes": 9238546,
+              "temporaryBytes": 4665892
+            },
+            {
+              "clip": "woodland-road-background",
+              "digest": "7eee118c5b77856708d8e36c24b11a49a95999017274a2a83b44b4d4d905ed4d",
+              "firstMs": 0,
+              "baseBytes": 20326049,
+              "temporaryBytes": 15703362
+            },
+            {
+              "clip": "woodland-road-combat-ground",
+              "digest": "fb0d9d94f880c4fe3bcdaebc12e059a037ec7751eed15200d883f68f83ec5eca",
+              "firstMs": 0,
+              "baseBytes": 17997661,
+              "temporaryBytes": 11046586
+            },
+            {
+              "clip": "woodland-road-foreground",
+              "digest": "81ceae627844b2a94a0b9abc70a000e45e3478cc1b51f27208ddbfed0a799c79",
+              "firstMs": 0,
+              "baseBytes": 16753881,
+              "temporaryBytes": 8559026
+            },
+            {
+              "clip": "woodland-road-midground",
+              "digest": "d444bd0068889b7086fe038b91d8ca3004953f8f4b850e44faaed252c5f4a2b8",
+              "firstMs": 0,
+              "baseBytes": 18510938,
+              "temporaryBytes": 12073140
+            },
+            {
+              "clip": "zhaivra-idle",
+              "digest": "7ff4ba5fc202874a03cee4d5b311adb5a737b105e1a00dc460689c4d9c245c16",
+              "firstMs": 0,
+              "baseBytes": 16646204,
+              "temporaryBytes": 9339000
+            }
+          ],
+          "equivalent": true
+        }
+      ],
+      "traceComparison": null
+    }
+  ],
+  "captured": {
+    "traceSha256": "bd59c13950ef9bd48356648b2f43feb83520b20e5fe31b64cbeed30c708d4e42",
+    "name": "captured-goblin-lord",
+    "scene": "lord-battlefield",
+    "batchId": "battle-1:result:2",
+    "battleId": "battle-1",
+    "roster": [
+      {
+        "instance_id": "battle-1:drifter:1",
+        "side": "drifter",
+        "ordinal": 1,
+        "alive": true,
+        "active": true,
+        "content_id": "branoc",
+        "anchor": [
+          530,
+          829
+        ]
+      },
+      {
+        "instance_id": "battle-1:enemy:1",
+        "side": "enemy",
+        "ordinal": 1,
+        "alive": true,
+        "active": false,
+        "content_id": "goblin_lord",
+        "anchor": [
+          1430,
+          820
+        ]
+      },
+      {
+        "instance_id": "battle-1:enemy:2",
+        "side": "enemy",
+        "ordinal": 2,
+        "alive": true,
+        "active": false,
+        "content_id": "goblin",
+        "anchor": [
+          1135,
+          878
+        ]
+      },
+      {
+        "instance_id": "battle-1:enemy:3",
+        "side": "enemy",
+        "ordinal": 3,
+        "alive": true,
+        "active": false,
+        "content_id": "goblin_warrior",
+        "anchor": [
+          1610,
+          716
+        ]
+      }
+    ],
+    "rows": [
+      {
+        "eventId": "battle-1:result:2:1",
+        "sequence": 1,
+        "event": {
+          "event_id": "battle-1:result:2:1",
+          "sequence": 1,
+          "event_type": "damage",
+          "actor_instance_id": "battle-1:drifter:1",
+          "target_instance_id": "battle-1:enemy:1",
+          "action_key": "Crestgrave Reaping",
+          "accepted": true,
+          "hit": true,
+          "critical": false,
+          "damage": 8,
+          "healing": 0,
+          "resource_spent": 0,
+          "resource_changes": [
+            {
+              "combatant_instance_id": "battle-1:enemy:1",
+              "resource_type": "health",
+              "amount": -8
+            },
+            {
+              "combatant_instance_id": "battle-1:drifter:1",
+              "resource_type": "super",
+              "amount": 10
+            }
+          ],
+          "statuses_applied": [],
+          "outcomes": [],
+          "initiative_order": [],
+          "action_name": "Crestgrave Reaping",
+          "action_content_id": "branoc_starting_crestgrave_reaping"
+        },
+        "inputSha256": "b9fe5f1cd7a03fef82c876671c9a4b0910af6626f66afd28c3c74cbd186db519",
+        "duration": 3000,
+        "uses": [
+          {
+            "clip": "battle-standard",
+            "digest": "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+            "firstMs": 0,
+            "baseBytes": 2517458,
+            "temporaryBytes": 1455012
+          },
+          {
+            "clip": "branoc-approach",
+            "digest": "c07a9f01e5dcf776720576dab487b2a3db1ec35fed1eaafe95937b7f5434779f",
+            "firstMs": 0,
+            "baseBytes": 26856927,
+            "temporaryBytes": 16489406
+          },
+          {
+            "clip": "branoc-branoc_starting_crestgrave_reaping",
+            "digest": "53aa2833ba622d92fdd7bcf84c189a68bad9deb73a012ce6899dfb8f5cec3395",
+            "firstMs": 1080,
+            "baseBytes": 23341122,
+            "temporaryBytes": 14766212
+          },
+          {
+            "clip": "branoc-idle",
+            "digest": "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+            "firstMs": 0,
+            "baseBytes": 15007674,
+            "temporaryBytes": 11075444
+          },
+          {
+            "clip": "branoc-retreat",
+            "digest": "8f299ceb5bb5eee8d24131555c61247449779504f4274fc5f06c34c854c62242",
+            "firstMs": 1920,
+            "baseBytes": 26949121,
+            "temporaryBytes": 16673794
+          },
+          {
+            "clip": "entrydust",
+            "digest": "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+            "firstMs": 0,
+            "baseBytes": 9005946,
+            "temporaryBytes": 4565876
+          },
+          {
+            "clip": "goblin-idle",
+            "digest": "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+            "firstMs": 0,
+            "baseBytes": 17516211,
+            "temporaryBytes": 11079014
+          },
+          {
+            "clip": "goblin_lord-hit",
+            "digest": "44620c570e7cdef944d5138682d52ee132e9c5e16ad514690c475fcc5a5267f5",
+            "firstMs": 1540,
+            "baseBytes": 28277010,
+            "temporaryBytes": 17953316
+          },
+          {
+            "clip": "goblin_lord-idle",
+            "digest": "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+            "firstMs": 0,
+            "baseBytes": 30215901,
+            "temporaryBytes": 17898938
+          },
+          {
+            "clip": "goblin_warrior-idle",
+            "digest": "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+            "firstMs": 0,
+            "baseBytes": 21746188,
+            "temporaryBytes": 13935640
+          },
+          {
+            "clip": "lord-battlefield-environment-master",
+            "digest": "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+            "firstMs": 0,
+            "baseBytes": 20213517,
+            "temporaryBytes": 15478298
+          }
+        ],
+        "equivalent": true
+      },
+      {
+        "eventId": "battle-1:result:2:2",
+        "sequence": 2,
+        "event": {
+          "event_id": "battle-1:result:2:2",
+          "sequence": 2,
+          "event_type": "damage",
+          "actor_instance_id": "battle-1:enemy:1",
+          "target_instance_id": "battle-1:drifter:1",
+          "action_key": "Iron Decree",
+          "accepted": true,
+          "hit": true,
+          "critical": false,
+          "damage": 11,
+          "healing": 0,
+          "resource_spent": 0,
+          "resource_changes": [
+            {
+              "combatant_instance_id": "battle-1:drifter:1",
+              "resource_type": "health",
+              "amount": -11
+            }
+          ],
+          "statuses_applied": [],
+          "outcomes": [],
+          "initiative_order": [],
+          "action_name": "Iron Decree",
+          "action_content_id": "enemy_goblin_lord_move_iron_decree"
+        },
+        "inputSha256": "f1d5abc9cda0f098562c1ff49a6dc67c8c8336130b9fb1bc7c2c7c477263d9c0",
+        "duration": 4260,
+        "uses": [
+          {
+            "clip": "battle-standard",
+            "digest": "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+            "firstMs": 0,
+            "baseBytes": 2517458,
+            "temporaryBytes": 1455012
+          },
+          {
+            "clip": "branoc-hit",
+            "digest": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+            "firstMs": 2200,
+            "baseBytes": 13532415,
+            "temporaryBytes": 8419838
+          },
+          {
+            "clip": "branoc-idle",
+            "digest": "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+            "firstMs": 0,
+            "baseBytes": 15007674,
+            "temporaryBytes": 11075444
+          },
+          {
+            "clip": "entrydust",
+            "digest": "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+            "firstMs": 0,
+            "baseBytes": 9005946,
+            "temporaryBytes": 4565876
+          },
+          {
+            "clip": "goblin-idle",
+            "digest": "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+            "firstMs": 0,
+            "baseBytes": 17516211,
+            "temporaryBytes": 11079014
+          },
+          {
+            "clip": "goblin_lord-approach",
+            "digest": "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+            "firstMs": 0,
+            "baseBytes": 56094227,
+            "temporaryBytes": 35052582
+          },
+          {
+            "clip": "goblin_lord-idle",
+            "digest": "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+            "firstMs": 0,
+            "baseBytes": 30215901,
+            "temporaryBytes": 17898938
+          },
+          {
+            "clip": "goblin_lord-iron_decree",
+            "digest": "5fba4a786fc575c79c955c38872dd48a8ac4bbecfceaa1cdb6c9f6281861e9ab",
+            "firstMs": 1280,
+            "baseBytes": 71848039,
+            "temporaryBytes": 42967246
+          },
+          {
+            "clip": "goblin_lord-iron_decree-fx0",
+            "digest": "29d9463e381b7aa6d5c2915e72350f78f0dafcacbc3e69e7d29a39cae449db29",
+            "firstMs": 2110,
+            "baseBytes": 50803098,
+            "temporaryBytes": 26043188
+          },
+          {
+            "clip": "goblin_lord-retreat",
+            "digest": "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316",
+            "firstMs": 2920,
+            "baseBytes": 55816187,
+            "temporaryBytes": 34496502
+          },
+          {
+            "clip": "goblin_warrior-idle",
+            "digest": "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+            "firstMs": 0,
+            "baseBytes": 21746188,
+            "temporaryBytes": 13935640
+          },
+          {
+            "clip": "lord-battlefield-environment-master",
+            "digest": "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+            "firstMs": 0,
+            "baseBytes": 20213517,
+            "temporaryBytes": 15478298
+          }
+        ],
+        "equivalent": true
+      },
+      {
+        "eventId": "battle-1:result:2:3",
+        "sequence": 3,
+        "event": {
+          "event_id": "battle-1:result:2:3",
+          "sequence": 3,
+          "event_type": "damage",
+          "actor_instance_id": "battle-1:enemy:2",
+          "target_instance_id": "battle-1:drifter:1",
+          "action_key": "slash",
+          "accepted": true,
+          "hit": true,
+          "critical": false,
+          "damage": 1,
+          "healing": 0,
+          "resource_spent": 0,
+          "resource_changes": [
+            {
+              "combatant_instance_id": "battle-1:drifter:1",
+              "resource_type": "health",
+              "amount": -1
+            }
+          ],
+          "statuses_applied": [],
+          "outcomes": [],
+          "initiative_order": [],
+          "action_name": "slash",
+          "action_content_id": "enemy_goblin_move_slash"
+        },
+        "inputSha256": "39b089ace5e80d957136675240eec3d64522b5638a28cc11e48e34e682209e0f",
+        "duration": 2450,
+        "uses": [
+          {
+            "clip": "battle-standard",
+            "digest": "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+            "firstMs": 0,
+            "baseBytes": 2517458,
+            "temporaryBytes": 1455012
+          },
+          {
+            "clip": "branoc-hit",
+            "digest": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+            "firstMs": 1200,
+            "baseBytes": 13532415,
+            "temporaryBytes": 8419838
+          },
+          {
+            "clip": "branoc-idle",
+            "digest": "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+            "firstMs": 0,
+            "baseBytes": 15007674,
+            "temporaryBytes": 11075444
+          },
+          {
+            "clip": "entrydust",
+            "digest": "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+            "firstMs": 0,
+            "baseBytes": 9005946,
+            "temporaryBytes": 4565876
+          },
+          {
+            "clip": "goblin-approach",
+            "digest": "04ac74d60e3f84e75ee40250d4f237d34cf0ab5202a0f0753ee8fa0979eea0c7",
+            "firstMs": 0,
+            "baseBytes": 28362392,
+            "temporaryBytes": 17337648
+          },
+          {
+            "clip": "goblin-enemy_goblin_move_slash",
+            "digest": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+            "firstMs": 860,
+            "baseBytes": 25629236,
+            "temporaryBytes": 15508584
+          },
+          {
+            "clip": "goblin-enemy_goblin_move_slash-fx0",
+            "digest": "60bf1dfde55e75fd0b1db323cdfe71d4226e7b50e041019294bf08a2efa8693a",
+            "firstMs": 1160,
+            "baseBytes": 15991368,
+            "temporaryBytes": 8127632
+          },
+          {
+            "clip": "goblin-idle",
+            "digest": "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+            "firstMs": 0,
+            "baseBytes": 17516211,
+            "temporaryBytes": 11079014
+          },
+          {
+            "clip": "goblin-retreat",
+            "digest": "2a2ea7728f2dfac0ce0af3168ae532a9be7ba40660753cefd02459f4ed6e3f66",
+            "firstMs": 1530,
+            "baseBytes": 28200483,
+            "temporaryBytes": 17013830
+          },
+          {
+            "clip": "goblin_lord-idle",
+            "digest": "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+            "firstMs": 0,
+            "baseBytes": 30215901,
+            "temporaryBytes": 17898938
+          },
+          {
+            "clip": "goblin_warrior-idle",
+            "digest": "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+            "firstMs": 0,
+            "baseBytes": 21746188,
+            "temporaryBytes": 13935640
+          },
+          {
+            "clip": "lord-battlefield-environment-master",
+            "digest": "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+            "firstMs": 0,
+            "baseBytes": 20213517,
+            "temporaryBytes": 15478298
+          }
+        ],
+        "equivalent": true
+      },
+      {
+        "eventId": "battle-1:result:2:4",
+        "sequence": 4,
+        "event": {
+          "event_id": "battle-1:result:2:4",
+          "sequence": 4,
+          "event_type": "damage",
+          "actor_instance_id": "battle-1:enemy:3",
+          "target_instance_id": "battle-1:drifter:1",
+          "action_key": "Shieldbreaker Chop",
+          "accepted": true,
+          "hit": true,
+          "critical": false,
+          "damage": 5,
+          "healing": 0,
+          "resource_spent": 0,
+          "resource_changes": [
+            {
+              "combatant_instance_id": "battle-1:drifter:1",
+              "resource_type": "health",
+              "amount": -5
+            }
+          ],
+          "statuses_applied": [],
+          "outcomes": [],
+          "initiative_order": [],
+          "action_name": "Shieldbreaker Chop",
+          "action_content_id": "enemy_goblin_warrior_move_shieldbreaker_chop"
+        },
+        "inputSha256": "e35c5a6db1903b1ba0e15f28b93eae787104e4cccfc563595915619b7d5e1968",
+        "duration": 3980,
+        "uses": [
+          {
+            "clip": "battle-standard",
+            "digest": "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+            "firstMs": 0,
+            "baseBytes": 2517458,
+            "temporaryBytes": 1455012
+          },
+          {
+            "clip": "branoc-hit",
+            "digest": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+            "firstMs": 2000,
+            "baseBytes": 13532415,
+            "temporaryBytes": 8419838
+          },
+          {
+            "clip": "branoc-idle",
+            "digest": "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+            "firstMs": 0,
+            "baseBytes": 15007674,
+            "temporaryBytes": 11075444
+          },
+          {
+            "clip": "entrydust",
+            "digest": "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+            "firstMs": 0,
+            "baseBytes": 9005946,
+            "temporaryBytes": 4565876
+          },
+          {
+            "clip": "goblin-idle",
+            "digest": "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+            "firstMs": 0,
+            "baseBytes": 17516211,
+            "temporaryBytes": 11079014
+          },
+          {
+            "clip": "goblin_lord-idle",
+            "digest": "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+            "firstMs": 0,
+            "baseBytes": 30215901,
+            "temporaryBytes": 17898938
+          },
+          {
+            "clip": "goblin_warrior-approach",
+            "digest": "46d7d1729f80000d8bec1f23c2e394ce496f4fc54ba937075d042c0934c89aa5",
+            "firstMs": 0,
+            "baseBytes": 34571656,
+            "temporaryBytes": 21498640
+          },
+          {
+            "clip": "goblin_warrior-enemy_goblin_warrior_move_shieldbreaker_chop",
+            "digest": "62e89d4498afa4ae969a7618b378d92bf6b4663beace243eeaafd45b5815f06a",
+            "firstMs": 1380,
+            "baseBytes": 40586767,
+            "temporaryBytes": 24484894
+          },
+          {
+            "clip": "goblin_warrior-idle",
+            "digest": "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+            "firstMs": 0,
+            "baseBytes": 21746188,
+            "temporaryBytes": 13935640
+          },
+          {
+            "clip": "goblin_warrior-retreat",
+            "digest": "bce4da5ae404824848d498bf3025b04b3d87bf8d8640eb7c7ad8504eeb905cbb",
+            "firstMs": 2580,
+            "baseBytes": 34049455,
+            "temporaryBytes": 20454238
+          },
+          {
+            "clip": "lord-battlefield-environment-master",
+            "digest": "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+            "firstMs": 0,
+            "baseBytes": 20213517,
+            "temporaryBytes": 15478298
+          },
+          {
+            "clip": "warrior-shieldbreaker-trail",
+            "digest": "e308ab2d2ec37b9f177d5f9372445ef5f024ecf70a28094faf336b33bd37a907",
+            "firstMs": 1920,
+            "baseBytes": 28531488,
+            "temporaryBytes": 14530112
+          }
+        ],
+        "equivalent": true
+      }
+    ],
+    "traceComparison": {
+      "playbackStarts": 4,
+      "comparisons": [
+        {
+          "eventId": "battle-1:result:2:1",
+          "plan": 6,
+          "eventTypeMatch": true,
+          "match": true,
+          "expected": [
+            [
+              "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+              0
+            ],
+            [
+              "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+              0
+            ],
+            [
+              "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+              0
+            ],
+            [
+              "44620c570e7cdef944d5138682d52ee132e9c5e16ad514690c475fcc5a5267f5",
+              1540
+            ],
+            [
+              "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+              0
+            ],
+            [
+              "53aa2833ba622d92fdd7bcf84c189a68bad9deb73a012ce6899dfb8f5cec3395",
+              1080
+            ],
+            [
+              "8f299ceb5bb5eee8d24131555c61247449779504f4274fc5f06c34c854c62242",
+              1920
+            ],
+            [
+              "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+              0
+            ],
+            [
+              "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+              0
+            ],
+            [
+              "c07a9f01e5dcf776720576dab487b2a3db1ec35fed1eaafe95937b7f5434779f",
+              0
+            ],
+            [
+              "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+              0
+            ]
+          ],
+          "actual": [
+            [
+              "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+              0
+            ],
+            [
+              "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+              0
+            ],
+            [
+              "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+              0
+            ],
+            [
+              "44620c570e7cdef944d5138682d52ee132e9c5e16ad514690c475fcc5a5267f5",
+              1540
+            ],
+            [
+              "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+              0
+            ],
+            [
+              "53aa2833ba622d92fdd7bcf84c189a68bad9deb73a012ce6899dfb8f5cec3395",
+              1080
+            ],
+            [
+              "8f299ceb5bb5eee8d24131555c61247449779504f4274fc5f06c34c854c62242",
+              1920
+            ],
+            [
+              "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+              0
+            ],
+            [
+              "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+              0
+            ],
+            [
+              "c07a9f01e5dcf776720576dab487b2a3db1ec35fed1eaafe95937b7f5434779f",
+              0
+            ],
+            [
+              "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+              0
+            ]
+          ]
+        },
+        {
+          "eventId": "battle-1:result:2:2",
+          "plan": 7,
+          "eventTypeMatch": true,
+          "match": true,
+          "expected": [
+            [
+              "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+              2200
+            ],
+            [
+              "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+              0
+            ],
+            [
+              "29d9463e381b7aa6d5c2915e72350f78f0dafcacbc3e69e7d29a39cae449db29",
+              2110
+            ],
+            [
+              "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+              0
+            ],
+            [
+              "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+              0
+            ],
+            [
+              "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+              0
+            ],
+            [
+              "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+              0
+            ],
+            [
+              "5fba4a786fc575c79c955c38872dd48a8ac4bbecfceaa1cdb6c9f6281861e9ab",
+              1280
+            ],
+            [
+              "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316",
+              2920
+            ],
+            [
+              "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+              0
+            ],
+            [
+              "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+              0
+            ],
+            [
+              "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+              0
+            ]
+          ],
+          "actual": [
+            [
+              "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+              2200
+            ],
+            [
+              "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+              0
+            ],
+            [
+              "29d9463e381b7aa6d5c2915e72350f78f0dafcacbc3e69e7d29a39cae449db29",
+              2110
+            ],
+            [
+              "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+              0
+            ],
+            [
+              "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+              0
+            ],
+            [
+              "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+              0
+            ],
+            [
+              "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+              0
+            ],
+            [
+              "5fba4a786fc575c79c955c38872dd48a8ac4bbecfceaa1cdb6c9f6281861e9ab",
+              1280
+            ],
+            [
+              "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316",
+              2920
+            ],
+            [
+              "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+              0
+            ],
+            [
+              "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+              0
+            ],
+            [
+              "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+              0
+            ]
+          ]
+        },
+        {
+          "eventId": "battle-1:result:2:3",
+          "plan": 8,
+          "eventTypeMatch": true,
+          "match": true,
+          "expected": [
+            [
+              "04ac74d60e3f84e75ee40250d4f237d34cf0ab5202a0f0753ee8fa0979eea0c7",
+              0
+            ],
+            [
+              "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+              1200
+            ],
+            [
+              "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+              0
+            ],
+            [
+              "2a2ea7728f2dfac0ce0af3168ae532a9be7ba40660753cefd02459f4ed6e3f66",
+              1530
+            ],
+            [
+              "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+              0
+            ],
+            [
+              "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+              0
+            ],
+            [
+              "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+              0
+            ],
+            [
+              "60bf1dfde55e75fd0b1db323cdfe71d4226e7b50e041019294bf08a2efa8693a",
+              1160
+            ],
+            [
+              "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+              860
+            ],
+            [
+              "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+              0
+            ],
+            [
+              "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+              0
+            ],
+            [
+              "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+              0
+            ]
+          ],
+          "actual": [
+            [
+              "04ac74d60e3f84e75ee40250d4f237d34cf0ab5202a0f0753ee8fa0979eea0c7",
+              0
+            ],
+            [
+              "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+              1200
+            ],
+            [
+              "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+              0
+            ],
+            [
+              "2a2ea7728f2dfac0ce0af3168ae532a9be7ba40660753cefd02459f4ed6e3f66",
+              1530
+            ],
+            [
+              "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+              0
+            ],
+            [
+              "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+              0
+            ],
+            [
+              "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+              0
+            ],
+            [
+              "60bf1dfde55e75fd0b1db323cdfe71d4226e7b50e041019294bf08a2efa8693a",
+              1160
+            ],
+            [
+              "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+              860
+            ],
+            [
+              "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+              0
+            ],
+            [
+              "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+              0
+            ],
+            [
+              "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+              0
+            ]
+          ]
+        },
+        {
+          "eventId": "battle-1:result:2:4",
+          "plan": 9,
+          "eventTypeMatch": true,
+          "match": true,
+          "expected": [
+            [
+              "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+              2000
+            ],
+            [
+              "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+              0
+            ],
+            [
+              "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+              0
+            ],
+            [
+              "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+              0
+            ],
+            [
+              "46d7d1729f80000d8bec1f23c2e394ce496f4fc54ba937075d042c0934c89aa5",
+              0
+            ],
+            [
+              "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+              0
+            ],
+            [
+              "62e89d4498afa4ae969a7618b378d92bf6b4663beace243eeaafd45b5815f06a",
+              1380
+            ],
+            [
+              "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+              0
+            ],
+            [
+              "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+              0
+            ],
+            [
+              "bce4da5ae404824848d498bf3025b04b3d87bf8d8640eb7c7ad8504eeb905cbb",
+              2580
+            ],
+            [
+              "e308ab2d2ec37b9f177d5f9372445ef5f024ecf70a28094faf336b33bd37a907",
+              1920
+            ],
+            [
+              "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+              0
+            ]
+          ],
+          "actual": [
+            [
+              "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+              2000
+            ],
+            [
+              "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+              0
+            ],
+            [
+              "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+              0
+            ],
+            [
+              "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+              0
+            ],
+            [
+              "46d7d1729f80000d8bec1f23c2e394ce496f4fc54ba937075d042c0934c89aa5",
+              0
+            ],
+            [
+              "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+              0
+            ],
+            [
+              "62e89d4498afa4ae969a7618b378d92bf6b4663beace243eeaafd45b5815f06a",
+              1380
+            ],
+            [
+              "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+              0
+            ],
+            [
+              "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+              0
+            ],
+            [
+              "bce4da5ae404824848d498bf3025b04b3d87bf8d8640eb7c7ad8504eeb905cbb",
+              2580
+            ],
+            [
+              "e308ab2d2ec37b9f177d5f9372445ef5f024ecf70a28094faf336b33bd37a907",
+              1920
+            ],
+            [
+              "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+              0
+            ]
+          ]
+        }
+      ],
+      "opening": [
+        {
+          "eventId": "battle-1:result:2:1",
+          "plan": 6,
+          "firstPlanStartMs": 30.8,
+          "individualPlanStartMs": 30.8,
+          "playbackOriginMs": 124.4,
+          "resources": [
+            {
+              "key": "c07a9f01e5dcf776720576dab487b2a3db1ec35fed1eaafe95937b7f5434779f",
+              "clips": [
+                "branoc-approach"
+              ],
+              "firstMs": 0,
+              "stateAtFirstPlan": "absent",
+              "stateAtIndividualPlan": "absent",
+              "openingHoldMs": 92.6
+            }
+          ]
+        },
+        {
+          "eventId": "battle-1:result:2:2",
+          "plan": 7,
+          "firstPlanStartMs": 30.8,
+          "individualPlanStartMs": 3125.4,
+          "playbackOriginMs": 3352.5,
+          "resources": [
+            {
+              "key": "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+              "clips": [
+                "goblin_lord-approach"
+              ],
+              "firstMs": 0,
+              "stateAtFirstPlan": "ready",
+              "stateAtIndividualPlan": "closed",
+              "openingHoldMs": 226.3
+            }
+          ]
+        },
+        {
+          "eventId": "battle-1:result:2:3",
+          "plan": 8,
+          "firstPlanStartMs": 30.8,
+          "individualPlanStartMs": 7626.4,
+          "playbackOriginMs": 7719.4,
+          "resources": [
+            {
+              "key": "04ac74d60e3f84e75ee40250d4f237d34cf0ab5202a0f0753ee8fa0979eea0c7",
+              "clips": [
+                "goblin-approach"
+              ],
+              "firstMs": 0,
+              "stateAtFirstPlan": "ready",
+              "stateAtIndividualPlan": "closed",
+              "openingHoldMs": 91.7
+            }
+          ]
+        },
+        {
+          "eventId": "battle-1:result:2:4",
+          "plan": 9,
+          "firstPlanStartMs": 30.8,
+          "individualPlanStartMs": 10175.9,
+          "playbackOriginMs": 10290.1,
+          "resources": [
+            {
+              "key": "46d7d1729f80000d8bec1f23c2e394ce496f4fc54ba937075d042c0934c89aa5",
+              "clips": [
+                "goblin_warrior-approach"
+              ],
+              "firstMs": 0,
+              "stateAtFirstPlan": "ready",
+              "stateAtIndividualPlan": "closed",
+              "openingHoldMs": 113.1
+            }
+          ]
+        }
+      ],
+      "batchArrival": "Not timestamped; after input and before first plan construction.",
+      "match": true
+    }
+  },
+  "limitations": [
+    "Sequential reference follows the current fixed roster until reconciliation; changed rosters or scenes invalidate it.",
+    "Only evaluator metadata is compared. No rendering, scheduling, leases or gameplay execution occur.",
+    "Early projection has transient WASM plan allocations; runtime cost and feasible admission are not qualified."
+  ]
+}

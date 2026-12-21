@@ -1,0 +1,4037 @@
+{
+  "schema": 1,
+  "traceSha256": "bd59c13950ef9bd48356648b2f43feb83520b20e5fe31b64cbeed30c708d4e42",
+  "browser": "153.0.8010.12",
+  "baseline": "70dc2bab810af13fde40aa2f247e687d1beba61a",
+  "source": {
+    "web/play/woodland/presentation_delivery.mjs": "2a381ec89dcaa8418ea47f989d087961446f4d65720dbaf56428f93d632b4b9c",
+    "web/play/woodland/deadline_schedule.mjs": "c8eec49b4a2a9e4c5d262073f010669105e0c971158234a2ead17277b916fc54",
+    "web/play/woodland/verified_images.mjs": "2469293fbc15c37323f15874dd04efc2fbf6a86cd4379c7c4b8543569cd6ebc9",
+    "web/play/woodland/presentation_client.mjs": "9c19adbe0540fb0e4ca1761ba8480d664637de63c33f4a70c0b1874d9924dde7",
+    "web/play/woodland/presentation_wasm.mjs": "7c690f07e489e3a3bb6389fa50e64b59aea32b6527f372dab6975b23d25544d0",
+    "tests_graphics/r4_browser_residency.mjs": "a904b7a5cdeaed2cfae98b6b2a7f7771b931c97f12566ce3c8f1c605cd935c13"
+  },
+  "proof": {
+    "manifest.json": "27fd63de0a17f4f68c6d1e1b48df58af36fe63604acf1a51dd531f1a9b1a3605",
+    "bundle.json": "643e185034f5a2bad7b3a9415b45417d28eaedc143e2462de3831f9a79b2bc81",
+    "present.wasm": "badbf7ccffadb71a3d9a956b06a4474260ba2fea951d3265be97e9160f913925",
+    "present.mjs": "c4430149115119c1200333e8fec425c5bee43665f2e7982d8b56f50c3f72bf3f",
+    "assets.browser.json": "cf07adf04feb96b25e72d82f7154bf2a2d06fe438e1d32587300b315d6a9b905"
+  },
+  "overlaySha256": "2c5d48aa21c21e3a7c899a3effe36c204833ae0f59424f07efd7ce49419d2ded",
+  "configuration": {
+    "budget": 536870912,
+    "softLimit": 193273528.32,
+    "lookaheadMs": 750
+  },
+  "instrumentation": {
+    "limits": {
+      "invocations": 192,
+      "candidates": 16384,
+      "queueRows": 16384,
+      "perInvocation": 512,
+      "prioritiesPerEntry": 8
+    },
+    "invocations": 79,
+    "candidates": 948,
+    "queueRows": 1120,
+    "omittedInvocations": 0,
+    "omittedCandidates": 0,
+    "resourceOmitted": 0,
+    "presentationDropped": 0,
+    "selectorAndCaptureMs": 3.5
+  },
+  "timeline": {
+    "knownMs": -7590,
+    "playbackOriginMs": -7476.3,
+    "deadlineMs": -6276.3,
+    "firstEligibleMs": -7026.3,
+    "requestMs": -6307,
+    "imageFetchStartMs": -6306.9,
+    "imageFetchEndMs": -6283.2,
+    "verifyEndMs": -6278.5,
+    "decodeStartMs": -6276.7,
+    "decodeEndMs": -6243.9,
+    "readyMs": -6243.9,
+    "queueEvents": [
+      {
+        "type": "queue-admitted",
+        "atMs": -6306.9,
+        "reason": null
+      },
+      {
+        "type": "queue-load-settled",
+        "atMs": -6243.9,
+        "reason": null
+      }
+    ],
+    "frameCount": 80,
+    "maxFrameGapMs": 16.8,
+    "holdStartMs": -6272.4,
+    "holdEndMs": -6243.5,
+    "holdMs": 28.9,
+    "firstRecordedImminent": 27,
+    "lastSuppressed": 69,
+    "skippedImminent": 43,
+    "markerGroups": {
+      "goblin-enemy_goblin_move_slash | normal": 25,
+      "goblin-enemy_goblin_move_slash-fx0 | normal": 18
+    },
+    "proposedBypassOnSkipped": 43,
+    "firstProposedBypass": {
+      "invocation": 27,
+      "atMs": -7023.9,
+      "elapsed": 452,
+      "lead": 748,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    "longTasks": []
+  },
+  "memory": {
+    "holds": [
+      {
+        "type": "hold-start",
+        "atMs": -7589.9,
+        "phase": "opening",
+        "bytes": 350650884,
+        "peak": 385147386,
+        "budget": 536870912,
+        "active": 0,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "count": 14,
+        "totals": {
+          "resident": 350650884,
+          "temporary": 0,
+          "encoded": 25396484,
+          "decoded": 162266752,
+          "upload": 162266752,
+          "overhead": 720896,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        },
+        "categories": {
+          "visible": {
+            "count": 7,
+            "resident": 98706684,
+            "temporary": 0,
+            "encoded": 9906172,
+            "decoded": 44203648,
+            "upload": 44203648,
+            "overhead": 393216,
+            "fetchTemporary": 0,
+            "decodeTemporary": 0
+          },
+          "incoming": {
+            "count": 1,
+            "resident": 0,
+            "temporary": 0,
+            "encoded": 0,
+            "decoded": 0,
+            "upload": 0,
+            "overhead": 0,
+            "fetchTemporary": 0,
+            "decodeTemporary": 0
+          },
+          "outgoing": {
+            "count": 1,
+            "resident": 17516211,
+            "temporary": 0,
+            "encoded": 1525427,
+            "decoded": 7962624,
+            "upload": 7962624,
+            "overhead": 65536,
+            "fetchTemporary": 0,
+            "decodeTemporary": 0
+          },
+          "speculative": {
+            "count": 2,
+            "resident": 0,
+            "temporary": 0,
+            "encoded": 0,
+            "decoded": 0,
+            "upload": 0,
+            "overhead": 0,
+            "fetchTemporary": 0,
+            "decodeTemporary": 0
+          },
+          "reclaimable": {
+            "count": 4,
+            "resident": 234427989,
+            "temporary": 0,
+            "encoded": 13964885,
+            "decoded": 110100480,
+            "upload": 110100480,
+            "overhead": 262144,
+            "fetchTemporary": 0,
+            "decodeTemporary": 0
+          }
+        }
+      },
+      {
+        "type": "hold-start",
+        "atMs": -6272.4,
+        "phase": "playback",
+        "bytes": 442586133,
+        "peak": 442586133,
+        "budget": 536870912,
+        "active": 1,
+        "retainedFrames": 0,
+        "unmapped": 0,
+        "count": 16,
+        "totals": {
+          "resident": 434166295,
+          "temporary": 8419838,
+          "encoded": 30399767,
+          "decoded": 201391744,
+          "upload": 201391744,
+          "overhead": 983040,
+          "fetchTemporary": 2226686,
+          "decodeTemporary": 6193152
+        },
+        "categories": {
+          "visible": {
+            "count": 8,
+            "resident": 138852029,
+            "temporary": 8419838,
+            "encoded": 10467773,
+            "decoded": 63929984,
+            "upload": 63929984,
+            "overhead": 524288,
+            "fetchTemporary": 2226686,
+            "decodeTemporary": 6193152
+          },
+          "incoming": {
+            "count": 1,
+            "resident": 13532415,
+            "temporary": 8419838,
+            "encoded": 1080575,
+            "decoded": 6193152,
+            "upload": 6193152,
+            "overhead": 65536,
+            "fetchTemporary": 2226686,
+            "decodeTemporary": 6193152
+          },
+          "outgoing": {
+            "count": 1,
+            "resident": 15007674,
+            "temporary": 0,
+            "encoded": 2359226,
+            "decoded": 6291456,
+            "upload": 6291456,
+            "overhead": 65536,
+            "fetchTemporary": 0,
+            "decodeTemporary": 0
+          },
+          "speculative": {
+            "count": 3,
+            "resident": 45878603,
+            "temporary": 0,
+            "encoded": 3607883,
+            "decoded": 21069824,
+            "upload": 21069824,
+            "overhead": 131072,
+            "fetchTemporary": 0,
+            "decodeTemporary": 0
+          },
+          "reclaimable": {
+            "count": 4,
+            "resident": 234427989,
+            "temporary": 0,
+            "encoded": 13964885,
+            "decoded": 110100480,
+            "upload": 110100480,
+            "overhead": 262144,
+            "fetchTemporary": 0,
+            "decodeTemporary": 0
+          }
+        }
+      }
+    ],
+    "sceneHighWater": {
+      "type": "memory-high-water",
+      "atMs": 3126.4,
+      "phase": null,
+      "bytes": 534048661,
+      "peak": 534048661,
+      "budget": 536870912,
+      "active": 1,
+      "retainedFrames": 0,
+      "unmapped": 0,
+      "count": 20,
+      "totals": {
+        "resident": 498996079,
+        "temporary": 35052582,
+        "encoded": 37754479,
+        "decoded": 229965440,
+        "upload": 229965440,
+        "overhead": 1310720,
+        "fetchTemporary": 9362470,
+        "decodeTemporary": 25690112
+      },
+      "categories": {
+        "visible": {
+          "count": 7,
+          "resident": 142101221,
+          "temporary": 35052582,
+          "encoded": 14241253,
+          "decoded": 63700608,
+          "upload": 63700608,
+          "overhead": 458752,
+          "fetchTemporary": 9362470,
+          "decodeTemporary": 25690112
+        },
+        "incoming": {
+          "count": 1,
+          "resident": 56094227,
+          "temporary": 35052582,
+          "encoded": 4648467,
+          "decoded": 25690112,
+          "upload": 25690112,
+          "overhead": 65536,
+          "fetchTemporary": 9362470,
+          "decodeTemporary": 25690112
+        },
+        "outgoing": {
+          "count": 1,
+          "resident": 30215901,
+          "temporary": 0,
+          "encoded": 1838813,
+          "decoded": 14155776,
+          "upload": 14155776,
+          "overhead": 65536,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        },
+        "speculative": {
+          "count": 0,
+          "resident": 0,
+          "temporary": 0,
+          "encoded": 0,
+          "decoded": 0,
+          "upload": 0,
+          "overhead": 0,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        },
+        "reclaimable": {
+          "count": 12,
+          "resident": 326678957,
+          "temporary": 0,
+          "encoded": 21674413,
+          "decoded": 152109056,
+          "upload": 152109056,
+          "overhead": 786432,
+          "fetchTemporary": 0,
+          "decodeTemporary": 0
+        }
+      }
+    },
+    "note": "Logical charges only. Visible/incoming/outgoing/speculative/reclaimable flags may overlap; raw per-resource rows are in the trace."
+  },
+  "rows": [
+    {
+      "invocation": 0,
+      "atMs": -7473.8,
+      "elapsed": 2,
+      "lead": 1198,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": null,
+      "markerReason": null,
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 231794360,
+        "available": 351147805,
+        "additional": 46071253,
+        "reclaimable": 234427989,
+        "charged": 420151096,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "soft-skip",
+      "proposedPreview": null,
+      "proposedAttempts": [],
+      "workers": {
+        "active": 1,
+        "limit": 2,
+        "available": 1
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0.5
+    },
+    {
+      "invocation": 1,
+      "atMs": -7447.8,
+      "elapsed": 28,
+      "lead": 1172,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": null,
+      "markerReason": null,
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 231794360,
+        "available": 351147805,
+        "additional": 46071253,
+        "reclaimable": 234427989,
+        "charged": 420151096,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "soft-skip",
+      "proposedPreview": null,
+      "proposedAttempts": [],
+      "workers": {
+        "active": 1,
+        "limit": 2,
+        "available": 1
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 2,
+      "atMs": -7435.1,
+      "elapsed": 41,
+      "lead": 1159,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": null,
+      "markerReason": null,
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 231794360,
+        "available": 351147805,
+        "additional": 46071253,
+        "reclaimable": 234427989,
+        "charged": 420151096,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "soft-skip",
+      "proposedPreview": null,
+      "proposedAttempts": [],
+      "workers": {
+        "active": 1,
+        "limit": 2,
+        "available": 1
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 3,
+      "atMs": -7423.6,
+      "elapsed": 52,
+      "lead": 1148,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": null,
+      "markerReason": null,
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 231794360,
+        "available": 351147805,
+        "additional": 46071253,
+        "reclaimable": 234427989,
+        "charged": 420151096,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "soft-skip",
+      "proposedPreview": null,
+      "proposedAttempts": [],
+      "workers": {
+        "active": 1,
+        "limit": 2,
+        "available": 1
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0.1
+    },
+    {
+      "invocation": 4,
+      "atMs": -7408.2,
+      "elapsed": 68,
+      "lead": 1132,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": null,
+      "markerReason": null,
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 231794360,
+        "available": 351147805,
+        "additional": 46071253,
+        "reclaimable": 234427989,
+        "charged": 420151096,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "soft-skip",
+      "proposedPreview": null,
+      "proposedAttempts": [],
+      "workers": {
+        "active": 1,
+        "limit": 2,
+        "available": 1
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0.1
+    },
+    {
+      "invocation": 5,
+      "atMs": -7391.1,
+      "elapsed": 85,
+      "lead": 1115,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": null,
+      "markerReason": null,
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 231794360,
+        "available": 351147805,
+        "additional": 46071253,
+        "reclaimable": 234427989,
+        "charged": 420151096,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "soft-skip",
+      "proposedPreview": null,
+      "proposedAttempts": [],
+      "workers": {
+        "active": 1,
+        "limit": 2,
+        "available": 1
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0.1
+    },
+    {
+      "invocation": 6,
+      "atMs": -7374.3,
+      "elapsed": 102,
+      "lead": 1098,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": null,
+      "markerReason": null,
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 216285776,
+        "available": 342537389,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 428761512,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "soft-skip",
+      "proposedPreview": null,
+      "proposedAttempts": [],
+      "workers": {
+        "active": 1,
+        "limit": 2,
+        "available": 1
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0.2
+    },
+    {
+      "invocation": 7,
+      "atMs": -7356.7,
+      "elapsed": 119,
+      "lead": 1081,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 216285776,
+        "available": 342537389,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 428761512,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "soft-skip",
+      "proposedPreview": null,
+      "proposedAttempts": [],
+      "workers": {
+        "active": 1,
+        "limit": 2,
+        "available": 1
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0.1
+    },
+    {
+      "invocation": 8,
+      "atMs": -7340,
+      "elapsed": 136,
+      "lead": 1064,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "soft-skip",
+      "proposedPreview": null,
+      "proposedAttempts": [],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0.1
+    },
+    {
+      "invocation": 9,
+      "atMs": -7324.1,
+      "elapsed": 152,
+      "lead": 1048,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "soft-skip",
+      "proposedPreview": null,
+      "proposedAttempts": [],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 10,
+      "atMs": -7307.5,
+      "elapsed": 168,
+      "lead": 1032,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "soft-skip",
+      "proposedPreview": null,
+      "proposedAttempts": [],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 11,
+      "atMs": -7290.5,
+      "elapsed": 185,
+      "lead": 1015,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "soft-skip",
+      "proposedPreview": null,
+      "proposedAttempts": [],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0.1
+    },
+    {
+      "invocation": 12,
+      "atMs": -7273.6,
+      "elapsed": 202,
+      "lead": 998,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "soft-skip",
+      "proposedPreview": null,
+      "proposedAttempts": [],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0.1
+    },
+    {
+      "invocation": 13,
+      "atMs": -7258,
+      "elapsed": 218,
+      "lead": 982,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "soft-skip",
+      "proposedPreview": null,
+      "proposedAttempts": [],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 14,
+      "atMs": -7239.9,
+      "elapsed": 236,
+      "lead": 964,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "soft-skip",
+      "proposedPreview": null,
+      "proposedAttempts": [],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 15,
+      "atMs": -7224.2,
+      "elapsed": 252,
+      "lead": 948,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "soft-skip",
+      "proposedPreview": null,
+      "proposedAttempts": [],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0.1
+    },
+    {
+      "invocation": 16,
+      "atMs": -7206.9,
+      "elapsed": 269,
+      "lead": 931,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "soft-skip",
+      "proposedPreview": null,
+      "proposedAttempts": [],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 17,
+      "atMs": -7191,
+      "elapsed": 285,
+      "lead": 915,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "soft-skip",
+      "proposedPreview": null,
+      "proposedAttempts": [],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 18,
+      "atMs": -7173.6,
+      "elapsed": 302,
+      "lead": 898,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "soft-skip",
+      "proposedPreview": null,
+      "proposedAttempts": [],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 19,
+      "atMs": -7156.8,
+      "elapsed": 319,
+      "lead": 881,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "soft-skip",
+      "proposedPreview": null,
+      "proposedAttempts": [],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 20,
+      "atMs": -7140.9,
+      "elapsed": 335,
+      "lead": 865,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "soft-skip",
+      "proposedPreview": null,
+      "proposedAttempts": [],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 21,
+      "atMs": -7124.4,
+      "elapsed": 351,
+      "lead": 849,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "soft-skip",
+      "proposedPreview": null,
+      "proposedAttempts": [],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0.1
+    },
+    {
+      "invocation": 22,
+      "atMs": -7106.9,
+      "elapsed": 369,
+      "lead": 831,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "soft-skip",
+      "proposedPreview": null,
+      "proposedAttempts": [],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 23,
+      "atMs": -7090,
+      "elapsed": 386,
+      "lead": 814,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "soft-skip",
+      "proposedPreview": null,
+      "proposedAttempts": [],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 24,
+      "atMs": -7073.7,
+      "elapsed": 402,
+      "lead": 798,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "soft-skip",
+      "proposedPreview": null,
+      "proposedAttempts": [],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0.1
+    },
+    {
+      "invocation": 25,
+      "atMs": -7057.4,
+      "elapsed": 418,
+      "lead": 782,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "soft-skip",
+      "proposedPreview": null,
+      "proposedAttempts": [],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 26,
+      "atMs": -7040.1,
+      "elapsed": 436,
+      "lead": 764,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "soft-skip",
+      "proposedPreview": null,
+      "proposedAttempts": [],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 27,
+      "atMs": -7023.9,
+      "elapsed": 452,
+      "lead": 748,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 28,
+      "atMs": -7007.9,
+      "elapsed": 468,
+      "lead": 732,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0.1
+    },
+    {
+      "invocation": 29,
+      "atMs": -6990.5,
+      "elapsed": 485,
+      "lead": 715,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 30,
+      "atMs": -6975.1,
+      "elapsed": 501,
+      "lead": 699,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0.1
+    },
+    {
+      "invocation": 31,
+      "atMs": -6957.8,
+      "elapsed": 518,
+      "lead": 682,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0.1
+    },
+    {
+      "invocation": 32,
+      "atMs": -6939.7,
+      "elapsed": 536,
+      "lead": 664,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 33,
+      "atMs": -6923.7,
+      "elapsed": 552,
+      "lead": 648,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 34,
+      "atMs": -6906.7,
+      "elapsed": 569,
+      "lead": 631,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 35,
+      "atMs": -6890.5,
+      "elapsed": 585,
+      "lead": 615,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0.1
+    },
+    {
+      "invocation": 36,
+      "atMs": -6875,
+      "elapsed": 601,
+      "lead": 599,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 37,
+      "atMs": -6857.4,
+      "elapsed": 618,
+      "lead": 582,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0.1
+    },
+    {
+      "invocation": 38,
+      "atMs": -6840.1,
+      "elapsed": 636,
+      "lead": 564,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0.1
+    },
+    {
+      "invocation": 39,
+      "atMs": -6823.5,
+      "elapsed": 652,
+      "lead": 548,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 40,
+      "atMs": -6807,
+      "elapsed": 669,
+      "lead": 531,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 41,
+      "atMs": -6790.2,
+      "elapsed": 686,
+      "lead": 514,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0.1
+    },
+    {
+      "invocation": 42,
+      "atMs": -6774.7,
+      "elapsed": 701,
+      "lead": 499,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0.1
+    },
+    {
+      "invocation": 43,
+      "atMs": -6757.3,
+      "elapsed": 718,
+      "lead": 482,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 44,
+      "atMs": -6739.8,
+      "elapsed": 736,
+      "lead": 464,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 45,
+      "atMs": -6725,
+      "elapsed": 751,
+      "lead": 449,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 46,
+      "atMs": -6707.3,
+      "elapsed": 769,
+      "lead": 431,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 47,
+      "atMs": -6691.3,
+      "elapsed": 785,
+      "lead": 415,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 48,
+      "atMs": -6674.4,
+      "elapsed": 801,
+      "lead": 399,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 49,
+      "atMs": -6656.9,
+      "elapsed": 819,
+      "lead": 381,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 50,
+      "atMs": -6640.1,
+      "elapsed": 836,
+      "lead": 364,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 51,
+      "atMs": -6624.4,
+      "elapsed": 851,
+      "lead": 349,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 52,
+      "atMs": -6607.1,
+      "elapsed": 869,
+      "lead": 331,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash-fx0",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 53,
+      "atMs": -6591.3,
+      "elapsed": 885,
+      "lead": 315,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash-fx0",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0.1
+    },
+    {
+      "invocation": 54,
+      "atMs": -6573.8,
+      "elapsed": 902,
+      "lead": 298,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash-fx0",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 55,
+      "atMs": -6557.1,
+      "elapsed": 919,
+      "lead": 281,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash-fx0",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 56,
+      "atMs": -6539.8,
+      "elapsed": 936,
+      "lead": 264,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash-fx0",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 57,
+      "atMs": -6523.3,
+      "elapsed": 952,
+      "lead": 248,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash-fx0",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 58,
+      "atMs": -6507.1,
+      "elapsed": 969,
+      "lead": 231,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash-fx0",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 59,
+      "atMs": -6489.7,
+      "elapsed": 986,
+      "lead": 214,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash-fx0",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 60,
+      "atMs": -6473.8,
+      "elapsed": 1002,
+      "lead": 198,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash-fx0",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0.1
+    },
+    {
+      "invocation": 61,
+      "atMs": -6457.2,
+      "elapsed": 1019,
+      "lead": 181,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash-fx0",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0.1
+    },
+    {
+      "invocation": 62,
+      "atMs": -6441.5,
+      "elapsed": 1034,
+      "lead": 166,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash-fx0",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 63,
+      "atMs": -6424,
+      "elapsed": 1052,
+      "lead": 148,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash-fx0",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0.1
+    },
+    {
+      "invocation": 64,
+      "atMs": -6407.1,
+      "elapsed": 1069,
+      "lead": 131,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash-fx0",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0.1
+    },
+    {
+      "invocation": 65,
+      "atMs": -6390.3,
+      "elapsed": 1085,
+      "lead": 115,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash-fx0",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 66,
+      "atMs": -6374.9,
+      "elapsed": 1101,
+      "lead": 99,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash-fx0",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0.1
+    },
+    {
+      "invocation": 67,
+      "atMs": -6357,
+      "elapsed": 1119,
+      "lead": 81,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash-fx0",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 68,
+      "atMs": -6340.1,
+      "elapsed": 1136,
+      "lead": 64,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash-fx0",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 69,
+      "atMs": -6324.4,
+      "elapsed": 1151,
+      "lead": 49,
+      "hitVisible": false,
+      "hitReason": "soft-skip",
+      "markerOwner": "goblin-enemy_goblin_move_slash-fx0",
+      "markerReason": "normal",
+      "hitBytesBefore": 186205891,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [
+        "branoc-hit"
+      ],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 70,
+      "atMs": -6307.2,
+      "elapsed": 1169,
+      "lead": 31,
+      "hitVisible": false,
+      "hitReason": "bypass",
+      "markerOwner": "branoc-hit",
+      "markerReason": "bypass",
+      "hitBytesBefore": 186205891,
+      "observedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 0,
+        "limit": 2,
+        "available": 2
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0.1
+    },
+    {
+      "invocation": 71,
+      "atMs": -6283.7,
+      "elapsed": 1192,
+      "lead": 8,
+      "hitVisible": false,
+      "hitReason": "bypass",
+      "markerOwner": "branoc-hit",
+      "markerReason": "bypass",
+      "hitBytesBefore": 186205891,
+      "observedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 328712768,
+        "additional": 0,
+        "reclaimable": 234427989,
+        "charged": 442586133,
+        "budget": 536870912
+      },
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 328712768,
+        "additional": 0,
+        "reclaimable": 234427989,
+        "charged": 442586133,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "bypass",
+      "proposedPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 328712768,
+        "additional": 0,
+        "reclaimable": 234427989,
+        "charged": 442586133,
+        "budget": 536870912
+      },
+      "proposedAttempts": [
+        "branoc-hit"
+      ],
+      "workers": {
+        "active": 1,
+        "limit": 2,
+        "available": 1
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 72,
+      "atMs": -6273.6,
+      "elapsed": 1202,
+      "lead": -2,
+      "hitVisible": true,
+      "hitReason": "mandatory-visible",
+      "markerOwner": "goblin-retreat",
+      "markerReason": "bypass",
+      "hitBytesBefore": 184730632,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 328712768,
+        "additional": 0,
+        "reclaimable": 234427989,
+        "charged": 442586133,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "mandatory-visible",
+      "proposedPreview": null,
+      "proposedAttempts": [
+        "goblin-retreat"
+      ],
+      "workers": {
+        "active": 1,
+        "limit": 2,
+        "available": 1
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 73,
+      "atMs": -6238.3,
+      "elapsed": 1209,
+      "lead": -9,
+      "hitVisible": true,
+      "hitReason": "mandatory-visible",
+      "markerOwner": "goblin-retreat",
+      "markerReason": "bypass",
+      "hitBytesBefore": 184730632,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 229944945,
+        "available": 306925967,
+        "additional": 0,
+        "reclaimable": 249435663,
+        "charged": 479380608,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "branoc-idle",
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "mandatory-visible",
+      "proposedPreview": null,
+      "proposedAttempts": [
+        "goblin-retreat"
+      ],
+      "workers": {
+        "active": 1,
+        "limit": 2,
+        "available": 1
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0.1
+    },
+    {
+      "invocation": 74,
+      "atMs": -6213.7,
+      "elapsed": 1233,
+      "lead": -33,
+      "hitVisible": true,
+      "hitReason": "mandatory-visible",
+      "markerOwner": "goblin-retreat",
+      "markerReason": "bypass",
+      "hitBytesBefore": 184730632,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 229944945,
+        "available": 306925967,
+        "additional": 0,
+        "reclaimable": 249435663,
+        "charged": 479380608,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "branoc-idle",
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "mandatory-visible",
+      "proposedPreview": null,
+      "proposedAttempts": [
+        "goblin-retreat"
+      ],
+      "workers": {
+        "active": 1,
+        "limit": 2,
+        "available": 1
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0.1
+    },
+    {
+      "invocation": 75,
+      "atMs": -6207.3,
+      "elapsed": 1239,
+      "lead": -39,
+      "hitVisible": true,
+      "hitReason": "mandatory-visible",
+      "markerOwner": "goblin-retreat",
+      "markerReason": "bypass",
+      "hitBytesBefore": 184730632,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 229944945,
+        "available": 306925967,
+        "additional": 0,
+        "reclaimable": 249435663,
+        "charged": 479380608,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "branoc-idle",
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "mandatory-visible",
+      "proposedPreview": null,
+      "proposedAttempts": [
+        "goblin-retreat"
+      ],
+      "workers": {
+        "active": 1,
+        "limit": 2,
+        "available": 1
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 76,
+      "atMs": -6191.6,
+      "elapsed": 1255,
+      "lead": -55,
+      "hitVisible": true,
+      "hitReason": "mandatory-visible",
+      "markerOwner": "goblin-retreat",
+      "markerReason": "bypass",
+      "hitBytesBefore": 184730632,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 229944945,
+        "available": 306925967,
+        "additional": 0,
+        "reclaimable": 249435663,
+        "charged": 479380608,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "branoc-idle",
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "mandatory-visible",
+      "proposedPreview": null,
+      "proposedAttempts": [
+        "goblin-retreat"
+      ],
+      "workers": {
+        "active": 1,
+        "limit": 2,
+        "available": 1
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 77,
+      "atMs": -6173.4,
+      "elapsed": 1273,
+      "lead": -73,
+      "hitVisible": true,
+      "hitReason": "mandatory-visible",
+      "markerOwner": "goblin-retreat",
+      "markerReason": "bypass",
+      "hitBytesBefore": 184730632,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 229944945,
+        "available": 306925967,
+        "additional": 0,
+        "reclaimable": 249435663,
+        "charged": 479380608,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "branoc-idle",
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "mandatory-visible",
+      "proposedPreview": null,
+      "proposedAttempts": [
+        "goblin-retreat"
+      ],
+      "workers": {
+        "active": 1,
+        "limit": 2,
+        "available": 1
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0
+    },
+    {
+      "invocation": 78,
+      "atMs": -6158.3,
+      "elapsed": 1289,
+      "lead": -89,
+      "hitVisible": true,
+      "hitReason": "mandatory-visible",
+      "markerOwner": "goblin-retreat",
+      "markerReason": "bypass",
+      "hitBytesBefore": 184730632,
+      "observedPreview": null,
+      "forcedHitPreview": {
+        "fits": true,
+        "required": 229944945,
+        "available": 306925967,
+        "additional": 0,
+        "reclaimable": 249435663,
+        "charged": 479380608,
+        "budget": 536870912,
+        "minimumReclaim": 0,
+        "reclaimableKeys": [
+          "branoc-idle",
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "c2deae8c3c3ad145934dd02b877eda844b9bc6527007f0e3d1fac0f5e24abfd2",
+          "eadc9504e3e9f2923be5a6465dddb14f05537d51c265ad094578f4837fb8b017",
+          "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316"
+        ]
+      },
+      "proposedHitReason": "mandatory-visible",
+      "proposedPreview": null,
+      "proposedAttempts": [
+        "goblin-retreat"
+      ],
+      "workers": {
+        "active": 1,
+        "limit": 2,
+        "available": 1
+      },
+      "added": [],
+      "removed": [],
+      "selectorAndCaptureMs": 0.1
+    }
+  ],
+  "limitations": [
+    "Each counterfactual starts from the observed queue snapshot; it is not a live reschedule.",
+    "Reclaimable keys are possible victims, not actual LRU evictions. Queue order and later effects are not simulated.",
+    "Selector-and-capture time includes normal work; no uninstrumented browser control was run.",
+    "A single diagnostic cannot establish repeatability or the prior run's exact causal chain."
+  ]
+}
