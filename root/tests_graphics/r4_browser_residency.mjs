@@ -63,21 +63,28 @@ const server=createServer(async(req,res)=>{
       res.writeHead(200,{"Content-Type":"text/html"});
       return res.end('<!doctype html><link rel="stylesheet" href="./woodland/woodland.css"><div id="stage" class="woodland-viewport" style="width:1280px;height:720px"></div>');
     }
-    const base=name.startsWith("woodland/") && name.endsWith(".mjs") ? path.join(root,"web/play") : site;
+    const base=/^(woodland|resources)\//.test(name) && name.endsWith(".mjs") ? path.join(root,"web/play") : site;
     const file=path.resolve(base,name||"index.html"), relative=path.relative(base,file);
     if (relative.startsWith("..") || path.isAbsolute(relative)) throw Error("Invalid path");
     let bytes=packageOverlay?.get(name)??await readFile(file);
     // Test-only observation hooks retain scene/queue handles for teardown checks.
     if ((qualification || counterfactual) && name==="woodland/presentation_delivery.mjs") {
-      const source=bytes.toString("utf8"), signature="export function createDeliveryScene(";
+      let source=bytes.toString("utf8");const signature="export function createDeliveryScene(";
       if (!source.includes(signature)) throw Error("Missing scene observer boundary");
+      if (selectionCorrection) {
+        const painted="release(pins);pins=nextPins;";
+        if (source.split(painted).length!==2) throw Error("Missing painted projection boundary");
+        // Capture evaluator-derived requirements, not the queue's own inventory.
+        source=source.replace(painted,painted+`\n;(globalThis.__r4ExpectedScenes??=new WeakMap()).set(queue,{
+          scene:sceneTrace,visible:[...new Set(pictures.map(p=>clips.get(p.clip)))].map(key=>({key,bytes:resources.get(key).bytes}))});`);
+      }
       bytes=source.replace(signature,"function createDeliverySceneImpl(")+
         `\nexport function createDeliveryScene(...args) {const scene=createDeliverySceneImpl(...args`+
         (budgetIsolation || selectionDiagnosis?`,{resourceBudget:512*1024*1024}`:``)+`);\n`+
         (selectionCorrection?`(globalThis.__r4WeakScenes??=[]).push(new WeakRef(scene));return scene;}\n`:
           selectionDiagnosis?`return scene;}\n`:`(globalThis.__r4Scenes??=[]).push(scene);return scene;}\n`);
     }
-    if (selectionCorrection && name==="woodland/deadline_schedule.mjs") {
+    if (selectionCorrection && name==="resources/deadline_queue.mjs") {
       bytes=bytes.toString("utf8")+`\n;{const pump=DeadlineQueue.prototype.pump,dispose=DeadlineQueue.prototype.dispose;\n`+
         `const ids=new WeakMap();function track(q){if(!ids.has(q)){const rows=globalThis.__r4WeakQueues??=[];`+
         `const id=rows.length;ids.set(q,id);rows.push({id,ref:new WeakRef(q)});}return ids.get(q);}\n`+
@@ -88,7 +95,7 @@ const server=createServer(async(req,res)=>{
         `if(q.active && performance.now()<until){setTimeout(settled,10);return;}\n`+
         `(globalThis.__r4QueueDisposals??=[]).push({id,closed:q.closed,active:q.active,bytes:q.bytes,entries:q.entries.size});}\n`+
         `queueMicrotask(settled);return result;};}\n`;
-    } else if ((qualification || (counterfactual && !selectionDiagnosis)) && name==="woodland/deadline_schedule.mjs") {
+    } else if ((qualification || (counterfactual && !selectionDiagnosis)) && name==="resources/deadline_queue.mjs") {
       bytes=bytes.toString("utf8")+`\n;{const pump=DeadlineQueue.prototype.pump;\n`+
         `DeadlineQueue.prototype.pump=function(...args){(globalThis.__r4Queues??=new Set()).add(this);\n`+
         `return pump.apply(this,args);};}\n`;
@@ -257,7 +264,13 @@ async function measureLive(node,policy) {
         ...(counterfactual?{checks,collectionErrors,observers:"test-only scene and queue handles"}:{}),
         ...(budgetMemory?{memorySamples:budgetMemory.samples,memoryErrors:budgetMemory.errors,
           processMeasurement:budgetMemory.processMeasurement}:{})};
-      if (selectionCorrection) result.ownership=await selectionOwnershipChecks(page);
+      if (selectionCorrection) {
+        result.ownership=await selectionOwnershipChecks(page);
+        result.resources=await page.evaluate(()=>window.__ddR4ResourceTrace.snapshot());
+        const verdict=selectionOwnershipVerdict(result.ownership,result.resources);
+        Object.assign(result.ownership,verdict);
+        result.ownership.issues=[...verdict.observerFailures,...verdict.runtimeFailures];
+      }
       return result;
     }
     if (qualification) return await qualifyLive(page,cdp,heap,node,policy,errors);
@@ -280,36 +293,173 @@ async function measureLive(node,policy) {
   } finally {clearInterval(timer);await budgetMemory?.dispose();await cdp.detach();await page.close();}
 }
 
-// Checks run after the measured action. They do not submit or replay gameplay.
+// Checks run after playback. Missing handles remain inconclusive, even if disposed.
 async function selectionOwnershipChecks(page) {
-  const errors=[];let ready=[],disposed=[],tracked=0;
+  const errors=[];let ready=[],disposed=[],tracked=0,traceEnd=0,traceOmitted=null;
   try {
-    await page.waitForFunction(()=>window.__r4WeakQueues?.length &&
-      window.__r4WeakQueues.every(({ref})=>!ref.deref()?.active),null,{timeout:5000});
-    ({ready,tracked}=await page.evaluate(digests=>{
-      const visible=new Set([...document.querySelectorAll("#woodland-battle .woodland-layer[data-clip]")]
-        .map(layer=>digests[layer.dataset.clip]));
+    await page.waitForFunction(()=>{
+      const rows=window.__r4WeakQueues;
+      if (!rows?.length) return false;
+      for (const row of rows) {
+        if (!row.ref || typeof row.ref.deref!=="function" || !row.ref.deref()) return "unavailable";
+        if (row.ref.deref().active) return false;
+      }
+      return "idle";
+    },null,{timeout:5000});
+    ({ready,tracked,traceEnd,traceOmitted}=await page.evaluate(digests=>{
+      const displayed=[...new Set([...document.querySelectorAll("#woodland-battle .woodland-layer[data-clip]")]
+        .map(layer=>digests[layer.dataset.clip]))];
       const queues=window.__r4WeakQueues??[];
-      return {tracked:queues.length,ready:queues.map(({id,ref})=>{
-        const q=ref.deref();if (!q) return {id,collected:true};
-        const entries=[...q.entries.values()],resident=entries.filter(e=>e.state==="ready").reduce((n,e)=>n+e.bytes,0);
-        const stale=entries.filter(e=>!visible.has(e.key) && (e.refs.size>1 ||
-          [...e.refs.values()].some(ref=>ref.priority===0))).map(e=>e.key);
-        return {id,closed:q.closed,active:q.active,bytes:q.bytes,peak:q.peak,resident,
-          queued:entries.filter(e=>e.state==="queued").length,stale};
+      const trace=window.__ddR4ResourceTrace.snapshot();
+      return {tracked:queues.length,traceEnd:trace.events.length,traceOmitted:trace.omitted,ready:queues.map(({id,ref})=>{
+        if (!ref || typeof ref.deref!=="function") return {id,unavailable:"missing handle"};
+        const q=ref.deref();
+        if (!q) return {id,unavailable:"collected"};
+        const entries=[...q.entries.values()].map(e=>({key:e.key,state:e.state,bytes:e.bytes,
+          temporary:e.transientBytes,priorities:[...e.refs.values()].map(r=>r.priority)}));
+        const projection=window.__r4ExpectedScenes?.get(q)??null;
+        return {id,closed:q.closed,active:q.active,bytes:q.bytes,peak:q.peak,budget:q.budget,
+          displayed:q.closed?[]:displayed,projection,entries};
       })};
     },clipDigests));
   } catch (error) {errors.push("ready: "+String(error));}
   try {
-    await page.evaluate(()=>{for (const ref of window.__r4WeakScenes??[]) ref.deref()?.dispose();});
-    await page.waitForFunction(()=>window.__r4WeakQueues?.length &&
-      window.__r4QueueDisposals?.length===window.__r4WeakQueues.length,null,{timeout:6000});
+    await page.evaluate(()=>{
+      for (const ref of window.__r4WeakScenes??[]) {
+        if (!ref || typeof ref.deref!=="function") continue;
+        const scene=ref.deref();
+        if (scene) scene.dispose();
+      }
+    });
+    await page.waitForFunction(()=>window.__r4QueueDisposals?.length>=2,null,{timeout:6000});
     disposed=await page.evaluate(()=>window.__r4QueueDisposals??[]);
   } catch (error) {
     errors.push("disposal: "+String(error));
     disposed=await page.evaluate(()=>window.__r4QueueDisposals??[]);
   }
-  return {ready,tracked,disposed,errors,scope:"Weak test handles; disposal runs only after the measured action."};
+  return {ready,tracked,traceEnd,traceOmitted,disposed,errors,scope:"Weak test handles; disposal runs after the measured action."};
+}
+
+// The projected visible set comes from the evaluator's painted pictures. The
+// existing resource trace independently accounts for retained, unleased cache.
+function selectionExpectedInventory(projection,resources,budget) {
+  const observerFailures=[],runtimeFailures=[];
+  if (!projection || !Number.isSafeInteger(projection.scene) || !Array.isArray(projection.visible) ||
+      !resources || resources.omitted!==0 || !Array.isArray(resources.events)) {
+    return {observerFailures:["missing projection or complete resource trace"],runtimeFailures,entries:[],frameBytes:0};
+  }
+  const events=resources.events.filter(e=>e.scene===projection.scene);
+  if (!resources.events.some(e=>e.id===projection.scene && e.type==="scene-create"))
+    observerFailures.push("missing scene identity");
+  const entries=new Map(),leases=new Map();let frameBytes=0;
+  for (const e of events) {
+    if (e.type==="queue-request") {
+      if (entries.has(e.key)) observerFailures.push("duplicate request for "+e.key);
+      entries.set(e.key,{key:e.key,request:e.request,state:"queued",bytes:e.bytes,temporary:e.transientBytes});
+    }
+    const entry=entries.get(e.key);
+    if (e.type==="queue-admitted") {
+      if (!entry || entry.request!==e.request || entry.state!=="queued") runtimeFailures.push("invalid admission "+e.key);
+      else entry.state="active";
+    }
+    if (e.type==="queue-load-settled" && entry?.request===e.request) {
+      if (e.cancelled) entries.delete(e.key);else entry.state="ready";
+    }
+    if ((e.type==="queue-drop" || e.type==="queue-load-failed") && entry?.request===e.request)
+      entries.delete(e.key);
+    if (e.type==="queue-lease-acquire") {
+      if (leases.has(e.lease)) observerFailures.push("duplicate lease "+e.lease);
+      leases.set(e.lease,e.request);
+    }
+    if (e.type==="queue-lease-release" && !leases.delete(e.lease)) observerFailures.push("unmatched lease "+e.lease);
+    if (e.type==="queue-eviction-request" && (e.state!=="ready" || [...leases.values()].includes(e.request)))
+      runtimeFailures.push("invalid eviction "+e.key);
+    if (e.type==="frame-reservation") frameBytes+=e.bytes;
+    if (e.type==="frame-reservation-release") frameBytes-=e.bytes;
+    if (e.type==="queue-reservation" || e.type==="frame-reservation") {
+      if (!Number.isSafeInteger(e.total) || e.total<0) observerFailures.push("invalid reservation record");
+      else if (e.total>budget) runtimeFailures.push("reservation exceeds budget");
+    }
+  }
+  const visible=new Map();
+  for (const item of projection.visible) {
+    if (!item || typeof item.key!=="string" || !Number.isSafeInteger(item.bytes) || item.bytes<1 || visible.has(item.key)) {
+      observerFailures.push("invalid projected resource");continue;
+    }
+    visible.set(item.key,item.bytes);
+    const entry=entries.get(item.key);
+    if (!entry || entry.bytes!==item.bytes) observerFailures.push("missing or conflicting projected request "+item.key);
+  }
+  if (!visible.size || frameBytes<0) observerFailures.push("empty projection or invalid frame accounting");
+  return {observerFailures,runtimeFailures,frameBytes,entries:[...entries.values()].map(e=>({
+    key:e.key,state:e.state,bytes:e.bytes,temporary:e.temporary,priorities:visible.has(e.key)?[0,0]:[]
+  })),visible:[...visible.keys()]};
+}
+
+function selectionOwnershipVerdict(snapshot,resources) {
+  const observerFailures=[...snapshot.errors],runtimeFailures=[],observations=[];
+  if (!resources || !Array.isArray(resources.events) || !Number.isSafeInteger(snapshot.traceEnd) ||
+      snapshot.traceEnd<0 || snapshot.traceEnd>resources.events.length || snapshot.traceOmitted!==0) {
+    observerFailures.push("missing or incomplete ready-state trace");resources={events:[],omitted:1};
+  } else resources={events:resources.events.slice(0,snapshot.traceEnd),omitted:resources.omitted};
+  const expectedIds=[0,1];
+  if (snapshot.tracked!==expectedIds.length) observerFailures.push("unexpected tracked queue count");
+  const readyIds=snapshot.ready.map(q=>q.id),disposedIds=snapshot.disposed.map(q=>q.id);
+  for (const [label,ids] of [["ready",readyIds],["disposal",disposedIds]]) {
+    if (ids.length!==expectedIds.length || new Set(ids).size!==ids.length ||
+        ids.some(id=>!expectedIds.includes(id)) || expectedIds.some(id=>!ids.includes(id)))
+      observerFailures.push(label+" IDs do not match expected queues");
+  }
+  let live=0;
+  for (const id of expectedIds) {
+    const rows=snapshot.ready.filter(q=>q.id===id);
+    if (rows.length!==1 || rows[0].unavailable || rows[0].collected) {
+      observerFailures.push("queue "+id+" unavailable");
+      observations.push({id,status:"unavailable"});continue;
+    }
+    const q=rows[0],bad=[],unknown=[];
+    if (typeof q.closed!=="boolean" || !Array.isArray(q.entries) || !Array.isArray(q.displayed) ||
+        ![q.active,q.bytes,q.peak,q.budget].every(Number.isSafeInteger) || q.budget<1 ||
+        q.entries.some(e=>!e || !Array.isArray(e.priorities))) {
+      observerFailures.push("queue "+id+" incomplete snapshot");observations.push({id,status:"unavailable"});continue;
+    }
+    if (!q.closed) live++;
+    let expected={entries:[],frameBytes:0,visible:[],observerFailures:[],runtimeFailures:[]};
+    if (!q.closed) expected=selectionExpectedInventory(q.projection,resources,q.budget);
+    unknown.push(...expected.observerFailures);bad.push(...expected.runtimeFailures);
+    if (!unknown.length) {
+      const actual=new Map(q.entries.map(e=>[e.key,e])),wanted=new Map(expected.entries.map(e=>[e.key,e]));
+      if (actual.size!==q.entries.length || actual.size!==wanted.size) bad.push("inventory size");
+      for (const [key,e] of wanted) {
+        const a=actual.get(key);
+        if (!a) {bad.push("missing "+key);continue;}
+        const priorities=[...a.priorities].sort((x,y)=>x-y);
+        if (a.state!==e.state || a.bytes!==e.bytes || a.temporary!==e.temporary ||
+            JSON.stringify(priorities)!==JSON.stringify(e.priorities)) bad.push("resource mismatch "+key);
+      }
+      for (const key of actual.keys()) if (!wanted.has(key)) bad.push("unexpected "+key);
+      if (!q.closed && (new Set(q.displayed).size!==expected.visible.length ||
+          expected.visible.some(key=>!q.displayed.includes(key)))) bad.push("displayed resources differ from projection");
+      const resident=expected.entries.filter(e=>e.state==="ready").reduce((n,e)=>n+e.bytes,0);
+      if (expected.entries.some(e=>e.state!=="ready") || q.active!==0 ||
+          q.bytes!==resident+expected.frameBytes || q.bytes>q.budget || q.peak>q.budget)
+        bad.push("unfinished work or incorrect accounting");
+    }
+    observerFailures.push(...unknown.map(s=>"queue "+id+": "+s));
+    runtimeFailures.push(...bad.map(s=>"queue "+id+": "+s));
+    observations.push({id,status:unknown.length?"unavailable":bad.length?"observed-invalid":"observed-valid"});
+  }
+  if (live!==1) observerFailures.push("expected one directly observed live queue");
+  for (const id of expectedIds) {
+    const rows=snapshot.disposed.filter(q=>q.id===id);
+    if (rows.length!==1) continue;
+    const d=rows[0];
+    if (typeof d.closed!=="boolean" || ![d.active,d.bytes,d.entries].every(Number.isSafeInteger))
+      observerFailures.push("queue "+id+" incomplete disposal record");
+    else if (!d.closed || d.active!==0 || d.bytes!==0 || d.entries!==0)
+      runtimeFailures.push("queue "+id+" disposal retains work or resources");
+  }
+  return {observations,observerFailures,runtimeFailures};
 }
 
 async function counterfactualChecks(page) {
@@ -361,8 +511,9 @@ async function counterfactualChecks(page) {
 
 async function diagnoseHold() {
   const row=await measureLive("surface_goblin_lord","deadline");
-  const files=["web/play/woodland/presentation_delivery.mjs","web/play/woodland/deadline_schedule.mjs",
-    "web/play/woodland/verified_images.mjs","web/play/woodland/presentation_client.mjs",
+  const files=["web/play/woodland/presentation_delivery.mjs","web/play/resources/deadline_queue.mjs",
+    "web/play/resources/verified_images.mjs","web/play/resources/select_uses.mjs","web/play/resources/batch_preparation.mjs",
+    "web/play/woodland/presentation_client.mjs",
     "web/play/woodland/presentation_wasm.mjs","tests_graphics/r4_browser_residency.mjs"];
   if (budgetIsolation) files.push("tests_graphics/r4_budget_memory.mjs");
   const proof=["manifest.json","bundle.json","present.wasm","present.mjs","assets.browser.json"];
@@ -387,6 +538,7 @@ async function diagnoseHold() {
     assert.ok(row.selection,"Missing selection trace");
     assert.ok(row.batch?.events?.length,"Missing accepted batch context");
   }
+  if (selectionCorrection) assert.deepEqual(row.ownership.issues,[],"Live ownership verification failed");
 }
 
 // Read-only observations of the real scene and queue, followed by test-owned
@@ -489,8 +641,9 @@ async function checkSnapshot() {
 
 async function qualify() {
   const nodes=["surface_goblin_lord","surface_warrior_pair","surface_shaman_pair","surface_elite_patrol"];
-  const files=["web/play/woodland/presentation_delivery.mjs","web/play/woodland/deadline_schedule.mjs",
-    "web/play/woodland/verified_images.mjs","web/play/woodland/presentation_wasm.mjs",
+  const files=["web/play/woodland/presentation_delivery.mjs","web/play/resources/deadline_queue.mjs",
+    "web/play/resources/verified_images.mjs","web/play/resources/select_uses.mjs","web/play/resources/batch_preparation.mjs",
+    "web/play/woodland/presentation_wasm.mjs",
     "web/play/woodland/presentation_client.mjs","tools/build_presentation.py"];
   const proof=["manifest.json","bundle.json","present.wasm","present.mjs","assets.browser.json"];
   const hashes=async(base,names)=>Object.fromEntries(await Promise.all(names.map(async name=>
