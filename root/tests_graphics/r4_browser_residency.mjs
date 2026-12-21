@@ -16,12 +16,13 @@ if (!siteArg || !out) throw Error("Usage: r4_browser_residency <built-site> <out
 const site=path.resolve(siteArg);
 const qualification=flags.includes("--qualify");
 const budgetIsolation=flags.includes("--budget-isolation");
-const selectionDiagnosis=flags.includes("--selection-diagnosis");
+const selectionCorrection=flags.includes("--selection-correction");
+const selectionDiagnosis=flags.includes("--selection-diagnosis") || selectionCorrection;
 const counterfactual=flags.includes("--counterfactual-hold") || budgetIsolation || selectionDiagnosis;
 const diagnose=flags.includes("--diagnose-hold") || counterfactual;
 const bundleArg=flags.find(f=>f.startsWith("--bundle="))?.slice(9);
 if (diagnose) {
-  const mode=selectionDiagnosis?"--selection-diagnosis":budgetIsolation?"--budget-isolation":
+  const mode=selectionCorrection?"--selection-correction":selectionDiagnosis?"--selection-diagnosis":budgetIsolation?"--budget-isolation":
     counterfactual?"--counterfactual-hold":"--diagnose-hold";
   if (!bundleArg || flags.some(f=>f!==mode && !f.startsWith("--bundle=")))
     throw Error("Hold diagnosis requires exactly one bundled Goblin Lord action");
@@ -73,9 +74,21 @@ const server=createServer(async(req,res)=>{
       bytes=source.replace(signature,"function createDeliverySceneImpl(")+
         `\nexport function createDeliveryScene(...args) {const scene=createDeliverySceneImpl(...args`+
         (budgetIsolation || selectionDiagnosis?`,{resourceBudget:512*1024*1024}`:``)+`);\n`+
-        (selectionDiagnosis?`return scene;}\n`:`(globalThis.__r4Scenes??=[]).push(scene);return scene;}\n`);
+        (selectionCorrection?`(globalThis.__r4WeakScenes??=[]).push(new WeakRef(scene));return scene;}\n`:
+          selectionDiagnosis?`return scene;}\n`:`(globalThis.__r4Scenes??=[]).push(scene);return scene;}\n`);
     }
-    if ((qualification || (counterfactual && !selectionDiagnosis)) && name==="woodland/deadline_schedule.mjs") {
+    if (selectionCorrection && name==="woodland/deadline_schedule.mjs") {
+      bytes=bytes.toString("utf8")+`\n;{const pump=DeadlineQueue.prototype.pump,dispose=DeadlineQueue.prototype.dispose;\n`+
+        `const ids=new WeakMap();function track(q){if(!ids.has(q)){const rows=globalThis.__r4WeakQueues??=[];`+
+        `const id=rows.length;ids.set(q,id);rows.push({id,ref:new WeakRef(q)});}return ids.get(q);}\n`+
+        `DeadlineQueue.prototype.pump=function(...args){track(this);return pump.apply(this,args);};\n`+
+        `DeadlineQueue.prototype.dispose=function(...args){const id=track(this),wasClosed=this.closed,result=dispose.apply(this,args);\n`+
+        `if(wasClosed)return result;\n`+
+        `const q=this,until=performance.now()+5000;function settled(){\n`+
+        `if(q.active && performance.now()<until){setTimeout(settled,10);return;}\n`+
+        `(globalThis.__r4QueueDisposals??=[]).push({id,closed:q.closed,active:q.active,bytes:q.bytes,entries:q.entries.size});}\n`+
+        `queueMicrotask(settled);return result;};}\n`;
+    } else if ((qualification || (counterfactual && !selectionDiagnosis)) && name==="woodland/deadline_schedule.mjs") {
       bytes=bytes.toString("utf8")+`\n;{const pump=DeadlineQueue.prototype.pump;\n`+
         `DeadlineQueue.prototype.pump=function(...args){(globalThis.__r4Queues??=new Set()).add(this);\n`+
         `return pump.apply(this,args);};}\n`;
@@ -231,7 +244,7 @@ async function measureLive(node,policy) {
       if (budgetMemory) {await budgetMemory.stop();await budgetMemory.take("ready");}
       const checks=counterfactual && !selectionDiagnosis?await counterfactualChecks(page):null;
       if (budgetMemory) await budgetMemory.take("disposed");
-      return {...await page.evaluate(()=>({input:window.__r4InputAt,ready:performance.now(),
+      const result={...await page.evaluate(()=>({input:window.__r4InputAt,ready:performance.now(),
         accepted:window.__r4Submitted,visibility:document.visibilityState,
         resources:window.__ddR4ResourceTrace.snapshot(),presentation:window.__ddR4Trace.snapshot(),
         ...(window.__ddR4SelectionTrace?{selection:window.__ddR4SelectionTrace.snapshot()}:{}),
@@ -244,6 +257,8 @@ async function measureLive(node,policy) {
         ...(counterfactual?{checks,collectionErrors,observers:"test-only scene and queue handles"}:{}),
         ...(budgetMemory?{memorySamples:budgetMemory.samples,memoryErrors:budgetMemory.errors,
           processMeasurement:budgetMemory.processMeasurement}:{})};
+      if (selectionCorrection) result.ownership=await selectionOwnershipChecks(page);
+      return result;
     }
     if (qualification) return await qualifyLive(page,cdp,heap,node,policy,errors);
     const result=await page.evaluate(()=>{
@@ -266,6 +281,37 @@ async function measureLive(node,policy) {
 }
 
 // Checks run after the measured action. They do not submit or replay gameplay.
+async function selectionOwnershipChecks(page) {
+  const errors=[];let ready=[],disposed=[],tracked=0;
+  try {
+    await page.waitForFunction(()=>window.__r4WeakQueues?.length &&
+      window.__r4WeakQueues.every(({ref})=>!ref.deref()?.active),null,{timeout:5000});
+    ({ready,tracked}=await page.evaluate(digests=>{
+      const visible=new Set([...document.querySelectorAll("#woodland-battle .woodland-layer[data-clip]")]
+        .map(layer=>digests[layer.dataset.clip]));
+      const queues=window.__r4WeakQueues??[];
+      return {tracked:queues.length,ready:queues.map(({id,ref})=>{
+        const q=ref.deref();if (!q) return {id,collected:true};
+        const entries=[...q.entries.values()],resident=entries.filter(e=>e.state==="ready").reduce((n,e)=>n+e.bytes,0);
+        const stale=entries.filter(e=>!visible.has(e.key) && (e.refs.size>1 ||
+          [...e.refs.values()].some(ref=>ref.priority===0))).map(e=>e.key);
+        return {id,closed:q.closed,active:q.active,bytes:q.bytes,peak:q.peak,resident,
+          queued:entries.filter(e=>e.state==="queued").length,stale};
+      })};
+    },clipDigests));
+  } catch (error) {errors.push("ready: "+String(error));}
+  try {
+    await page.evaluate(()=>{for (const ref of window.__r4WeakScenes??[]) ref.deref()?.dispose();});
+    await page.waitForFunction(()=>window.__r4WeakQueues?.length &&
+      window.__r4QueueDisposals?.length===window.__r4WeakQueues.length,null,{timeout:6000});
+    disposed=await page.evaluate(()=>window.__r4QueueDisposals??[]);
+  } catch (error) {
+    errors.push("disposal: "+String(error));
+    disposed=await page.evaluate(()=>window.__r4QueueDisposals??[]);
+  }
+  return {ready,tracked,disposed,errors,scope:"Weak test handles; disposal runs only after the measured action."};
+}
+
 async function counterfactualChecks(page) {
   const errors=[];let ownership=[],visual=null,disposed=[];
   try {
@@ -322,7 +368,7 @@ async function diagnoseHold() {
   const proof=["manifest.json","bundle.json","present.wasm","present.mjs","assets.browser.json"];
   const hashes=async(base,names)=>Object.fromEntries(await Promise.all(names.map(async name=>
     [name,hash(await readFile(path.join(base,name)))])));
-  const report={schema:1,mode:selectionDiagnosis?"selection-diagnosis":budgetIsolation?"budget-isolation":
+  const report={schema:1,mode:selectionCorrection?"selection-correction":selectionDiagnosis?"selection-diagnosis":budgetIsolation?"budget-isolation":
     counterfactual?"counterfactual":"diagnostic",seed:431,viewport:[1280,720],
     baseline:execFileSync("git",["rev-parse","HEAD"],{cwd:root,encoding:"utf8"}).trim(),
     browser:browser.version(),clock:"performance.now() milliseconds; network and long tasks use the same time origin",

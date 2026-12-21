@@ -1,0 +1,2090 @@
+{
+  "schema": 1,
+  "beforeSha256": "bd59c13950ef9bd48356648b2f43feb83520b20e5fe31b64cbeed30c708d4e42",
+  "afterSha256": "1bd7a0e45815de1417045b28f62a99d4ce0f55ea17f106037b967a1d14da39d3",
+  "sourceVerification": {
+    "web/play/woodland/presentation_delivery.mjs": "exact",
+    "web/play/woodland/deadline_schedule.mjs": "exact",
+    "web/play/woodland/verified_images.mjs": "exact",
+    "web/play/woodland/presentation_client.mjs": "exact",
+    "web/play/woodland/presentation_wasm.mjs": "exact",
+    "tests_graphics/r4_browser_residency.mjs": "tested source reconstructed by reversing the post-run test-only WeakRef fix"
+  },
+  "matched": {
+    "browser": true,
+    "proof": true,
+    "overlay": true,
+    "seed": true,
+    "viewport": true
+  },
+  "before": {
+    "browser": "153.0.8010.12",
+    "seed": 431,
+    "viewport": [
+      1280,
+      720
+    ],
+    "accepted": [
+      true
+    ],
+    "knownMs": -7590,
+    "hit": {
+      "key": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+      "firstUseMs": 1200,
+      "nominalEligibleMs": -7026.3,
+      "firstEligibleInvocation": 27,
+      "firstEligibleObservedMs": -7023.9,
+      "firstSelectionInvocation": 70,
+      "selectedMs": -6307.2,
+      "selectionReason": "bypass",
+      "exceptionConsumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+      "preview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "selectionQueueStates": {
+        "ready": 14
+      },
+      "reconstructedActiveWorkers": 0,
+      "selectionQueueCharged": 420633880,
+      "requestMs": -6307,
+      "admittedMs": -6306.9,
+      "readyMs": -6243.9,
+      "deadlineMs": -6276.3,
+      "firstUseObservedMs": -6272.4,
+      "requestLeadMs": 30.7,
+      "readyLeadMs": -32.4,
+      "holds": [
+        {
+          "scene": 299,
+          "plan": 4,
+          "phase": "playback",
+          "startMs": -6272.4,
+          "durationMs": 28.9,
+          "missing": [
+            {
+              "key": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+              "clips": [
+                "branoc-hit"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "exceptions": {
+      "invocations": 79,
+      "maxAttempts": 1,
+      "attempts": 9,
+      "rejections": 0,
+      "normalConsumed": 63,
+      "rows": [
+        {
+          "id": 0,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 1,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 2,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 3,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 4,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 5,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 6,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 7,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 8,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 9,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 10,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 11,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 12,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 13,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 14,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 15,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 16,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 17,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 18,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 19,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 20,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 21,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 22,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 23,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 24,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 25,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 26,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 27,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 28,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 29,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 30,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 31,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 32,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 33,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 34,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 35,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 36,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 37,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 38,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 39,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 40,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 41,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 42,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 43,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 44,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 45,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 46,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 47,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 48,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 49,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 50,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 51,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "8121134bf8f038b8e414da5a394ece2c2b1b1d48c5b855174bec585bf8891244",
+          "rejected": 0
+        },
+        {
+          "id": 52,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "60bf1dfde55e75fd0b1db323cdfe71d4226e7b50e041019294bf08a2efa8693a",
+          "rejected": 0
+        },
+        {
+          "id": 53,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "60bf1dfde55e75fd0b1db323cdfe71d4226e7b50e041019294bf08a2efa8693a",
+          "rejected": 0
+        },
+        {
+          "id": 54,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "60bf1dfde55e75fd0b1db323cdfe71d4226e7b50e041019294bf08a2efa8693a",
+          "rejected": 0
+        },
+        {
+          "id": 55,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "60bf1dfde55e75fd0b1db323cdfe71d4226e7b50e041019294bf08a2efa8693a",
+          "rejected": 0
+        },
+        {
+          "id": 56,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "60bf1dfde55e75fd0b1db323cdfe71d4226e7b50e041019294bf08a2efa8693a",
+          "rejected": 0
+        },
+        {
+          "id": 57,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "60bf1dfde55e75fd0b1db323cdfe71d4226e7b50e041019294bf08a2efa8693a",
+          "rejected": 0
+        },
+        {
+          "id": 58,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "60bf1dfde55e75fd0b1db323cdfe71d4226e7b50e041019294bf08a2efa8693a",
+          "rejected": 0
+        },
+        {
+          "id": 59,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "60bf1dfde55e75fd0b1db323cdfe71d4226e7b50e041019294bf08a2efa8693a",
+          "rejected": 0
+        },
+        {
+          "id": 60,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "60bf1dfde55e75fd0b1db323cdfe71d4226e7b50e041019294bf08a2efa8693a",
+          "rejected": 0
+        },
+        {
+          "id": 61,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "60bf1dfde55e75fd0b1db323cdfe71d4226e7b50e041019294bf08a2efa8693a",
+          "rejected": 0
+        },
+        {
+          "id": 62,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "60bf1dfde55e75fd0b1db323cdfe71d4226e7b50e041019294bf08a2efa8693a",
+          "rejected": 0
+        },
+        {
+          "id": 63,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "60bf1dfde55e75fd0b1db323cdfe71d4226e7b50e041019294bf08a2efa8693a",
+          "rejected": 0
+        },
+        {
+          "id": 64,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "60bf1dfde55e75fd0b1db323cdfe71d4226e7b50e041019294bf08a2efa8693a",
+          "rejected": 0
+        },
+        {
+          "id": 65,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "60bf1dfde55e75fd0b1db323cdfe71d4226e7b50e041019294bf08a2efa8693a",
+          "rejected": 0
+        },
+        {
+          "id": 66,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "60bf1dfde55e75fd0b1db323cdfe71d4226e7b50e041019294bf08a2efa8693a",
+          "rejected": 0
+        },
+        {
+          "id": 67,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "60bf1dfde55e75fd0b1db323cdfe71d4226e7b50e041019294bf08a2efa8693a",
+          "rejected": 0
+        },
+        {
+          "id": 68,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "60bf1dfde55e75fd0b1db323cdfe71d4226e7b50e041019294bf08a2efa8693a",
+          "rejected": 0
+        },
+        {
+          "id": 69,
+          "attempts": 0,
+          "normalConsumed": 1,
+          "consumer": "60bf1dfde55e75fd0b1db323cdfe71d4226e7b50e041019294bf08a2efa8693a",
+          "rejected": 0
+        },
+        {
+          "id": 70,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 71,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 72,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "2a2ea7728f2dfac0ce0af3168ae532a9be7ba40660753cefd02459f4ed6e3f66",
+          "rejected": 0
+        },
+        {
+          "id": 73,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "2a2ea7728f2dfac0ce0af3168ae532a9be7ba40660753cefd02459f4ed6e3f66",
+          "rejected": 0
+        },
+        {
+          "id": 74,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "2a2ea7728f2dfac0ce0af3168ae532a9be7ba40660753cefd02459f4ed6e3f66",
+          "rejected": 0
+        },
+        {
+          "id": 75,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "2a2ea7728f2dfac0ce0af3168ae532a9be7ba40660753cefd02459f4ed6e3f66",
+          "rejected": 0
+        },
+        {
+          "id": 76,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "2a2ea7728f2dfac0ce0af3168ae532a9be7ba40660753cefd02459f4ed6e3f66",
+          "rejected": 0
+        },
+        {
+          "id": 77,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "2a2ea7728f2dfac0ce0af3168ae532a9be7ba40660753cefd02459f4ed6e3f66",
+          "rejected": 0
+        },
+        {
+          "id": 78,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "2a2ea7728f2dfac0ce0af3168ae532a9be7ba40660753cefd02459f4ed6e3f66",
+          "rejected": 0
+        }
+      ]
+    },
+    "churnFullScene": {
+      "requests": 37,
+      "imagePreparations": 36,
+      "repeatedRequests": 11,
+      "completedReloads": 10,
+      "evictions": 18,
+      "memoryWaits": 0,
+      "workerWaits": 11,
+      "behindHeadWaits": 12,
+      "queuedCancellations": 1,
+      "activeCancellations": 0,
+      "cancelledWork": 0,
+      "loadFailures": 0
+    },
+    "churnAfterInput": {
+      "requests": 17,
+      "imagePreparations": 16,
+      "repeatedRequests": 1,
+      "completedReloads": 0,
+      "evictions": 16,
+      "memoryWaits": 0,
+      "workerWaits": 3,
+      "behindHeadWaits": 1,
+      "queuedCancellations": 1,
+      "activeCancellations": 0,
+      "cancelledWork": 0,
+      "loadFailures": 0
+    },
+    "readinessMisses": 0,
+    "memory": {
+      "peak": 534048661,
+      "budget": 536870912,
+      "headroom": 2822251,
+      "retainedFrames": 0,
+      "unmapped": 0,
+      "resident": 498996079,
+      "temporary": 35052582
+    },
+    "invalidEvictions": [],
+    "overBudget": [],
+    "holds": [
+      {
+        "scene": 299,
+        "phase": "startup",
+        "startMs": -12433.4,
+        "durationMs": 452.5,
+        "missing": [
+          {
+            "key": "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+            "clips": [
+              "lord-battlefield-environment-master"
+            ]
+          },
+          {
+            "key": "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+            "clips": [
+              "entrydust"
+            ]
+          },
+          {
+            "key": "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+            "clips": [
+              "battle-standard"
+            ]
+          },
+          {
+            "key": "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+            "clips": [
+              "goblin_warrior-idle"
+            ]
+          },
+          {
+            "key": "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+            "clips": [
+              "goblin_lord-idle"
+            ]
+          },
+          {
+            "key": "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+            "clips": [
+              "branoc-idle"
+            ]
+          },
+          {
+            "key": "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+            "clips": [
+              "goblin-idle"
+            ]
+          }
+        ]
+      },
+      {
+        "scene": 299,
+        "plan": 3,
+        "phase": "opening",
+        "startMs": -11469.5,
+        "durationMs": 192,
+        "missing": [
+          {
+            "key": "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+            "clips": [
+              "goblin_lord-approach"
+            ]
+          }
+        ]
+      },
+      {
+        "scene": 299,
+        "plan": 4,
+        "phase": "opening",
+        "startMs": -7589.9,
+        "durationMs": 113.5,
+        "missing": [
+          {
+            "key": "04ac74d60e3f84e75ee40250d4f237d34cf0ab5202a0f0753ee8fa0979eea0c7",
+            "clips": [
+              "goblin-approach"
+            ]
+          }
+        ]
+      },
+      {
+        "scene": 299,
+        "plan": 4,
+        "phase": "playback",
+        "startMs": -6272.4,
+        "durationMs": 28.9,
+        "missing": [
+          {
+            "key": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+            "clips": [
+              "branoc-hit"
+            ]
+          }
+        ]
+      },
+      {
+        "scene": 299,
+        "plan": 5,
+        "phase": "opening",
+        "startMs": -4989.2,
+        "durationMs": 131.5,
+        "missing": [
+          {
+            "key": "46d7d1729f80000d8bec1f23c2e394ce496f4fc54ba937075d042c0934c89aa5",
+            "clips": [
+              "goblin_warrior-approach"
+            ]
+          }
+        ]
+      },
+      {
+        "scene": 299,
+        "plan": 6,
+        "phase": "opening",
+        "startMs": 31.7,
+        "durationMs": 92.6,
+        "missing": [
+          {
+            "key": "c07a9f01e5dcf776720576dab487b2a3db1ec35fed1eaafe95937b7f5434779f",
+            "clips": [
+              "branoc-approach"
+            ]
+          }
+        ]
+      },
+      {
+        "scene": 299,
+        "plan": 7,
+        "phase": "opening",
+        "startMs": 3126.1,
+        "durationMs": 226.3,
+        "missing": [
+          {
+            "key": "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+            "clips": [
+              "goblin_lord-approach"
+            ]
+          }
+        ]
+      },
+      {
+        "scene": 299,
+        "plan": 8,
+        "phase": "opening",
+        "startMs": 7627.6,
+        "durationMs": 91.7,
+        "missing": [
+          {
+            "key": "04ac74d60e3f84e75ee40250d4f237d34cf0ab5202a0f0753ee8fa0979eea0c7",
+            "clips": [
+              "goblin-approach"
+            ]
+          }
+        ]
+      },
+      {
+        "scene": 299,
+        "plan": 9,
+        "phase": "opening",
+        "startMs": 10177,
+        "durationMs": 113.1,
+        "missing": [
+          {
+            "key": "46d7d1729f80000d8bec1f23c2e394ce496f4fc54ba937075d042c0934c89aa5",
+            "clips": [
+              "goblin_warrior-approach"
+            ]
+          }
+        ]
+      }
+    ],
+    "openings": [
+      {
+        "scene": 299,
+        "plan": 6,
+        "phase": "opening",
+        "startMs": 31.7,
+        "durationMs": 92.6,
+        "missing": [
+          {
+            "key": "c07a9f01e5dcf776720576dab487b2a3db1ec35fed1eaafe95937b7f5434779f",
+            "clips": [
+              "branoc-approach"
+            ]
+          }
+        ]
+      },
+      {
+        "scene": 299,
+        "plan": 7,
+        "phase": "opening",
+        "startMs": 3126.1,
+        "durationMs": 226.3,
+        "missing": [
+          {
+            "key": "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+            "clips": [
+              "goblin_lord-approach"
+            ]
+          }
+        ]
+      },
+      {
+        "scene": 299,
+        "plan": 8,
+        "phase": "opening",
+        "startMs": 7627.6,
+        "durationMs": 91.7,
+        "missing": [
+          {
+            "key": "04ac74d60e3f84e75ee40250d4f237d34cf0ab5202a0f0753ee8fa0979eea0c7",
+            "clips": [
+              "goblin-approach"
+            ]
+          }
+        ]
+      },
+      {
+        "scene": 299,
+        "plan": 9,
+        "phase": "opening",
+        "startMs": 10177,
+        "durationMs": 113.1,
+        "missing": [
+          {
+            "key": "46d7d1729f80000d8bec1f23c2e394ce496f4fc54ba937075d042c0934c89aa5",
+            "clips": [
+              "goblin_warrior-approach"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupHolds": [
+      {
+        "scene": 299,
+        "plan": 4,
+        "phase": "opening",
+        "startMs": -7589.9,
+        "durationMs": 113.5,
+        "missing": [
+          {
+            "key": "04ac74d60e3f84e75ee40250d4f237d34cf0ab5202a0f0753ee8fa0979eea0c7",
+            "clips": [
+              "goblin-approach"
+            ]
+          }
+        ]
+      },
+      {
+        "scene": 299,
+        "plan": 4,
+        "phase": "playback",
+        "startMs": -6272.4,
+        "durationMs": 28.9,
+        "missing": [
+          {
+            "key": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+            "clips": [
+              "branoc-hit"
+            ]
+          }
+        ]
+      }
+    ],
+    "afterInputHolds": [
+      {
+        "scene": 299,
+        "plan": 6,
+        "phase": "opening",
+        "startMs": 31.7,
+        "durationMs": 92.6,
+        "missing": [
+          {
+            "key": "c07a9f01e5dcf776720576dab487b2a3db1ec35fed1eaafe95937b7f5434779f",
+            "clips": [
+              "branoc-approach"
+            ]
+          }
+        ]
+      },
+      {
+        "scene": 299,
+        "plan": 7,
+        "phase": "opening",
+        "startMs": 3126.1,
+        "durationMs": 226.3,
+        "missing": [
+          {
+            "key": "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+            "clips": [
+              "goblin_lord-approach"
+            ]
+          }
+        ]
+      },
+      {
+        "scene": 299,
+        "plan": 8,
+        "phase": "opening",
+        "startMs": 7627.6,
+        "durationMs": 91.7,
+        "missing": [
+          {
+            "key": "04ac74d60e3f84e75ee40250d4f237d34cf0ab5202a0f0753ee8fa0979eea0c7",
+            "clips": [
+              "goblin-approach"
+            ]
+          }
+        ]
+      },
+      {
+        "scene": 299,
+        "plan": 9,
+        "phase": "opening",
+        "startMs": 10177,
+        "durationMs": 113.1,
+        "missing": [
+          {
+            "key": "46d7d1729f80000d8bec1f23c2e394ce496f4fc54ba937075d042c0934c89aa5",
+            "clips": [
+              "goblin_warrior-approach"
+            ]
+          }
+        ]
+      }
+    ],
+    "leaseBalance": {
+      "open": 7,
+      "negative": 0,
+      "outstanding": 14
+    },
+    "readinessMissesFullScene": 1,
+    "longTasks": [],
+    "presentation": {
+      "firstPoseMs": 124.4,
+      "completionMs": 14275.6,
+      "frameSamples": 856,
+      "frameP50Ms": 16.7,
+      "frameP95Ms": 16.7,
+      "frameMaxMs": 16.8,
+      "fallbacks": 0,
+      "dropped": 0,
+      "resourceOmitted": 0,
+      "selectionOmitted": 0,
+      "omittedCandidates": 0
+    },
+    "ownership": null,
+    "eventCounts": {
+      "queue-lease-acquire": 11808,
+      "queue-lease-release": 11808,
+      "queue-request": 17,
+      "queue-priority": 11807,
+      "hold-start": 4,
+      "queue-admitted": 16,
+      "admission-memory": 16,
+      "queue-reservation": 16,
+      "queue-wait": 4,
+      "image-request": 16,
+      "image-fetch-start": 16,
+      "image-lease-acquire": 16,
+      "image-fetch-end": 16,
+      "image-verify-start": 16,
+      "image-verify-end": 16,
+      "image-decode-start": 16,
+      "image-decode-end": 16,
+      "image-ready": 16,
+      "queue-temporary-release": 16,
+      "queue-load-settled": 16,
+      "queue-eviction-request": 16,
+      "queue-drop": 17,
+      "image-lease-release": 16,
+      "image-drop": 16,
+      "queue-reservation-release": 16,
+      "queue-eviction-complete": 16,
+      "queue-wait-end": 4,
+      "hold-end": 4,
+      "playback-start": 4,
+      "plan-resource": 47,
+      "first-use": 47,
+      "selection-decision": 11,
+      "memory-high-water": 1
+    }
+  },
+  "after": {
+    "browser": "153.0.8010.12",
+    "seed": 431,
+    "viewport": [
+      1280,
+      720
+    ],
+    "accepted": [
+      true
+    ],
+    "knownMs": -7189.1,
+    "hit": {
+      "key": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+      "firstUseMs": 1200,
+      "nominalEligibleMs": -6643.6,
+      "firstEligibleInvocation": 27,
+      "firstEligibleObservedMs": -6640,
+      "firstSelectionInvocation": 27,
+      "selectedMs": -6640,
+      "selectionReason": "bypass",
+      "exceptionConsumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+      "preview": {
+        "fits": true,
+        "required": 208158144,
+        "available": 350665021,
+        "additional": 21952253,
+        "reclaimable": 234427989,
+        "charged": 420633880,
+        "budget": 536870912
+      },
+      "selectionQueueStates": {
+        "ready": 14
+      },
+      "reconstructedActiveWorkers": 0,
+      "selectionQueueCharged": 420633880,
+      "requestMs": -6639.9,
+      "admittedMs": -6639.8,
+      "readyMs": -6584.6,
+      "deadlineMs": -5893.6,
+      "firstUseObservedMs": -5889.9,
+      "requestLeadMs": 746.3,
+      "readyLeadMs": 691,
+      "holds": []
+    },
+    "exceptions": {
+      "invocations": 78,
+      "maxAttempts": 1,
+      "attempts": 51,
+      "rejections": 0,
+      "normalConsumed": 0,
+      "rows": [
+        {
+          "id": 0,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 1,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 2,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 3,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 4,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 5,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 6,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 7,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 8,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 9,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 10,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 11,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 12,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 13,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 14,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 15,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 16,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 17,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 18,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 19,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 20,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 21,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 22,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 23,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 24,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 25,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 26,
+          "attempts": 0,
+          "normalConsumed": 0,
+          "consumer": null,
+          "rejected": 0
+        },
+        {
+          "id": 27,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 28,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 29,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 30,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 31,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 32,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 33,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 34,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 35,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 36,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 37,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 38,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 39,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 40,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 41,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 42,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 43,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 44,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 45,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 46,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 47,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 48,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 49,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 50,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 51,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 52,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 53,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 54,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 55,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 56,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 57,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 58,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 59,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 60,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 61,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 62,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 63,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 64,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 65,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 66,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 67,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 68,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 69,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 70,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 71,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "1a20db232cd66023e60fca4db1fff2d02d79dd7b570f293313af90ce2521cb0a",
+          "rejected": 0
+        },
+        {
+          "id": 72,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "2a2ea7728f2dfac0ce0af3168ae532a9be7ba40660753cefd02459f4ed6e3f66",
+          "rejected": 0
+        },
+        {
+          "id": 73,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "2a2ea7728f2dfac0ce0af3168ae532a9be7ba40660753cefd02459f4ed6e3f66",
+          "rejected": 0
+        },
+        {
+          "id": 74,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "2a2ea7728f2dfac0ce0af3168ae532a9be7ba40660753cefd02459f4ed6e3f66",
+          "rejected": 0
+        },
+        {
+          "id": 75,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "2a2ea7728f2dfac0ce0af3168ae532a9be7ba40660753cefd02459f4ed6e3f66",
+          "rejected": 0
+        },
+        {
+          "id": 76,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "2a2ea7728f2dfac0ce0af3168ae532a9be7ba40660753cefd02459f4ed6e3f66",
+          "rejected": 0
+        },
+        {
+          "id": 77,
+          "attempts": 1,
+          "normalConsumed": 0,
+          "consumer": "2a2ea7728f2dfac0ce0af3168ae532a9be7ba40660753cefd02459f4ed6e3f66",
+          "rejected": 0
+        }
+      ]
+    },
+    "churnFullScene": {
+      "requests": 37,
+      "imagePreparations": 36,
+      "repeatedRequests": 11,
+      "completedReloads": 10,
+      "evictions": 18,
+      "memoryWaits": 0,
+      "workerWaits": 9,
+      "behindHeadWaits": 7,
+      "queuedCancellations": 1,
+      "activeCancellations": 0,
+      "cancelledWork": 0,
+      "loadFailures": 0
+    },
+    "churnAfterInput": {
+      "requests": 17,
+      "imagePreparations": 16,
+      "repeatedRequests": 1,
+      "completedReloads": 0,
+      "evictions": 16,
+      "memoryWaits": 0,
+      "workerWaits": 3,
+      "behindHeadWaits": 1,
+      "queuedCancellations": 1,
+      "activeCancellations": 0,
+      "cancelledWork": 0,
+      "loadFailures": 0
+    },
+    "readinessMisses": 0,
+    "memory": {
+      "peak": 534048661,
+      "budget": 536870912,
+      "headroom": 2822251,
+      "retainedFrames": 0,
+      "unmapped": 0,
+      "resident": 498996079,
+      "temporary": 35052582
+    },
+    "invalidEvictions": [],
+    "overBudget": [],
+    "holds": [
+      {
+        "scene": 287,
+        "phase": "startup",
+        "startMs": -11952.8,
+        "durationMs": 403.4,
+        "missing": [
+          {
+            "key": "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+            "clips": [
+              "lord-battlefield-environment-master"
+            ]
+          },
+          {
+            "key": "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+            "clips": [
+              "entrydust"
+            ]
+          },
+          {
+            "key": "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+            "clips": [
+              "battle-standard"
+            ]
+          },
+          {
+            "key": "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+            "clips": [
+              "goblin_warrior-idle"
+            ]
+          },
+          {
+            "key": "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+            "clips": [
+              "goblin_lord-idle"
+            ]
+          },
+          {
+            "key": "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+            "clips": [
+              "branoc-idle"
+            ]
+          },
+          {
+            "key": "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+            "clips": [
+              "goblin-idle"
+            ]
+          }
+        ]
+      },
+      {
+        "scene": 287,
+        "plan": 3,
+        "phase": "opening",
+        "startMs": -11038,
+        "durationMs": 159.2,
+        "missing": [
+          {
+            "key": "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+            "clips": [
+              "goblin_lord-approach"
+            ]
+          }
+        ]
+      },
+      {
+        "scene": 287,
+        "plan": 4,
+        "phase": "opening",
+        "startMs": -7188.9,
+        "durationMs": 95.2,
+        "missing": [
+          {
+            "key": "04ac74d60e3f84e75ee40250d4f237d34cf0ab5202a0f0753ee8fa0979eea0c7",
+            "clips": [
+              "goblin-approach"
+            ]
+          }
+        ]
+      },
+      {
+        "scene": 287,
+        "plan": 5,
+        "phase": "opening",
+        "startMs": -4639.2,
+        "durationMs": 107.7,
+        "missing": [
+          {
+            "key": "46d7d1729f80000d8bec1f23c2e394ce496f4fc54ba937075d042c0934c89aa5",
+            "clips": [
+              "goblin_warrior-approach"
+            ]
+          }
+        ]
+      },
+      {
+        "scene": 287,
+        "plan": 6,
+        "phase": "opening",
+        "startMs": 29.7,
+        "durationMs": 92.3,
+        "missing": [
+          {
+            "key": "c07a9f01e5dcf776720576dab487b2a3db1ec35fed1eaafe95937b7f5434779f",
+            "clips": [
+              "branoc-approach"
+            ]
+          }
+        ]
+      },
+      {
+        "scene": 287,
+        "plan": 7,
+        "phase": "opening",
+        "startMs": 3126.7,
+        "durationMs": 258.9,
+        "missing": [
+          {
+            "key": "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+            "clips": [
+              "goblin_lord-approach"
+            ]
+          }
+        ]
+      },
+      {
+        "scene": 287,
+        "plan": 8,
+        "phase": "opening",
+        "startMs": 7660.5,
+        "durationMs": 104.8,
+        "missing": [
+          {
+            "key": "04ac74d60e3f84e75ee40250d4f237d34cf0ab5202a0f0753ee8fa0979eea0c7",
+            "clips": [
+              "goblin-approach"
+            ]
+          }
+        ]
+      },
+      {
+        "scene": 287,
+        "plan": 9,
+        "phase": "opening",
+        "startMs": 10228.4,
+        "durationMs": 131.9,
+        "missing": [
+          {
+            "key": "46d7d1729f80000d8bec1f23c2e394ce496f4fc54ba937075d042c0934c89aa5",
+            "clips": [
+              "goblin_warrior-approach"
+            ]
+          }
+        ]
+      }
+    ],
+    "openings": [
+      {
+        "scene": 287,
+        "plan": 6,
+        "phase": "opening",
+        "startMs": 29.7,
+        "durationMs": 92.3,
+        "missing": [
+          {
+            "key": "c07a9f01e5dcf776720576dab487b2a3db1ec35fed1eaafe95937b7f5434779f",
+            "clips": [
+              "branoc-approach"
+            ]
+          }
+        ]
+      },
+      {
+        "scene": 287,
+        "plan": 7,
+        "phase": "opening",
+        "startMs": 3126.7,
+        "durationMs": 258.9,
+        "missing": [
+          {
+            "key": "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+            "clips": [
+              "goblin_lord-approach"
+            ]
+          }
+        ]
+      },
+      {
+        "scene": 287,
+        "plan": 8,
+        "phase": "opening",
+        "startMs": 7660.5,
+        "durationMs": 104.8,
+        "missing": [
+          {
+            "key": "04ac74d60e3f84e75ee40250d4f237d34cf0ab5202a0f0753ee8fa0979eea0c7",
+            "clips": [
+              "goblin-approach"
+            ]
+          }
+        ]
+      },
+      {
+        "scene": 287,
+        "plan": 9,
+        "phase": "opening",
+        "startMs": 10228.4,
+        "durationMs": 131.9,
+        "missing": [
+          {
+            "key": "46d7d1729f80000d8bec1f23c2e394ce496f4fc54ba937075d042c0934c89aa5",
+            "clips": [
+              "goblin_warrior-approach"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupHolds": [
+      {
+        "scene": 287,
+        "plan": 4,
+        "phase": "opening",
+        "startMs": -7188.9,
+        "durationMs": 95.2,
+        "missing": [
+          {
+            "key": "04ac74d60e3f84e75ee40250d4f237d34cf0ab5202a0f0753ee8fa0979eea0c7",
+            "clips": [
+              "goblin-approach"
+            ]
+          }
+        ]
+      }
+    ],
+    "afterInputHolds": [
+      {
+        "scene": 287,
+        "plan": 6,
+        "phase": "opening",
+        "startMs": 29.7,
+        "durationMs": 92.3,
+        "missing": [
+          {
+            "key": "c07a9f01e5dcf776720576dab487b2a3db1ec35fed1eaafe95937b7f5434779f",
+            "clips": [
+              "branoc-approach"
+            ]
+          }
+        ]
+      },
+      {
+        "scene": 287,
+        "plan": 7,
+        "phase": "opening",
+        "startMs": 3126.7,
+        "durationMs": 258.9,
+        "missing": [
+          {
+            "key": "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+            "clips": [
+              "goblin_lord-approach"
+            ]
+          }
+        ]
+      },
+      {
+        "scene": 287,
+        "plan": 8,
+        "phase": "opening",
+        "startMs": 7660.5,
+        "durationMs": 104.8,
+        "missing": [
+          {
+            "key": "04ac74d60e3f84e75ee40250d4f237d34cf0ab5202a0f0753ee8fa0979eea0c7",
+            "clips": [
+              "goblin-approach"
+            ]
+          }
+        ]
+      },
+      {
+        "scene": 287,
+        "plan": 9,
+        "phase": "opening",
+        "startMs": 10228.4,
+        "durationMs": 131.9,
+        "missing": [
+          {
+            "key": "46d7d1729f80000d8bec1f23c2e394ce496f4fc54ba937075d042c0934c89aa5",
+            "clips": [
+              "goblin_warrior-approach"
+            ]
+          }
+        ]
+      }
+    ],
+    "leaseBalance": {
+      "open": 7,
+      "negative": 0,
+      "outstanding": 14
+    },
+    "readinessMissesFullScene": 0,
+    "longTasks": [],
+    "presentation": {
+      "firstPoseMs": 122.1,
+      "completionMs": 14342.1,
+      "frameSamples": 857,
+      "frameP50Ms": 16.7,
+      "frameP95Ms": 16.8,
+      "frameMaxMs": 66.6,
+      "fallbacks": 0,
+      "dropped": 0,
+      "resourceOmitted": 0,
+      "selectionOmitted": 0,
+      "omittedCandidates": 0
+    },
+    "ownership": {
+      "ready": [],
+      "tracked": 0,
+      "disposed": [
+        {
+          "id": 0,
+          "closed": true,
+          "active": 0,
+          "bytes": 0,
+          "entries": 0
+        },
+        {
+          "id": 1,
+          "closed": true,
+          "active": 0,
+          "bytes": 0,
+          "entries": 0
+        }
+      ],
+      "errors": [
+        "ready: Error: page.evaluate: TypeError: ref is not a function\n    at eval (eval at evaluate (:311:30), <anonymous>:6:17)\n    at Array.map (<anonymous>)\n    at eval (eval at evaluate (:311:30), <anonymous>:5:50)\n    at UtilityScript.evaluate (<anonymous>:313:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)"
+      ],
+      "scope": "Weak test handles; disposal runs only after the measured action."
+    },
+    "eventCounts": {
+      "queue-lease-acquire": 11796,
+      "queue-lease-release": 11796,
+      "queue-request": 17,
+      "queue-priority": 11793,
+      "hold-start": 4,
+      "queue-admitted": 16,
+      "admission-memory": 16,
+      "queue-reservation": 16,
+      "queue-wait": 4,
+      "image-request": 16,
+      "image-fetch-start": 16,
+      "image-lease-acquire": 16,
+      "image-fetch-end": 16,
+      "image-verify-start": 16,
+      "image-verify-end": 16,
+      "image-decode-start": 16,
+      "image-decode-end": 16,
+      "image-ready": 16,
+      "queue-temporary-release": 16,
+      "queue-load-settled": 16,
+      "queue-eviction-request": 16,
+      "queue-drop": 17,
+      "image-lease-release": 16,
+      "image-drop": 16,
+      "queue-reservation-release": 16,
+      "queue-eviction-complete": 16,
+      "queue-wait-end": 4,
+      "hold-end": 4,
+      "playback-start": 4,
+      "plan-resource": 47,
+      "first-use": 47,
+      "selection-decision": 11,
+      "memory-high-water": 1
+    }
+  },
+  "limitations": [
+    "One action per implementation; elapsed timing is not a repeatability qualification.",
+    "Logical reservations are not physical process, GPU, JS or Wasm measurements.",
+    "Queue counts are scoped to the traced scene; after-input counts cover input through recorded ready time.",
+    "Ownership is sampled after playback and disposal is tested after the measured trace; weak handles do not retain scenes."
+  ]
+}

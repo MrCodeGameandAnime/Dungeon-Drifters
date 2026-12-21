@@ -36,12 +36,13 @@ export function selectPresentationUses(uses,visible,{policy,budget,origin,elapse
     const before=imminentSeen;
     const near=n.first>=elapsed && n.first-elapsed<=750;
     const firstImminent=policy==="deadline" && near && !imminentSeen;
-    if (firstImminent) {imminentSeen=true;if (invocation) firstKey=n.key;}
     if (policy!=="full" && bytes+n.bytes>softLimit) {
       if (!firstImminent) {
         if (invocation) record(n,before,near,false,true,"soft-skip");
         continue;
       }
+      imminentSeen=true;
+      if (invocation) firstKey=n.key;
       const room=queue.preparationRoom([...selected,n]);
       decision={key:n.key,first:n.first,elapsed,deadline:origin+n.first,leadMs:n.first-elapsed,
         selectedBytes:bytes,candidateBytes:n.bytes,room,reason:room.fits?"bypass":"hard-budget"};
@@ -51,7 +52,7 @@ export function selectPresentationUses(uses,visible,{policy,budget,origin,elapse
       }
       if (invocation) record(n,before,near,true,true,"bypass",room);
     } else if (invocation) {
-      record(n,before,near,firstImminent,false,"normal");
+      record(n,before,near,false,false,"normal");
     }
     selected.push({...n,priority:policy==="full" ? 0 : policy==="deadline" && near ? 1 : 2,
       deadline:policy==="deadline" ? origin+n.first : Infinity});

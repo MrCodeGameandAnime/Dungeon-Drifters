@@ -1,0 +1,170 @@
+{
+  "schema": 1,
+  "traceSha256": "1bd7a0e45815de1417045b28f62a99d4ce0f55ea17f106037b967a1d14da39d3",
+  "scene": 287,
+  "base": [
+    {
+      "clip": "battle-standard",
+      "key": "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea"
+    },
+    {
+      "clip": "branoc-idle",
+      "key": "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6"
+    },
+    {
+      "clip": "entrydust",
+      "key": "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80"
+    },
+    {
+      "clip": "goblin-idle",
+      "key": "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc"
+    },
+    {
+      "clip": "goblin_lord-idle",
+      "key": "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407"
+    },
+    {
+      "clip": "goblin_warrior-idle",
+      "key": "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662"
+    },
+    {
+      "clip": "lord-battlefield-environment-master",
+      "key": "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4"
+    }
+  ],
+  "live": [
+    {
+      "key": "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+      "leases": [
+        {
+          "key": "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+          "request": 1,
+          "priority": 0,
+          "state": "ready"
+        },
+        {
+          "key": "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+          "request": 1,
+          "priority": 0,
+          "state": "ready"
+        }
+      ]
+    },
+    {
+      "key": "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+      "leases": [
+        {
+          "key": "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+          "request": 3,
+          "priority": 0,
+          "state": "ready"
+        },
+        {
+          "key": "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+          "request": 3,
+          "priority": 0,
+          "state": "ready"
+        }
+      ]
+    },
+    {
+      "key": "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+      "leases": [
+        {
+          "key": "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+          "request": 5,
+          "priority": 0,
+          "state": "ready"
+        },
+        {
+          "key": "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+          "request": 5,
+          "priority": 0,
+          "state": "ready"
+        }
+      ]
+    },
+    {
+      "key": "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+      "leases": [
+        {
+          "key": "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+          "request": 7,
+          "priority": 0,
+          "state": "ready"
+        },
+        {
+          "key": "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+          "request": 7,
+          "priority": 0,
+          "state": "ready"
+        }
+      ]
+    },
+    {
+      "key": "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+      "leases": [
+        {
+          "key": "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+          "request": 9,
+          "priority": 0,
+          "state": "ready"
+        },
+        {
+          "key": "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+          "request": 9,
+          "priority": 0,
+          "state": "ready"
+        }
+      ]
+    },
+    {
+      "key": "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+      "leases": [
+        {
+          "key": "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+          "request": 11,
+          "priority": 0,
+          "state": "ready"
+        },
+        {
+          "key": "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+          "request": 11,
+          "priority": 0,
+          "state": "ready"
+        }
+      ]
+    },
+    {
+      "key": "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+      "leases": [
+        {
+          "key": "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+          "request": 13,
+          "priority": 0,
+          "state": "ready"
+        },
+        {
+          "key": "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+          "request": 13,
+          "priority": 0,
+          "state": "ready"
+        }
+      ]
+    }
+  ],
+  "accounting": {
+    "residentBytes": 477588569,
+    "temporaryBytes": 0,
+    "frameBytes": 0,
+    "active": 0,
+    "queued": 0,
+    "lastTotal": 477588569,
+    "reconciles": true
+  },
+  "errors": [],
+  "unexpected": [],
+  "missing": [],
+  "match": true,
+  "limitation": "Reconstructed trace leases compared with an offline idle plan under the inferred unchanged roster. This is not a direct DOM/readiness snapshot; the live ready-state observer failed."
+}

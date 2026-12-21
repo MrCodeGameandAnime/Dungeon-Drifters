@@ -59,7 +59,7 @@ test("an increased hard budget can retain the exact original absolute soft gate"
   uses[0].bytes--;assert.deepEqual(select(512*MiB).selected.map(n=>n.key),["visible","next"]);
 });
 
-test("only the earliest imminent use may cross the soft gate",()=>{
+test("only the earliest imminent use requiring an exception may cross the soft gate",()=>{
   const queue=new DeadlineQueue({budget:100,load:async key=>key});
   const uses=[use("visible",60,0),use("first",25,200,10),use("second",10,300)];
   const result=choose(queue,uses);
@@ -69,8 +69,9 @@ test("only the earliest imminent use may cross the soft gate",()=>{
   assert.deepEqual(choose(queue,uses,"visible").selected.map(n=>n.key),["visible","second"]);
   assert.deepEqual(choose(queue,[use("visible",60,0),use("first",25,751)]).selected.map(n=>n.key),["visible"]);
   const earlierFits=choose(queue,[use("visible",60,0),use("first",10,100),use("second",15,200)]);
-  assert.deepEqual(earlierFits.selected.map(n=>n.key),["visible","first"]);
-  assert.equal(earlierFits.decision,null);queue.dispose();
+  assert.deepEqual(earlierFits.selected.map(n=>n.key),["visible","first","second"]);
+  assert.equal(earlierFits.decision.key,"second");assert.equal(earlierFits.decision.reason,"bypass");
+  assert.equal(earlierFits.decision.room.required,85);queue.dispose();
 });
 
 test("hard budget includes outgoing leases and temporary work without eviction",async()=>{
