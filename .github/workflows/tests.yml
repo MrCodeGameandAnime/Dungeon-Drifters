@@ -17,6 +17,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  resource-pipeline:
+    name: Resource Pipeline
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - name: Run independent resource pipeline and game adapter contracts
+        run: node --test root/tests_resource_pipeline/*.test.mjs root/tests_graphics/resource_adapter.test.mjs root/tests_graphics/batch_projection.test.mjs root/tests_graphics/r4_selection_ownership.test.mjs
+
   tests:
     name: Tests
     runs-on: ubuntu-latest

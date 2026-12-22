@@ -315,9 +315,12 @@ def browser_site(run, site):
     if not (candidate / "presentation-proof/manifest.json").is_file():
         raise Incomplete("Built browser site with presentation proof is missing; supply --site")
     for name in ("presentation_client.mjs", "presentation_delivery.mjs", "presentation_wasm.mjs",
-                 "deadline_schedule.mjs", "verified_images.mjs", "battle.mjs"):
+                 "deadline_schedule.mjs", "verified_images.mjs", "battle.mjs", "batch_projection.mjs"):
         if sha(candidate / "woodland" / name) != sha(ROOT / "web/play/woodland" / name):
             raise ValueError("Browser site does not match source: " + name)
+    for name in ("deadline_queue.mjs", "verified_images.mjs", "select_resource_uses.mjs", "batch_preparation.mjs"):
+        if sha(candidate / "resources" / name) != sha(ROOT / "web/play/resources" / name):
+            raise ValueError("Browser resource pipeline does not match source: " + name)
     manifest = json.loads((candidate / "presentation-proof/manifest.json").read_text(encoding="utf-8"))
     for name, expected in manifest["files"].items():
         if sha(candidate / "presentation-proof" / name) != expected:
@@ -340,7 +343,9 @@ def export_browser(args):
             raise MeasuredFailure("Incomplete browser arms or fault checks")
     evidence["artifacts"] = {name: sha(site / "woodland" / name) for name in
         ("presentation_client.mjs", "presentation_delivery.mjs", "presentation_wasm.mjs",
-         "deadline_schedule.mjs", "verified_images.mjs", "battle.mjs")}
+         "deadline_schedule.mjs", "verified_images.mjs", "battle.mjs", "batch_projection.mjs")}
+    evidence["artifacts"].update({"resources/" + name: sha(site / "resources" / name) for name in
+        ("deadline_queue.mjs", "verified_images.mjs", "select_resource_uses.mjs", "batch_preparation.mjs")})
     write(args.out, evidence)
     print("DD_R4|BROWSER_EXPORT|PASS")
 

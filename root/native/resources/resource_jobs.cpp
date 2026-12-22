@@ -1,3 +1,4 @@
+// Platform resource backend; independent of game presentation.
 #include "resource_jobs.hpp"
 
 #include <SDL3/SDL.h>

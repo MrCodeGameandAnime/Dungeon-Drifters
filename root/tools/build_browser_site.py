@@ -195,8 +195,10 @@ def build_site(source_root, output_root, shell_root=None, bridge_path=None):
     woodland_modules = (
         "catalog.mjs", "projection.mjs", "scene.mjs", "presentation_client.mjs",
         "presentation_delivery.mjs", "presentation_wasm.mjs", "deadline_schedule.mjs", "verified_images.mjs",
-        "battle.mjs", "woodland.css",
+        "battle.mjs", "batch_projection.mjs", "woodland.css",
     )
+    resource_modules = ("deadline_queue.mjs", "verified_images.mjs", "select_resource_uses.mjs", "batch_preparation.mjs")
+    resources = shell_root / "resources"
     catalog = json.loads((woodland / "catalog.json").read_text(encoding="utf-8"))
     _resolve_environment_scenes(catalog, asset_root / "environments")
     woodland_art = tuple(dict.fromkeys(entry["path"] for entry in catalog["clips"].values()))
@@ -209,6 +211,7 @@ def build_site(source_root, output_root, shell_root=None, bridge_path=None):
 
     required = (
         *(woodland / name for name in woodland_modules),
+        *(resources / name for name in resource_modules),
         *(asset_root / path for path in woodland_art),
         shell_root / "index.html",
         shell_root / "styles.css",
@@ -280,6 +283,8 @@ def build_site(source_root, output_root, shell_root=None, bridge_path=None):
     )
     for name in woodland_modules:
         _copy(woodland / name, output_root / "woodland" / name)
+    for name in resource_modules:
+        _copy(resources / name, output_root / "resources" / name)
     for path in woodland_art:
         _copy(asset_root / path, output_root / "assets" / "woodland" / path)
 

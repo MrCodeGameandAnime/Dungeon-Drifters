@@ -1,15 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {DeadlineQueue,firstUseNeeds} from "../web/play/woodland/deadline_schedule.mjs";
-import {selectPresentationUses} from "../web/play/woodland/presentation_delivery.mjs";
+import {DeadlineQueue} from "../web/play/resources/deadline_queue.mjs";
+import {selectResourceUses as selectPresentationUses} from "../web/play/resources/select_resource_uses.mjs";
 
-test("first-use scheduling preserves sub-frame evaluator boundaries",()=>{
-  const plan={duration:500,clipUses:()=>[{clip:"scene",firstMs:0},{clip:"flash",firstMs:7}]};
-  assert.deepEqual(firstUseNeeds(plan,()=>8,100,2),[
-    {key:"scene",bytes:8,priority:0,deadline:100},
-    {key:"flash",bytes:8,priority:1,deadline:103.5}]);
-  assert.throws(()=>firstUseNeeds(plan,()=>8,100,0),/horizon/);
-});
 
 test("cancelled publication cannot invalidate another consumer or exceed budget",async()=>{
   const pending=new Map(), freed=[];

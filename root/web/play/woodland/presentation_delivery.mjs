@@ -3,6 +3,8 @@ import {createScene} from "./scene.mjs";
 import {createPacketPainter,createPresentationScene,loadPresentation} from "./presentation_wasm.mjs";
 import {DeadlineQueue,firstUseNeeds} from "./deadline_schedule.mjs";
 import {VerifiedImages} from "./verified_images.mjs";
+import {BatchPreparation} from "../resources/batch_preparation.mjs";
+import {projectBatch,sameResourceUses} from "./batch_projection.mjs";
 
 const MiB=1024*1024;
 const defaultResourceBudget=256*MiB;
@@ -10,57 +12,8 @@ const selectionLimit=defaultResourceBudget*.72;
 const now=()=>performance.now();
 let shared;
 
-// The visible set is mandatory. Only the first imminent future use can cross
-// the soft gate, and only when the queue can reserve the complete working set.
-export function selectPresentationUses(uses,visible,{policy,budget,origin,elapsed,queue,softLimit=budget*.72,
-  observer=null,context=null}) {
-  const selected=[];let bytes=0,imminentSeen=false,decision=null,firstKey=null;
-  for (const n of uses) if (visible.has(n.key)) {
-    selected.push({...n,priority:0,deadline:origin+elapsed});bytes+=n.bytes;
-  }
-  const invocation=observer?.begin({context,policy,budget,softLimit,origin,elapsed},uses,visible,queue,bytes);
-  const record=invocation ? (n,before,near,first,over,reason,room=null)=>observer.candidate(invocation,{
-    key:n.key,first:n.first,deadline:origin+n.first,lead:n.first-elapsed,bytes:n.bytes,
-    visible:visible.has(n.key),near,markerBefore:before,markerAfter:imminentSeen,
-    firstKey,consumedMarker:first,softExceeded:over,exceptionUsed:reason==="bypass",
-    selectedBytesBefore:bytes,reason,room}) : null;
-  if (bytes>budget) {
-    if (invocation) observer.end(invocation,bytes);
-    return {selected,bytes,decision};
-  }
-  for (const n of uses) {
-    if (visible.has(n.key)) {
-      if (invocation) record(n,imminentSeen,false,false,null,"mandatory-visible");
-      continue;
-    }
-    const before=imminentSeen;
-    const near=n.first>=elapsed && n.first-elapsed<=750;
-    const firstImminent=policy==="deadline" && near && !imminentSeen;
-    if (policy!=="full" && bytes+n.bytes>softLimit) {
-      if (!firstImminent) {
-        if (invocation) record(n,before,near,false,true,"soft-skip");
-        continue;
-      }
-      imminentSeen=true;
-      if (invocation) firstKey=n.key;
-      const room=queue.preparationRoom([...selected,n]);
-      decision={key:n.key,first:n.first,elapsed,deadline:origin+n.first,leadMs:n.first-elapsed,
-        selectedBytes:bytes,candidateBytes:n.bytes,room,reason:room.fits?"bypass":"hard-budget"};
-      if (!room.fits) {
-        if (invocation) record(n,before,near,true,true,"hard-budget",room);
-        continue;
-      }
-      if (invocation) record(n,before,near,true,true,"bypass",room);
-    } else if (invocation) {
-      record(n,before,near,false,false,"normal");
-    }
-    selected.push({...n,priority:policy==="full" ? 0 : policy==="deadline" && near ? 1 : 2,
-      deadline:policy==="deadline" ? origin+n.first : Infinity});
-    bytes+=n.bytes;
-  }
-  if (invocation) observer.end(invocation,bytes);
-  return {selected,bytes,decision};
-}
+import {selectResourceUses as selectPresentationUses} from "../resources/select_resource_uses.mjs";
+export {selectResourceUses as selectPresentationUses} from "../resources/select_resource_uses.mjs";
 
 function retainRuntime() {
   if (!shared) {
@@ -108,7 +61,7 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{},
   let runtime,painter,queue,pool,base,legacy,operation,idleControl,raf=0,disposed=false,epoch=0,started=0,reconciling=false;
   let roster=actors.map(a=>({...a,alive:a.alive??true})), held=new Map(), pins=new Map(), published=new Map();
   let snapshots=[],snapshotBytes=0;
-  let resources=new Map(), clips=new Map(), baseUses, starting, failing;
+  let resources=new Map(), clips=new Map(), baseUses, starting, failing, batch, preparation, batchEpoch=0;
   const sceneTrace=trace.resource?.("scene-create",{sceneId,policy});
   let diagnosticPeak=0,diagnosticVisible=new Set(),planSerial=0,lastDecision=null;
   function memorySnapshot() {
@@ -162,11 +115,13 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{},
     return 4*w*h+2*runtime.assets[key].encoded_bytes+65536;
   };
   function release(map) {for (const item of map.values()) item.lease.release();map.clear();}
+  function invalidateBatch() {batchEpoch++;batch=null;preparation?.clear();}
   function releaseSnapshots() {
     for (const release of snapshots) release();
     snapshots=[];snapshotBytes=0;
   }
   function destroyDelivery() {
+    invalidateBatch();
     cancelAnimationFrame(raf); operation?.abort(); idleControl?.abort();
     release(held);release(pins);queue?.dispose();pool?.dispose();painter?.dispose();releaseSnapshots();base?.dispose();
     ownership.release();
@@ -373,6 +328,7 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{},
             }
             value.lease.release();
           }});
+        preparation=new BatchPreparation(queue);
         painter=createPacketPainter(viewport,runtime);
         resetBase();started=now();
         if (!await present(base,baseUses,0,0,started,lifetime.signal,{phase:"startup"})) return;
@@ -382,6 +338,14 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{},
       } catch (error) {if (!disposed) await fallback(error);}
     })();
     return starting;
+  }
+  async function prepareBatch(events) {
+    invalidateBatch();
+    const version=batchEpoch;
+    await start();
+    if (disposed || legacy || version!==batchEpoch || policy!=="deadline" || !queue || !runtime) return;
+    const rows=projectBatch(events,event=>runtime.createPlan(input(event)),usePlan);
+    if (rows) batch={rows,index:0};
   }
   async function play(event,feedback,signal,reduced) {
     await start();
@@ -395,6 +359,7 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{},
     const op=new AbortController(), token=++epoch;
     operation=op;
     const abort=()=>op.abort(); signal.addEventListener("abort",abort,{once:true});
+    const currentBatch=batch;
     let plan, delivered=0, terminal=["victory","defeat"].includes(event.event_type);
     const planId=diagnostic?++planSerial:0;
     const firstUses=diagnostic?new Set():null;
@@ -408,7 +373,18 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{},
     try {
       const before=now();plan=runtime.createPlan(input(event));
       const uses=usePlan(plan);trace({type:"wasm-plan",start:before,end:now()});
+      const row=batch?.rows[batch.index];
+      if (batch && (!row || row.event!==event || !sameResourceUses(row.uses,uses))) invalidateBatch();
       if (!await present(plan,uses,0,0,origin,op.signal,{phase:"opening",plan:planId})) return;
+      if (disposed || op.signal.aborted || token!==epoch) return;
+      if (batch) {
+        preparation.clear();
+        batch.index++;
+        // The next event has no playback origin yet. Only its opening resources
+        // are eligible for bounded, low-priority preparation.
+        const next=batch.rows[batch.index];
+        if (next) preparation.stage(next.uses.filter(n=>n.first===0),{softLimit:selectionLimit});
+      }
       trace({type:"first-pose",sceneId});
       origin=now();pauseTime=0;pausedAt=document.hidden?origin:null;
       if (diagnostic) {
@@ -443,16 +419,19 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{},
         }
       }
     } finally {
+      if (currentBatch && batch===currentBatch && (op.signal.aborted || signal.aborted || disposed ||
+          token!==epoch || batch?.index===batch?.rows.length)) invalidateBatch();
       plan?.dispose();signal.removeEventListener("abort",abort);document.removeEventListener("visibilitychange",visibility);
       if (operation===op) {operation=null;if (!disposed && !legacy && (!terminal || op.signal.aborted || token!==epoch)) idle();}
     }
   }
-  return {start,play,
+  return {start,play,prepareBatch,cancelBatch:invalidateBatch,
     clear() {
-      epoch++;operation?.abort();
+      invalidateBatch();epoch++;operation?.abort();
       if (legacy) legacy.clear();else if (!disposed && base && !operation) idle();
     },
     async reconcile(current) {
+      invalidateBatch();
       const alive=new Map(current.map(a=>[a.instance_id,a.alive]));
       roster=roster.map(a=>({...a,alive:alive.get(a.instance_id)??a.alive}));
       await start();

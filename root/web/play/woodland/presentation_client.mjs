@@ -2,6 +2,7 @@ import {createScene} from "./scene.mjs";
 
 const params=new URLSearchParams(globalThis.window?.location?.search??"");
 const policy=params.get("r4");
+const batchEnabled=params.get("r4batch")==="1";
 const noop=()=>{};
 
 // Store primitive snapshots only. No queue entries, leases or images are retained.
@@ -112,6 +113,11 @@ export function createClientScene(viewport,actors,sceneId) {
     return starting;
   }
   return {start,
+    async prepareBatch(events) {
+      if (!batchEnabled || policy!=="deadline") return;
+      await start();if (!disposed) await scene?.prepareBatch?.(events);
+    },
+    cancelBatch() {scene?.cancelBatch?.();},
     async play(...args) {await start(); if (!disposed) return scene?.play(...args);},
     async reconcile(...args) {await start(); if (!disposed) return scene?.reconcile(...args);},
     clear() {scene?.clear();},

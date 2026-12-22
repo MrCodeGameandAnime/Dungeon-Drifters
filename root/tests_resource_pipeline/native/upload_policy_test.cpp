@@ -1,3 +1,4 @@
+// Synthetic resource pipeline policy contract.
 #include "upload_budget.hpp"
 
 #include <iostream>

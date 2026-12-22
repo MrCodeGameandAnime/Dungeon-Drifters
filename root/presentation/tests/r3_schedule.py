@@ -102,7 +102,8 @@ def collect(args):
         require_hash(args.benchmark, identity["benchmark"])
     else:
         if args.faults:
-            command(["node", "--test", "tests_graphics/r3_deadline_schedule.test.mjs"], cwd=ROOT)
+            command(["node", "--test", "tests_resource_pipeline/deadline_queue.test.mjs",
+                     "tests_graphics/resource_adapter.test.mjs"], cwd=ROOT)
         browser_output = output / "browser.json"
         try:
             command(["node", "tests_graphics/r3_schedule_browser.mjs", site(args.baseline), browser_output, "--full"], cwd=ROOT)

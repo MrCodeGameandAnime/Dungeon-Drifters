@@ -1,3 +1,4 @@
+// Platform resource backend; independent of game presentation.
 #pragma once
 
 #include "resource_jobs.hpp"

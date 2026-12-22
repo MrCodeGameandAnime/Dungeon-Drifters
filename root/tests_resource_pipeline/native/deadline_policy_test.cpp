@@ -1,3 +1,4 @@
+// Synthetic resource pipeline policy contract.
 #include "deadline_schedule.hpp"
 #include <limits>
 #include <iostream>

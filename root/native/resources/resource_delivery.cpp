@@ -1,3 +1,4 @@
+// Platform resource backend; independent of game presentation.
 #include "resource_delivery.hpp"
 #include "deadline_schedule.hpp"
 #include <SDL3/SDL.h>

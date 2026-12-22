@@ -441,11 +441,13 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
     stage = "execution";
     render();
     try {
+      await scene.prepareBatch?.(events);
       for (const event of events) {
         if (signal.aborted || !isCurrent()) break;
         await scene.play(event, () => showEvent(event), signal, reduced.matches);
       }
     } finally {
+      scene.cancelBatch?.();
       playback = null;
     }
   }

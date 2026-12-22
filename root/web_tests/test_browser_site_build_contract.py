@@ -71,6 +71,9 @@ def test_site_builder_stages_only_the_static_playtest_and_runtime(tmp_path):
     assert not (output / "graphics-lab").exists()
     manifest = json.loads((output / "woodland" / "catalog.json").read_text(encoding="utf-8"))
     assert (output / "woodland" / "battle.mjs").is_file()
+    assert (output / "woodland" / "batch_projection.mjs").is_file()
+    for name in ("deadline_queue.mjs", "verified_images.mjs", "select_resource_uses.mjs", "batch_preparation.mjs"):
+        assert (output / "resources" / name).read_bytes() == (ROOT / "web" / "play" / "resources" / name).read_bytes()
     assert (output / "assets" / "woodland" / "map_parchment.png").read_bytes() == (
         ROOT / "res" / "misc" / "map_parchment.png"
     ).read_bytes()

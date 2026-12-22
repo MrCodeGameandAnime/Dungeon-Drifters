@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
-import {VerifiedImages,initialImages} from "./fixtures/r3_verified_images.mjs";
+import {VerifiedImages} from "../web/play/resources/verified_images.mjs";
 
 const bytes = new Uint8Array([1,2,3]).buffer;
 const digest = createHash("sha256").update(new Uint8Array(bytes)).digest("hex");
@@ -61,12 +61,6 @@ test("bad dimensions revoke the URL and invalid metadata cannot fetch", async ()
   const {pool,calls}=fixture();
   const a=pool.acquire(digest,"image",[4,3]);
   await assert.rejects(a.ready,/dimensions/); assert.deepEqual(calls.revoke,["blob:owned"]);
-  const images=new Map(),leases=[];
-  initialImages(Promise.resolve({assets:{x:{sha256:digest,path:"x"}},
-    compiled:{clips:{x:{source_sha256:digest,artifact:digest}},
-      artifacts:{[digest]:{format:"png",path:"../bad.png"}}},base:new URL("https://example.test/")}),
-    ["x"],p=>p,pool,images,leases);
-  await assert.rejects(images.get("x"),/compiled/);
   assert.equal(calls.fetch,1); pool.dispose();
 });
 

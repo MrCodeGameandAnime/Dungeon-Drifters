@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {DeadlineQueue, planNeeds} from "../web/play/woodland/deadline_schedule.mjs";
+import {DeadlineQueue} from "../web/play/resources/deadline_queue.mjs";
 
 const flush=async()=>{for(let i=0;i<10;i++) await Promise.resolve();};
 function fixture(budget=100) {
@@ -64,11 +64,3 @@ test("decode scratch stays charged until the load settles, including cancellatio
   next.release();f.queue.dispose();assert.equal(f.queue.bytes,0);assert.equal(f.queue.peak,25);
 });
 
-test("plan changes, terminal seeks and speed preserve evaluator-owned identities",()=>{
-  const plan={duration:32,requiredClips:()=>["idle","impact","possible"],
-    sample:t=>[{clip:t<16?"idle":"impact"}]};
-  const result=planNeeds(plan,()=>10,{speed:4});
-  assert.deepEqual(result,[need("idle",0,0),need("impact",1,4),need("possible",2,Infinity)]);
-  assert.throws(()=>planNeeds({...plan,sample:()=>[{clip:"foreign"}]},()=>10));
-  assert.throws(()=>planNeeds({...plan,duration:30001},()=>10));
-});

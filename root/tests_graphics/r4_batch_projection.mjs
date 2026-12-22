@@ -6,6 +6,7 @@ import path from "node:path";
 import {pathToFileURL,fileURLToPath} from "node:url";
 import {gunzipSync} from "node:zlib";
 import {actorLayout,orderedBatch} from "../web/play/woodland/projection.mjs";
+import {projectBatch,sameResourceUses} from "../web/play/woodland/batch_projection.mjs";
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 const [proofArg,assetsArg,traceArg,out]=process.argv.slice(2);
@@ -69,6 +70,15 @@ function digestUses(uses) {
   for (const u of uses) if (!first.has(u.digest) || u.firstMs<first.get(u.digest)) first.set(u.digest,u.firstMs);
   return [...first].sort(([a],[b])=>a.localeCompare(b));
 }
+function requirements(projection) {
+  const byKey=new Map();
+  for (const u of projection.uses) {
+    const n={key:u.digest,bytes:u.baseBytes,transientBytes:u.temporaryBytes,first:u.firstMs};
+    const previous=byKey.get(n.key);
+    if (!previous || n.first<previous.first) byKey.set(n.key,n);
+  }
+  return [...byKey.values()].sort((a,b)=>a.first-b.first || a.key.localeCompare(b.key));
+}
 function openingEvidence(recorded,starts,rows) {
   const events=recorded.resources.events,allStarts=events.filter(e=>e.type==="playback-start");
   const plans=recorded.presentation.events.filter(e=>e.type==="wasm-plan");
@@ -113,6 +123,15 @@ function checkBatch(name,scene,combatants,batch,recorded=null) {
   const inputs=events.map(event=>({scene,actors:roster,event}));
   const before=hash(JSON.stringify(inputs));
   const early=inputs.map(input=>project(input));
+  // The batch adapter must match the independently constructed sequential plans.
+  const prepared=projectBatch(inputs,input=>{const projection=project(input);
+    return {projection,duration:projection.duration,dispose(){}};},
+    plan=>requirements(plan.projection));
+  assert.ok(prepared);
+  for (let i=0;i<prepared.length;i++) {
+    assert.equal(prepared[i].event,inputs[i]);
+    assert.ok(sameResourceUses(prepared[i].uses,requirements(early[i])));
+  }
   const sequential=[];
   for (const input of inputs) sequential.push(project(input,true));
   assert.deepEqual(early,sequential);
