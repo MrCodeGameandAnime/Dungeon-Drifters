@@ -151,18 +151,80 @@ Cancellation and scene replacement are covered by deterministic offline tests;
 the live action did not cancel. No live cancellation claim is made. No pixel
 comparison or production-budget qualification is established by this run.
 
-## Next checkpoint
+## P3 admission reconstruction
 
-The immediate blocker is the interaction between the absolute soft gate and
-the mandatory visible working set, not a demonstrated hard-budget violation.
-Review a bounded change that distinguishes zero-allocation sharing of already
-resident resources from new speculative reservations, while preserving hard
-admission, ownership and the existing soft policy for new work. Pinning cached
-resources can reduce reclaimable headroom, so that distinction needs explicit
-tests; do not silently relax the gate. No correction or repeat live action was
-performed after the failure.
+The source rule is in `root/web/play/resources/batch_preparation.mjs`:
+`preparationRoom(needs)` must fit the hard budget and its **total** required
+reservation must not exceed `softLimit`. In `deadline_queue.mjs`, required is
+`bytes - reclaimable + additional`; only ready, unleased entries outside the
+requirements are reclaimable. The ordinary selection gate and its first-imminent
+exception are separate. The trace records rejection, not its reason: the soft
+rejection below is inferred from the source rule and replayed accounting.
 
-After a corrected candidate passes offline, obtain authorization for a focused
-P3 action before returning to production-budget and integrated native/browser
-qualification. Keep #60 and #62 open. Implementation correctness, diagnostic
-qualification, integrated qualification and production readiness remain distinct.
+The [per-resource reconstruction](p6-r4-evidence/p3-admission-reconstruction.json)
+records costs, states, lease IDs and priorities, prior ownership, subsequent
+queue events, opening holds and first-use observations for the three selected
+attempts. It replays the trace in event-ID order, including equal timestamps.
+Costs are taken from same-scene queue requests and checked for consistency;
+the trace does not independently record each stage's requested costs. The
+replayed totals match all nine hold-end snapshots. No required state was unknown.
+Reproduce without a browser:
+
+```text
+node root/tests_graphics/p3_admission_audit.mjs docs/current/native/p6-r4-evidence/p3-browser-verification-trace.json.gz
+```
+
+| Stage | Ready leased / unleased / absent | Additional | Required | Proposed exception |
+| --- | ---: | ---: | ---: | --- |
+| `2:2` | 7 / 1 / 0 | 0 | 237,281,383 | No: unleased cache |
+| `2:3` | 6 / 2 / 0 | 0 | 200,679,514 | No: unleased cache |
+| `2:4` | 7 / 0 / 1 | 56,070,296 | 241,793,403 | No: new preparation |
+
+All fit 536,870,912 bytes but exceed the 193,273,528.32-byte soft gate.
+The first two stages need no new allocation at the boundary, but would newly
+protect 56,094,227 and 58,578,293 resident bytes respectively. The third needs
+34,571,656 resident plus 21,498,640 transient bytes. The proposed exception
+requires the entire stage to be ready and already leased, so it admits none.
+
+### Opening relevance and ownership
+
+- `4ecdb06de09e` was ready and unleased at `2:2`. Its last prior lease release
+  was at -7,640.2 ms; it was evicted at 1,693.5 ms, requested at 3,142.3,
+  admitted at 3,142.9 and ready at 3,416.3. The opening hold was 274.1 ms.
+- `04ac74d60e3f` was ready and unleased at `2:3`. Its last prior release was
+  at -5,073.1 ms; it was evicted at 3,957.8, requested at 7,693.3,
+  admitted at 7,693.7 and ready at 7,813.3. The hold was 122.6 ms.
+  `4db234fc0697` was also unleased but remained resident through the opening.
+- `46d7d1729f80` was absent at `2:4` after eviction at 5,624.9 ms. It was
+  requested at 10,275.9, admitted at 10,277.4 and ready at 10,378.2; the hold
+  was 101.6 ms. The recorded first playback use and all event IDs are in the
+  reconstruction. Times are relative to selected input.
+
+No stage would be admitted by the proposed rule, so no actual stage-only
+ownership or hold improvement follows. The reconstruction also shows hypothetical
+individual stage-only intervals as original leases release; these are not
+live observations of a successful stage. Retaining the unleased `4ecdb06de09e`
+past its observed eviction could have competed with a priority-1 admission:
+the recorded reservation plus that sheet would be 543,870,356 bytes if all
+other decisions stayed unchanged, 6,999,444 above the hard limit. For
+`04ac74d60e3f` two such recorded admissions would exceed the limit by
+6,788,360 and 6,617,945 bytes. Other evictions or changed scheduling could
+alter these outcomes; this is not a prediction of an actual failure or latency.
+
+### Disposition
+
+Historical reconstruction: complete for the recorded stages. Admission policy:
+unchanged; the proposed whole-stage sharing exception cannot admit either
+zero-allocation stage. No runtime correction was implemented. The narrow
+alternative for separate review is bounded retention of already-ready but
+unleased next-opening cache, with explicit protected-headroom and competing
+mandatory-demand checks. It would not address the third stage's new allocation;
+no split-stage or new-allocation exemption is authorized.
+
+Offline qualification: 22 independent pipeline tests, 29 adapter, observer,
+P3 lifecycle and evidence tests, 8 Python evidence-tool tests, 3/3 native
+resource-contract tests and offline WASM projection parity passed. The
+reconstruction test checks the generated report against the retained trace.
+No additional browser workload was run. P3 remains REVISE; integrated
+qualification and production readiness remain unqualified. The next live action
+requires separate authorization. Keep #60 and #62 open.

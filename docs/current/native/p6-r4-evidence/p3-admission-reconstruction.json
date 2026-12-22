@@ -1,0 +1,1984 @@
+{
+  "errors": [],
+  "results": [
+    {
+      "eventId": "battle-1:result:2:2",
+      "stage": {
+        "id": 29046,
+        "ms": 138.6
+      },
+      "hypotheticalRetentionBoundary": {
+        "id": 36826,
+        "ms": 3416.8
+      },
+      "afterInputMs": 138.6,
+      "charged": 486736643,
+      "reclaimable": 249455260,
+      "additional": 0,
+      "required": 237281383,
+      "soft": 193273528.32,
+      "hard": 536870912,
+      "known": true,
+      "inferred": "soft-limit",
+      "allShared": false,
+      "exception": false,
+      "candidateAdmits": false,
+      "playback": {
+        "id": 36827,
+        "ms": 3416.9
+      },
+      "openingHold": {
+        "start": {
+          "id": 36782,
+          "ms": 3142.7
+        },
+        "end": {
+          "id": 36825,
+          "ms": 3416.8
+        },
+        "durationMs": 274.1,
+        "missing": [
+          "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658"
+        ]
+      },
+      "resources": [
+        {
+          "key": "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+          "request": 1,
+          "state": "ready",
+          "category": "ready-leased",
+          "residentBytes": 21746188,
+          "transientBytes": 13935640,
+          "chargedAtStage": 21746188,
+          "leaseCount": 2,
+          "leases": [
+            {
+              "id": 9479,
+              "priority": 0,
+              "deadline": 20857.19999998808,
+              "acquired": {
+                "id": 28968,
+                "ms": 38.4
+              },
+              "released": {
+                "id": 29068,
+                "ms": 142.2
+              }
+            },
+            {
+              "id": 9493,
+              "priority": 0,
+              "deadline": 20957.799999952316,
+              "acquired": {
+                "id": 29027,
+                "ms": 138.2
+              },
+              "released": {
+                "id": 29106,
+                "ms": 142.6
+              }
+            }
+          ],
+          "preparationComplete": true,
+          "lastReady": {
+            "id": 438,
+            "ms": -12350.9
+          },
+          "lastRelease": {
+            "id": 29037,
+            "ms": 138.5
+          },
+          "lastDrop": null,
+          "reclaimableBefore": false,
+          "additionalBytes": 0,
+          "newlyProtectedBytes": 0,
+          "stagingEffect": "none",
+          "openingMissing": false,
+          "firstUse": {
+            "id": 36868,
+            "ms": 3425.7
+          },
+          "openingRequest": null,
+          "openingAdmission": null,
+          "openingReady": null,
+          "lifecycle": [],
+          "hypotheticalStageOnly": []
+        },
+        {
+          "key": "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+          "request": 3,
+          "state": "ready",
+          "category": "ready-leased",
+          "residentBytes": 20213517,
+          "transientBytes": 15478298,
+          "chargedAtStage": 20213517,
+          "leaseCount": 2,
+          "leases": [
+            {
+              "id": 9480,
+              "priority": 0,
+              "deadline": 20857.19999998808,
+              "acquired": {
+                "id": 28969,
+                "ms": 38.4
+              },
+              "released": {
+                "id": 29070,
+                "ms": 142.2
+              }
+            },
+            {
+              "id": 9490,
+              "priority": 0,
+              "deadline": 20957.69999998808,
+              "acquired": {
+                "id": 29024,
+                "ms": 138.1
+              },
+              "released": {
+                "id": 29100,
+                "ms": 142.5
+              }
+            }
+          ],
+          "preparationComplete": true,
+          "lastReady": {
+            "id": 479,
+            "ms": -12302.9
+          },
+          "lastRelease": {
+            "id": 29031,
+            "ms": 138.5
+          },
+          "lastDrop": null,
+          "reclaimableBefore": false,
+          "additionalBytes": 0,
+          "newlyProtectedBytes": 0,
+          "stagingEffect": "none",
+          "openingMissing": false,
+          "firstUse": {
+            "id": 36865,
+            "ms": 3425.7
+          },
+          "openingRequest": null,
+          "openingAdmission": null,
+          "openingReady": null,
+          "lifecycle": [],
+          "hypotheticalStageOnly": []
+        },
+        {
+          "key": "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+          "request": 5,
+          "state": "ready",
+          "category": "ready-leased",
+          "residentBytes": 2517458,
+          "transientBytes": 1455012,
+          "chargedAtStage": 2517458,
+          "leaseCount": 2,
+          "leases": [
+            {
+              "id": 9481,
+              "priority": 0,
+              "deadline": 20857.19999998808,
+              "acquired": {
+                "id": 28970,
+                "ms": 38.4
+              },
+              "released": {
+                "id": 29072,
+                "ms": 142.2
+              }
+            },
+            {
+              "id": 9492,
+              "priority": 0,
+              "deadline": 20957.799999952316,
+              "acquired": {
+                "id": 29026,
+                "ms": 138.2
+              },
+              "released": {
+                "id": 29104,
+                "ms": 142.5
+              }
+            }
+          ],
+          "preparationComplete": true,
+          "lastReady": {
+            "id": 497,
+            "ms": -12298.2
+          },
+          "lastRelease": {
+            "id": 29035,
+            "ms": 138.5
+          },
+          "lastDrop": null,
+          "reclaimableBefore": false,
+          "additionalBytes": 0,
+          "newlyProtectedBytes": 0,
+          "stagingEffect": "none",
+          "openingMissing": false,
+          "firstUse": {
+            "id": 36867,
+            "ms": 3425.7
+          },
+          "openingRequest": null,
+          "openingAdmission": null,
+          "openingReady": null,
+          "lifecycle": [],
+          "hypotheticalStageOnly": []
+        },
+        {
+          "key": "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+          "request": 7,
+          "state": "ready",
+          "category": "ready-leased",
+          "residentBytes": 30215901,
+          "transientBytes": 17898938,
+          "chargedAtStage": 30215901,
+          "leaseCount": 2,
+          "leases": [
+            {
+              "id": 9482,
+              "priority": 0,
+              "deadline": 20857.19999998808,
+              "acquired": {
+                "id": 28971,
+                "ms": 38.5
+              },
+              "released": {
+                "id": 29074,
+                "ms": 142.2
+              }
+            },
+            {
+              "id": 9494,
+              "priority": 0,
+              "deadline": 20957.799999952316,
+              "acquired": {
+                "id": 29028,
+                "ms": 138.2
+              },
+              "released": {
+                "id": 29108,
+                "ms": 142.6
+              }
+            }
+          ],
+          "preparationComplete": true,
+          "lastReady": {
+            "id": 563,
+            "ms": -12176.6
+          },
+          "lastRelease": {
+            "id": 29039,
+            "ms": 138.5
+          },
+          "lastDrop": null,
+          "reclaimableBefore": false,
+          "additionalBytes": 0,
+          "newlyProtectedBytes": 0,
+          "stagingEffect": "none",
+          "openingMissing": false,
+          "firstUse": {
+            "id": 47892,
+            "ms": 7691.3
+          },
+          "openingRequest": null,
+          "openingAdmission": null,
+          "openingReady": null,
+          "lifecycle": [],
+          "hypotheticalStageOnly": [
+            {
+              "start": {
+                "id": 36819,
+                "ms": 3416.8
+              },
+              "end": {
+                "id": 36826,
+                "ms": 3416.8
+              },
+              "wouldPreventEviction": false,
+              "competing": {
+                "admissions": 0,
+                "waits": 0,
+                "memoryWaits": 0,
+                "admitted": [],
+                "first": null,
+                "last": null
+              }
+            }
+          ]
+        },
+        {
+          "key": "4ecdb06de09e2eca50729cd95c74b273f747fd51e1868aeddc63328650c55658",
+          "request": 424,
+          "state": "ready",
+          "category": "ready-unleased",
+          "residentBytes": 56094227,
+          "transientBytes": 35052582,
+          "chargedAtStage": 56094227,
+          "leaseCount": 0,
+          "leases": [],
+          "preparationComplete": true,
+          "lastReady": {
+            "id": 1951,
+            "ms": -11336.3
+          },
+          "lastRelease": {
+            "id": 11282,
+            "ms": -7640.2
+          },
+          "lastDrop": null,
+          "reclaimableBefore": true,
+          "additionalBytes": 0,
+          "newlyProtectedBytes": 56094227,
+          "stagingEffect": "protect-cache",
+          "openingMissing": true,
+          "firstUse": {
+            "id": 36869,
+            "ms": 3425.7
+          },
+          "openingRequest": {
+            "id": 36752,
+            "ms": 3142.3
+          },
+          "openingAdmission": {
+            "id": 36789,
+            "ms": 3142.9
+          },
+          "openingReady": {
+            "id": 36803,
+            "ms": 3416.3
+          },
+          "lifecycle": [
+            {
+              "type": "queue-eviction-request",
+              "id": 33042,
+              "ms": 1693.4,
+              "request": 424,
+              "state": "ready"
+            },
+            {
+              "type": "queue-drop",
+              "id": 33043,
+              "ms": 1693.5,
+              "request": 424,
+              "state": "ready"
+            },
+            {
+              "type": "queue-reservation-release",
+              "id": 33046,
+              "ms": 1693.5,
+              "request": 424,
+              "state": "closed"
+            },
+            {
+              "type": "queue-eviction-complete",
+              "id": 33047,
+              "ms": 1693.5,
+              "request": 424,
+              "state": "closed"
+            },
+            {
+              "type": "queue-request",
+              "id": 36752,
+              "ms": 3142.3,
+              "request": 12045,
+              "state": "queued"
+            },
+            {
+              "type": "queue-admitted",
+              "id": 36789,
+              "ms": 3142.9,
+              "request": 12045,
+              "state": "active"
+            },
+            {
+              "type": "queue-load-settled",
+              "id": 36803,
+              "ms": 3416.3,
+              "request": 12045,
+              "state": "ready"
+            }
+          ],
+          "hypotheticalStageOnly": [
+            {
+              "start": {
+                "id": 29046,
+                "ms": 138.6
+              },
+              "end": {
+                "id": 33043,
+                "ms": 1693.5
+              },
+              "wouldPreventEviction": true,
+              "competing": {
+                "admissions": 1,
+                "waits": 0,
+                "memoryWaits": 0,
+                "admitted": [
+                  {
+                    "key": "44620c570e7cdef944d5138682d52ee132e9c5e16ad514690c475fcc5a5267f5",
+                    "priority": 1,
+                    "admission": {
+                      "id": 31124,
+                      "ms": 941.4
+                    },
+                    "reservation": {
+                      "id": 31126,
+                      "ms": 941.4
+                    },
+                    "recordedTotal": 518200757,
+                    "totalIfOtherwiseUnchanged": 518200757,
+                    "overHardIfOtherwiseUnchanged": 0
+                  }
+                ],
+                "first": {
+                  "id": 31124,
+                  "ms": 941.4
+                },
+                "last": {
+                  "id": 31124,
+                  "ms": 941.4
+                }
+              },
+              "afterObservedEviction": {
+                "end": {
+                  "id": 36752,
+                  "ms": 3142.3
+                },
+                "retainedBytes": 56094227,
+                "competing": {
+                  "admissions": 1,
+                  "waits": 0,
+                  "memoryWaits": 0,
+                  "admitted": [
+                    {
+                      "key": "8f299ceb5bb5eee8d24131555c61247449779504f4274fc5f06c34c854c62242",
+                      "priority": 1,
+                      "admission": {
+                        "id": 33048,
+                        "ms": 1693.5
+                      },
+                      "reservation": {
+                        "id": 33050,
+                        "ms": 1693.6
+                      },
+                      "recordedTotal": 487776129,
+                      "totalIfOtherwiseUnchanged": 543870356,
+                      "overHardIfOtherwiseUnchanged": 6999444
+                    }
+                  ],
+                  "first": {
+                    "id": 33048,
+                    "ms": 1693.5
+                  },
+                  "last": {
+                    "id": 33048,
+                    "ms": 1693.5
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "key": "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+          "request": 9,
+          "state": "ready",
+          "category": "ready-leased",
+          "residentBytes": 17516211,
+          "transientBytes": 11079014,
+          "chargedAtStage": 17516211,
+          "leaseCount": 2,
+          "leases": [
+            {
+              "id": 9483,
+              "priority": 0,
+              "deadline": 20857.19999998808,
+              "acquired": {
+                "id": 28972,
+                "ms": 38.5
+              },
+              "released": {
+                "id": 29076,
+                "ms": 142.2
+              }
+            },
+            {
+              "id": 9496,
+              "priority": 0,
+              "deadline": 20957.799999952316,
+              "acquired": {
+                "id": 29030,
+                "ms": 138.2
+              },
+              "released": {
+                "id": 29112,
+                "ms": 142.6
+              }
+            }
+          ],
+          "preparationComplete": true,
+          "lastReady": {
+            "id": 592,
+            "ms": -12145.6
+          },
+          "lastRelease": {
+            "id": 29043,
+            "ms": 138.5
+          },
+          "lastDrop": null,
+          "reclaimableBefore": false,
+          "additionalBytes": 0,
+          "newlyProtectedBytes": 0,
+          "stagingEffect": "none",
+          "openingMissing": false,
+          "firstUse": {
+            "id": 36871,
+            "ms": 3425.7
+          },
+          "openingRequest": null,
+          "openingAdmission": null,
+          "openingReady": null,
+          "lifecycle": [],
+          "hypotheticalStageOnly": []
+        },
+        {
+          "key": "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+          "request": 11,
+          "state": "ready",
+          "category": "ready-leased",
+          "residentBytes": 9005946,
+          "transientBytes": 4565876,
+          "chargedAtStage": 9005946,
+          "leaseCount": 2,
+          "leases": [
+            {
+              "id": 9484,
+              "priority": 0,
+              "deadline": 20857.19999998808,
+              "acquired": {
+                "id": 28973,
+                "ms": 38.5
+              },
+              "released": {
+                "id": 29078,
+                "ms": 142.2
+              }
+            },
+            {
+              "id": 9491,
+              "priority": 0,
+              "deadline": 20957.69999998808,
+              "acquired": {
+                "id": 29025,
+                "ms": 138.2
+              },
+              "released": {
+                "id": 29102,
+                "ms": 142.5
+              }
+            }
+          ],
+          "preparationComplete": true,
+          "lastReady": {
+            "id": 610,
+            "ms": -12140.8
+          },
+          "lastRelease": {
+            "id": 29033,
+            "ms": 138.5
+          },
+          "lastDrop": null,
+          "reclaimableBefore": false,
+          "additionalBytes": 0,
+          "newlyProtectedBytes": 0,
+          "stagingEffect": "none",
+          "openingMissing": false,
+          "firstUse": {
+            "id": 36866,
+            "ms": 3425.7
+          },
+          "openingRequest": null,
+          "openingAdmission": null,
+          "openingReady": null,
+          "lifecycle": [],
+          "hypotheticalStageOnly": []
+        },
+        {
+          "key": "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+          "request": 13,
+          "state": "ready",
+          "category": "ready-leased",
+          "residentBytes": 15007674,
+          "transientBytes": 11075444,
+          "chargedAtStage": 15007674,
+          "leaseCount": 1,
+          "leases": [
+            {
+              "id": 9487,
+              "priority": 1,
+              "deadline": 20857.19999998808,
+              "acquired": {
+                "id": 28977,
+                "ms": 38.5
+              },
+              "released": {
+                "id": 29082,
+                "ms": 142.2
+              }
+            }
+          ],
+          "preparationComplete": true,
+          "lastReady": {
+            "id": 648,
+            "ms": -12057
+          },
+          "lastRelease": {
+            "id": 29041,
+            "ms": 138.5
+          },
+          "lastDrop": null,
+          "reclaimableBefore": false,
+          "additionalBytes": 0,
+          "newlyProtectedBytes": 0,
+          "stagingEffect": "none",
+          "openingMissing": false,
+          "firstUse": {
+            "id": 36870,
+            "ms": 3425.7
+          },
+          "openingRequest": null,
+          "openingAdmission": null,
+          "openingReady": null,
+          "lifecycle": [],
+          "hypotheticalStageOnly": [
+            {
+              "start": {
+                "id": 33038,
+                "ms": 1693.4
+              },
+              "end": {
+                "id": 34312,
+                "ms": 2191.2
+              },
+              "competing": {
+                "admissions": 1,
+                "waits": 0,
+                "memoryWaits": 0,
+                "admitted": [
+                  {
+                    "key": "8f299ceb5bb5eee8d24131555c61247449779504f4274fc5f06c34c854c62242",
+                    "priority": 1,
+                    "admission": {
+                      "id": 33048,
+                      "ms": 1693.5
+                    },
+                    "reservation": {
+                      "id": 33050,
+                      "ms": 1693.6
+                    },
+                    "recordedTotal": 487776129,
+                    "totalIfOtherwiseUnchanged": 487776129,
+                    "overHardIfOtherwiseUnchanged": 0
+                  }
+                ],
+                "first": {
+                  "id": 33048,
+                  "ms": 1693.5
+                },
+                "last": {
+                  "id": 33048,
+                  "ms": 1693.5
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "eventId": "battle-1:result:2:3",
+      "stage": {
+        "id": 36826,
+        "ms": 3416.8
+      },
+      "hypotheticalRetentionBoundary": {
+        "id": 48002,
+        "ms": 7816.2
+      },
+      "afterInputMs": 3416.8,
+      "charged": 498996079,
+      "reclaimable": 298316565,
+      "additional": 0,
+      "required": 200679514,
+      "soft": 193273528.32,
+      "hard": 536870912,
+      "known": true,
+      "inferred": "soft-limit",
+      "allShared": false,
+      "exception": false,
+      "candidateAdmits": false,
+      "playback": {
+        "id": 48003,
+        "ms": 7816.2
+      },
+      "openingHold": {
+        "start": {
+          "id": 47948,
+          "ms": 7693.6
+        },
+        "end": {
+          "id": 48001,
+          "ms": 7816.2
+        },
+        "durationMs": 122.6,
+        "missing": [
+          "04ac74d60e3f84e75ee40250d4f237d34cf0ab5202a0f0753ee8fa0979eea0c7"
+        ]
+      },
+      "resources": [
+        {
+          "key": "04ac74d60e3f84e75ee40250d4f237d34cf0ab5202a0f0753ee8fa0979eea0c7",
+          "request": 3506,
+          "state": "ready",
+          "category": "ready-unleased",
+          "residentBytes": 28362392,
+          "transientBytes": 17337648,
+          "chargedAtStage": 28362392,
+          "leaseCount": 0,
+          "leases": [],
+          "preparationComplete": true,
+          "lastReady": {
+            "id": 11301,
+            "ms": -7537.9
+          },
+          "lastRelease": {
+            "id": 17771,
+            "ms": -5073.1
+          },
+          "lastDrop": null,
+          "reclaimableBefore": true,
+          "additionalBytes": 0,
+          "newlyProtectedBytes": 28362392,
+          "stagingEffect": "protect-cache",
+          "openingMissing": true,
+          "firstUse": {
+            "id": 48052,
+            "ms": 7817.8
+          },
+          "openingRequest": {
+            "id": 47914,
+            "ms": 7693.3
+          },
+          "openingAdmission": {
+            "id": 47949,
+            "ms": 7693.7
+          },
+          "openingReady": {
+            "id": 47964,
+            "ms": 7813.3
+          },
+          "lifecycle": [
+            {
+              "type": "queue-eviction-request",
+              "id": 38222,
+              "ms": 3957.8,
+              "request": 3506,
+              "state": "ready"
+            },
+            {
+              "type": "queue-drop",
+              "id": 38223,
+              "ms": 3957.8,
+              "request": 3506,
+              "state": "ready"
+            },
+            {
+              "type": "queue-reservation-release",
+              "id": 38226,
+              "ms": 3957.9,
+              "request": 3506,
+              "state": "closed"
+            },
+            {
+              "type": "queue-eviction-complete",
+              "id": 38227,
+              "ms": 3957.9,
+              "request": 3506,
+              "state": "closed"
+            },
+            {
+              "type": "queue-request",
+              "id": 47914,
+              "ms": 7693.3,
+              "request": 15717,
+              "state": "queued"
+            },
+            {
+              "type": "queue-admitted",
+              "id": 47949,
+              "ms": 7693.7,
+              "request": 15717,
+              "state": "active"
+            },
+            {
+              "type": "queue-load-settled",
+              "id": 47964,
+              "ms": 7813.3,
+              "request": 15717,
+              "state": "ready"
+            }
+          ],
+          "hypotheticalStageOnly": [
+            {
+              "start": {
+                "id": 36826,
+                "ms": 3416.8
+              },
+              "end": {
+                "id": 38223,
+                "ms": 3957.8
+              },
+              "wouldPreventEviction": true,
+              "competing": {
+                "admissions": 0,
+                "waits": 0,
+                "memoryWaits": 0,
+                "admitted": [],
+                "first": null,
+                "last": null
+              },
+              "afterObservedEviction": {
+                "end": {
+                  "id": 47914,
+                  "ms": 7693.3
+                },
+                "retainedBytes": 28362392,
+                "competing": {
+                  "admissions": 3,
+                  "waits": 0,
+                  "memoryWaits": 0,
+                  "admitted": [
+                    {
+                      "key": "5fba4a786fc575c79c955c38872dd48a8ac4bbecfceaa1cdb6c9f6281861e9ab",
+                      "priority": 1,
+                      "admission": {
+                        "id": 38246,
+                        "ms": 3958.2
+                      },
+                      "reservation": {
+                        "id": 38248,
+                        "ms": 3958.3
+                      },
+                      "recordedTotal": 515296880,
+                      "totalIfOtherwiseUnchanged": 543659272,
+                      "overHardIfOtherwiseUnchanged": 6788360
+                    },
+                    {
+                      "key": "29d9463e381b7aa6d5c2915e72350f78f0dafcacbc3e69e7d29a39cae449db29",
+                      "priority": 1,
+                      "admission": {
+                        "id": 40373,
+                        "ms": 4791.6
+                      },
+                      "reservation": {
+                        "id": 40375,
+                        "ms": 4791.7
+                      },
+                      "recordedTotal": 515126465,
+                      "totalIfOtherwiseUnchanged": 543488857,
+                      "overHardIfOtherwiseUnchanged": 6617945
+                    },
+                    {
+                      "key": "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316",
+                      "priority": 1,
+                      "admission": {
+                        "id": 42543,
+                        "ms": 5625.1
+                      },
+                      "reservation": {
+                        "id": 42545,
+                        "ms": 5625.1
+                      },
+                      "recordedTotal": 504237543,
+                      "totalIfOtherwiseUnchanged": 532599935,
+                      "overHardIfOtherwiseUnchanged": 0
+                    }
+                  ],
+                  "first": {
+                    "id": 38246,
+                    "ms": 3958.2
+                  },
+                  "last": {
+                    "id": 42543,
+                    "ms": 5625.1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "key": "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+          "request": 1,
+          "state": "ready",
+          "category": "ready-leased",
+          "residentBytes": 21746188,
+          "transientBytes": 13935640,
+          "chargedAtStage": 21746188,
+          "leaseCount": 2,
+          "leases": [
+            {
+              "id": 12042,
+              "priority": 0,
+              "deadline": 23961.19999998808,
+              "acquired": {
+                "id": 36749,
+                "ms": 3142.3
+              },
+              "released": {
+                "id": 36851,
+                "ms": 3425.7
+              }
+            },
+            {
+              "id": 12055,
+              "priority": 0,
+              "deadline": 24236,
+              "acquired": {
+                "id": 36807,
+                "ms": 3416.4
+              },
+              "released": {
+                "id": 36885,
+                "ms": 3426
+              }
+            }
+          ],
+          "preparationComplete": true,
+          "lastReady": {
+            "id": 438,
+            "ms": -12350.9
+          },
+          "lastRelease": {
+            "id": 36817,
+            "ms": 3416.8
+          },
+          "lastDrop": null,
+          "reclaimableBefore": false,
+          "additionalBytes": 0,
+          "newlyProtectedBytes": 0,
+          "stagingEffect": "none",
+          "openingMissing": false,
+          "firstUse": {
+            "id": 48049,
+            "ms": 7817.8
+          },
+          "openingRequest": null,
+          "openingAdmission": null,
+          "openingReady": null,
+          "lifecycle": [],
+          "hypotheticalStageOnly": []
+        },
+        {
+          "key": "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+          "request": 3,
+          "state": "ready",
+          "category": "ready-leased",
+          "residentBytes": 20213517,
+          "transientBytes": 15478298,
+          "chargedAtStage": 20213517,
+          "leaseCount": 2,
+          "leases": [
+            {
+              "id": 12043,
+              "priority": 0,
+              "deadline": 23961.19999998808,
+              "acquired": {
+                "id": 36750,
+                "ms": 3142.3
+              },
+              "released": {
+                "id": 36853,
+                "ms": 3425.7
+              }
+            },
+            {
+              "id": 12052,
+              "priority": 0,
+              "deadline": 24236,
+              "acquired": {
+                "id": 36804,
+                "ms": 3416.4
+              },
+              "released": {
+                "id": 36879,
+                "ms": 3426
+              }
+            }
+          ],
+          "preparationComplete": true,
+          "lastReady": {
+            "id": 479,
+            "ms": -12302.9
+          },
+          "lastRelease": {
+            "id": 36811,
+            "ms": 3416.8
+          },
+          "lastDrop": null,
+          "reclaimableBefore": false,
+          "additionalBytes": 0,
+          "newlyProtectedBytes": 0,
+          "stagingEffect": "none",
+          "openingMissing": false,
+          "firstUse": {
+            "id": 48046,
+            "ms": 7817.8
+          },
+          "openingRequest": null,
+          "openingAdmission": null,
+          "openingReady": null,
+          "lifecycle": [],
+          "hypotheticalStageOnly": []
+        },
+        {
+          "key": "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+          "request": 5,
+          "state": "ready",
+          "category": "ready-leased",
+          "residentBytes": 2517458,
+          "transientBytes": 1455012,
+          "chargedAtStage": 2517458,
+          "leaseCount": 2,
+          "leases": [
+            {
+              "id": 12044,
+              "priority": 0,
+              "deadline": 23961.19999998808,
+              "acquired": {
+                "id": 36751,
+                "ms": 3142.3
+              },
+              "released": {
+                "id": 36855,
+                "ms": 3425.7
+              }
+            },
+            {
+              "id": 12054,
+              "priority": 0,
+              "deadline": 24236,
+              "acquired": {
+                "id": 36806,
+                "ms": 3416.4
+              },
+              "released": {
+                "id": 36883,
+                "ms": 3426
+              }
+            }
+          ],
+          "preparationComplete": true,
+          "lastReady": {
+            "id": 497,
+            "ms": -12298.2
+          },
+          "lastRelease": {
+            "id": 36815,
+            "ms": 3416.8
+          },
+          "lastDrop": null,
+          "reclaimableBefore": false,
+          "additionalBytes": 0,
+          "newlyProtectedBytes": 0,
+          "stagingEffect": "none",
+          "openingMissing": false,
+          "firstUse": {
+            "id": 48048,
+            "ms": 7817.8
+          },
+          "openingRequest": null,
+          "openingAdmission": null,
+          "openingReady": null,
+          "lifecycle": [],
+          "hypotheticalStageOnly": []
+        },
+        {
+          "key": "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+          "request": 7,
+          "state": "ready",
+          "category": "ready-unleased",
+          "residentBytes": 30215901,
+          "transientBytes": 17898938,
+          "chargedAtStage": 30215901,
+          "leaseCount": 0,
+          "leases": [],
+          "preparationComplete": true,
+          "lastReady": {
+            "id": 563,
+            "ms": -12176.6
+          },
+          "lastRelease": {
+            "id": 36819,
+            "ms": 3416.8
+          },
+          "lastDrop": null,
+          "reclaimableBefore": true,
+          "additionalBytes": 0,
+          "newlyProtectedBytes": 30215901,
+          "stagingEffect": "protect-cache",
+          "openingMissing": false,
+          "firstUse": {
+            "id": 48050,
+            "ms": 7817.8
+          },
+          "openingRequest": null,
+          "openingAdmission": null,
+          "openingReady": null,
+          "lifecycle": [],
+          "hypotheticalStageOnly": [
+            {
+              "start": {
+                "id": 36826,
+                "ms": 3416.8
+              },
+              "end": {
+                "id": 36847,
+                "ms": 3425.7
+              },
+              "competing": {
+                "admissions": 0,
+                "waits": 0,
+                "memoryWaits": 0,
+                "admitted": [],
+                "first": null,
+                "last": null
+              }
+            },
+            {
+              "start": {
+                "id": 42282,
+                "ms": 5541.5
+              },
+              "end": {
+                "id": 43452,
+                "ms": 5941.2
+              },
+              "competing": {
+                "admissions": 1,
+                "waits": 0,
+                "memoryWaits": 0,
+                "admitted": [
+                  {
+                    "key": "9095bdca0da4b616182d13b4c291d5cb2bdfd6bb17695f8bb839c93f24f2c316",
+                    "priority": 1,
+                    "admission": {
+                      "id": 42543,
+                      "ms": 5625.1
+                    },
+                    "reservation": {
+                      "id": 42545,
+                      "ms": 5625.1
+                    },
+                    "recordedTotal": 504237543,
+                    "totalIfOtherwiseUnchanged": 504237543,
+                    "overHardIfOtherwiseUnchanged": 0
+                  }
+                ],
+                "first": {
+                  "id": 42543,
+                  "ms": 5625.1
+                },
+                "last": {
+                  "id": 42543,
+                  "ms": 5625.1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "key": "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+          "request": 9,
+          "state": "ready",
+          "category": "ready-leased",
+          "residentBytes": 17516211,
+          "transientBytes": 11079014,
+          "chargedAtStage": 17516211,
+          "leaseCount": 2,
+          "leases": [
+            {
+              "id": 12047,
+              "priority": 0,
+              "deadline": 23961.19999998808,
+              "acquired": {
+                "id": 36755,
+                "ms": 3142.4
+              },
+              "released": {
+                "id": 36859,
+                "ms": 3425.7
+              }
+            },
+            {
+              "id": 12058,
+              "priority": 0,
+              "deadline": 24236,
+              "acquired": {
+                "id": 36810,
+                "ms": 3416.4
+              },
+              "released": {
+                "id": 36891,
+                "ms": 3426
+              }
+            }
+          ],
+          "preparationComplete": true,
+          "lastReady": {
+            "id": 592,
+            "ms": -12145.6
+          },
+          "lastRelease": {
+            "id": 36823,
+            "ms": 3416.8
+          },
+          "lastDrop": null,
+          "reclaimableBefore": false,
+          "additionalBytes": 0,
+          "newlyProtectedBytes": 0,
+          "stagingEffect": "none",
+          "openingMissing": false,
+          "firstUse": {
+            "id": 54462,
+            "ms": 10274.4
+          },
+          "openingRequest": null,
+          "openingAdmission": null,
+          "openingReady": null,
+          "lifecycle": [],
+          "hypotheticalStageOnly": []
+        },
+        {
+          "key": "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+          "request": 11,
+          "state": "ready",
+          "category": "ready-leased",
+          "residentBytes": 9005946,
+          "transientBytes": 4565876,
+          "chargedAtStage": 9005946,
+          "leaseCount": 2,
+          "leases": [
+            {
+              "id": 12048,
+              "priority": 0,
+              "deadline": 23961.19999998808,
+              "acquired": {
+                "id": 36756,
+                "ms": 3142.4
+              },
+              "released": {
+                "id": 36861,
+                "ms": 3425.7
+              }
+            },
+            {
+              "id": 12053,
+              "priority": 0,
+              "deadline": 24236,
+              "acquired": {
+                "id": 36805,
+                "ms": 3416.4
+              },
+              "released": {
+                "id": 36881,
+                "ms": 3426
+              }
+            }
+          ],
+          "preparationComplete": true,
+          "lastReady": {
+            "id": 610,
+            "ms": -12140.8
+          },
+          "lastRelease": {
+            "id": 36813,
+            "ms": 3416.8
+          },
+          "lastDrop": null,
+          "reclaimableBefore": false,
+          "additionalBytes": 0,
+          "newlyProtectedBytes": 0,
+          "stagingEffect": "none",
+          "openingMissing": false,
+          "firstUse": {
+            "id": 48047,
+            "ms": 7817.8
+          },
+          "openingRequest": null,
+          "openingAdmission": null,
+          "openingReady": null,
+          "lifecycle": [],
+          "hypotheticalStageOnly": []
+        },
+        {
+          "key": "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+          "request": 13,
+          "state": "ready",
+          "category": "ready-leased",
+          "residentBytes": 15007674,
+          "transientBytes": 11075444,
+          "chargedAtStage": 15007674,
+          "leaseCount": 2,
+          "leases": [
+            {
+              "id": 12049,
+              "priority": 0,
+              "deadline": 23961.19999998808,
+              "acquired": {
+                "id": 36757,
+                "ms": 3142.4
+              },
+              "released": {
+                "id": 36863,
+                "ms": 3425.7
+              }
+            },
+            {
+              "id": 12057,
+              "priority": 0,
+              "deadline": 24236,
+              "acquired": {
+                "id": 36809,
+                "ms": 3416.4
+              },
+              "released": {
+                "id": 36889,
+                "ms": 3426
+              }
+            }
+          ],
+          "preparationComplete": true,
+          "lastReady": {
+            "id": 648,
+            "ms": -12057
+          },
+          "lastRelease": {
+            "id": 36821,
+            "ms": 3416.8
+          },
+          "lastDrop": null,
+          "reclaimableBefore": false,
+          "additionalBytes": 0,
+          "newlyProtectedBytes": 0,
+          "stagingEffect": "none",
+          "openingMissing": false,
+          "firstUse": {
+            "id": 48051,
+            "ms": 7817.8
+          },
+          "openingRequest": null,
+          "openingAdmission": null,
+          "openingReady": null,
+          "lifecycle": [],
+          "hypotheticalStageOnly": [
+            {
+              "start": {
+                "id": 42565,
+                "ms": 5626
+              },
+              "end": {
+                "id": 43582,
+                "ms": 5991.2
+              },
+              "competing": {
+                "admissions": 0,
+                "waits": 0,
+                "memoryWaits": 0,
+                "admitted": [],
+                "first": null,
+                "last": null
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "eventId": "battle-1:result:2:4",
+      "stage": {
+        "id": 48002,
+        "ms": 7816.2
+      },
+      "hypotheticalRetentionBoundary": {
+        "id": 54570,
+        "ms": 10378.7
+      },
+      "afterInputMs": 7816.2,
+      "charged": 510964243,
+      "reclaimable": 325241136,
+      "additional": 56070296,
+      "required": 241793403,
+      "soft": 193273528.32,
+      "hard": 536870912,
+      "known": true,
+      "inferred": "soft-limit",
+      "allShared": false,
+      "exception": false,
+      "candidateAdmits": false,
+      "playback": {
+        "id": 54570,
+        "ms": 10378.7
+      },
+      "openingHold": {
+        "start": {
+          "id": 54521,
+          "ms": 10277.1
+        },
+        "end": {
+          "id": 54569,
+          "ms": 10378.6
+        },
+        "durationMs": 101.6,
+        "missing": [
+          "46d7d1729f80000d8bec1f23c2e394ce496f4fc54ba937075d042c0934c89aa5"
+        ]
+      },
+      "resources": [
+        {
+          "key": "2871215800521d3aeef55096462596d9ed8a8c737fad29e23cb5fa766d7f4662",
+          "request": 1,
+          "state": "ready",
+          "category": "ready-leased",
+          "residentBytes": 21746188,
+          "transientBytes": 13935640,
+          "chargedAtStage": 21746188,
+          "leaseCount": 2,
+          "leases": [
+            {
+              "id": 15719,
+              "priority": 0,
+              "deadline": 28511.799999952316,
+              "acquired": {
+                "id": 47917,
+                "ms": 7693.4
+              },
+              "released": {
+                "id": 48028,
+                "ms": 7817.7
+              }
+            },
+            {
+              "id": 15733,
+              "priority": 0,
+              "deadline": 28635.19999998808,
+              "acquired": {
+                "id": 47983,
+                "ms": 7815.6
+              },
+              "released": {
+                "id": 48066,
+                "ms": 7818
+              }
+            }
+          ],
+          "preparationComplete": true,
+          "lastReady": {
+            "id": 438,
+            "ms": -12350.9
+          },
+          "lastRelease": {
+            "id": 47993,
+            "ms": 7816
+          },
+          "lastDrop": null,
+          "reclaimableBefore": false,
+          "additionalBytes": 0,
+          "newlyProtectedBytes": 0,
+          "stagingEffect": "none",
+          "openingMissing": false,
+          "firstUse": {
+            "id": 64804,
+            "ms": 14373.9
+          },
+          "openingRequest": null,
+          "openingAdmission": null,
+          "openingReady": null,
+          "lifecycle": [],
+          "hypotheticalStageOnly": [
+            {
+              "start": {
+                "id": 54561,
+                "ms": 10378.6
+              },
+              "end": {
+                "id": 54570,
+                "ms": 10378.7
+              },
+              "wouldPreventEviction": false,
+              "competing": {
+                "admissions": 0,
+                "waits": 0,
+                "memoryWaits": 0,
+                "admitted": [],
+                "first": null,
+                "last": null
+              }
+            }
+          ]
+        },
+        {
+          "key": "2ab7b54f4bf177994a2d65d17ddb8d5ed400f6f5fbb4dbd8ac8472ec5a0bccb4",
+          "request": 3,
+          "state": "ready",
+          "category": "ready-leased",
+          "residentBytes": 20213517,
+          "transientBytes": 15478298,
+          "chargedAtStage": 20213517,
+          "leaseCount": 2,
+          "leases": [
+            {
+              "id": 15720,
+              "priority": 0,
+              "deadline": 28511.799999952316,
+              "acquired": {
+                "id": 47918,
+                "ms": 7693.4
+              },
+              "released": {
+                "id": 48030,
+                "ms": 7817.7
+              }
+            },
+            {
+              "id": 15730,
+              "priority": 0,
+              "deadline": 28635.19999998808,
+              "acquired": {
+                "id": 47980,
+                "ms": 7815.6
+              },
+              "released": {
+                "id": 48060,
+                "ms": 7818
+              }
+            }
+          ],
+          "preparationComplete": true,
+          "lastReady": {
+            "id": 479,
+            "ms": -12302.9
+          },
+          "lastRelease": {
+            "id": 47987,
+            "ms": 7816
+          },
+          "lastDrop": null,
+          "reclaimableBefore": false,
+          "additionalBytes": 0,
+          "newlyProtectedBytes": 0,
+          "stagingEffect": "none",
+          "openingMissing": false,
+          "firstUse": {
+            "id": 54609,
+            "ms": 10391.6
+          },
+          "openingRequest": null,
+          "openingAdmission": null,
+          "openingReady": null,
+          "lifecycle": [],
+          "hypotheticalStageOnly": []
+        },
+        {
+          "key": "392dea83d724d475c60c0da5c05c740d8bde5aee91dea96786d1336f73409cea",
+          "request": 5,
+          "state": "ready",
+          "category": "ready-leased",
+          "residentBytes": 2517458,
+          "transientBytes": 1455012,
+          "chargedAtStage": 2517458,
+          "leaseCount": 2,
+          "leases": [
+            {
+              "id": 15721,
+              "priority": 0,
+              "deadline": 28511.799999952316,
+              "acquired": {
+                "id": 47919,
+                "ms": 7693.4
+              },
+              "released": {
+                "id": 48032,
+                "ms": 7817.7
+              }
+            },
+            {
+              "id": 15732,
+              "priority": 0,
+              "deadline": 28635.19999998808,
+              "acquired": {
+                "id": 47982,
+                "ms": 7815.6
+              },
+              "released": {
+                "id": 48064,
+                "ms": 7818
+              }
+            }
+          ],
+          "preparationComplete": true,
+          "lastReady": {
+            "id": 497,
+            "ms": -12298.2
+          },
+          "lastRelease": {
+            "id": 47991,
+            "ms": 7816
+          },
+          "lastDrop": null,
+          "reclaimableBefore": false,
+          "additionalBytes": 0,
+          "newlyProtectedBytes": 0,
+          "stagingEffect": "none",
+          "openingMissing": false,
+          "firstUse": {
+            "id": 54611,
+            "ms": 10391.6
+          },
+          "openingRequest": null,
+          "openingAdmission": null,
+          "openingReady": null,
+          "lifecycle": [],
+          "hypotheticalStageOnly": []
+        },
+        {
+          "key": "46d7d1729f80000d8bec1f23c2e394ce496f4fc54ba937075d042c0934c89aa5",
+          "request": null,
+          "state": "absent",
+          "category": "absent",
+          "residentBytes": 34571656,
+          "transientBytes": 21498640,
+          "chargedAtStage": 0,
+          "leaseCount": 0,
+          "leases": [],
+          "preparationComplete": false,
+          "lastReady": {
+            "id": 17793,
+            "ms": -4951.4
+          },
+          "lastRelease": {
+            "id": 28136,
+            "ms": -941
+          },
+          "lastDrop": {
+            "id": 42532,
+            "ms": 5624.9
+          },
+          "reclaimableBefore": false,
+          "additionalBytes": 56070296,
+          "newlyProtectedBytes": 0,
+          "stagingEffect": "new-reservation",
+          "openingMissing": true,
+          "firstUse": {
+            "id": 54612,
+            "ms": 10391.6
+          },
+          "openingRequest": {
+            "id": 54486,
+            "ms": 10275.9
+          },
+          "openingAdmission": {
+            "id": 54534,
+            "ms": 10277.4
+          },
+          "openingReady": {
+            "id": 54547,
+            "ms": 10378.2
+          },
+          "lifecycle": [
+            {
+              "type": "queue-request",
+              "id": 54486,
+              "ms": 10275.9,
+              "request": 17875,
+              "state": "queued"
+            },
+            {
+              "type": "queue-admitted",
+              "id": 54534,
+              "ms": 10277.4,
+              "request": 17875,
+              "state": "active"
+            },
+            {
+              "type": "queue-load-settled",
+              "id": 54547,
+              "ms": 10378.2,
+              "request": 17875,
+              "state": "ready"
+            }
+          ],
+          "hypotheticalStageOnly": []
+        },
+        {
+          "key": "4db234fc06978ff0f629f84b8d44c210b12157e72c5856295748b48f573f5407",
+          "request": 7,
+          "state": "ready",
+          "category": "ready-leased",
+          "residentBytes": 30215901,
+          "transientBytes": 17898938,
+          "chargedAtStage": 30215901,
+          "leaseCount": 2,
+          "leases": [
+            {
+              "id": 15722,
+              "priority": 0,
+              "deadline": 28511.799999952316,
+              "acquired": {
+                "id": 47920,
+                "ms": 7693.4
+              },
+              "released": {
+                "id": 48034,
+                "ms": 7817.7
+              }
+            },
+            {
+              "id": 15734,
+              "priority": 0,
+              "deadline": 28635.19999998808,
+              "acquired": {
+                "id": 47984,
+                "ms": 7815.6
+              },
+              "released": {
+                "id": 48068,
+                "ms": 7818
+              }
+            }
+          ],
+          "preparationComplete": true,
+          "lastReady": {
+            "id": 563,
+            "ms": -12176.6
+          },
+          "lastRelease": {
+            "id": 47995,
+            "ms": 7816
+          },
+          "lastDrop": null,
+          "reclaimableBefore": false,
+          "additionalBytes": 0,
+          "newlyProtectedBytes": 0,
+          "stagingEffect": "none",
+          "openingMissing": false,
+          "firstUse": {
+            "id": 54613,
+            "ms": 10391.6
+          },
+          "openingRequest": null,
+          "openingAdmission": null,
+          "openingReady": null,
+          "lifecycle": [],
+          "hypotheticalStageOnly": []
+        },
+        {
+          "key": "91235700053c191f6fc5c006585557a071840ecc7713152bf8b6b6b5eda826dc",
+          "request": 9,
+          "state": "ready",
+          "category": "ready-leased",
+          "residentBytes": 17516211,
+          "transientBytes": 11079014,
+          "chargedAtStage": 17516211,
+          "leaseCount": 1,
+          "leases": [
+            {
+              "id": 15725,
+              "priority": 1,
+              "deadline": 28511.799999952316,
+              "acquired": {
+                "id": 47923,
+                "ms": 7693.4
+              },
+              "released": {
+                "id": 48040,
+                "ms": 7817.8
+              }
+            }
+          ],
+          "preparationComplete": true,
+          "lastReady": {
+            "id": 592,
+            "ms": -12145.6
+          },
+          "lastRelease": {
+            "id": 47999,
+            "ms": 7816
+          },
+          "lastDrop": null,
+          "reclaimableBefore": false,
+          "additionalBytes": 0,
+          "newlyProtectedBytes": 0,
+          "stagingEffect": "none",
+          "openingMissing": false,
+          "firstUse": {
+            "id": 54615,
+            "ms": 10391.6
+          },
+          "openingRequest": null,
+          "openingAdmission": null,
+          "openingReady": null,
+          "lifecycle": [],
+          "hypotheticalStageOnly": []
+        },
+        {
+          "key": "bc2566a3dcd1280c2a25ea9ac20583fdcad73540c3ce6d2d652e8902eb3b0f80",
+          "request": 11,
+          "state": "ready",
+          "category": "ready-leased",
+          "residentBytes": 9005946,
+          "transientBytes": 4565876,
+          "chargedAtStage": 9005946,
+          "leaseCount": 2,
+          "leases": [
+            {
+              "id": 15723,
+              "priority": 0,
+              "deadline": 28511.799999952316,
+              "acquired": {
+                "id": 47921,
+                "ms": 7693.4
+              },
+              "released": {
+                "id": 48036,
+                "ms": 7817.7
+              }
+            },
+            {
+              "id": 15731,
+              "priority": 0,
+              "deadline": 28635.19999998808,
+              "acquired": {
+                "id": 47981,
+                "ms": 7815.6
+              },
+              "released": {
+                "id": 48062,
+                "ms": 7818
+              }
+            }
+          ],
+          "preparationComplete": true,
+          "lastReady": {
+            "id": 610,
+            "ms": -12140.8
+          },
+          "lastRelease": {
+            "id": 47989,
+            "ms": 7816
+          },
+          "lastDrop": null,
+          "reclaimableBefore": false,
+          "additionalBytes": 0,
+          "newlyProtectedBytes": 0,
+          "stagingEffect": "none",
+          "openingMissing": false,
+          "firstUse": {
+            "id": 54610,
+            "ms": 10391.6
+          },
+          "openingRequest": null,
+          "openingAdmission": null,
+          "openingReady": null,
+          "lifecycle": [],
+          "hypotheticalStageOnly": []
+        },
+        {
+          "key": "fee17c54da8e2403acc44d61baa047220db4a21cfa59f296e8d125b9963682a6",
+          "request": 13,
+          "state": "ready",
+          "category": "ready-leased",
+          "residentBytes": 15007674,
+          "transientBytes": 11075444,
+          "chargedAtStage": 15007674,
+          "leaseCount": 2,
+          "leases": [
+            {
+              "id": 15724,
+              "priority": 0,
+              "deadline": 28511.799999952316,
+              "acquired": {
+                "id": 47922,
+                "ms": 7693.4
+              },
+              "released": {
+                "id": 48038,
+                "ms": 7817.7
+              }
+            },
+            {
+              "id": 15735,
+              "priority": 0,
+              "deadline": 28635.19999998808,
+              "acquired": {
+                "id": 47985,
+                "ms": 7815.6
+              },
+              "released": {
+                "id": 48070,
+                "ms": 7818
+              }
+            }
+          ],
+          "preparationComplete": true,
+          "lastReady": {
+            "id": 648,
+            "ms": -12057
+          },
+          "lastRelease": {
+            "id": 47997,
+            "ms": 7816
+          },
+          "lastDrop": null,
+          "reclaimableBefore": false,
+          "additionalBytes": 0,
+          "newlyProtectedBytes": 0,
+          "stagingEffect": "none",
+          "openingMissing": false,
+          "firstUse": {
+            "id": 54614,
+            "ms": 10391.6
+          },
+          "openingRequest": null,
+          "openingAdmission": null,
+          "openingReady": null,
+          "lifecycle": [],
+          "hypotheticalStageOnly": [
+            {
+              "start": {
+                "id": 51248,
+                "ms": 9026.1
+              },
+              "end": {
+                "id": 51701,
+                "ms": 9190.9
+              },
+              "competing": {
+                "admissions": 0,
+                "waits": 0,
+                "memoryWaits": 0,
+                "admitted": [],
+                "first": null,
+                "last": null
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
