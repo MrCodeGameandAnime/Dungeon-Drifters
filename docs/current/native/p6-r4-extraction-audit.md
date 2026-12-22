@@ -228,3 +228,8 @@ reconstruction test checks the generated report against the retained trace.
 No additional browser workload was run. P3 remains REVISE; integrated
 qualification and production readiness remain unqualified. The next live action
 requires separate authorization. Keep #60 and #62 open.
+
+The subsequent bounded offline feasibility review deferred P3 optimization:
+the third opening still requires new preparation, and retaining the earlier
+cached sheets has no demonstrated safe headroom under competing demand. No
+runtime admission rule changed. See the [native-only qualification checkpoint](p6-r4-results.md#p3-deferral-and-native-only-qualification).

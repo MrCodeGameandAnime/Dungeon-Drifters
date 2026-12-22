@@ -157,3 +157,51 @@ python -m unittest discover -s presentation/tests -p 'test_r4*.py'
 python presentation/tests/r4.py browser --run $o --baseline $baseline --site $site --live --packaged --trace-gaps --faults
 python presentation/tests/r4.py export-browser --input $browserRun/browser.json --site $site --out $portableOutput
 ~~~
+
+## P3 deferral and native-only qualification
+
+The single offline feasibility assessment used the retained
+[stage reconstruction](p6-r4-evidence/p3-admission-reconstruction.json).
+The first two stages could reuse unleased cached sheets, but would newly
+protect 56,094,227 and 58,578,293 bytes. At recorded competing admissions,
+retaining the relevant sheets with all other decisions unchanged would exceed
+the hard budget by up to 6,999,444 bytes. Different evictions might help, but
+the trace does not demonstrate that they preserve mandatory delivery. The
+third opening resource was absent and needed 56,070,296 bytes of new preparation;
+cached retention cannot address it. No bounded correction covering the observed
+failure is demonstrated. P3 optimization is deferred, with no runtime policy,
+budget, production default or asset changes. Its previous REVISE stands.
+
+Native-only functional qualification was rebuilt and run on clean source
+`5c2d35ae75ea6b4db9c543c2120493f84027d938`, against frozen control
+`58aab418b54740f3c02490b255e6f9e91fc6b85d`. The
+[exported results](p6-r4-evidence/native-integrated-5c2d35a.json) bind the
+executable (`207b480156da9b2306449bd77581a84c2612e3e8ef1de080b7a9ededb8ff3904`)
+and game manifest (`30f1c45de50edb012e20dcddcb739be1aa21926679b785a5cd425da47480df2e`).
+The Windows CTest suite passed 8/8. Branoc and Zhaivra each reached the Hub
+with matching commands, batches, view and saved payload across queued-full,
+visible and deadline policies. All six journeys saved three Rests and had no
+fallback. Six live samples and six opening/late/timeout fault checks passed;
+timeout recovery did not resubmit the action.
+
+One deadline sample per starter, in milliseconds:
+
+| Starter | First scene | Pose | Next ready | Blocked | Max gap |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Branoc | 1267.45 | 121.47 | 5599.70 | 364.68 | 246.92 |
+| Zhaivra | 1219.81 | 109.16 | 3899.74 | 369.97 | 220.73 |
+
+The deadline samples each recorded two playback waits. These are functional
+samples, not a cold, pacing or endurance pass. Queued-full used its historical
+768 MiB diagnostic limit; it is not a matched-budget comparison. Native release
+qualification remains incomplete: the final `r4.py qualify` collector is
+explicitly deferred, and cold/warm, endurance and physical input/device gates
+have not been qualified at this source. No browser workload was run. Neither
+production adoption nor closure of #60 or #62 is implied.
+
+From `root/`, with absolute paths for `$run`, `$baseline` and `$data`:
+
+~~~powershell
+ctest --test-dir "$run/win" -C Release --no-tests=error --output-on-failure
+python presentation/tests/r4.py native --run $run --baseline $baseline --data $data --live --zero-dwell --faults
+~~~
