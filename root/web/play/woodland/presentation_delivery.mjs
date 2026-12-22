@@ -115,7 +115,14 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{},
     return 4*w*h+2*runtime.assets[key].encoded_bytes+65536;
   };
   function release(map) {for (const item of map.values()) item.lease.release();map.clear();}
-  function invalidateBatch() {batchEpoch++;batch=null;preparation?.clear();}
+  function clearPreparation(reason) {
+    if (batch?.staged) {
+      if (diagnostic) diagnostic("batch-release",{eventId:batch.staged,reason});
+      batch.staged=null;
+    }
+    preparation?.clear();
+  }
+  function invalidateBatch() {batchEpoch++;clearPreparation("invalidate");batch=null;}
   function releaseSnapshots() {
     for (const release of snapshots) release();
     snapshots=[];snapshotBytes=0;
@@ -342,10 +349,14 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{},
   async function prepareBatch(events) {
     invalidateBatch();
     const version=batchEpoch;
+    if (diagnostic) diagnostic("batch-available",{count:Array.isArray(events)?events.length:0});
     await start();
     if (disposed || legacy || version!==batchEpoch || policy!=="deadline" || !queue || !runtime) return;
     const rows=projectBatch(events,event=>runtime.createPlan(input(event)),usePlan);
     if (rows) batch={rows,index:0};
+    if (diagnostic) diagnostic("batch-projected",{accepted:!!rows,rows:rows?.map(row=>({
+      eventId:row.event.event_id??null,uses:row.uses.map(n=>({key:n.key,first:n.first}))
+    }))??[]});
   }
   async function play(event,feedback,signal,reduced) {
     await start();
@@ -378,17 +389,23 @@ export function createDeliveryScene(viewport,actors,sceneId,policy,trace=()=>{},
       if (!await present(plan,uses,0,0,origin,op.signal,{phase:"opening",plan:planId})) return;
       if (disposed || op.signal.aborted || token!==epoch) return;
       if (batch) {
-        preparation.clear();
+        clearPreparation("advance");
         batch.index++;
         // The next event has no playback origin yet. Only its opening resources
         // are eligible for bounded, low-priority preparation.
         const next=batch.rows[batch.index];
-        if (next) preparation.stage(next.uses.filter(n=>n.first===0),{softLimit:selectionLimit});
+        if (next) {
+          const opening=next.uses.filter(n=>n.first===0);
+          const accepted=preparation.stage(opening,{softLimit:selectionLimit});
+          if (accepted) batch.staged=next.event.event_id??"unknown";
+          if (diagnostic) diagnostic("batch-stage",{eventId:next.event.event_id??null,accepted,
+            origin:null,keys:opening.map(n=>n.key)});
+        }
       }
       trace({type:"first-pose",sceneId});
       origin=now();pauseTime=0;pausedAt=document.hidden?origin:null;
       if (diagnostic) {
-        diagnostic("playback-start",{plan:planId,origin,eventType:event.event_type});
+        diagnostic("playback-start",{plan:planId,origin,eventType:event.event_type,eventId:event.event_id??null});
         for (const n of uses) diagnostic("plan-resource",{plan:planId,key:n.key,clips:resources.get(n.key).clips,
           firstMs:n.first,deadline:origin+n.first});
       }

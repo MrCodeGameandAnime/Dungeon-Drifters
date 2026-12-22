@@ -27,7 +27,42 @@ jobs:
         with:
           node-version: "24"
       - name: Run independent resource pipeline and game adapter contracts
-        run: node --test root/tests_resource_pipeline/*.test.mjs root/tests_graphics/resource_adapter.test.mjs root/tests_graphics/batch_projection.test.mjs root/tests_graphics/r4_selection_ownership.test.mjs
+        run: node --test root/tests_resource_pipeline/*.test.mjs root/tests_graphics/resource_adapter.test.mjs root/tests_graphics/batch_projection.test.mjs root/tests_graphics/p3_lifecycle.test.mjs root/tests_graphics/p3_evidence.test.mjs root/tests_graphics/p3_admission_audit.test.mjs root/tests_graphics/r4_selection_ownership.test.mjs root/tests_graphics/r4_selection_diagnostics.test.mjs
+
+  resource-pipeline-native:
+    name: Resource Pipeline (Native)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: Prepare pinned native dependencies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $deps = Join-Path $env:RUNNER_TEMP 'resource-deps'
+          New-Item -ItemType Directory -Force $deps | Out-Null
+          $archive = Join-Path $deps 'SDL3-3.4.22.tar.gz'
+          Invoke-WebRequest 'https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz' -OutFile $archive
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne '60311D7EB782BA4DB8DCF29C01C25E04071973A464A31DD96016DCDBE3EC9427') { throw 'SDL archive hash mismatch' }
+          tar -xzf $archive -C $deps
+          if ($LASTEXITCODE -ne 0) { throw 'SDL extraction failed' }
+          $mp = Join-Path $deps 'micropython'
+          git clone --depth 1 --branch v1.29.0 https://github.com/micropython/micropython.git $mp
+          if ($LASTEXITCODE -ne 0) { throw 'MicroPython clone failed' }
+          $revision = git -C $mp rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $revision -ne '0fd6c573ea815774668bbb16b8e197c8822368b2') { throw 'MicroPython revision mismatch' }
+      - name: Build and run independent native contracts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $deps = Join-Path $env:RUNNER_TEMP 'resource-deps'
+          $build = Join-Path $env:RUNNER_TEMP 'resource-build'
+          cmake -S root/native/resources -B $build "-DRESOURCE_SDL_SOURCE=$deps/SDL3-3.4.22" "-DRESOURCE_CRYPTO_ROOT=$deps/micropython" -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF
+          if ($LASTEXITCODE -ne 0) { throw 'CMake configuration failed' }
+          cmake --build $build --config Release --parallel 2
+          if ($LASTEXITCODE -ne 0) { throw 'Native build failed' }
+          ctest --test-dir $build -C Release --output-on-failure
+          if ($LASTEXITCODE -ne 0) { throw 'Native tests failed' }
 
   tests:
     name: Tests

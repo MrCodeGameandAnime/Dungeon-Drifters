@@ -3,7 +3,13 @@ import assert from "node:assert/strict";
 import {firstUseNeeds,planNeeds} from "../web/play/woodland/deadline_schedule.mjs";
 import {initialImages} from "../web/play/woodland/verified_images.mjs";
 import {VerifiedImages} from "../web/play/resources/verified_images.mjs";
+import {selectPresentationUses} from "../web/play/woodland/presentation_delivery.mjs";
+import {selectResourceUses} from "../web/play/resources/select_resource_uses.mjs";
 const need=(key,priority,deadline,bytes=10)=>({key,bytes,priority,deadline});
+
+test("the game adapter retains the generic selection contract",()=>{
+  assert.equal(selectPresentationUses,selectResourceUses);
+});
 
 test("first-use scheduling preserves sub-frame evaluator boundaries",()=>{
   const plan={duration:500,clipUses:()=>[{clip:"scene",firstMs:0},{clip:"flash",firstMs:7}]};

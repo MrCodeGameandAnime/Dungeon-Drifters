@@ -120,3 +120,7 @@ to `resource_delivery::Delivery`.
 The isolated observer passed; P3 playback latency, device residency and
 integrated qualification remain unqualified. Issues #60 and #62 remain open. No
 production adoption or branch promotion is implied.
+
+The subsequent [extraction audit and P3 qualification](p6-r4-extraction-audit.md)
+records the first-imminent closure and later findings. The results above remain
+the evidence for `b8997583`, not a retrospective production-budget pass.

@@ -6,23 +6,25 @@ import {createServer} from "node:http";
 import {access,readFile,writeFile} from "node:fs/promises";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
-import {gzipSync} from "node:zlib";
+import {gzipSync,gunzipSync} from "node:zlib";
 import {chromium} from "playwright";
 import {createBudgetMemorySampler} from "./r4_budget_memory.mjs";
+import {analyzeP3} from "./p3_evidence.mjs";
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 const [siteArg,out,...flags]=process.argv.slice(2);
 if (!siteArg || !out) throw Error("Usage: r4_browser_residency <built-site> <output.json> [--expect-ready]");
 const site=path.resolve(siteArg);
 const qualification=flags.includes("--qualify");
+const p3=flags.includes("--p3");
 const budgetIsolation=flags.includes("--budget-isolation");
-const selectionCorrection=flags.includes("--selection-correction");
+const selectionCorrection=flags.includes("--selection-correction") || p3;
 const selectionDiagnosis=flags.includes("--selection-diagnosis") || selectionCorrection;
 const counterfactual=flags.includes("--counterfactual-hold") || budgetIsolation || selectionDiagnosis;
 const diagnose=flags.includes("--diagnose-hold") || counterfactual;
 const bundleArg=flags.find(f=>f.startsWith("--bundle="))?.slice(9);
 if (diagnose) {
-  const mode=selectionCorrection?"--selection-correction":selectionDiagnosis?"--selection-diagnosis":budgetIsolation?"--budget-isolation":
+  const mode=p3?"--p3":selectionCorrection?"--selection-correction":selectionDiagnosis?"--selection-diagnosis":budgetIsolation?"--budget-isolation":
     counterfactual?"--counterfactual-hold":"--diagnose-hold";
   if (!bundleArg || flags.some(f=>f!==mode && !f.startsWith("--bundle=")))
     throw Error("Hold diagnosis requires exactly one bundled Goblin Lord action");
@@ -218,7 +220,7 @@ async function measureLive(node,policy) {
   try {
     const target=new URL(url);target.pathname="/";
     target.search=new URLSearchParams({graphics:"approach",r4:policy,r4trace:"1",...(diagnose?{r4resources:"1"}:{}),
-      ...(selectionDiagnosis?{r4select:"1"}:{})});
+      ...(selectionDiagnosis?{r4select:"1"}:{}),...(p3?{r4batch:"1"}:{})});
     await page.goto(target.href,{waitUntil:"domcontentloaded"});
     await page.waitForFunction(()=>window.__DD_BROWSER_READY__,null,{timeout:180000});
     await page.getByRole("button",{name:"Start",exact:true}).click();
@@ -527,23 +529,31 @@ async function counterfactualChecks(page) {
 }
 
 async function diagnoseHold() {
+  let referenceBatch,referenceSha256;
+  if (p3) {
+    const raw=await readFile(path.join(root,"../docs/current/native/p6-r4-evidence/observer-lifecycle-verification-trace.json.gz"));
+    referenceSha256=hash(raw);
+    assert.equal(referenceSha256,"f196126eba6501f3f9590e0fe719ab3c0c67c888c2a6e64fdbe3ee23f5416c57");
+    referenceBatch=JSON.parse(gunzipSync(raw)).batch;
+  }
   const row=await measureLive("surface_goblin_lord","deadline");
   const files=["web/play/woodland/presentation_delivery.mjs","web/play/woodland/batch_projection.mjs",
     "web/play/woodland/battle.mjs","web/play/woodland/deadline_schedule.mjs",
     "web/play/woodland/verified_images.mjs","web/play/resources/deadline_queue.mjs",
     "web/play/resources/verified_images.mjs","web/play/resources/select_resource_uses.mjs","web/play/resources/batch_preparation.mjs",
     "web/play/woodland/presentation_client.mjs",
-    "web/play/woodland/presentation_wasm.mjs","tests_graphics/r4_browser_residency.mjs"];
+    "web/play/woodland/presentation_wasm.mjs","tests_graphics/r4_browser_residency.mjs","tests_graphics/p3_evidence.mjs"];
   if (budgetIsolation) files.push("tests_graphics/r4_budget_memory.mjs");
   const proof=["manifest.json","bundle.json","present.wasm","present.mjs","assets.browser.json"];
   const hashes=async(base,names)=>Object.fromEntries(await Promise.all(names.map(async name=>
     [name,hash(await readFile(path.join(base,name)))])));
-  const report={schema:1,mode:selectionCorrection?"selection-correction":selectionDiagnosis?"selection-diagnosis":budgetIsolation?"budget-isolation":
+  const report={schema:1,mode:p3?"p3":selectionCorrection?"selection-correction":selectionDiagnosis?"selection-diagnosis":budgetIsolation?"budget-isolation":
     counterfactual?"counterfactual":"diagnostic",seed:431,viewport:[1280,720],
     baseline:execFileSync("git",["rev-parse","HEAD"],{cwd:root,encoding:"utf8"}).trim(),
     browser:browser.version(),clock:"performance.now() milliseconds; network and long tasks use the same time origin",
     source:await hashes(root,files),proof:await hashes(path.join(site,"presentation-proof"),proof),
-    overlayAssets:hash(await readFile(path.join(path.resolve(bundleArg),"assets.browser.json"))),...row};
+    overlayAssets:hash(await readFile(path.join(path.resolve(bundleArg),"assets.browser.json"))),...row,
+    ...(p3?{referenceSha256,p3:analyzeP3(row,referenceBatch)}:{})};
   await writeFile(out,gzipSync(Buffer.from(JSON.stringify(report)),{level:9}),{flag:"wx"});
   console.log(`DD_R4|HOLD_TRACE|${row.resources.events.length} events|${row.resources.omitted} omitted`);
   assert.deepEqual(row.accepted,[true]);assert.equal(row.resources.omitted,0);assert.equal(row.presentation.dropped,0);
@@ -558,6 +568,7 @@ async function diagnoseHold() {
     assert.ok(row.batch?.events?.length,"Missing accepted batch context");
   }
   if (selectionCorrection) assert.deepEqual(row.ownership.issues,[],"Live ownership verification failed");
+  if (p3) assert.deepEqual(report.p3.failures,[],"P3 functional qualification failed");
 }
 
 // Read-only observations of the real scene and queue, followed by test-owned
