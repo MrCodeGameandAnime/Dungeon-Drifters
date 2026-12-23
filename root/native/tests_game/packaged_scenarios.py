@@ -1,0 +1,50 @@
+"""Create isolated DD fixtures for the external packaged-client observer."""
+
+import argparse
+import json
+from pathlib import Path
+import sys
+
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tests_graphics"))
+from r4_action_fixture import profiles
+
+
+ENCOUNTERS = {"warrior-pair": "surface_warrior_pair", "shaman-pair": "surface_shaman_pair",
+              "elite-patrol": "surface_elite_patrol", "goblin-lord": "surface_goblin_lord"}
+
+
+def stable_profile(encoded):
+    document = json.loads(encoded)
+    # The envelope timestamp is not part of the gameplay payload or its digest.
+    document["saved_at"] = "2000-01-01T00:00:00.000000Z"
+    return json.dumps(document, sort_keys=True, separators=(",", ":"))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--encounter", choices=ENCOUNTERS, required=True)
+    parser.add_argument("--variant", choices=("original", "shared", "deadline"), required=True)
+    parser.add_argument("--output", type=Path, required=True, help="new directory")
+    args = parser.parse_args()
+    node = ENCOUNTERS[args.encounter]
+    profile = profiles([node])[node]["value"]
+    args.output.mkdir(parents=True, exist_ok=False)
+    (args.output / "profile.json").write_text(stable_profile(profile), encoding="utf-8")
+    # The original uses a vertical list; proof clients use the combat rail.
+    first_offer = [.838, .190] if args.variant == "original" else [.132, .871]
+    spec = {"name": args.encounter, "region": [0, 0, 1, 1], "minimum_delta": 3,
+            "actions": [{"name": "continue", "click": [0.83, 0.576],
+                         "wait_ms": 1000, "duration_ms": 1000},
+                        {"name": "enter-encounter", "key": "enter",
+                         "wait_ms": 500, "duration_ms": 2500},
+                        {"name": "first-combat-offer", "click": first_offer,
+                         "wait_ms": 12000, "duration_ms": 3000,
+                         "region": [.12, .20, .78, .76]}]}
+    (args.output / "scenario.json").write_text(json.dumps(spec, indent=2), encoding="utf-8")
+    print(args.output.resolve())
+
+
+if __name__ == "__main__":
+    main()
