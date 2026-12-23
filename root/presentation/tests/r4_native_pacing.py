@@ -13,6 +13,8 @@ import tempfile
 from p6 import percentile, sha, verify_baseline
 from r3 import source_identity
 
+FRAME_FIELDS = ["gap_ms", "sample_bridge_ms", "draw_ms", "present_ms", "resource_wait_ms"]
+
 
 def parse_sample(log, policy, starter):
     lines = log.splitlines()
@@ -24,7 +26,7 @@ def parse_sample(log, policy, starter):
     row = json.loads(markers[0])
     if (row.get("starter") != starter or row.get("seed") != 431 or row.get("seconds", 0) < 60 or
             row.get("vsync") != 1 or not row.get("refresh_hz", 0) > 0 or row.get("fallbacks") != 0 or
-            not row.get("frames") or not row.get("actions")):
+            row.get("frame_fields") != FRAME_FIELDS or not row.get("frames") or not row.get("actions")):
         raise ValueError("Incomplete native pacing sample")
     for frame in row["frames"]:
         if len(frame) != 5 or any(not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0 for v in frame):

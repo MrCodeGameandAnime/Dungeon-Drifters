@@ -7,6 +7,7 @@
 #include "dd_vm.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <set>
 #include <string>
@@ -379,7 +380,10 @@ public:
         uint64_t warm_start=0, previous=0, dispatch=0, pose=0, impact=0, terminal=0, samples=0;
         double previous_blocked=0, pending_draw=0, pending_sample=0;
         bool warmed=false;
-        Json frames=Json::array(), actions=Json::array(), intent;
+        // Store fixed-size samples during playback; JSON conversion happens after timing ends.
+        std::vector<std::array<double,5>> frames;
+        frames.reserve(static_cast<size_t>(std::ceil(mode->refresh_rate*65)));
+        Json actions=Json::array(), intent;
         const bool trace=SDL_getenv("DD_R4_PACING_TRACE")!=nullptr;
         pacing_trace_=trace;
         uint64_t activation_start=0, activation_end=0;

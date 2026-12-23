@@ -105,6 +105,25 @@ build and the three resource policy/delivery tests passed. The driver now
 marks imported pairs or unclassified long render gaps incomplete rather than
 allowing a final PASS on that evidence.
 
+## Observer storage checkpoint
+
+The smoke probe previously allocated a JSON array for every frame. It now
+stores fixed-size samples in a preallocated vector and converts them to JSON
+after timing ends. The parser checks the field order before interpreting the
+samples. This is observer-only; it does not change the game, scheduler or
+acceptance thresholds.
+
+The [focused comparison](p6-r4-evidence/native-pacing-observer/report.json)
+contains one deadline/Branoc run before and after, with [raw before](p6-r4-evidence/native-pacing-observer/before.json.gz)
+and [raw after](p6-r4-evidence/native-pacing-observer/after.json.gz) samples.
+Both recorded seven matching actions and no resource-associated gaps. Frame
+p99 was 19.86 ms before and 23.30 ms after; pose p95 was 61.58 ms before and
+101.09 ms after. This pair does not demonstrate better pacing and is not a
+qualified result. The previous local executable's source identity was not
+independently verified, the order was not balanced, and the sample is too
+small to attribute the difference to observer storage. No additional runs
+were made to replace the failed comparison. The pacing gate remains **REVISE**.
+
 Cold, full warm, endurance and final collector gates remain unqualified.
 No Android device was listed by ADB, no connected DualSense was identified,
 and `DD_TEST_SERIAL` was unset. Physical touch, controller and calibrated

@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "baseline_commit_before_edits": "7d2e4f92b9775d74528f8aa2523d652130297897",
+  "control_executable_sha256": "d6b270b33cb6a8ce2fe18d112f721942e80199a02144741b535b73895eba3abf",
+  "candidate_executable_sha256": "49c2046dcec0793c43ca37bc7cbf855e48462fe6057a8a3a97f291feb6fd8b49",
+  "game_manifest_sha256": "30f1c45de50edb012e20dcddcb739be1aa21926679b785a5cd425da47480df2e",
+  "candidate_file_sha256": {
+    "root/native/presentation/game_main.cpp": "ed0ec22f18e367a5d8d6955d23233e2d0b733be998b168cd441117154415288c",
+    "root/presentation/tests/r4_native_pacing.py": "2ca3cf2a0399e6aead2bce8dd1acfdd6ff640a3b7fc8c23e788889cbc8a7f41d",
+    "root/presentation/tests/test_r4_native_pacing.py": "58f88020580304c06d1cdc351741d11137f666e46412dea40f9e6f9c51e2d65d"
+  },
+  "conditions": {
+    "os": "Windows-11-10.0.26320-SP0",
+    "starter": "branoc",
+    "seed": 431,
+    "policy": "deadline",
+    "budget_mib": 256,
+    "workers": 2,
+    "upload": "one",
+    "seconds_per_arm": 60,
+    "order": [
+      "before",
+      "after"
+    ],
+    "samples_per_arm": 1,
+    "disk_cache": "not flushed",
+    "control_source": "previous local executable; source-to-binary identity not independently verified"
+  },
+  "comparison": {
+    "control": {
+      "seconds": 60.0124266,
+      "frames": 3590,
+      "actions": 7,
+      "frame_p95_ms": 17.246,
+      "frame_p99_ms": 19.8593,
+      "max_gap_ms": 61.7124,
+      "missed_fraction": 0.003342618384401114,
+      "sample_bridge_p95_ms": 0.010799999999999999,
+      "resource_gap_count": 0,
+      "ambiguous_gap_count": 1,
+      "unattributed_gap_count": 7,
+      "pose_ms": 61.5765,
+      "impact_ms": 1631.489,
+      "complete_ms": 9232.6365,
+      "next_ready_ms": 9249.2409
+    },
+    "candidate": {
+      "seconds": 60.0126553,
+      "frames": 3553,
+      "actions": 7,
+      "frame_p95_ms": 18.5599,
+      "frame_p99_ms": 23.2953,
+      "max_gap_ms": 101.1941,
+      "missed_fraction": 0.007880664227413453,
+      "sample_bridge_p95_ms": 0.0132,
+      "resource_gap_count": 0,
+      "ambiguous_gap_count": 7,
+      "unattributed_gap_count": 16,
+      "pose_ms": 101.087,
+      "impact_ms": 1668.3933,
+      "complete_ms": 9282.662,
+      "next_ready_ms": 9299.3114
+    },
+    "matched_actions": 7,
+    "failures": [
+      "frame_p99_ms",
+      "pose_ms"
+    ],
+    "gaps": [
+      "fewer than 20 matched actions in this run"
+    ]
+  },
+  "qualification": "not qualified; focused diagnostic only"
+}

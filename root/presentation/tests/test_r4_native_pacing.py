@@ -1,12 +1,13 @@
 import json
 import unittest
 
-from r4_native_pacing import compare, parse_sample, summarize
+from r4_native_pacing import FRAME_FIELDS, compare, parse_sample, summarize
 
 
 def sample():
     return {"starter": "branoc", "seed": 431, "seconds": 60, "refresh_hz": 60, "vsync": 1,
-            "renderer": "direct3d11", "fallbacks": 0, "frames": [[16.67, .1, .2, 1, 0]] * 20,
+            "renderer": "direct3d11", "fallbacks": 0, "frame_fields": list(FRAME_FIELDS),
+            "frames": [[16.67, .1, .2, 1, 0]] * 20,
             "actions": [{"intent": {"move_key": "attack"}, "batch": "batch", "terminal_frame": True, "pose_ms": 20,
                          "impact_ms": 100, "complete_ms": 200, "next_ready_ms": 210}]}
 
@@ -20,6 +21,11 @@ class NativePacingTests(unittest.TestCase):
             parse_sample(log.replace("BUDGET_MIB|256", "BUDGET_MIB|768"), "deadline", "branoc")
         with self.assertRaises(ValueError):
             parse_sample(log + "\n" + log, "deadline", "branoc")
+        wrong_fields = sample()
+        wrong_fields["frame_fields"][1:3] = reversed(wrong_fields["frame_fields"][1:3])
+        with self.assertRaises(ValueError):
+            parse_sample(log.split("DD_R4|PACING_SAMPLE|", 1)[0] + "DD_R4|PACING_SAMPLE|" +
+                         json.dumps(wrong_fields), "deadline", "branoc")
 
     def test_rejects_mismatched_gameplay_and_resource_gaps(self):
         a, b = sample(), sample()
