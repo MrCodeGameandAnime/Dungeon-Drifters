@@ -37,7 +37,12 @@ The default native build does not opt into presentation or resource experiments.
   MicroPython is pinned to `0fd6c573ea815774668bbb16b8e197c8822368b2`
   and SDL3 to 3.4.22; the scripts verify their downloaded identities.
   `native/cmake/generate-embed.ps1` creates generated build inputs, not
-  development dependencies. It requires Make, Git, Python and a compiler.
+  development dependencies. Windows setup invokes it through a CLI wrapper
+  with the process-local Visual Studio environment and NDK Clang's MSVC
+  target. It requires Make, Git and Python.
+  The CLI prefers `pwsh` when available. Its Windows PowerShell fallback
+  prioritizes built-in modules, but the VS developer shell may drop inherited
+  empty Git configuration values on some hosts; use PowerShell 7 in that case.
   Do not overwrite existing generated tables or use the Gradle bootstrap's
   default user-global cache as an automatic setup action.
 
