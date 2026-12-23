@@ -57,9 +57,9 @@ The [M9 release record](milestones/m9-release-qualification.md) and
 sealed browser source and exact-SHA hosted checks. They do not qualify a
 new CLI revision. [Native candidate evidence](../../root/native/GAME-QUALIFICATION.md)
 is historical, includes outstanding device/signing limits and is not a
-production release. No existing adapter verifies all current exact-SHA
-release requirements; release operations remain blocked. A build or package
-alone must never promote a platform or publish artifacts.
+production release. Only the sealed web release has an exact-SHA verification
+adapter; other release operations remain blocked. A build or package alone
+must never promote a platform or publish artifacts.
 
 ## Gate 4 Reconciliation
 
