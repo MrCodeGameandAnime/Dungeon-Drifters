@@ -64,13 +64,25 @@ class CliTests(unittest.TestCase):
         for text in ("Requested selections: all, --m", "all ->", "--m -> Android, iOS",
                      "Applied exclusions: Android, iOS",
                      "Resolved targets: Windows, macOS, Linux, Web",
-                     "Unavailable or not mapped: macOS, Linux",
                      "native/cmake/build-windows-game.ps1", "tools/build_browser_site.py",
                      "Working directory: root", "No operations executed."):
             self.assertIn(text, output)
         output = render_plan(parse_args(("setup", "android", "--dry-run", "--log")), DEFAULT)
         self.assertIn("bootstrap-windows.ps1", output)
         self.assertIn(".404/logs/<timestamp>-<command>.log", output)
+
+    def test_dry_run_reports_host_specific_unavailability(self):
+        parsed = parse_args(("build", "all", "--m", "--dry-run"), DEFAULT)
+        for host, unavailable in (("windows", "macOS, Linux"),
+                                  ("unix", "Windows, macOS, Linux")):
+            with self.subTest(host=host):
+                output = render_plan(parsed, DEFAULT, host)
+                self.assertIn("Unavailable or not mapped: " + unavailable + "\n", output)
+                blocked = "Blocked Windows: requires windows host."
+                if host == "windows":
+                    self.assertNotIn(blocked, output)
+                else:
+                    self.assertIn(blocked, output)
 
     def test_suite_plans_are_independent_and_shared_invocations_are_deduplicated(self):
         invocation = Invocation(("example", "--test"), "root", ("python",))
