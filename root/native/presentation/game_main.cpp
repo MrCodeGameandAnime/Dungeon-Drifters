@@ -380,10 +380,17 @@ public:
         double previous_blocked=0, pending_draw=0, pending_sample=0;
         bool warmed=false;
         Json frames=Json::array(), actions=Json::array(), intent;
+        const bool trace=SDL_getenv("DD_R4_PACING_TRACE")!=nullptr;
+        pacing_trace_=trace;
+        uint64_t activation_start=0, activation_end=0;
+        double activation_bridge=0;
+        Json outliers=Json::array();
         std::string impact_event;
         scenes_.measure_samples(true);
         while (SDL_GetTicks()<timeout) {
+            const auto loop_start=trace ? SDL_GetPerformanceCounter() : 0;
             SDL_PumpEvents();
+            const auto pumped=trace ? SDL_GetPerformanceCounter() : 0;
             scenes_.begin_sample_frame();
             const auto draw_start=SDL_GetPerformanceCounter();
             draw();
@@ -393,6 +400,14 @@ public:
             if (present_frame_) {
                 if (!SDL_RenderPresent(renderer_)) return fail("present");
                 const auto presented=SDL_GetPerformanceCounter();
+                if (trace && warmed && previous && ms(presented-previous)>2000.0/mode->refresh_rate) {
+                    const bool has_activation=activation_start>=previous && activation_end<=loop_start && activation_end>activation_start;
+                    outliers.push_back({{"gap_ms",ms(presented-previous)},{"loop_tail_ms",ms(loop_start-previous)},
+                        {"pump_ms",ms(pumped-loop_start)},{"draw_ms",ms(drawn-draw_start)},
+                        {"present_ms",ms(presented-drawn)},{"resource_wait_ms",resource_blocked_ms_-previous_blocked},
+                        {"activation_ms",has_activation ? ms(activation_end-activation_start) : 0},
+                        {"bridge_ms",has_activation ? activation_bridge : 0}});
+                }
                 if (warmed && previous) frames.push_back({ms(presented-previous),pending_sample,pending_draw,
                     ms(presented-drawn),resource_blocked_ms_-previous_blocked});
                 previous=presented; previous_blocked=resource_blocked_ms_;
@@ -418,7 +433,7 @@ public:
                     Json result={{"starter",starter},{"seed",431},{"seconds",ms(presented-warm_start)/1000},
                         {"refresh_hz",mode->refresh_rate},{"vsync",vsync},{"renderer",SDL_GetRendererName(renderer_)},
                         {"frame_fields",{"gap_ms","sample_bridge_ms","draw_ms","present_ms","resource_wait_ms"}},
-                        {"frames",frames},{"actions",actions},{"fallbacks",scenes_.fallbacks()}};
+                        {"frames",frames},{"actions",actions},{"fallbacks",scenes_.fallbacks()},{"outliers",outliers}};
                     SDL_Log("DD_R4|PACING_SAMPLE|%s",result.dump().c_str()); return true;
                 }
             } else SDL_Delay(1);
@@ -456,7 +471,10 @@ public:
                 intent=entries_[choice].command.at("command");
                 dispatch=SDL_GetPerformanceCounter(); samples=scenes_.proof_samples();
             }
-            selected_=choice; activate();
+            selected_=choice;
+            if (trace) { activation_start=SDL_GetPerformanceCounter(); pacing_bridge_ms_=0; }
+            activate();
+            if (trace) { activation_end=SDL_GetPerformanceCounter(); activation_bridge=pacing_bridge_ms_; }
             if (!notice_.empty()) return fail("rejected-command");
             if (battle) {
                 if (!proof_playback_ || !state_.contains("batch")) return fail("missing-playback");
@@ -1297,7 +1315,14 @@ private:
         ++request_count_;
 #endif
         Json response;
+#if defined(DD_GAME_SMOKE) && defined(DD_RESOURCE_EXPERIMENT)
+        const auto bridge_start=pacing_trace_ ? SDL_GetPerformanceCounter() : 0;
+        const bool received=client_.request(command, response);
+        if (bridge_start) pacing_bridge_ms_=1000.0*(SDL_GetPerformanceCounter()-bridge_start)/SDL_GetPerformanceFrequency();
+        if (!received) { notice_ = client_.error(); return; }
+#else
         if (!client_.request(command, response)) { notice_ = client_.error(); return; }
+#endif
         if (!response.value("ok", false) || !response.value("accepted", true)) {
             notice_ = str(response, "reason");
             if (notice_.empty()) notice_ = "Action unavailable.";
@@ -1511,6 +1536,8 @@ private:
     uint64_t resource_wait_counter_=0, playback_waits_=0;
     double resource_blocked_ms_=0;
     bool resource_wait_playing_=false;
+    bool pacing_trace_=false;
+    double pacing_bridge_ms_=0;
     uint64_t active_waits_=0;
     double active_blocked_ms_=0, max_active_block_ms_=0;
 #endif

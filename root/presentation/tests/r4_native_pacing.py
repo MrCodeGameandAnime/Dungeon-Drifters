@@ -42,6 +42,8 @@ def summarize(row):
         "missed_fraction": sum(g > 1.5 * interval for g in gaps) / len(gaps),
         "sample_bridge_p95_ms": percentile([f[1] for f in frames], 95),
         "resource_gap_count": sum(f[0] > 2 * interval and f[4] > 2 * interval for f in frames),
+        "ambiguous_gap_count": sum(f[0] > 2 * interval and f[4] <= 2 * interval and
+                                   (f[4] > 0 or max(f[2], f[3]) > 2 * interval) for f in frames),
         "unattributed_gap_count": sum(f[0] > 2 * interval and f[4] == 0 for f in frames),
         **{key: percentile([a[key] for a in actions], 95)
            for key in ("pose_ms", "impact_ms", "complete_ms", "next_ready_ms")},
@@ -57,11 +59,19 @@ def compare(control, candidate):
                          for x, y in zip(a[:common], b[:common])):
         raise ValueError("Native action or batch mismatch")
     ca, cb = summarize(control), summarize(candidate)
+    gaps = []
+    if common < 20:
+        gaps.append("fewer than 20 matched actions in this run")
+    if any(not x.get("terminal_frame") or not y.get("terminal_frame") for x, y in zip(a[:common], b[:common])):
+        gaps.append("control or candidate lacks the same terminal-frame boundary")
     # Compare interaction timings for the same completed action prefix.
     for key in ("pose_ms", "impact_ms", "complete_ms", "next_ready_ms"):
         ca[key] = percentile([x[key] for x in a[:common]], 95)
         cb[key] = percentile([x[key] for x in b[:common]], 95)
-    failures = [key for key in ("frame_p95_ms", "frame_p99_ms", "pose_ms", "impact_ms", "complete_ms", "next_ready_ms")
+    metrics = ["frame_p95_ms", "frame_p99_ms", "pose_ms", "impact_ms", "next_ready_ms"]
+    if "control or candidate lacks the same terminal-frame boundary" not in gaps:
+        metrics.append("complete_ms")
+    failures = [key for key in metrics
                 if not ca[key] or cb[key] > 1.10 * ca[key]]
     if cb["missed_fraction"] > ca["missed_fraction"] + .005:
         failures.append("missed_fraction")
@@ -69,7 +79,7 @@ def compare(control, candidate):
         failures.append("sample_bridge_p95_ms")
     if cb["resource_gap_count"]:
         failures.append("resource_gap_count")
-    return {"control": ca, "candidate": cb, "matched_actions": common, "failures": failures}
+    return {"control": ca, "candidate": cb, "matched_actions": common, "failures": failures, "gaps": gaps}
 
 
 def read_log(path):
@@ -105,6 +115,7 @@ def main():
     artifacts = {"client": sha(exe), "game_manifest": sha(data / "game-manifest.json")}
     out.mkdir(parents=True, exist_ok=False)
     report = {"schema": 1, "source": identity, "artifacts": artifacts, "baseline_revision": baseline["revision"],
+              "imported_first_pair": bool(args.first_pair),
               "conditions": {"os": platform.platform(), "machine": platform.machine(),
                              "control": "same executable, original proof path; no matched resource budget",
                              "candidate": "deadline, canonical, 2 workers, 256 MiB, one upload",
@@ -125,6 +136,8 @@ def main():
                     with (out / name).open("wb") as raw, gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as stream:
                         stream.write(json.dumps(rows[policy], separators=(",", ":"), allow_nan=False).encode())
                 result = compare(rows["original"], rows["deadline"])
+                if identity != source_identity() or artifacts != {"client": sha(exe), "game_manifest": sha(data / "game-manifest.json")}:
+                    raise ValueError("Source or artifacts changed during pacing")
                 report["pairs"].append({"starter": starter, "pair": pair, "order": order, **result})
                 (out / "report.json").write_text(json.dumps(report, indent=2, allow_nan=False), encoding="utf-8")
                 print(f"{starter} pair {pair + 1}: {result['failures'] or 'within thresholds'}", flush=True)
@@ -135,7 +148,8 @@ def main():
             raise ValueError("Source or artifacts changed during pacing")
         counts = {arm: sum(p[arm]["actions"] for p in report["pairs"]) for arm in ("control", "candidate")}
         report["action_counts"] = counts
-        report["status"] = "pass" if min(counts.values()) >= 100 else "incomplete"
+        ambiguous = any(p["candidate"]["ambiguous_gap_count"] or p["gaps"] for p in report["pairs"])
+        report["status"] = "pass" if min(counts.values()) >= 100 and not ambiguous and not args.first_pair else "incomplete"
         return 0 if report["status"] == "pass" else 2
     except (ValueError, OSError, subprocess.SubprocessError) as error:
         report["error"] = str(error)

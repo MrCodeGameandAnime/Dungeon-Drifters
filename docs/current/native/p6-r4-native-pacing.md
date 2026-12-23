@@ -57,13 +57,14 @@ These new observations cannot retroactively attribute the historical waits.
 
 The [paired run](p6-r4-evidence/native-pacing-406e23a/report.json) records the
 source fingerprint, executable and manifest hashes; adjacent compressed files
-retain each raw frame and action. Three Branoc pairs passed. Pair four failed
+retain each raw frame and action. Three Branoc pairs were within thresholds. Pair four failed
 frame p99 (23.76 vs 19.80 ms), pose p95 (538.72 vs 146.92 ms) and impact p95
 (2100.84 vs 1716.09 ms). All seven actions per pair had matching intents and
 batch hashes. No resource-associated gap exceeded two refresh intervals in
 these runs. The 538.81 ms gap had no measured resource wait; draw and present
 accounted for less than 1 ms. Its remaining cause is not established by this
-capture. The run stopped at the failed pair, so neither the required sample
+capture. Each run contained only seven matched actions, so action percentiles
+are preliminary rather than qualified. The run stopped at the failed pair, so neither the required sample
 count nor Zhaivra pacing was completed. Disposition: **REVISE**, not PASS.
 
 The first Branoc pair was imported from direct invocations of the same built
@@ -78,3 +79,35 @@ python presentation/tests/r4_native_pacing.py --exe $exe --data $data --baseline
 Build the Release `dd-native-game-smoke` target with the existing R4 experiment
 and proof selectors. The driver stops on the first failed pair; it does not
 qualify the final collector or change production defaults.
+
+## Dispatch follow-up
+
+One additional opt-in [Branoc trace](p6-r4-evidence/native-pacing-406e23a/branoc-dispatch-diagnostic.log)
+measured activation, Python bridge, event pump, draw and present separately.
+The diagnostic executable SHA-256 was
+`56dda96e09ee31f909c7d47e065dfc0684fd2684432eb074769a9fc6d0eeb2dd`.
+The trace observed a 61.17 ms gap including 59.28 ms in the bridge, and a
+separate 82.20 ms gap including 82.00 ms in present. Both had zero resource
+wait. The 538 ms outlier did not recur; these observations do not prove its
+cause. No scheduler or budget change is justified by this evidence.
+
+The first wait traces were captured before the pacing probe was added; their
+executable hash was not recorded. Probe overhead has not been independently
+calibrated. A same-work terminal-frame completion control remains necessary:
+the original path returns to ready without presenting that final held frame.
+Whether return-to-ready alone is acceptable for that specific comparison needs
+owner disposition; it is not silently substituted for a terminal-frame measure.
+
+The original pacing client SHA-256 was
+`cf483d439f2440a2795a06460a18532fa74c393a44fcabaec3ba4165f8117104`.
+The probe is compiled only for the smoke target. The ordinary Release client
+build and the three resource policy/delivery tests passed. The driver now
+marks imported pairs or unclassified long render gaps incomplete rather than
+allowing a final PASS on that evidence.
+
+Cold, full warm, endurance and final collector gates remain unqualified.
+No Android device was listed by ADB, no connected DualSense was identified,
+and `DD_TEST_SERIAL` was unset. Physical touch, controller and calibrated
+external-video measurements require the selected devices and an operator.
+Production adoption is not recommended; `native` and its defaults remain
+untouched, P3 remains deferred, and #60/#62 remain open.

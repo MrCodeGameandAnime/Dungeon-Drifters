@@ -1,13 +1,13 @@
 import json
 import unittest
 
-from r4_native_pacing import compare, parse_sample
+from r4_native_pacing import compare, parse_sample, summarize
 
 
 def sample():
     return {"starter": "branoc", "seed": 431, "seconds": 60, "refresh_hz": 60, "vsync": 1,
             "renderer": "direct3d11", "fallbacks": 0, "frames": [[16.67, .1, .2, 1, 0]] * 20,
-            "actions": [{"intent": {"move_key": "attack"}, "batch": "batch", "pose_ms": 20,
+            "actions": [{"intent": {"move_key": "attack"}, "batch": "batch", "terminal_frame": True, "pose_ms": 20,
                          "impact_ms": 100, "complete_ms": 200, "next_ready_ms": 210}]}
 
 
@@ -35,6 +35,16 @@ class NativePacingTests(unittest.TestCase):
         b["frames"] = [[30, 1.1, .2, 1, 0]] * 20
         self.assertEqual(set(compare(a, b)["failures"]),
                          {"frame_p95_ms", "frame_p99_ms", "missed_fraction", "sample_bridge_p95_ms"})
+
+    def test_unattributed_render_stall_is_not_a_clean_gap(self):
+        row = sample()
+        row["frames"][0] = [100, .1, 80, 1, 0]
+        self.assertEqual(summarize(row)["ambiguous_gap_count"], 1)
+
+    def test_incomplete_action_boundaries_are_not_a_pass(self):
+        a, b = sample(), sample()
+        a["actions"][0]["terminal_frame"] = False
+        self.assertEqual(len(compare(a, b)["gaps"]), 2)
 
 
 if __name__ == "__main__":
