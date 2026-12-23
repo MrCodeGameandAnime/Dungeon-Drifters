@@ -15,8 +15,11 @@ def display_command(argv):
     return subprocess.list2cmdline(safe) if os.name == "nt" else shlex.join(safe)
 
 
-def invocation_environment(argv, overrides, *, environ=None, windows=None):
+def invocation_environment(argv, overrides, *, environ=None, windows=None, clean=()):
     env = dict(os.environ if environ is None else environ)
+    prefixes = tuple(key.upper() for key in clean)
+    if prefixes:
+        env = {key: value for key, value in env.items() if not key.upper().startswith(prefixes)}
     env.update(overrides)
     windows = os.name == "nt" if windows is None else windows
     if windows and ntpath.basename(argv[0]).lower() in ("powershell", "powershell.exe"):
@@ -45,7 +48,7 @@ class Runner:
         if self.log:
             self.log.write("command", message)
             self.log.write("working directory", cwd)
-        env = invocation_environment(argv, overrides)
+        env = invocation_environment(argv, overrides, clean=invocation.clean_env)
         try:
             if not self.log:
                 code = subprocess.run(argv, cwd=cwd, env=env, check=False).returncode

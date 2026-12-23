@@ -79,6 +79,8 @@ def render_plan(parsed, manifest, host=None):
             lines.append("  Prerequisites: " + ", ".join(invocation.prerequisites))
         if invocation.env:
             lines.append("  Process environment: " + json.dumps(dict(invocation.env)))
+        if invocation.clean_env:
+            lines.append("  Remove inherited environment prefixes: " + ", ".join(invocation.clean_env))
     if not invocations:
         lines.append("  none")
     if parsed.log is not None:

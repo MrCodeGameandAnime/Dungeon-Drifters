@@ -4,6 +4,7 @@ import re
 from dataclasses import replace
 from string import Formatter
 
+from .android import collect_android, prepare_android, verify_android
 from .artifacts import ArtifactStore
 from .context import caller_path
 from .execution import summarize
@@ -73,6 +74,8 @@ def _produce(command, targets, manifest, workspace, inspector, runner, emit, *,
                 continue
         try:
             locations = store.allocate(target)
+            inputs = (prepare_android(workspace, locations, operation)
+                      if target == "android" and command == "build" else None)
             failed = False
             for invocation in (*operation.preparation, operation.invocation):
                 code = runner.run(invocation, locations)
@@ -82,11 +85,14 @@ def _produce(command, targets, manifest, workspace, inspector, runner, emit, *,
                     break
             if failed:
                 continue
+            if inputs is not None:
+                verify_android(workspace, inputs, operation)
+                collect_android(locations)
             after = source(workspace.repo)
             if after != before:
                 outcomes[target] = (5, "source changed or became unavailable during build")
                 continue
-            record = store.record(target, locations, operation, before, checks, kind=command)
+            record = store.record(target, locations, operation, before, checks, kind=command, inputs=inputs)
             for path, digest in record["artifacts"].items():
                 emit("Artifact: " + path + " SHA-256 " + digest)
             outcomes[target] = (0, command + " completed; provenance recorded")

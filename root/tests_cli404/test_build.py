@@ -93,7 +93,7 @@ class BuildTests(unittest.TestCase):
     def test_failures_do_not_skip_independent_targets_or_replace_prior_record(self):
         self.assertEqual(self.build(("windows",), FakeInspector(), FakeBuilder()), 0)
         previous = self.store.load("windows")
-        inspector = FakeInspector({"windows-embed": "missing"})
+        inspector = FakeInspector({"windows-embed": "missing", "android-native": "missing"})
         runner = FakeBuilder()
         self.assertEqual(self.build(("windows", "android", "web"), inspector, runner), 6)
         self.assertEqual(len(runner.calls), 1)

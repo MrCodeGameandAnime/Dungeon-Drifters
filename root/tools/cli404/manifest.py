@@ -17,6 +17,7 @@ class Invocation:
     cwd: str
     prerequisites: tuple[str, ...] = ()
     env: tuple[tuple[str, str], ...] = ()
+    clean_env: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -176,7 +177,7 @@ GAMEPLAY_TEST = Invocation(
     ("{python}", "-m", "pytest", "tests"), "root", ("python", "pytest"),
 )
 STAGE_GAME = Invocation(
-    ("{python}", "native/tools/package_game.py", "--output", "{data}"),
+    ("{python}", "-B", "native/tools/package_game.py", "--output", "{data}"),
     "root", ("python", "git", "ffmpeg", "native-vendor"),
 )
 RELEASE_BLOCK = "The existing V1.0 release policy does not qualify native packages."
@@ -205,6 +206,45 @@ GENERATE_WINDOWS_EMBED = Invocation(
      "tools/cli404/windows-embed.ps1", "-Make", "{native_make}"),
     "root", ("powershell", "git", "windows-native", "native-make", "native-vendor"),
     (("PATH", "{native_make_bin};{git_tools};{python_bin};{windows_clang_bin};{path}"),),
+)
+ANDROID_BOOTSTRAP_MICRO = Invocation(
+    ("{powershell}", "-NoProfile", "-NonInteractive", "-File",
+     "{android_inputs_native}/cmake/bootstrap-windows.ps1"), "root", ("powershell", "git"),
+)
+ANDROID_BOOTSTRAP_SDL = Invocation(
+    ("{powershell}", "-NoProfile", "-NonInteractive", "-File",
+     "{android_inputs_native}/cmake/bootstrap-sdl3.ps1"), "root", ("powershell",),
+)
+ANDROID_BOOTSTRAP_ART = Invocation(
+    ("{powershell}", "-NoProfile", "-NonInteractive", "-File",
+     "{android_inputs_native}/cmake/bootstrap-presentation.ps1"), "root", ("powershell",),
+)
+ANDROID_PROJECT_SDL = Invocation(
+    ("{powershell}", "-NoProfile", "-NonInteractive", "-File",
+     "{android_project}/cmake/bootstrap-sdl3.ps1"), "root", ("powershell",),
+)
+ANDROID_PROJECT_VENV = Invocation(
+    ("{bootstrap_python}", "-B", "-m", "venv", "--without-pip", "{android_project}/out/venv"),
+    "root", ("python",), clean_env=("PYTHON",),
+)
+ANDROID_STAGE = Invocation(
+    ("{python}", "-B", "{android_project}/tools/package_game.py", "--output", "{data}"),
+    "root", ("python", "ffmpeg"), clean_env=("PYTHON", "GIT_"),
+)
+ANDROID_BUILD = Invocation(
+    ("{powershell}", "-NoProfile", "-NonInteractive", "-File",
+     "{android_project}/cmake/build-android-game.ps1", "-Sdk", "{android_sdk}",
+     "-Java", "{android_java}", "-Gradle", "{android_gradle}",
+     "-GradleUserHome", "{android_gradle_home}", "-Data", "{data}"),
+    "root", ("powershell", "git", "android-native", "android-vendor", "android-make"),
+    (("ANDROID_USER_HOME", "{android_user_home}"), ("GIT_OPTIONAL_LOCKS", "0"),
+     ("JAVA_TOOL_OPTIONS", '-Duser.home="{android_user_home}" -Djava.io.tmpdir="{android_temp}"'),
+     ("GRADLE_OPTS", "-Dorg.gradle.daemon=false -Dorg.gradle.workers.max=2"),
+     ("CMAKE_BUILD_PARALLEL_LEVEL", "2"),
+     ("TEMP", "{android_temp}"), ("TMP", "{android_temp}"),
+     ("PYTHONDONTWRITEBYTECODE", "1")),
+    ("GIT_", "JAVA_TOOL_OPTIONS", "JDK_JAVA_OPTIONS", "JAVA_OPTS", "_JAVA_OPTIONS",
+     "GRADLE_", "ANDROID_", "ORG_GRADLE_PROJECT_", "PYTHON"),
 )
 MICROPYTHON_REVISION = "0fd6c573ea815774668bbb16b8e197c8822368b2"
 NATIVE_FILES = (
@@ -259,18 +299,15 @@ DEFAULT = Manifest(
         Platform("linux", "Linux", "-l", "--l"),
         Platform("android", "Android", "-a", "--a", (
             "python", "powershell", "git", "ffmpeg", "android-native",
-            "native-vendor", "native-make", "android-embed"), (
-            Operation("setup", BOOTSTRAP_ART,
-                preparation=(VENV_CREATE, VENV_DEPS, BOOTSTRAP_MICRO, BOOTSTRAP_SDL),
-                host="windows", note="SDKs and system tools remain manual.",
+            "android-vendor", "android-make"), (
+            Operation("setup", ANDROID_BOOTSTRAP_ART,
+                preparation=(VENV_CREATE, VENV_DEPS, ANDROID_BOOTSTRAP_MICRO, ANDROID_BOOTSTRAP_SDL),
+                host="windows", note="Pinned inputs use a private CLI cache when needed.",
                 requirements=("python", "powershell", "git", "ffmpeg", "android-native")),
-            Operation("build", Invocation(
-                ("{powershell}", "-NoProfile", "-File", "native/cmake/build-android-game.ps1",
-                 "-Data", "{data}"),
-                "root", ("powershell", "android-native", "android-embed")),
-                preparation=(STAGE_GAME,),
-                artifacts=("native/platform/android-game/app/build/outputs/apk/debug/app-debug.apk",),
-                host="windows", blocked="The script writes shared Gradle and generated outputs."),
+            Operation("build", ANDROID_BUILD,
+                preparation=(ANDROID_PROJECT_SDL, ANDROID_PROJECT_VENV, ANDROID_STAGE),
+                artifacts=("{android_apk}", "{data}/game-manifest.json", "{data}"),
+                host="windows", configuration="Android debug arm64-v8a and x86_64"),
             Operation("test", NATIVE_TEST, preparation=(GAMEPLAY_TEST,),
                 note="Host packaging contracts only; no device or controller test is run."),
             Operation("release", Invocation(
@@ -348,6 +385,10 @@ DEFAULT = Manifest(
                      "Use the pinned repository-local native bootstrap scripts."),
         Prerequisite("native-make", "Repository-local GNU Make for embed generation", "SHA-256 pinned",
                      "Use native/cmake/bootstrap-windows.ps1 for the pinned Make package."),
+        Prerequisite("android-vendor", "Pinned Android build inputs", "MicroPython 0fd6c573; SDL3 3.4.22",
+                     "Run 404 setup android to prepare a private CLI input cache."),
+        Prerequisite("android-make", "Pinned Android embed Make", "SHA-256 pinned",
+                     "Run 404 setup android to prepare a private CLI input cache."),
         Prerequisite("windows-embed", "Generated Windows MicroPython embed tables",
                      remediation="Follow the generate-embed step in native/GAME.md."),
         Prerequisite("android-embed", "Generated Android MicroPython embed tables",

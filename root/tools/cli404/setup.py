@@ -1,7 +1,10 @@
 """Explicit, idempotent repository-local setup. Never install system tools."""
 
+from .android import copy_file
+from .diagnostics import file_hash
 from .execution import summarize
 from .manifest import (
+    ANDROID_BOOTSTRAP_ART, ANDROID_BOOTSTRAP_MICRO, ANDROID_BOOTSTRAP_SDL,
     BOOTSTRAP_ART, BOOTSTRAP_MICRO, BOOTSTRAP_SDL, GENERATE_WINDOWS_EMBED, VENV_CREATE, VENV_DEPS,
 )
 
@@ -70,6 +73,39 @@ def _windows_embed(inspector, runner, emit):
     return 0
 
 
+def _android_inputs(workspace, inspector, runner, emit):
+    checks = [inspector.check(key) for key in ("android-vendor", "android-make")]
+    if all(check.status == "pass" for check in checks):
+        return 0
+    if any(check.status not in ("pass", "missing") for check in checks):
+        emit("Android inputs require manual repair: " + "; ".join(
+            check.detected for check in checks if check.status not in ("pass", "missing")))
+        return 3
+    cache = workspace.android_cache
+    if not cache.exists():
+        cache.mkdir(parents=True, exist_ok=False)
+        for name in ("bootstrap-windows.ps1", "bootstrap-sdl3.ps1", "bootstrap-presentation.ps1"):
+            copy_file(workspace.root / "native/cmake" / name, cache / "cmake" / name)
+        inspector.clear()
+    else:
+        for name in ("bootstrap-windows.ps1", "bootstrap-sdl3.ps1", "bootstrap-presentation.ps1"):
+            original = workspace.root / "native/cmake" / name
+            local = cache / "cmake" / name
+            if not local.is_file() or file_hash(local) != file_hash(original):
+                emit("Android cache bootstrap differs from the current source: " + name)
+                return 3
+    for invocation in (ANDROID_BOOTSTRAP_MICRO, ANDROID_BOOTSTRAP_SDL, ANDROID_BOOTSTRAP_ART):
+        if runner.run(invocation):
+            return 5
+    inspector.clear()
+    checks = [inspector.check(key) for key in ("android-vendor", "android-make")]
+    if any(check.status != "pass" for check in checks):
+        emit("Android input verification failed: " + "; ".join(
+            check.detected for check in checks if check.status != "pass"))
+        return 3
+    return 0
+
+
 def setup_targets(targets, manifest, workspace, inspector, runner, emit):
     workspace.validate_state()
     platforms = {item.id: item for item in manifest.platforms}
@@ -99,9 +135,12 @@ def setup_targets(targets, manifest, workspace, inspector, runner, emit):
             native_code = _native_inputs(inspector, runner, emit) if native else 0
             if not native_code and "windows" in native:
                 native_code = _windows_embed(inspector, runner, emit)
+            android_code = _android_inputs(workspace, inspector, runner, emit) if "android" in eligible else 0
             for target in eligible:
                 if target in native and native_code:
                     outcomes[target] = (native_code, "native setup failed")
+                elif target == "android" and android_code:
+                    outcomes[target] = (android_code, "Android input setup failed")
                 else:
                     outcomes[target] = (0, "repository-local setup ready")
     ordered = {target: outcomes[target] for target in targets}

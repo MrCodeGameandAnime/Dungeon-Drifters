@@ -21,6 +21,18 @@ def caller_path(path):
     return (Path(os.environ.get("DD404_CALLER_DIR", Path.cwd())) / path).resolve()
 
 
+def android_tools(root, environ):
+    local = environ.get("LOCALAPPDATA")
+    sdk = environ.get("ANDROID_SDK_ROOT") or environ.get("ANDROID_HOME")
+    tools = root / "native/out/tools"
+    return {
+        "sdk": Path(sdk) if sdk else (Path(local) / "Android/Sdk" if local else None),
+        "java": Path(environ["JAVA_HOME"]) if environ.get("JAVA_HOME") else tools / "jdk17",
+        "gradle": (Path(environ["GRADLE_HOME"]) if environ.get("GRADLE_HOME")
+                   else tools / "gradle-8.11.1"),
+    }
+
+
 @dataclass(frozen=True)
 class Workspace:
     repo: Path
@@ -57,6 +69,18 @@ class Workspace:
         if self.state.resolve() != expected or self.venv.resolve() != expected / "venv":
             raise ValueError("CLI state or environment points outside its local directory")
 
+    @property
+    def android_cache(self):
+        path = self.state / "android-inputs/native"
+        if path.resolve() != path.absolute():
+            raise ValueError("Android input cache points outside CLI state")
+        return path
+
+    @property
+    def android_inputs(self):
+        cache = self.android_cache
+        return cache if cache.exists() else self.root / "native"
+
     def bindings(self):
         ctest = bundled_ctest(os.environ) if self.host == "windows" else None
         ctest = ctest or shutil.which("ctest")
@@ -64,6 +88,7 @@ class Workspace:
         git = Path(shutil.which("git") or "git").resolve()
         clang_bin = (Path(os.environ.get("LOCALAPPDATA", "")) /
                      "Android/Sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/windows-x86_64/bin")
+        android = android_tools(self.root, os.environ)
         return {
             "bootstrap_python": self.bootstrap_python,
             "python": self.python,
@@ -77,6 +102,8 @@ class Workspace:
             "python_bin": str(Path(self.python).parent),
             "windows_clang_bin": str(clang_bin),
             "path": os.environ.get("PATH", ""),
+            "android_inputs_native": str(self.android_cache),
+            **{"android_" + key: str(value) if value else "" for key, value in android.items()},
         }
 
     def invocation(self, definition, extra=None):

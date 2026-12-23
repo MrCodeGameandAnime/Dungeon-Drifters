@@ -15,7 +15,8 @@ class RepositoryMappingTests(unittest.TestCase):
         }
         self.assertEqual(operations["windows"]["build"].host, "windows")
         self.assertTrue(operations["windows"]["build"].preparation)
-        self.assertTrue(operations["android"]["build"].blocked)
+        self.assertFalse(operations["android"]["build"].blocked)
+        self.assertEqual(operations["android"]["build"].host, "windows")
         self.assertEqual(operations["android"]["test"].invocation, NATIVE_TEST)
         self.assertEqual(operations["windows"]["test"].preparation, (GAMEPLAY_TEST, NATIVE_TEST))
         for key in ("windows", "android"):
@@ -38,11 +39,12 @@ class RepositoryMappingTests(unittest.TestCase):
             with self.subTest(script=script):
                 self.assertTrue((root / script).is_file())
 
-    def test_blocked_mapping_is_visible_in_dry_run(self):
+    def test_android_isolated_mapping_is_visible_in_dry_run(self):
         output = render_plan(parse_args(("build", "android", "--dry-run")), DEFAULT)
-        self.assertIn("Blocked Android:", output)
-        self.assertIn("shared Gradle", output)
-        self.assertIn("native/cmake/build-android-game.ps1", output)
+        self.assertNotIn("Blocked Android:", output)
+        self.assertIn("{android_project}/cmake/build-android-game.ps1", output)
+        self.assertIn("{android_gradle_home}", output)
+        self.assertIn("{android_project}/tools/package_game.py", output)
 
 
 if __name__ == "__main__":

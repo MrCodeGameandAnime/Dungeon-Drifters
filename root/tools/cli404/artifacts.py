@@ -51,7 +51,9 @@ class ArtifactStore:
     def allocate(self, target):
         base = self._base()
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
-        root = base / "builds" / (stamp + "-" + uuid.uuid4().hex) / self._target(target)
+        target = self._target(target)
+        root = (base / "builds" / ("a-" + uuid.uuid4().hex[:16]) if target == "android" else
+                base / "builds" / (stamp + "-" + uuid.uuid4().hex) / target)
         self._local(root, base).mkdir(parents=True, exist_ok=False)
         return self.locations(root)
 
@@ -64,9 +66,14 @@ class ArtifactStore:
             "windows_package": str(root / "package"),
             "windows_archive": str(root / "DungeonDrifters-Windows-x64.zip"),
             "pages_site": str(root / ".pytest-tmp-pages"),
+            "android_project": str(root / "p/native"),
+            "android_gradle_home": str(root / "g"),
+            "android_user_home": str(root / "u"),
+            "android_temp": str(root / "t"),
+            "android_apk": str(root / "DungeonDrifters-Android-debug.apk"),
         }
 
-    def record(self, target, locations, operation, source, checks, *, kind="build"):
+    def record(self, target, locations, operation, source, checks, *, kind="build", inputs=None):
         base = self._base()
         files = {}
         for template in operation.artifacts:
@@ -89,9 +96,28 @@ class ArtifactStore:
             "artifacts": files,
             "result": "success",
         }
+        if inputs is not None:
+            data["inputs"] = inputs
         directory = self._local(base / "records", base)
         directory.mkdir(parents=True, exist_ok=True)
         destination = self._local(directory / self._record_name(target, kind), base)
+        if target == "android" and kind == "build":
+            from .android import verify_record
+            if inputs is None:
+                raise ValueError("Android provenance is required")
+            verify_record(inputs)
+            if destination.exists():
+                previous = json.loads(destination.read_text(encoding="utf-8"))
+                if (previous.get("target") != target or previous.get("kind") != kind or
+                        previous.get("result") != "success" or
+                        "android_apk" not in previous.get("paths", {})):
+                    raise ValueError("Refusing to replace an unrecognized Android record")
+                for value in previous["paths"].values():
+                    self._local(self.workspace.repo.resolve() / value, base / "builds")
+            archive = self._local(Path(locations["android_apk"]).parent / "provenance.json", base / "builds")
+            with archive.open("x", encoding="utf-8", newline="\n") as stream:
+                json.dump(data, stream, indent=2, sort_keys=True)
+                stream.write("\n")
         descriptor, temporary = tempfile.mkstemp(dir=directory, suffix=".tmp")
         try:
             with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as stream:
@@ -122,6 +148,14 @@ class ArtifactStore:
         if (data.get("target") != target or data.get("result") != "success" or
                 data.get("kind", "build") != kind):
             raise ValueError("Invalid build record for " + target)
+        if target == "android" and kind == "build":
+            from .android import verify_record
+            verify_record(data["inputs"])
+            archive = self._local(
+                (self.workspace.repo.resolve() / data["paths"]["android_apk"]).parent / "provenance.json",
+                base / "builds")
+            if json.loads(archive.read_text(encoding="utf-8")) != data:
+                raise ValueError("Android provenance record does not match its build")
         for value in data["paths"].values():
             self._local(self.workspace.repo.resolve() / value, base / "builds")
         for value, digest in data["artifacts"].items():

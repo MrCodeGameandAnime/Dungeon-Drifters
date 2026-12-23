@@ -9,7 +9,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from .context import bundled_ctest
+from .context import android_tools, bundled_ctest
 from .execution import summarize
 from .manifest import DEFAULT, MICROPYTHON_REVISION, NATIVE_FILES
 
@@ -128,7 +128,7 @@ class Inspector:
         if key == "ctest":
             return self._tool("ctest", ("--version",), minimum=(3, 20, 0))
         if key in ("powershell", "windows-native", "android-native", "native-vendor", "native-make",
-                   "windows-embed", "android-embed") and self.workspace.host != "windows":
+                   "android-vendor", "android-make", "windows-embed", "android-embed") and self.workspace.host != "windows":
             return "unavailable", "requires the Windows native toolchain"
         if key == "powershell":
             executable = self.which("powershell") or self.which("pwsh")
@@ -139,9 +139,13 @@ class Inspector:
             return self._android_native()
         if key == "native-vendor":
             return self._native_vendor()
-        if key == "native-make":
+        if key == "android-vendor":
+            return self._native_vendor(self.workspace.android_inputs)
+        if key in ("native-make", "android-make"):
             name, expected = NATIVE_FILES[0]
-            path = self.workspace.root / name
+            native = (self.workspace.android_inputs if key == "android-make"
+                      else self.workspace.root / "native")
+            path = native / Path(name).relative_to("native")
             if not path.is_file():
                 return "missing", name
             return ("pass", "pinned Make") if file_hash(path) == expected else (
@@ -198,11 +202,10 @@ class Inspector:
 
     def _android_native(self):
         missing, mismatched = [], []
-        local = self.env.get("LOCALAPPDATA")
-        sdk_value = self.env.get("ANDROID_SDK_ROOT") or self.env.get("ANDROID_HOME")
-        if not sdk_value and not local:
+        tools = android_tools(self.workspace.root, self.env)
+        sdk = tools["sdk"]
+        if not sdk:
             return "missing", "Android SDK location is not configured"
-        sdk = Path(sdk_value) if sdk_value else Path(local) / "Android/Sdk"
         for name in ("platforms/android-35/android.jar", "build-tools/35.0.0/aapt2.exe"):
             if not (sdk / name).is_file():
                 missing.append(name)
@@ -214,36 +217,36 @@ class Inspector:
             code, output = self.probe((str(cmake), "--version"))
             if code or version_tuple(output) != (3, 22, 1):
                 mismatched.append("SDK CMake version")
-        java_home = self.env.get("JAVA_HOME")
-        java = Path(java_home) / "bin/java.exe" if java_home else None
+        java = tools["java"] / "bin/java.exe"
         if not java or not java.is_file():
-            missing.append("JAVA_HOME with JDK 17")
+            missing.append("JDK 17 (JAVA_HOME or repository-local tools/jdk17)")
         else:
             code, output = self.probe((str(java), "-version"))
             match = re.search(r'(?:version\s+["\']?|openjdk\s+)(\d+)', output, re.I)
             if code or not match or int(match.group(1)) != 17:
                 mismatched.append("JDK 17 required")
-        gradle_home = self.env.get("GRADLE_HOME")
-        gradle = Path(gradle_home) if gradle_home else None
+        gradle = tools["gradle"]
         if not gradle or not (gradle / "bin/gradle.bat").is_file():
-            missing.append("GRADLE_HOME with Gradle 8.11.1")
+            missing.append("Gradle 8.11.1 (GRADLE_HOME or repository-local tools/gradle-8.11.1)")
         elif not (gradle / "lib/gradle-launcher-8.11.1.jar").is_file():
             mismatched.append("Gradle 8.11.1 required")
-        return problems_result(missing, mismatched)
+        if missing or mismatched:
+            return problems_result(missing, mismatched)
+        return "pass", "SDK 35; build tools 35.0.0; NDK 27.0.12077973; CMake 3.22.1; JDK 17; Gradle 8.11.1"
 
-    def _native_vendor(self):
+    def _native_vendor(self, native=None):
         missing, mismatched = [], []
-        root = self.workspace.root
+        native = native if native is not None else self.workspace.root / "native"
         for name, expected in NATIVE_FILES[1:]:
-            path = root / name
+            path = native / Path(name).relative_to("native")
             if not path.is_file():
                 missing.append(name)
             elif file_hash(path) != expected:
                 mismatched.append("hash mismatch: " + name)
-        sdl = root / "native/out/vendor/SDL3-3.4.22"
+        sdl = native / "out/vendor/SDL3-3.4.22"
         if not (sdl / "CMakeLists.txt").is_file():
             (mismatched if sdl.exists() else missing).append("SDL3 source directory")
-        source = root / "native/out/vendor/micropython"
+        source = native / "out/vendor/micropython"
         if not source.is_dir():
             missing.append("MicroPython source directory")
         else:

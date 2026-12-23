@@ -11,7 +11,7 @@ paths, not shell substitutions. Never run a blocked mapping.
 | --- | --- | --- |
 | Web | `python tools/build_browser_site.py --output <site>` creates `index.html` and `game/dd_runtime.zip`. Serve with `python -m http.server 8765 --bind 127.0.0.1 --directory <site>`. | Python 3.14 is the CI version. The builder deletes existing output; the CLI must use a fresh disposable directory with process-local `DD_KEEP_PREVIEWS=1` and a `.pytest-tmp-*` path. No browser is opened. |
 | Windows | `python native/tools/package_game.py --output <data>`, then `powershell -NoProfile -File native/cmake/build-windows-game.ps1 -Build <build>`. Outputs are `<build>/DungeonDrifters.exe` and `<data>/game-manifest.json`. Launch the executable with `--data <data>`. | The script accepts a separate CMake output directory. Explicit Windows setup prepares pinned inputs and runs `native/cmake/generate-embed.ps1` when tables are missing. The build itself never installs or generates setup inputs. |
-| Android | The documented sequence stages game data and calls `native/cmake/build-android-game.ps1 -Data <data>`; the debug APK is under `native/platform/android-game/app/build/outputs/apk/debug/`. | Blocked for CLI builds: Gradle and generated tables use shared native directories. No safe isolated invocation or device identity selection is established. No device install, launch or signing is automatic. |
+| Android | The CLI copies tracked project and packaging inputs into a fresh private project, stages game data, and calls the existing `native/cmake/build-android-game.ps1` there. It collects the debug APK into the CLI build directory. | Windows host only. No device install, launch, production signing or release qualification is automatic. |
 | macOS, Linux, iOS | No supported CLI game build or launch invocation was established. | Recognized for selection only; do not infer support from CMake portability. |
 
 Native commands and package requirements are documented in
@@ -30,8 +30,9 @@ The default native build does not opt into presentation or resource experiments.
   process-local Visual Studio developer shell.
 - Android additionally requires SDK Platform 35, build tools 35.0.0, NDK
   27.0.12077973, CMake 3.22.1, JDK 17 and Gradle 8.11.1. SDK terms and
-  system installations remain manual. The Android script can generate missing
-  tables in shared locations; do not invoke it automatically.
+  system installations remain manual. The CLI uses explicit tool paths or
+  repository-local JDK/Gradle fallbacks; the script runs only in the private
+  project, including its generated tables and Gradle outputs.
 - `native/cmake/bootstrap-windows.ps1`, `bootstrap-sdl3.ps1` and
   `bootstrap-presentation.ps1` populate repository-local pinned inputs.
   MicroPython is pinned to `0fd6c573ea815774668bbb16b8e197c8822368b2`
@@ -66,7 +67,7 @@ production release. Only the sealed web release has an exact-SHA verification
 adapter; other release operations remain blocked. A build or package alone
 must never promote a platform or publish artifacts.
 
-## Gate 4 Reconciliation
+## Android Isolation
 
 The Android script's `-Data` selects input assets, not an output directory.
 Its default Gradle invocation writes the app's `build/`, `.cxx/` and
@@ -75,10 +76,24 @@ cache. When embed tables are missing, the script also generates into
 `native/out/generated/android-{arm64,x64}`. The only existing Gradle
 build-directory override is `-PresentationProof`, which changes the build
 mode and writes to the shared `native/out/android-presentation-proof` tree.
-Neither mode isolates the normal game build. A custom Gradle init script or
-copied project would require a new, unverified build path, so Android build
-remains explicitly unavailable. Host-only Android contract tests do not
-claim device qualification.
+Neither mode alone isolates the normal game build. The Android CLI now copies
+tracked native and packaging sources into a unique `.404/builds/a-*/p/`
+project, copies verified pinned inputs, creates a private Python environment,
+and runs the unchanged script with private Gradle, Android user and temporary
+directories. It never writes to the shared native project. Setup reuses
+verified shared inputs read-only or prepares a private `.404/android-inputs/`
+cache. Existing mismatched inputs require manual repair.
+
+The build checks both APK ABIs and ZIP integrity, records source snapshot and
+file hashes, configuration, selected toolchain file hashes and artifact hashes,
+and rechecks source and toolchain files before publishing the record. The
+configuration is also fingerprinted, and each build retains its own
+`provenance.json` alongside the APK. The latest record is updated only after
+successful verification. Toolchain hashes cover selected executables,
+libraries and revision metadata,
+not every SDK file. The debug build uses an isolated debug keystore location;
+no production signing or device qualification is implied. Host-only Android
+contract tests remain separate.
 
 The web release adapter uses the existing Pages builder only after verifying
 the existing published `v1.0` seal, a clean matching source SHA, successful
