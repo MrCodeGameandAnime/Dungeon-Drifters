@@ -32,20 +32,27 @@ def render_plan(parsed, manifest):
             (item for item in platforms[target].operations if item.command == parsed.command.id),
             None,
         )
-        if operation is None:
+        if operation is None or operation.blocked:
             unmapped.append(labels[target])
-        else:
-            invocations.setdefault(operation.invocation, []).append(target)
+        if operation is not None:
+            for invocation in (*operation.preparation, operation.invocation):
+                invocations.setdefault(invocation, []).append(target)
+            if operation.blocked:
+                lines.append("Blocked " + labels[target] + ": " + operation.blocked)
+            if operation.note:
+                lines.append("Note for " + labels[target] + ": " + operation.note)
     for suite in parsed.suites:
         invocations.setdefault(suites[suite].invocation, []).append(suite)
     lines.append("Unavailable or not mapped: " + (", ".join(unmapped) or "none"))
-    lines.append("Planned invocations (candidates only; Gate 1 verification required):")
+    lines.append("Mapped invocations (not executed):")
     for invocation, owners in invocations.items():
         lines.append("  For: " + ", ".join(owners))
         lines.append("  Working directory: " + invocation.cwd + " (repository-relative)")
         lines.append("  Argv: " + json.dumps(invocation.argv))
         if invocation.prerequisites:
             lines.append("  Prerequisites: " + ", ".join(invocation.prerequisites))
+        if invocation.env:
+            lines.append("  Process environment: " + json.dumps(dict(invocation.env)))
     if not invocations:
         lines.append("  none")
     if parsed.log is not None:

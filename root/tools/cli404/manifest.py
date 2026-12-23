@@ -1,4 +1,4 @@
-"""Authoritative CLI vocabulary and provisional, non-executing plan metadata."""
+"""Authoritative CLI vocabulary and repository invocation mapping."""
 
 from dataclasses import dataclass
 
@@ -7,6 +7,8 @@ from dataclasses import dataclass
 class Prerequisite:
     id: str
     description: str
+    required: str = "available"
+    remediation: str = ""
 
 
 @dataclass(frozen=True)
@@ -14,12 +16,18 @@ class Invocation:
     argv: tuple[str, ...]
     cwd: str
     prerequisites: tuple[str, ...] = ()
+    env: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
 class Operation:
     command: str
     invocation: Invocation
+    preparation: tuple[Invocation, ...] = ()
+    artifacts: tuple[str, ...] = ()
+    host: str | None = None
+    blocked: str | None = None
+    note: str = ""
 
 
 @dataclass(frozen=True)
@@ -94,7 +102,8 @@ class Manifest:
             if not set(operation_ids) <= commands:
                 raise ValueError("Unknown operation for " + platform.id)
             for operation in platform.operations:
-                self._validate_invocation(operation.invocation, prerequisites)
+                for invocation in (*operation.preparation, operation.invocation):
+                    self._validate_invocation(invocation, prerequisites)
         for suite in self.suites:
             self._validate_invocation(suite.invocation, prerequisites)
 
@@ -134,27 +143,83 @@ class Manifest:
         return (selection_id,)
 
 
+NATIVE_TEST = Invocation(
+    ("{python}", "-m", "unittest", "discover", "-s", "native/tests_game", "-p", "test_*.py"),
+    "root", ("python",),
+)
+STAGE_GAME = Invocation(
+    ("{python}", "native/tools/package_game.py", "--output", "{data}"),
+    "root", ("python", "ffmpeg", "native-vendor"),
+)
+RELEASE_BLOCK = "No verified exact-SHA release qualification adapter is available."
+
+
 DEFAULT = Manifest(
     platforms=(
-        Platform("windows", "Windows", "-w", "--w", ("powershell", "windows-native"), (
+        Platform("windows", "Windows", "-w", "--w", (
+            "python", "powershell", "git", "ffmpeg", "windows-native",
+            "native-vendor", "windows-embed", "ctest"), (
             Operation("build", Invocation(
-                ("{powershell}", "-NoProfile", "-File", "native/cmake/build-windows-game.ps1"),
-                "root", ("powershell", "windows-native"))),
+                ("{powershell}", "-NoProfile", "-File", "native/cmake/build-windows-game.ps1",
+                 "-Build", "{windows_build}"),
+                "root", ("powershell", "windows-native", "windows-embed")),
+                preparation=(STAGE_GAME,),
+                artifacts=("{windows_build}/DungeonDrifters.exe", "{data}/game-manifest.json"),
+                host="windows"),
+            Operation("test", Invocation(
+                ("ctest", "--test-dir", "{windows_build}", "-C", "Release",
+                 "--no-tests=error", "--output-on-failure"),
+                "root", ("ctest",)),
+                preparation=(NATIVE_TEST,), host="windows",
+                note="CTest requires a previously built CLI Windows target."),
+            Operation("run", Invocation(
+                ("{windows_build}/DungeonDrifters.exe", "--data", "{data}"), "root"),
+                host="windows", note="Requires a previously built CLI Windows target."),
+            Operation("release", Invocation(
+                ("{python}", "native/tools/package_windows_game.py", "--exe",
+                 "{windows_build}/DungeonDrifters.exe", "--data", "{data}",
+                 "--output", "{windows_package}", "--archive", "{windows_archive}"),
+                "root", ("python",)),
+                artifacts=("{windows_archive}",), host="windows", blocked=RELEASE_BLOCK),
         )),
         Platform("macos", "macOS", "-x", "--x"),
         Platform("linux", "Linux", "-l", "--l"),
-        Platform("android", "Android", "-a", "--a", ("powershell", "android-native"), (
+        Platform("android", "Android", "-a", "--a", (
+            "python", "powershell", "git", "ffmpeg", "android-native",
+            "native-vendor", "android-embed"), (
             Operation("build", Invocation(
-                ("{powershell}", "-NoProfile", "-File", "native/cmake/build-android-game.ps1"),
-                "root", ("powershell", "android-native"))),
+                ("{powershell}", "-NoProfile", "-File", "native/cmake/build-android-game.ps1",
+                 "-Data", "{data}"),
+                "root", ("powershell", "android-native", "android-embed")),
+                preparation=(STAGE_GAME,),
+                artifacts=("native/platform/android-game/app/build/outputs/apk/debug/app-debug.apk",),
+                host="windows", blocked="The script writes shared Gradle and generated outputs."),
+            Operation("test", NATIVE_TEST,
+                note="Host packaging contracts only; no device or controller test is run."),
+            Operation("release", Invocation(
+                ("{powershell}", "-NoProfile", "-File", "native/cmake/build-android-game.ps1",
+                 "-Data", "{data}", "-Release"),
+                "root", ("powershell", "android-native")),
+                host="windows",
+                blocked="Shared Gradle outputs and external signing require separate qualification."),
         )),
         Platform("ios", "iOS", "-i", "--i"),
         Platform("web", "Web", "-b", "--b", ("python",), (
             Operation("build", Invocation(
-                ("{python}", "tools/build_browser_site.py", "--output", "web/dist"),
-                "root", ("python",))),
+                ("{python}", "tools/build_browser_site.py", "--output", "{web_site}"),
+                "root", ("python",), (("DD_KEEP_PREVIEWS", "1"),)),
+                artifacts=("{web_site}/index.html", "{web_site}/game/dd_runtime.zip")),
             Operation("test", Invocation(
-                ("{python}", "-m", "pytest", "web_tests"), "root", ("python", "pytest"))),
+                ("{python}", "-m", "pytest", "web_tests"), "root", ("python", "pytest")),
+                note="Python browser contracts; Playwright smoke remains a separate qualification."),
+            Operation("run", Invocation(
+                ("{python}", "-m", "http.server", "8765", "--bind", "127.0.0.1",
+                 "--directory", "{web_site}"), "root", ("python",)),
+                note="Serves a previously built CLI site on localhost; does not open a browser."),
+            Operation("release", Invocation(
+                ("{python}", "tools/build_pages_site.py", "--output", "{pages_site}"),
+                "root", ("python",), (("DD_KEEP_PREVIEWS", "1"),)),
+                artifacts=("{pages_site}",), blocked=RELEASE_BLOCK),
         )),
     ),
     groups=(
@@ -179,11 +244,27 @@ DEFAULT = Manifest(
             ("node", "tests_resource_pipeline/run.mjs"), "root", ("node",))),
     ),
     prerequisites=(
-        Prerequisite("python", "Python interpreter"),
+        Prerequisite("python", "Project Python interpreter", "3.14.x",
+                     "Install the project Python version in a user-controlled location."),
         Prerequisite("pytest", "Repository Python test dependencies"),
-        Prerequisite("node", "Node.js test runner"),
-        Prerequisite("powershell", "PowerShell script host"),
-        Prerequisite("windows-native", "Windows native compiler and SDK environment"),
-        Prerequisite("android-native", "Android SDK, NDK, JDK and Gradle environment"),
+        Prerequisite("node", "Node.js test runner", "24.x", "Install Node.js 24 on your PATH."),
+        Prerequisite("powershell", "PowerShell script host", remediation="Install PowerShell for Windows."),
+        Prerequisite("git", "Git for Windows", remediation="Install Git for Windows on your PATH."),
+        Prerequisite("ffmpeg", "Audio conversion utility", remediation="Install ffmpeg on your PATH."),
+        Prerequisite("ctest", "CMake CTest runner", "CMake >=3.20",
+                     "Use the CMake installation from the documented native toolchain."),
+        Prerequisite("windows-native", "Visual Studio Build Tools, Windows SDK and NDK Clang",
+                     "NDK 27.0.12077973; CMake >=3.20",
+                     "Install the documented native tools and check the build script paths."),
+        Prerequisite("android-native", "Android SDK, NDK, JDK and Gradle",
+                     "SDK 35; build tools 35.0.0; NDK 27.0.12077973; CMake 3.22.1; JDK 17; Gradle 8.11.1",
+                     "Install SDK components manually after accepting the SDK terms."),
+        Prerequisite("native-vendor", "Pinned MicroPython, SDL3 and presentation assets",
+                     "MicroPython 0fd6c573; SDL3 3.4.22",
+                     "Use the pinned repository-local native bootstrap scripts."),
+        Prerequisite("windows-embed", "Generated Windows MicroPython embed tables",
+                     remediation="Follow the generate-embed step in native/GAME.md."),
+        Prerequisite("android-embed", "Generated Android MicroPython embed tables",
+                     remediation="Follow the Android generation steps in native/GAME.md."),
     ),
 )
