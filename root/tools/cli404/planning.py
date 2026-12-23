@@ -61,6 +61,8 @@ def render_plan(parsed, manifest, host=None):
         invocations.setdefault(suites[suite].invocation, []).append(suite)
     lines.append("Unavailable or not mapped: " + (", ".join(unmapped) or "none"))
     lines.append("Mapped invocations (not executed):")
+    if parsed.command.id == "build":
+        lines.append("  Build paths are allocated under .404/builds/<unique>/<target>.")
     for invocation, owners in invocations.items():
         lines.append("  For: " + ", ".join(owners))
         lines.append("  Working directory: " + invocation.cwd + " (repository-relative)")

@@ -127,7 +127,7 @@ class Inspector:
             return self._tool("ffmpeg", ("-version",))
         if key == "ctest":
             return self._tool("ctest", ("--version",), minimum=(3, 20, 0))
-        if key in ("powershell", "windows-native", "android-native", "native-vendor",
+        if key in ("powershell", "windows-native", "android-native", "native-vendor", "native-make",
                    "windows-embed", "android-embed") and self.workspace.host != "windows":
             return "unavailable", "requires the Windows native toolchain"
         if key == "powershell":
@@ -139,6 +139,13 @@ class Inspector:
             return self._android_native()
         if key == "native-vendor":
             return self._native_vendor()
+        if key == "native-make":
+            name, expected = NATIVE_FILES[0]
+            path = self.workspace.root / name
+            if not path.is_file():
+                return "missing", name
+            return ("pass", "pinned Make") if file_hash(path) == expected else (
+                "mismatched", "Make hash mismatch")
         if key in ("windows-embed", "android-embed"):
             base = self.workspace.root / "native/out/generated"
             targets = ("",) if key == "windows-embed" else ("android-arm64", "android-x64")
@@ -226,7 +233,7 @@ class Inspector:
     def _native_vendor(self):
         missing, mismatched = [], []
         root = self.workspace.root
-        for name, expected in NATIVE_FILES:
+        for name, expected in NATIVE_FILES[1:]:
             path = root / name
             if not path.is_file():
                 missing.append(name)

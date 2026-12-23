@@ -29,6 +29,7 @@ class Operation:
     blocked: str | None = None
     note: str = ""
     requirements: tuple[str, ...] = ()
+    configuration: str = "default"
 
 
 @dataclass(frozen=True)
@@ -152,7 +153,7 @@ NATIVE_TEST = Invocation(
 )
 STAGE_GAME = Invocation(
     ("{python}", "native/tools/package_game.py", "--output", "{data}"),
-    "root", ("python", "ffmpeg", "native-vendor"),
+    "root", ("python", "git", "ffmpeg", "native-vendor"),
 )
 RELEASE_BLOCK = "No verified exact-SHA release qualification adapter is available."
 VENV_CREATE = Invocation(
@@ -196,7 +197,7 @@ DEFAULT = Manifest(
     platforms=(
         Platform("windows", "Windows", "-w", "--w", (
             "python", "powershell", "git", "ffmpeg", "windows-native",
-            "native-vendor", "windows-embed", "ctest"), (
+            "native-vendor", "native-make", "windows-embed", "ctest"), (
             Operation("setup", BOOTSTRAP_ART,
                 preparation=(VENV_CREATE, VENV_DEPS, BOOTSTRAP_MICRO, BOOTSTRAP_SDL),
                 host="windows", note="Only missing repository-local inputs are prepared.",
@@ -206,8 +207,8 @@ DEFAULT = Manifest(
                  "-Build", "{windows_build}"),
                 "root", ("powershell", "windows-native", "windows-embed")),
                 preparation=(STAGE_GAME,),
-                artifacts=("{windows_build}/DungeonDrifters.exe", "{data}/game-manifest.json"),
-                host="windows"),
+                artifacts=("{windows_build}/DungeonDrifters.exe", "{data}/game-manifest.json", "{data}"),
+                host="windows", configuration="Release"),
             Operation("test", Invocation(
                 ("{ctest}", "--test-dir", "{windows_build}", "-C", "Release",
                  "--no-tests=error", "--output-on-failure"),
@@ -228,7 +229,7 @@ DEFAULT = Manifest(
         Platform("linux", "Linux", "-l", "--l"),
         Platform("android", "Android", "-a", "--a", (
             "python", "powershell", "git", "ffmpeg", "android-native",
-            "native-vendor", "android-embed"), (
+            "native-vendor", "native-make", "android-embed"), (
             Operation("setup", BOOTSTRAP_ART,
                 preparation=(VENV_CREATE, VENV_DEPS, BOOTSTRAP_MICRO, BOOTSTRAP_SDL),
                 host="windows", note="SDKs and system tools remain manual.",
@@ -257,7 +258,8 @@ DEFAULT = Manifest(
             Operation("build", Invocation(
                 ("{python}", "tools/build_browser_site.py", "--output", "{web_site}"),
                 "root", ("python",), (("DD_KEEP_PREVIEWS", "1"),)),
-                artifacts=("{web_site}/index.html", "{web_site}/game/dd_runtime.zip")),
+                artifacts=("{web_site}/index.html", "{web_site}/game/dd_runtime.zip", "{web_site}"),
+                configuration="browser site"),
             Operation("test", Invocation(
                 ("{python}", "-m", "pytest", "web_tests"), "root", ("python", "pytest")),
                 note="Python browser contracts; Playwright smoke remains a separate qualification."),
@@ -311,6 +313,8 @@ DEFAULT = Manifest(
         Prerequisite("native-vendor", "Pinned MicroPython, SDL3 and presentation assets",
                      "MicroPython 0fd6c573; SDL3 3.4.22",
                      "Use the pinned repository-local native bootstrap scripts."),
+        Prerequisite("native-make", "Repository-local GNU Make for embed generation", "SHA-256 pinned",
+                     "Use native/cmake/bootstrap-windows.ps1 for the pinned Make package."),
         Prerequisite("windows-embed", "Generated Windows MicroPython embed tables",
                      remediation="Follow the generate-embed step in native/GAME.md."),
         Prerequisite("android-embed", "Generated Android MicroPython embed tables",

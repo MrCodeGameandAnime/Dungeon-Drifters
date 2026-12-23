@@ -34,19 +34,21 @@ def _python_environment(workspace, inspector, runner, emit):
 
 
 def _native_inputs(inspector, runner, emit):
-    vendor = inspector.check("native-vendor")
-    if vendor.status == "pass":
+    checks = [inspector.check(key) for key in ("native-vendor", "native-make")]
+    if all(check.status == "pass" for check in checks):
         return 0
-    if vendor.status != "missing":
-        emit("Native inputs require manual repair: " + vendor.detected)
+    if any(check.status not in ("pass", "missing") for check in checks):
+        emit("Native inputs require manual repair: " + "; ".join(
+            check.detected for check in checks if check.status not in ("pass", "missing")))
         return 3
     for invocation in (BOOTSTRAP_MICRO, BOOTSTRAP_SDL, BOOTSTRAP_ART):
         if runner.run(invocation):
             return 5
     inspector.clear()
-    vendor = inspector.check("native-vendor")
-    if vendor.status != "pass":
-        emit("Native input verification failed: " + vendor.detected)
+    checks = [inspector.check(key) for key in ("native-vendor", "native-make")]
+    if any(check.status != "pass" for check in checks):
+        emit("Native input verification failed: " + "; ".join(
+            check.detected for check in checks if check.status != "pass"))
         return 3
     return 0
 

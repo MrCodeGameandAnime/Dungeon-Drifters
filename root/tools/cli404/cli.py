@@ -142,6 +142,11 @@ def main(argv=None, *, manifest=DEFAULT, stdout=None, stderr=None):
             status = setup_targets(parsed.resolution.targets, manifest, workspace,
                                    Inspector(workspace, manifest=manifest, log=log),
                                    Runner(workspace, emit, log), emit)
+        elif parsed.command.id == "build":
+            from .orchestration import build_targets
+            status = build_targets(parsed.resolution.targets, manifest, workspace,
+                                   Inspector(workspace, manifest=manifest, log=log),
+                                   Runner(workspace, emit, log), emit)
         else:
             print("404: " + parsed.command.id + " execution is not connected yet; "
                   "use --dry-run to inspect the plan.", file=stderr)

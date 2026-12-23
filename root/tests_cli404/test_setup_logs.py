@@ -46,6 +46,7 @@ class FakeRunner:
             self.inspector.statuses["pytest"] = "pass"
         elif invocation == BOOTSTRAP_ART:
             self.inspector.statuses["native-vendor"] = "pass"
+            self.inspector.statuses["native-make"] = "pass"
         return 0
 
 
@@ -61,7 +62,8 @@ class SetupTests(unittest.TestCase):
                              self.messages.append)
 
     def test_local_setup_is_deduplicated_and_idempotent(self):
-        inspector = FakeInspector({"pytest": "missing", "native-vendor": "missing"})
+        inspector = FakeInspector({"pytest": "missing", "native-vendor": "missing",
+                                   "native-make": "missing"})
         runner = FakeRunner(self.workspace, inspector)
         self.assertEqual(self.setup(("windows", "android", "web"), inspector, runner), 0)
         self.assertEqual(runner.calls, [VENV_CREATE, VENV_DEPS, BOOTSTRAP_MICRO,

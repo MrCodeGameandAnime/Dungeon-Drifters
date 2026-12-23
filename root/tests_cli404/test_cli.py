@@ -86,7 +86,7 @@ class CliTests(unittest.TestCase):
         self.assertIn("tests_resource_pipeline/run.mjs", output)
 
     def test_no_execution_is_connected(self):
-        for command in ("build", "test", "run", "release"):
+        for command in ("test", "run", "release"):
             with self.subTest(command=command):
                 status, output, errors = invoke((command, "windows"))
                 self.assertEqual((status, output), (4, ""))

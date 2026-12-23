@@ -61,7 +61,7 @@ class InspectorTests(unittest.TestCase):
             return (0, MICROPYTHON_REVISION if "rev-parse" in args else "")
 
         with patch("tools.cli404.diagnostics.NATIVE_FILES",
-                   (("native/out/vendor/example", expected),)):
+                   (("native/out/tools/make", "unused"), ("native/out/vendor/example", expected))):
             inspector = self.inspector(probe=probe)
             self.assertEqual(inspector.check("native-vendor").status, "pass")
             touch(asset, "modified")
