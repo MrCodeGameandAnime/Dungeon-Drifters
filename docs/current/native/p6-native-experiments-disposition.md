@@ -60,9 +60,10 @@ configuration and hardware limitations still apply.
 
 One focused run per build used the same Branoc save payload and first offered
 attack. The original save envelopes differed only in their creation timestamp.
-The observer now fixes that metadata for reproducible future fixtures and
-validates the result through the canonical envelope parser. The three runs
-were not randomized or repeated as a timing qualification.
+The generator now fixes that metadata for reproducible future fixtures. A
+separate check validated the generated profile through the canonical envelope
+parser; the generator does not invoke the parser. The three runs were not
+randomized or repeated as a timing qualification.
 
 | Build | First observed nonblank | OS peak working set | Working set after 30 s idle |
 |---|---:|---:|---:|
@@ -78,10 +79,11 @@ accepted the first offer; reviewed frames show playback. V3's automatic
 scene-change detector was inconclusive because its idle-noise threshold was
 high. No input-to-pose or action-completion percentile is established.
 
-V2 exceeded the historical 1.10x process-memory screening ratio on this
-workload; V3 also exceeded it in these samples. The historical gate is defined
-for the original workload, so these observations are not a replacement
-qualification run. V2 prepares and pins the proof's dependencies together;
+Both V2 and V3 exceeded 1.10x V1's process-memory measurements on this
+workload; V3 used less memory than V2. The historical gate is defined for the
+original workload, so these observations do not establish failure of the
+proof-matched historical memory gate or replace qualification. V2 prepares and
+pins the proof's dependencies together;
 V3 reduces that working set using its resource owner, but its logical 256 MiB
 budget is not a process-memory cap. V3's runtime log confirmed deadline,
 canonical, two workers, one upload and 256 MiB, with no reported fallback or
