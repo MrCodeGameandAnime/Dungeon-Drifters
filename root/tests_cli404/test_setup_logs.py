@@ -174,6 +174,26 @@ class LogTests(unittest.TestCase):
         self.assertIn("command exit: 7", content)
         self.assertNotIn("private", messages[0])
 
+    def test_runner_drains_unicode_output_with_a_legacy_console(self):
+        from tools.cli404.parser import LogRequest
+        log = LogSession.open(LogRequest(str(self.workspace.repo / "unicode.log")), "test",
+                              self.workspace, lambda message: None, source=lambda repo: ("sha", "clean"))
+        console_bytes = io.BytesIO()
+        console = io.TextIOWrapper(console_bytes, encoding="cp1252", errors="strict")
+        process = type("Process", (), {
+            "stdout": io.StringIO("\u2714 passed\n"),
+            "stderr": io.StringIO(""),
+            "wait": lambda self: 0,
+        })()
+        with patch("subprocess.Popen", return_value=process), \
+                contextlib.redirect_stdout(console), contextlib.redirect_stderr(io.StringIO()):
+            code = Runner(self.workspace, lambda message: None, log).run(Invocation(("tool",), "root"))
+        log.finish(code)
+        console.flush()
+        self.assertEqual(code, 0)
+        self.assertIn(b"\\u2714 passed", console_bytes.getvalue())
+        self.assertIn("\u2714 passed", log.path.read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

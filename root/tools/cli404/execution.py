@@ -68,7 +68,11 @@ class Runner:
         def pump(stream, destination, kind):
             try:
                 for line in stream:
-                    destination.write(line)
+                    try:
+                        destination.write(line)
+                    except UnicodeEncodeError:
+                        encoding = getattr(destination, "encoding", None) or "utf-8"
+                        destination.write(line.encode(encoding, "backslashreplace").decode(encoding))
                     destination.flush()
                     self.log.write(kind, line.rstrip("\r\n"))
             finally:
