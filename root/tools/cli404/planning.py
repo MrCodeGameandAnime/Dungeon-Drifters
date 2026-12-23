@@ -3,7 +3,7 @@
 import json
 
 
-def render_plan(parsed, manifest):
+def render_plan(parsed, manifest, host=None):
     resolution = parsed.resolution
     labels = {platform.id: platform.label for platform in manifest.platforms}
     platforms = {platform.id: platform for platform in manifest.platforms}
@@ -28,17 +28,33 @@ def render_plan(parsed, manifest):
 
     invocations, unmapped = {}, []
     for target in resolution.targets:
+        if parsed.command.id == "doctor":
+            requirements = {item.id: item for item in manifest.prerequisites}
+            for key in platforms[target].prerequisites:
+                requirements[key] = requirements[key]
+            lines.append("Requirements for " + labels[target] + ":")
+            lines.extend(
+                "  " + key + ": " + requirements[key].description +
+                " (" + requirements[key].required + ")"
+                for key in platforms[target].prerequisites
+            )
+            if not platforms[target].prerequisites:
+                unmapped.append(labels[target])
+            continue
         operation = next(
             (item for item in platforms[target].operations if item.command == parsed.command.id),
             None,
         )
-        if operation is None or operation.blocked:
+        host_blocked = operation and operation.host and host and operation.host != host
+        if operation is None or operation.blocked or host_blocked:
             unmapped.append(labels[target])
         if operation is not None:
             for invocation in (*operation.preparation, operation.invocation):
                 invocations.setdefault(invocation, []).append(target)
             if operation.blocked:
                 lines.append("Blocked " + labels[target] + ": " + operation.blocked)
+            if host_blocked:
+                lines.append("Blocked " + labels[target] + ": requires " + operation.host + " host.")
             if operation.note:
                 lines.append("Note for " + labels[target] + ": " + operation.note)
     for suite in parsed.suites:
@@ -57,6 +73,6 @@ def render_plan(parsed, manifest):
         lines.append("  none")
     if parsed.log is not None:
         destination = parsed.log.path or ".404/logs/<timestamp>-<command>.log"
-        lines.append("Log request: " + destination + " (not created; Gate 2)")
+        lines.append("Log request: " + destination)
     lines.append("No operations executed.")
     return "\n".join(lines)

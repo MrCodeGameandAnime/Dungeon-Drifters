@@ -28,6 +28,7 @@ class Operation:
     host: str | None = None
     blocked: str | None = None
     note: str = ""
+    requirements: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -102,6 +103,8 @@ class Manifest:
             if not set(operation_ids) <= commands:
                 raise ValueError("Unknown operation for " + platform.id)
             for operation in platform.operations:
+                if not set(operation.requirements) <= prerequisites:
+                    raise ValueError("Unknown operation prerequisite for " + platform.id)
                 for invocation in (*operation.preparation, operation.invocation):
                     self._validate_invocation(invocation, prerequisites)
         for suite in self.suites:
@@ -152,6 +155,41 @@ STAGE_GAME = Invocation(
     "root", ("python", "ffmpeg", "native-vendor"),
 )
 RELEASE_BLOCK = "No verified exact-SHA release qualification adapter is available."
+VENV_CREATE = Invocation(
+    ("{bootstrap_python}", "-m", "venv", "{venv}"), "root", ("python",),
+)
+VENV_DEPS = Invocation(
+    ("{venv_python}", "-m", "pip", "--isolated", "--require-virtualenv", "install",
+     "--no-user", "--prefix", "{venv}", "-r", "requirements-dev.txt"),
+    "root", ("python",),
+)
+BOOTSTRAP_MICRO = Invocation(
+    ("{powershell}", "-NoProfile", "-NonInteractive", "-File", "native/cmake/bootstrap-windows.ps1"),
+    "root", ("powershell", "git"),
+)
+BOOTSTRAP_SDL = Invocation(
+    ("{powershell}", "-NoProfile", "-NonInteractive", "-File", "native/cmake/bootstrap-sdl3.ps1"),
+    "root", ("powershell",),
+)
+BOOTSTRAP_ART = Invocation(
+    ("{powershell}", "-NoProfile", "-NonInteractive", "-File", "native/cmake/bootstrap-presentation.ps1"),
+    "root", ("powershell",),
+)
+MICROPYTHON_REVISION = "0fd6c573ea815774668bbb16b8e197c8822368b2"
+NATIVE_FILES = (
+    ("native/out/tools/msys-make/usr/bin/make.exe",
+     "91b7e155590d59db22e5eb0a3ffeec6350149f70f9ed2c242d133e584eb72fee"),
+    ("native/out/vendor/SDL3-3.4.22.tar.gz",
+     "60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbE3EC9427".lower()),
+    ("native/out/vendor/json.hpp",
+     "aaf127c04cb31c406e5b04a63f1ae89369fccde6d8fa7cdda1ed4f32dfc5de63"),
+    ("native/out/vendor/stb_truetype.h",
+     "428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f"),
+    ("native/out/vendor/NotoSans-Regular.ttf",
+     "b85c38ecea8a7cfb39c24e395a4007474fa5a4fc864f6ee33309eb4948d232d5"),
+    ("native/out/vendor/Noto-LICENSE.txt",
+     "0dab92d0544f7b233403f14b84a663bdbfa746982eda629e7f4f9ffe1b036feb"),
+)
 
 
 DEFAULT = Manifest(
@@ -159,6 +197,10 @@ DEFAULT = Manifest(
         Platform("windows", "Windows", "-w", "--w", (
             "python", "powershell", "git", "ffmpeg", "windows-native",
             "native-vendor", "windows-embed", "ctest"), (
+            Operation("setup", BOOTSTRAP_ART,
+                preparation=(VENV_CREATE, VENV_DEPS, BOOTSTRAP_MICRO, BOOTSTRAP_SDL),
+                host="windows", note="Only missing repository-local inputs are prepared.",
+                requirements=("python", "powershell", "git", "ffmpeg", "windows-native")),
             Operation("build", Invocation(
                 ("{powershell}", "-NoProfile", "-File", "native/cmake/build-windows-game.ps1",
                  "-Build", "{windows_build}"),
@@ -167,7 +209,7 @@ DEFAULT = Manifest(
                 artifacts=("{windows_build}/DungeonDrifters.exe", "{data}/game-manifest.json"),
                 host="windows"),
             Operation("test", Invocation(
-                ("ctest", "--test-dir", "{windows_build}", "-C", "Release",
+                ("{ctest}", "--test-dir", "{windows_build}", "-C", "Release",
                  "--no-tests=error", "--output-on-failure"),
                 "root", ("ctest",)),
                 preparation=(NATIVE_TEST,), host="windows",
@@ -187,6 +229,10 @@ DEFAULT = Manifest(
         Platform("android", "Android", "-a", "--a", (
             "python", "powershell", "git", "ffmpeg", "android-native",
             "native-vendor", "android-embed"), (
+            Operation("setup", BOOTSTRAP_ART,
+                preparation=(VENV_CREATE, VENV_DEPS, BOOTSTRAP_MICRO, BOOTSTRAP_SDL),
+                host="windows", note="SDKs and system tools remain manual.",
+                requirements=("python", "powershell", "git", "ffmpeg", "android-native")),
             Operation("build", Invocation(
                 ("{powershell}", "-NoProfile", "-File", "native/cmake/build-android-game.ps1",
                  "-Data", "{data}"),
@@ -205,6 +251,9 @@ DEFAULT = Manifest(
         )),
         Platform("ios", "iOS", "-i", "--i"),
         Platform("web", "Web", "-b", "--b", ("python",), (
+            Operation("setup", VENV_DEPS, preparation=(VENV_CREATE,),
+                note="Creates or reuses the repository-local Python environment.",
+                requirements=("python",)),
             Operation("build", Invocation(
                 ("{python}", "tools/build_browser_site.py", "--output", "{web_site}"),
                 "root", ("python",), (("DD_KEEP_PREVIEWS", "1"),)),

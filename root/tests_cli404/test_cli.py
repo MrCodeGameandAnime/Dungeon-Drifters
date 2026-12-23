@@ -6,6 +6,8 @@ from unittest.mock import patch
 
 from tools.cli404.cli import main
 from tools.cli404.manifest import DEFAULT, Command, Group, Invocation, Operation, Platform
+from tools.cli404.parser import parse_args
+from tools.cli404.planning import render_plan
 
 
 def invoke(args, manifest=DEFAULT):
@@ -57,19 +59,17 @@ class CliTests(unittest.TestCase):
                 patch("os.open", side_effect=AssertionError("file")), \
                 patch("builtins.open", side_effect=AssertionError("file")), \
                 patch.object(Path, "mkdir", side_effect=AssertionError("directory")):
-            status, output, errors = invoke(("build", "all", "--m", "--dry-run",
-                                             "--log", "preview.log"))
+            status, output, errors = invoke(("build", "all", "--m", "--dry-run"))
         self.assertEqual((status, errors), (0, ""))
         for text in ("Requested selections: all, --m", "all ->", "--m -> Android, iOS",
                      "Applied exclusions: Android, iOS",
                      "Resolved targets: Windows, macOS, Linux, Web",
                      "Unavailable or not mapped: macOS, Linux",
                      "native/cmake/build-windows-game.ps1", "tools/build_browser_site.py",
-                     "Working directory: root", "preview.log (not created", "No operations executed."):
+                     "Working directory: root", "No operations executed."):
             self.assertIn(text, output)
-        status, output, _ = invoke(("setup", "android", "--dry-run", "--log"))
-        self.assertEqual(status, 0)
-        self.assertIn("Unavailable or not mapped: Android", output)
+        output = render_plan(parse_args(("setup", "android", "--dry-run", "--log")), DEFAULT)
+        self.assertIn("bootstrap-windows.ps1", output)
         self.assertIn(".404/logs/<timestamp>-<command>.log", output)
 
     def test_suite_plans_are_independent_and_shared_invocations_are_deduplicated(self):
@@ -86,11 +86,11 @@ class CliTests(unittest.TestCase):
         self.assertIn("tests_resource_pipeline/run.mjs", output)
 
     def test_no_execution_is_connected(self):
-        for command in ("setup", "doctor", "build", "test", "run", "release"):
+        for command in ("build", "test", "run", "release"):
             with self.subTest(command=command):
-                status, output, errors = invoke((command, "windows", "--log"))
+                status, output, errors = invoke((command, "windows"))
                 self.assertEqual((status, output), (4, ""))
-                self.assertIn("not connected in Gate 0", errors)
+                self.assertIn("not connected yet", errors)
         status, output, errors = invoke(("build", "bogus"))
         self.assertEqual((status, output), (2, ""))
         self.assertIn("Unknown target", errors)

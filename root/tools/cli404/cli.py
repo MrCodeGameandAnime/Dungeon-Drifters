@@ -1,4 +1,4 @@
-"""Command discovery and Gate 0 entry point."""
+"""Command discovery and the CLI entry point."""
 
 import sys
 
@@ -80,11 +80,12 @@ def render_targets(manifest):
     lines = ["404 Engine | Targets", "",
              "Build mappings are candidates, not qualification evidence."]
     for platform in manifest.platforms:
-        mapped = any(operation.command == "build" for operation in platform.operations)
+        operation = next((op for op in platform.operations if op.command == "build"), None)
+        mapping = "not mapped" if operation is None else ("blocked" if operation.blocked else "mapped")
         lines.append(
             "{0}: build mapping={1}; buildable=not assessed; functional=unknown; "
             "release=unknown; host availability=not checked".format(
-                platform.label, "candidate" if mapped else "not mapped"))
+                platform.label, mapping))
     return "\n".join(lines)
 
 
@@ -108,9 +109,47 @@ def main(argv=None, *, manifest=DEFAULT, stdout=None, stderr=None):
     if not parsed.requested:
         print(render_command(parsed.command, manifest, overview=True), file=stdout)
         return 0
-    if parsed.dry_run:
-        print(render_plan(parsed, manifest), file=stdout)
-        return 0
-    print("404: " + parsed.command.id + " execution is not connected in Gate 0; "
-          "use --dry-run to inspect the plan.", file=stderr)
-    return 4
+    from .context import Workspace
+    from .diagnostics import Inspector, report_checks
+    from .execution import Runner
+    from .logs import LogSession
+    from .setup import setup_targets
+
+    workspace = Workspace.current()
+    log = None
+    status = 5
+
+    def emit(message):
+        print(message, file=stdout, flush=True)
+        if log:
+            log.write("console", message)
+
+    try:
+        if parsed.log is not None:
+            log = LogSession.open(parsed.log, parsed.command.id, workspace, emit)
+            log.write("requested", ", ".join(parsed.requested))
+            log.write("resolved", ", ".join(parsed.resolution.targets))
+        if parsed.dry_run:
+            output = render_plan(parsed, manifest, workspace.host)
+            emit(output)
+            if log:
+                log.write("plan", output)
+            status = 0
+        elif parsed.command.id == "doctor":
+            status = report_checks(parsed.resolution.targets, manifest,
+                                   Inspector(workspace, manifest=manifest, log=log), emit)
+        elif parsed.command.id == "setup":
+            status = setup_targets(parsed.resolution.targets, manifest, workspace,
+                                   Inspector(workspace, manifest=manifest, log=log),
+                                   Runner(workspace, emit, log), emit)
+        else:
+            print("404: " + parsed.command.id + " execution is not connected yet; "
+                  "use --dry-run to inspect the plan.", file=stderr)
+            status = 4
+    except (OSError, ValueError, KeyError) as error:
+        print("404: " + str(error), file=stderr)
+        status = 5
+    finally:
+        if log:
+            log.finish(status)
+    return status

@@ -1,0 +1,160 @@
+import contextlib
+import io
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from tools.cli404.context import Workspace
+from tools.cli404.diagnostics import Check
+from tools.cli404.execution import Runner
+from tools.cli404.logs import LogSession, redact, redact_argv
+from tools.cli404.manifest import (
+    BOOTSTRAP_ART, BOOTSTRAP_MICRO, BOOTSTRAP_SDL, DEFAULT, Invocation,
+    VENV_CREATE, VENV_DEPS,
+)
+from tools.cli404.setup import setup_targets
+
+
+class FakeInspector:
+    def __init__(self, statuses=None):
+        self.statuses = dict(statuses or {})
+
+    def check(self, key):
+        status = self.statuses.get(key, "pass")
+        return Check(key, "required", status, status, "manual remediation")
+
+    def clear(self):
+        pass
+
+
+class FakeRunner:
+    def __init__(self, workspace, inspector, fail=None):
+        self.workspace = workspace
+        self.inspector = inspector
+        self.fail = fail
+        self.calls = []
+
+    def run(self, invocation, bindings=None):
+        self.calls.append(invocation)
+        if invocation == self.fail:
+            return 1
+        if invocation == VENV_CREATE:
+            self.workspace.venv_python.parent.mkdir(parents=True)
+            self.workspace.venv_python.touch()
+        elif invocation == VENV_DEPS:
+            self.inspector.statuses["pytest"] = "pass"
+        elif invocation == BOOTSTRAP_ART:
+            self.inspector.statuses["native-vendor"] = "pass"
+        return 0
+
+
+class SetupTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.workspace = Workspace(Path(self.temp.name), "python", "windows")
+        self.messages = []
+
+    def setup(self, targets, inspector, runner):
+        return setup_targets(targets, DEFAULT, self.workspace, inspector, runner,
+                             self.messages.append)
+
+    def test_local_setup_is_deduplicated_and_idempotent(self):
+        inspector = FakeInspector({"pytest": "missing", "native-vendor": "missing"})
+        runner = FakeRunner(self.workspace, inspector)
+        self.assertEqual(self.setup(("windows", "android", "web"), inspector, runner), 0)
+        self.assertEqual(runner.calls, [VENV_CREATE, VENV_DEPS, BOOTSTRAP_MICRO,
+                                        BOOTSTRAP_SDL, BOOTSTRAP_ART])
+        runner.calls.clear()
+        self.assertEqual(self.setup(("windows", "android", "web"), inspector, runner), 0)
+        self.assertEqual(runner.calls, [])
+
+    def test_manual_or_mismatched_inputs_are_not_overwritten(self):
+        inspector = FakeInspector({"windows-native": "missing"})
+        runner = FakeRunner(self.workspace, inspector)
+        self.assertEqual(self.setup(("windows",), inspector, runner), 3)
+        self.assertEqual(runner.calls, [])
+        inspector = FakeInspector({"native-vendor": "mismatched"})
+        runner = FakeRunner(self.workspace, inspector)
+        self.assertEqual(self.setup(("windows",), inspector, runner), 3)
+        self.assertNotIn(BOOTSTRAP_MICRO, runner.calls)
+
+    def test_partial_and_failed_setup(self):
+        inspector = FakeInspector()
+        runner = FakeRunner(self.workspace, inspector, fail=VENV_CREATE)
+        self.assertEqual(self.setup(("web",), inspector, runner), 5)
+        runner = FakeRunner(self.workspace, inspector)
+        self.assertEqual(self.setup(("macos", "web"), inspector, runner), 6)
+        self.assertTrue(any("macos: setup unavailable" in message for message in self.messages))
+
+    def test_existing_incomplete_venv_is_not_replaced(self):
+        self.workspace.venv.mkdir(parents=True)
+        inspector = FakeInspector()
+        runner = FakeRunner(self.workspace, inspector)
+        self.assertEqual(self.setup(("web",), inspector, runner), 3)
+        self.assertEqual(runner.calls, [])
+
+
+class LogTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.workspace = Workspace(Path(self.temp.name), "python", "unix")
+
+    def test_exclusive_log_redaction_and_metadata(self):
+        from tools.cli404.parser import LogRequest
+        path = self.workspace.repo / "run.log"
+        messages = []
+        log = LogSession.open(LogRequest(str(path)), "build", self.workspace, messages.append,
+                              source=lambda repo: ("abc123", "clean"))
+        log.write("stdout", "token=supersecret https://user:pass@example.test/")
+        log.finish(0)
+        content = path.read_text(encoding="utf-8")
+        self.assertIn("abc123", content)
+        self.assertIn("working tree: clean", content)
+        self.assertNotIn("supersecret", content)
+        self.assertNotIn("user:pass", content)
+        self.assertIn("[REDACTED]", content)
+        self.assertEqual(Path(messages[0].removeprefix("Log: ")), path.resolve())
+        with self.assertRaises(FileExistsError):
+            LogSession.open(LogRequest(str(path)), "build", self.workspace, messages.append,
+                            source=lambda repo: ("", ""))
+        self.assertEqual(path.read_text(encoding="utf-8"), content)
+
+    def test_automatic_path_and_argument_redaction(self):
+        from tools.cli404.parser import LogRequest
+        log = LogSession.open(LogRequest(), "test", self.workspace, lambda message: None,
+                              source=lambda repo: ("sha", "clean"))
+        self.assertEqual(log.path.parent, self.workspace.state / "logs")
+        log.finish(0)
+        self.assertEqual(redact_argv(("tool", "--password", "abc", "--token=xyz")),
+                         ["tool", "--password", "[REDACTED]", "--token=[REDACTED]"])
+        self.assertNotIn("secret", redact("Authorization: Bearer secret"))
+
+    def test_runner_streams_without_exposing_secrets_in_log(self):
+        from tools.cli404.parser import LogRequest
+        log = LogSession.open(LogRequest(str(self.workspace.repo / "run.log")), "build",
+                              self.workspace, lambda message: None, source=lambda repo: ("sha", "clean"))
+        messages = []
+        process = type("Process", (), {
+            "stdout": io.StringIO("token=private\n"),
+            "stderr": io.StringIO("password=hidden\n"),
+            "wait": lambda self: 7,
+        })()
+        with patch("subprocess.Popen", return_value=process) as popen, \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            code = Runner(self.workspace, messages.append, log).run(
+                Invocation(("tool", "--token", "private"), "root"))
+        log.finish(code)
+        self.assertEqual(code, 7)
+        self.assertEqual(popen.call_count, 1)
+        content = log.path.read_text(encoding="utf-8")
+        self.assertNotIn("private", content)
+        self.assertNotIn("hidden", content)
+        self.assertIn("command exit: 7", content)
+        self.assertNotIn("private", messages[0])
+
+
+if __name__ == "__main__":
+    unittest.main()

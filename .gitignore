@@ -73,5 +73,5 @@ root/tools/balance_probe_outputs/*
 root/extraction/
 root/unused.profiles/profiles/
 
-# Local 404 CLI logs
-/.404/logs/
+# Local 404 CLI state and logs
+/.404/

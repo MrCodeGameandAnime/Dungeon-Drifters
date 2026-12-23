@@ -1,5 +1,8 @@
 # 404 CLI Gate 0
 
+This is the historical Gate 0 checkpoint. See [the CLI guide](404-cli.md)
+for current commands and boundaries.
+
 Gate 0 qualifies vocabulary, parsing, help and read-only plan rendering only.
 No setup, build, test, launch, release, prerequisite check or log write is
 connected. The root launcher belongs to Gate 2.
