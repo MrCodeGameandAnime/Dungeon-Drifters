@@ -185,8 +185,9 @@ class Inspector:
         if not any(kits.glob("*/um/x64/kernel32.lib")) or not any(kits.glob("*/ucrt/x64/ucrt.lib")):
             missing.append("Windows SDK x64 libraries")
         ndk = self._ndk(Path(local) / "Android/Sdk", missing, mismatched)
-        if not (ndk / "toolchains/llvm/prebuilt/windows-x86_64/bin/clang-cl.exe").is_file():
-            missing.append("NDK clang-cl")
+        for name in ("clang.exe", "clang-cl.exe"):
+            if not (ndk / "toolchains/llvm/prebuilt/windows-x86_64/bin" / name).is_file():
+                missing.append("NDK " + name)
         cmake = vs / files[1]
         if cmake.is_file():
             code, output = self.probe((str(cmake), "--version"))

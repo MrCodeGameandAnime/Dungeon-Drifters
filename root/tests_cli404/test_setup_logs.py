@@ -7,10 +7,10 @@ from unittest.mock import patch
 
 from tools.cli404.context import Workspace
 from tools.cli404.diagnostics import Check
-from tools.cli404.execution import Runner
+from tools.cli404.execution import Runner, invocation_environment
 from tools.cli404.logs import LogSession, redact, redact_argv
 from tools.cli404.manifest import (
-    BOOTSTRAP_ART, BOOTSTRAP_MICRO, BOOTSTRAP_SDL, DEFAULT, Invocation,
+    BOOTSTRAP_ART, BOOTSTRAP_MICRO, BOOTSTRAP_SDL, DEFAULT, GENERATE_WINDOWS_EMBED, Invocation,
     VENV_CREATE, VENV_DEPS,
 )
 from tools.cli404.setup import setup_targets
@@ -47,6 +47,8 @@ class FakeRunner:
         elif invocation == BOOTSTRAP_ART:
             self.inspector.statuses["native-vendor"] = "pass"
             self.inspector.statuses["native-make"] = "pass"
+        elif invocation == GENERATE_WINDOWS_EMBED:
+            self.inspector.statuses["windows-embed"] = "pass"
         return 0
 
 
@@ -63,11 +65,11 @@ class SetupTests(unittest.TestCase):
 
     def test_local_setup_is_deduplicated_and_idempotent(self):
         inspector = FakeInspector({"pytest": "missing", "native-vendor": "missing",
-                                   "native-make": "missing"})
+                                   "native-make": "missing", "windows-embed": "missing"})
         runner = FakeRunner(self.workspace, inspector)
         self.assertEqual(self.setup(("windows", "android", "web"), inspector, runner), 0)
         self.assertEqual(runner.calls, [VENV_CREATE, VENV_DEPS, BOOTSTRAP_MICRO,
-                                        BOOTSTRAP_SDL, BOOTSTRAP_ART])
+                                        BOOTSTRAP_SDL, BOOTSTRAP_ART, GENERATE_WINDOWS_EMBED])
         runner.calls.clear()
         self.assertEqual(self.setup(("windows", "android", "web"), inspector, runner), 0)
         self.assertEqual(runner.calls, [])
@@ -96,6 +98,21 @@ class SetupTests(unittest.TestCase):
         runner = FakeRunner(self.workspace, inspector)
         self.assertEqual(self.setup(("web",), inspector, runner), 3)
         self.assertEqual(runner.calls, [])
+
+    def test_embed_failure_is_not_reported_as_ready(self):
+        inspector = FakeInspector({"windows-embed": "missing"})
+        runner = FakeRunner(self.workspace, inspector, fail=GENERATE_WINDOWS_EMBED)
+        self.assertEqual(self.setup(("windows",), inspector, runner), 5)
+        self.assertIn(GENERATE_WINDOWS_EMBED, runner.calls)
+
+    def test_windows_powershell_uses_builtin_modules_first(self):
+        env = {"SystemRoot": r"C:\Windows", "PSModulePath": r"C:\PS7\Modules"}
+        normalized = invocation_environment((r"C:\Windows\powershell.exe",), {},
+                                            environ=env, windows=True)
+        self.assertEqual(normalized["PSModulePath"],
+                         r"C:\Windows\System32\WindowsPowerShell\v1.0\Modules;C:\PS7\Modules")
+        self.assertEqual(env["PSModulePath"], r"C:\PS7\Modules")
+        self.assertEqual(invocation_environment(("pwsh.exe",), {}, environ=env, windows=True), env)
 
 
 class LogTests(unittest.TestCase):

@@ -2,7 +2,7 @@
 
 from .execution import summarize
 from .manifest import (
-    BOOTSTRAP_ART, BOOTSTRAP_MICRO, BOOTSTRAP_SDL, VENV_CREATE, VENV_DEPS,
+    BOOTSTRAP_ART, BOOTSTRAP_MICRO, BOOTSTRAP_SDL, GENERATE_WINDOWS_EMBED, VENV_CREATE, VENV_DEPS,
 )
 
 
@@ -53,6 +53,23 @@ def _native_inputs(inspector, runner, emit):
     return 0
 
 
+def _windows_embed(inspector, runner, emit):
+    check = inspector.check("windows-embed")
+    if check.status == "pass":
+        return 0
+    if check.status != "missing":
+        emit("Windows embed tables require manual repair: " + check.detected)
+        return 3
+    if runner.run(GENERATE_WINDOWS_EMBED):
+        return 5
+    inspector.clear()
+    check = inspector.check("windows-embed")
+    if check.status != "pass":
+        emit("Windows embed generation did not produce the required tables: " + check.detected)
+        return 3
+    return 0
+
+
 def setup_targets(targets, manifest, workspace, inspector, runner, emit):
     workspace.validate_state()
     platforms = {item.id: item for item in manifest.platforms}
@@ -80,9 +97,11 @@ def setup_targets(targets, manifest, workspace, inspector, runner, emit):
             native = [target for target, operation in eligible.items()
                       if BOOTSTRAP_MICRO in operation.preparation]
             native_code = _native_inputs(inspector, runner, emit) if native else 0
+            if not native_code and "windows" in native:
+                native_code = _windows_embed(inspector, runner, emit)
             for target in eligible:
                 if target in native and native_code:
-                    outcomes[target] = (native_code, "native input setup failed")
+                    outcomes[target] = (native_code, "native setup failed")
                 else:
                     outcomes[target] = (0, "repository-local setup ready")
     ordered = {target: outcomes[target] for target in targets}

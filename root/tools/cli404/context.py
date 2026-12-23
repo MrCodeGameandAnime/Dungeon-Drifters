@@ -56,13 +56,23 @@ class Workspace:
     def bindings(self):
         ctest = bundled_ctest(os.environ) if self.host == "windows" else None
         ctest = ctest or shutil.which("ctest")
+        make = self.root / "native/out/tools/msys-make/usr/bin/make.exe"
+        git = Path(shutil.which("git") or "git").resolve()
+        clang_bin = (Path(os.environ.get("LOCALAPPDATA", "")) /
+                     "Android/Sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/windows-x86_64/bin")
         return {
             "bootstrap_python": self.bootstrap_python,
             "python": self.python,
             "venv": str(self.venv),
             "venv_python": str(self.venv_python),
-            "powershell": (shutil.which("powershell") or shutil.which("pwsh") or "powershell"),
+            "powershell": (shutil.which("pwsh") or shutil.which("powershell") or "powershell"),
             "ctest": ctest or "ctest",
+            "native_make": str(make),
+            "native_make_bin": str(make.parent),
+            "git_tools": str(git.parent.parent / "usr/bin"),
+            "python_bin": str(Path(self.python).parent),
+            "windows_clang_bin": str(clang_bin),
+            "path": os.environ.get("PATH", ""),
         }
 
     def invocation(self, definition, extra=None):

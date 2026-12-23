@@ -200,6 +200,12 @@ BOOTSTRAP_ART = Invocation(
     ("{powershell}", "-NoProfile", "-NonInteractive", "-File", "native/cmake/bootstrap-presentation.ps1"),
     "root", ("powershell",),
 )
+GENERATE_WINDOWS_EMBED = Invocation(
+    ("{powershell}", "-NoProfile", "-NonInteractive", "-File",
+     "tools/cli404/windows-embed.ps1", "-Make", "{native_make}"),
+    "root", ("powershell", "git", "windows-native", "native-make", "native-vendor"),
+    (("PATH", "{native_make_bin};{git_tools};{python_bin};{windows_clang_bin};{path}"),),
+)
 MICROPYTHON_REVISION = "0fd6c573ea815774668bbb16b8e197c8822368b2"
 NATIVE_FILES = (
     ("native/out/tools/msys-make/usr/bin/make.exe",
@@ -222,9 +228,9 @@ DEFAULT = Manifest(
         Platform("windows", "Windows", "-w", "--w", (
             "python", "powershell", "git", "ffmpeg", "windows-native",
             "native-vendor", "native-make", "windows-embed", "ctest"), (
-            Operation("setup", BOOTSTRAP_ART,
-                preparation=(VENV_CREATE, VENV_DEPS, BOOTSTRAP_MICRO, BOOTSTRAP_SDL),
-                host="windows", note="Only missing repository-local inputs are prepared.",
+            Operation("setup", GENERATE_WINDOWS_EMBED,
+                preparation=(VENV_CREATE, VENV_DEPS, BOOTSTRAP_MICRO, BOOTSTRAP_SDL, BOOTSTRAP_ART),
+                host="windows", note="Only missing repository-local inputs and tables are prepared.",
                 requirements=("python", "powershell", "git", "ffmpeg", "windows-native")),
             Operation("build", Invocation(
                 ("{powershell}", "-NoProfile", "-File", "native/cmake/build-windows-game.ps1",

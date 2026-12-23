@@ -112,6 +112,7 @@ class InspectorTests(unittest.TestCase):
             vs / "VC/Tools/MSVC/14.0/bin/Hostx64/x64/link.exe",
             program / "Windows Kits/10/Lib/10.0/um/x64/kernel32.lib",
             program / "Windows Kits/10/Lib/10.0/ucrt/x64/ucrt.lib",
+            local / "Android/Sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/windows-x86_64/bin/clang.exe",
             local / "Android/Sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/windows-x86_64/bin/clang-cl.exe",
         ):
             touch(path)
