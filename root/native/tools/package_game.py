@@ -94,6 +94,11 @@ def stage(output, ffmpeg, proof=None):
     vendor = ROOT / "native/out/vendor"
     for name in ("NotoSans-Regular.ttf", "Noto-LICENSE.txt"):
         shutil.copyfile(vendor / name, output / "art" / name)
+    ui = output / "art" / "ui"
+    ui.mkdir()
+    ui_assets = json.loads((ROOT / "native/presentation/ui_assets.json").read_text("utf-8"))
+    for name, source in ui_assets.items():
+        shutil.copyfile(ROOT / source, ui / (name + ".png"))
     licenses = output / "licenses"
     licenses.mkdir()
     shutil.copyfile(vendor / "SDL3-3.4.22/LICENSE.txt", licenses / "SDL3.txt")

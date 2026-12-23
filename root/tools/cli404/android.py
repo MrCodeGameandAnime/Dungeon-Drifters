@@ -164,6 +164,8 @@ def prepare_android(workspace, locations, operation):
     environments = json.loads(local_file(root, "res/environments/environments.json").read_text("utf-8"))
     assets = {Path("res") / item["path"] for item in catalog["clips"].values()}
     assets.update(Path("res/environments") / item["path"] for item in environments["assets"].values())
+    ui_assets = json.loads(local_file(root, "native/presentation/ui_assets.json").read_text("utf-8"))
+    assets.update(Path(path) for path in ui_assets.values())
     for name in sorted(assets):
         stage(name)
     source_hash = artifact_hash(project)

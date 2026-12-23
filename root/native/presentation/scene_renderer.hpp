@@ -4,9 +4,9 @@
 #include <cstdint>
 #include <string>
 #include <unordered_map>
+#include <vector>
 #ifdef DD_PRESENTATION_PROOF
 #include <memory>
-#include <vector>
 class PortableScene;
 #endif
 #ifdef DD_PRESENTATION_BENCHMARK
@@ -34,12 +34,12 @@ public:
     std::string scene_for(const Json &view, const Json &combat) const;
     bool draw(const std::string &scene, const Json &combat, const std::string &preview,
               uint64_t time_ms, const Json *event, uint64_t event_ms, const std::string &target = "");
+    std::string target_at(float x, float y) const;
 #ifdef DD_PRESENTATION_PROOF
     bool begin_proof(const std::string &scene, const Json &combat, const std::string &preview, const Json &events);
     uint32_t proof_duration() const;
     void advance_proof(uint32_t ms, bool silent);
     void end_proof();
-    std::string target_at(float x, float y) const;
 #ifdef DD_RESOURCE_EXPERIMENT
     bool resource_mode() const { return bool(delivery_); }
     const std::string &resource_policy() const { return resource_policy_; }
@@ -102,12 +102,12 @@ private:
     std::unordered_map<std::string, Texture> textures_;
     uint64_t frame_ = 0, bytes_ = 0;
     double max_upload_ms_ = 0;
+    struct Marker { std::string id; SDL_FRect rect; };
+    std::vector<Marker> markers_;
 #ifdef DD_PRESENTATION_PROOF
     bool prepare_proof_textures();
     bool draw_proof(uint64_t time_ms, uint64_t beat_ms, const std::string &target, bool combat);
-    struct Marker { std::string id; SDL_FRect rect; };
     std::unique_ptr<PortableScene> proof_;
-    std::vector<Marker> markers_;
     uint64_t prepared_generation_ = 0;
 #ifdef DD_RESOURCE_EXPERIMENT
     bool upload(const std::string &key, SDL_Surface *surface) override { return upload_texture(key,surface); }

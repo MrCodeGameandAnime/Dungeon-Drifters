@@ -2,6 +2,7 @@
 #include <SDL3/SDL_main.h>
 #include "game_client.hpp"
 #include "legacy_playback.hpp"
+#include "native_ui.hpp"
 #include "scene_renderer.hpp"
 #include "text_renderer.hpp"
 #include "dd_vm.h"
@@ -35,6 +36,16 @@ std::string str(const Json &obj, const char *key) {
 int number(const Json &obj, const char *key) {
     return obj.is_object() && obj.contains(key) && obj[key].is_number_integer()
         ? obj[key].get<int>() : 0;
+}
+
+std::string readable(std::string value) {
+    bool capitalize = true;
+    for (char &c : value) {
+        if (c == '_' || c == '-') { c = ' '; capitalize = true; }
+        else if (capitalize && c >= 'a' && c <= 'z') { c = char(c - 'a' + 'A'); capitalize = false; }
+        else capitalize = false;
+    }
+    return value;
 }
 
 std::string profile_path(const std::string &directory, int slot) {
@@ -87,6 +98,7 @@ struct Entry {
     std::string label;
     Json command;
     bool enabled;
+    std::string reason;
 };
 struct Button { SDL_FRect rect; int index; };
 
@@ -94,9 +106,9 @@ class Game {
 public:
     Game(SDL_Window *window, SDL_Renderer *renderer, const std::string &data,
          const std::string &profile_directory, void *stack)
-        : window_(window), renderer_(renderer), scenes_(renderer, data + "/art"), text_(renderer),
-          profile_directory_(profile_directory) {
-        ready_ = scenes_.load() && text_.load(data + "/art/NotoSans-Regular.ttf") &&
+        : window_(window), renderer_(renderer), scenes_(renderer, data + "/art"), text_(renderer), artwork_(renderer, data),
+          profile_directory_(profile_directory), font_path_(data + "/art/NotoSans-Regular.ttf") {
+        ready_ = scenes_.load() && text_.load(font_path_) &&
             client_.open(data + "/python", stack);
         if (!ready_) { notice_ = "Native game data or runtime could not be opened."; return; }
         Json response;
@@ -142,7 +154,9 @@ public:
 #ifdef DD_RESOURCE_EXPERIMENT
             if (proof_playback_ && !proof_wait_) { proof_hold_=true; blocked_elapsed_=last_elapsed_; }
 #endif
-            scenes_.reset(); return;
+            scenes_.reset(); artwork_.reset();
+            if (!text_.load(font_path_)) notice_ = "Interface font could not be restored.";
+            return;
         }
         if (suspended_) return;
         if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat) {
@@ -152,7 +166,7 @@ public:
             case SDLK_LEFT: move(-1); break;
             case SDLK_RIGHT: move(1); break;
             case SDLK_RETURN: case SDLK_SPACE: activate(); break;
-            case SDLK_ESCAPE: case SDLK_BACKSPACE: back(); break;
+            case SDLK_ESCAPE: case SDLK_BACKSPACE: case SDLK_AC_BACK: back(); break;
             case SDLK_F11: fullscreen(); break;
             default: break;
             }
@@ -181,6 +195,12 @@ public:
             }
         } else if (event.type == SDL_EVENT_MOUSE_WHEEL) {
             scroll(-int(event.wheel.y));
+        } else if (event.type == SDL_EVENT_MOUSE_MOTION && event.motion.which != SDL_TOUCH_MOUSEID) {
+            SDL_ConvertEventToRenderCoordinates(renderer_, &event);
+            const SDL_FPoint point = {event.motion.x, event.motion.y};
+            for (const auto &b : buttons_) if (b.index > 0 && SDL_PointInRectFloat(&point, &b.rect)) {
+                selected_ = b.index; break;
+            }
         } else if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_LEFT &&
                    event.button.which != SDL_TOUCH_MOUSEID) {
             SDL_ConvertEventToRenderCoordinates(renderer_, &event);
@@ -214,7 +234,10 @@ public:
 #else
         advance_playback(now);
 #endif
-        std::string target;
+        std::string target = battle_target_;
+        if (battle_stage_ == 1 && selected_ > 0 && size_t(selected_) < entries_.size() &&
+            str(entries_[selected_].command, "local") == "battle_target")
+            target = str(entries_[selected_].command, "target");
 #ifdef DD_PRESENTATION_PROOF
         if (selected_ >= 0 && size_t(selected_) < entries_.size()) {
             const auto &cmd = entries_[selected_].command;
@@ -222,6 +245,7 @@ public:
         }
 #endif
         entries_.clear(); buttons_.clear();
+        entries_.push_back({"", Json(), false, ""});
         static const Json empty;
         const Json &view = shown_.contains("view") ? shown_["view"] : empty;
 #if defined(DD_GAME_SMOKE) && defined(DD_PRESENTATION_PROOF)
@@ -345,15 +369,22 @@ public:
         if (combat.is_object()) heading = str(view, "encounter_label");
         if (heading.empty()) heading = str(view, "screen");
         if (heading.empty()) heading = "Dungeon Drifters";
-        fill(renderer_, {left_, top_, std::min(720.0f, text_.width(heading, .72f) + 54), 60}, ink);
-        text_.draw(heading, left_ + 18, top_ + 5, .72f, gold);
-        draw_settings_button();
+        if (!title) {
+            native_ui::panel(renderer_, {left_, top_, std::min(720.0f, text_.width(heading, .67f) + 54), 58});
+            text_.draw(heading, left_ + 18, top_ + 5, .67f, gold);
+        }
         if (!ready_) { text_.paragraph(notice_, left_ + 20, top_ + 90, 1200, .72f, ivory, 4); return; }
-        if (settings_) draw_settings();
-        else if (title && confirm_new_) draw_confirm_new();
-        else if (title) draw_title();
+        if (title) draw_title();
         else if (combat.is_object()) draw_combat(view, combat);
         else draw_overworld(view);
+        if (settings_ || confirm_new_ || !popup_.empty()) {
+            entries_.clear(); buttons_.clear(); entries_.push_back({"", Json(), false, ""});
+            fill(renderer_, {left_, top_, right_ - left_, bottom_ - top_}, {10, 12, 10, 155});
+            if (settings_) draw_settings();
+            else if (confirm_new_) draw_confirm_new();
+            else draw_popup();
+        }
+        if (selected_ < 1 || selected_ >= int(entries_.size())) selected_ = 1;
         if (!art && !scene.empty()
 #ifdef DD_RESOURCE_EXPERIMENT
             && !resource_error_
@@ -451,9 +482,10 @@ public:
                 int score=-1000;
                 if (confirm_new_ && str(cmd,"local")=="confirm_new") score=100;
                 else if (!shown_.contains("view")) {
-                    if (str(cmd,"local")=="roster" &&
+                    if (!choose_drifter_ && str(cmd,"local")=="choose_drifter") score=50;
+                    if (choose_drifter_ && str(cmd,"local")=="roster" &&
                         str(shown_.at("roster").at(cmd.at("index").get<size_t>()),"id")==starter) score=100;
-                    if (str(cmd,"op")=="start" && str(shown_.at("roster").at(roster_index_),"id")==starter) score=200;
+                    if (choose_drifter_ && str(cmd,"op")=="start" && str(shown_.at("roster").at(roster_index_),"id")==starter) score=200;
                 } else if (battle && cmd.contains("command") && str(cmd.at("command"),"kind")=="battle_intent") {
                     const auto &input=cmd.at("command");
                     const auto action=str(input,"action"), move=str(input,"move_key");
@@ -565,10 +597,11 @@ public:
             } else if (!shown_.contains("view")) {
                 for (size_t i=1;i<entries_.size();++i) {
                     const auto &cmd=entries_[i].command;
-                    if (str(cmd,"local")=="roster" && cmd.at("index")==roster_index_) continue;
-                    if (str(cmd,"local")=="roster" && shown_.at("roster").at(cmd.at("index").get<size_t>()).at("id")==starter)
+                    if (!choose_drifter_ && str(cmd,"local")=="choose_drifter") choice=int(i);
+                    if (choose_drifter_ && str(cmd,"local")=="roster" && cmd.at("index")==roster_index_) continue;
+                    if (choose_drifter_ && str(cmd,"local")=="roster" && shown_.at("roster").at(cmd.at("index").get<size_t>()).at("id")==starter)
                         choice=int(i);
-                    if (str(cmd,"op")=="start" && str(shown_.at("roster").at(roster_index_),"id")==starter)
+                    if (choose_drifter_ && str(cmd,"op")=="start" && str(shown_.at("roster").at(roster_index_),"id")==starter)
                         choice=int(i);
                 }
             } else {
@@ -637,7 +670,7 @@ public:
     }
 #endif
     bool check_list_layout() {
-        if (list_rows_for(245, 925) != 7 || list_rows_for(16, 1060) != 10 || entries_.size() < 2)
+        if (list_rows_for(245, 925) < 1 || list_rows_for(16, 1060) > 10 || entries_.size() < 2)
             return false;
         const int previous_scroll = scroll_;
         scroll_ = std::max(0, int(entries_.size()) - 1 - action_capacity());
@@ -659,6 +692,7 @@ public:
             SDL_Log("DD_NATIVE|TITLE_DETAIL|%s|%zu",why,index); return false;
         };
         if (!shown_.contains("roster") || !shown_["roster"].is_array()) return fail("roster",0);
+        choose_drifter_ = true;
         const size_t count = shown_["roster"].size();
         for (size_t i = 0; i < count; ++i) {
             if (!smoke_draw()) return fail("draw",i);
@@ -682,7 +716,7 @@ public:
             click(rect.x + rect.w / 2, rect.y + rect.h / 2);
             if (roster_index_ != i) return fail("click",i);
         }
-        roster_index_ = 0; selected_ = 1;
+        roster_index_ = 0; selected_ = 1; choose_drifter_ = false;
         SDL_Log("DD_NATIVE|TITLE_LAYOUT|PASS|%d", int(count));
         return count == 4;
     }
@@ -795,6 +829,10 @@ public:
                 for (size_t j = 1; j < entries_.size(); ++j)
                     if (str(entries_[j].command, "local") == "confirm_new") choice = int(j);
             } else if (!shown_.contains("view")) {
+                if (!choose_drifter_) {
+                    for (size_t j = 1; j < entries_.size(); ++j)
+                        if (str(entries_[j].command, "local") == "choose_drifter") choice = int(j);
+                } else {
                 const auto &roster = shown_.at("roster");
                 for (size_t i = 0; i < roster.size(); ++i) {
                     if (str(roster[i], "id") != starter) continue;
@@ -807,6 +845,7 @@ public:
                             if (str(entries_[j].command, "op") == "start") choice = int(j);
                     }
                     break;
+                }
                 }
             } else {
                 const auto &view = shown_.at("view");
@@ -1021,75 +1060,92 @@ private:
             }
         }
     }
-    int add(std::string label, Json command, bool enabled = true) {
-        entries_.push_back({std::move(label), std::move(command), enabled});
+    int add(std::string label, Json command, bool enabled = true, std::string reason = "") {
+        entries_.push_back({std::move(label), std::move(command), enabled, std::move(reason)});
         return int(entries_.size()) - 1;
     }
     void button(int index, SDL_FRect rect) {
         const auto &entry = entries_.at(index);
-        bool active = index == selected_ && entry.enabled;
-        fill(renderer_, rect, active ? SDL_Color{64, 57, 40, 248} : panel);
-        border(renderer_, rect, active ? gold : edge);
-        float scale = .62f;
-        while (scale > .40f && text_.width(entry.label, scale) > rect.w - 26) scale -= .025f;
-        text_.draw(entry.label, rect.x + 14, rect.y + (rect.h - 48 * scale) / 2 - 2,
-                   scale, entry.enabled ? ivory : muted);
+        native_ui::control(renderer_, text_, rect, entry.label, index == selected_, entry.enabled);
         buttons_.push_back({rect, index});
     }
-    void draw_settings_button() {
-        int index = add("Settings", {{"local", "settings"}});
-        button(index, {right_ - 175, top_, 175, 60});
-    }
     void draw_settings() {
+        const float row = control_height(), height = 112 + 3 * (row + 10);
+        const float x = (left_ + right_ - 600) / 2, y = (top_ + bottom_ - height) / 2;
         int sound = add(audio_.enabled ? "Music: on" : "Music: off", {{"local", "sound"}});
         int full = add("Toggle fullscreen", {{"local", "fullscreen"}});
         int close = add("Close", {{"local", "settings"}});
-        fill(renderer_, {right_ - 580, top_ + 70, 580, 265}, ink);
-        button(sound, {right_ - 560, top_ + 90, 540, 65});
-        button(full, {right_ - 560, top_ + 165, 540, 65});
-        button(close, {right_ - 560, top_ + 240, 540, 65});
+        native_ui::panel(renderer_, {x, y, 600, height});
+        text_.draw("Options", x + 30, y + 15, .8f, gold);
+        button(sound, {x + 30, y + 86, 540, row});
+        button(full, {x + 30, y + 96 + row, 540, row});
+        button(close, {x + 30, y + 106 + 2 * row, 540, row});
+    }
+    void draw_popup() {
+        const float x = (left_ + right_ - 680) / 2, y = (top_ + bottom_ - 300) / 2;
+        native_ui::panel(renderer_, {x, y, 680, 300});
+        text_.draw("Action unavailable", x + 30, y + 16, .76f, gold);
+        text_.paragraph(popup_, x + 30, y + 80, 620, .58f, ivory, 3);
+        int close = add("Close", {{"local", "dismiss_popup"}});
+        button(close, {x + 30, y + 214, 620, 66});
     }
     void draw_title() {
         const auto &roster = shown_.at("roster");
         if (roster.empty()) return;
         const auto &person = roster.at(roster_index_);
-        for (int slot = 1; slot <= 3; ++slot) {
-            int index = add("Profile " + std::to_string(slot) + (slot == profile_slot_ ? " (active)" : ""),
-                            {{"local", "profile"}, {"slot", slot}});
-            button(index, {left_ + 18 + (slot - 1) * 195.0f, top_ + 76, 185, 60});
-        }
+        const float x = right_ - 620, y = top_ + 58, h = bottom_ - y;
+        const float row = control_height(), step = row + 10;
+        artwork_.draw("logo", {left_ + 24, top_ + 22, std::min(580.0f, x - left_ - 48), 235});
+        native_ui::panel(renderer_, {x, y, 620, h});
+        text_.draw(choose_drifter_ ? "Choose a Drifter" : "Dungeon Drifters",
+                   x + 30, y + 18, .85f, gold);
         if (str(shown_, "profile_status") == "invalid") {
-            fill(renderer_, {left_ + 18, top_ + 150, 550, 100}, ink);
             text_.paragraph("This profile could not be read. Choose another profile; the file was not changed.",
-                            left_ + 30, top_ + 156, 525, .50f, ivory, 3);
+                            x + 30, y + 70, 560, .48f, ivory, 2);
         }
-        fill(renderer_, {right_ - 610, top_ + 95, 610, bottom_ - top_ - 95}, ink);
-        text_.draw("Choose a Drifter", right_ - 575, top_ + 112, .83f, gold);
-        text_.draw(str(person, "name") + " / " + str(person, "archetype"),
-                   right_ - 575, top_ + 172, .60f, ivory);
-        text_.paragraph(str(person, "summary"), right_ - 575, top_ + 215, 530, .51f, muted, 4);
-        const float y = top_ + 330;
+        if (!choose_drifter_) {
+            const bool valid = str(shown_, "profile_status") != "invalid";
+            int start = add("New Game", {{"local", "choose_drifter"}}, valid,
+                            "This profile could not be read. Select another profile.");
+            int resume = add("Continue", {{"op", "continue"}}, shown_.value("can_continue", false),
+                             "There is no saved journey in this profile.");
+            int options = add("Options", {{"local", "settings"}});
+            button(start, {x + 30, y + 110, 560, row});
+            button(resume, {x + 30, y + 110 + step, 560, row});
+            button(options, {x + 30, y + 110 + 2 * step, 560, row});
+            const float profiles_y = y + 126 + 3 * step;
+            text_.draw("Local profiles", x + 30, profiles_y, .57f, gold);
+            for (int slot = 1; slot <= 3; ++slot) {
+                int index = add("Profile " + std::to_string(slot) + (slot == profile_slot_ ? " *" : ""),
+                                {{"local", "profile"}, {"slot", slot}});
+                button(index, {x + 30 + (slot - 1) * 188.0f, profiles_y + 65, 180, row});
+            }
+            return;
+        }
+        text_.draw(str(person, "name") + " / " + str(person, "archetype"), x + 30, y + 82, .59f, ivory);
+        text_.paragraph(str(person, "summary"), x + 30, y + 132, 560, .51f, muted, 5);
+        text_.draw(str(person, "role"), x + 30, y + 268, .48f, gold);
         for (size_t i = 0; i < roster.size(); ++i) {
             int index = add(str(roster[i], "name"), {{"local", "roster"}, {"index", i}});
-            button(index, {right_ - 575 + float(i % 2) * 278, y + float(i / 2) * 78, 262, 68});
+            button(index, {x + 30 + float(i % 2) * 283, y + 330 + float(i / 2) * step, 273, row});
         }
-        const float actions_y = y + float((roster.size() + 1) / 2) * 78 + 8;
+        const float actions_y = y + 330 + float((roster.size() + 1) / 2) * step;
         int start = add("Begin Approach", {{"op", "start"}, {"drifter_id", str(person, "id")}});
-        button(start, {right_ - 575, actions_y, 540, 68});
-        if (shown_.value("can_continue", false)) {
-            int resume = add("Continue", {{"op", "continue"}});
-            button(resume, {right_ - 575, actions_y + 78, 540, 68});
-        }
+        int cancel = add("Back", {{"local", "cancel_selection"}});
+        button(start, {x + 30, actions_y, 560, row});
+        button(cancel, {x + 30, actions_y + step, 560, row});
     }
     void draw_confirm_new() {
-        fill(renderer_, {right_ - 610, top_ + 95, 610, bottom_ - top_ - 95}, ink);
-        text_.draw("Start a new journey?", right_ - 575, top_ + 115, .75f, gold);
+        const float row = control_height(), height = 214 + 2 * row;
+        const float x = (left_ + right_ - 700) / 2, y = (top_ + bottom_ - height) / 2;
+        native_ui::panel(renderer_, {x, y, 700, height});
+        text_.draw("Start a new journey?", x + 32, y + 18, .75f, gold);
         text_.paragraph("Saving this journey will replace the existing save.",
-                        right_ - 575, top_ + 182, 530, .55f, ivory, 3);
+                        x + 32, y + 86, 635, .55f, ivory, 3);
         int confirm = add("Begin new journey", {{"local", "confirm_new"}});
         int cancel = add("Cancel", {{"local", "cancel_new"}});
-        button(confirm, {right_ - 575, top_ + 320, 540, 72});
-        button(cancel, {right_ - 575, top_ + 405, 540, 72});
+        button(confirm, {x + 32, y + 190, 636, row});
+        button(cancel, {x + 32, y + 200 + row, 636, row});
     }
     Json overworld_command(const std::string &action) {
         if (action == "enter_encounter") return {{"op", "enter"}};
@@ -1100,30 +1156,60 @@ private:
         std::string screen = str(view, "screen");
         bool primary = screen == "main" || screen == "rest" || screen == "hub";
         if (!primary) {
+            native_ui::panel(renderer_, {left_, top_ + 72, right_ - left_, bottom_ - top_ - 72});
             draw_details(view, screen);
             add_screen_choices(view, screen);
         }
         if (view.contains("contextual_route_option") && view["contextual_route_option"].is_object()) {
             const auto &o = view["contextual_route_option"];
-            add(str(o, "label"), overworld_command(str(o, "action")), o.value("enabled", false));
+            add(str(o, "label"), overworld_command(str(o, "action")), o.value("enabled", false),
+                readable(str(o, "disabled_reason")));
         }
         if (view.contains("options")) for (const auto &o : view["options"])
-            add(str(o, "label"), overworld_command(str(o, "action")), o.value("enabled", false));
+            add(str(o, "label"), overworld_command(str(o, "action")), o.value("enabled", false),
+                readable(str(o, "disabled_reason")));
         std::string description = str(view, "notice");
         if (description.empty()) description = str(view, "adventure_text");
         if (primary) {
-            float width = right_ - left_;
-            fill(renderer_, {left_, bottom_ - 125, width, 125}, ink);
-            text_.paragraph(description, left_ + 18, bottom_ - 121, width - 36, .55f, ivory, 1);
-            if (entries_.size() > 1) {
-                size_t count = entries_.size() - 1;
-                float w = (width - 10 * float(count - 1)) / float(count);
-                for (size_t i = 0; i < count; ++i)
-                    button(int(i + 1), {left_ + i * (w + 10), bottom_ - 64, w, 60});
+            bool has_options = false;
+            if (view.contains("options")) for (const auto &o : view["options"])
+                has_options |= str(o, "action") == "options";
+            if (!has_options) add("Options", {{"local", "settings"}});
+            const int count = int(entries_.size()) - 1;
+            const int columns = std::min(5, count), rows = (count + columns - 1) / columns;
+            const float row = control_height(), gap = 8, width = right_ - left_;
+            const float bar_h = rows * (row + gap) + 14;
+            const float bar_y = bottom_ - bar_h;
+            if (!description.empty()) {
+                const float w = std::min(650.0f, width * .42f);
+                const float h = context_open_ ? 205 : 60;
+                native_ui::panel(renderer_, {right_ - w, bar_y - h - 10, w, h});
+                int toggle = add(context_open_ ? (battle_results_ ? "Battle Results" : "Hide information") : "Route information",
+                                 {{"local", "context"}});
+                button(toggle, {right_ - w + 10, bar_y - h + 1, w - 20, 52});
+                if (context_open_)
+                    text_.paragraph(description, right_ - w + 24, bar_y - h + 59,
+                                    w - 48, .54f, ivory, 3);
             }
+            native_ui::panel(renderer_, {left_, bar_y, width, bar_h});
+            const float w = (width - 20 - (columns - 1) * gap) / columns;
+            for (int i = 0; i < count; ++i)
+                button(i + 1, {left_ + 10 + (i % columns) * (w + gap),
+                               bar_y + 8 + (i / columns) * (row + gap), w, row});
         } else {
-            draw_list(screen.empty() ? "Menu" : screen);
+            if (screen == "options") {
+                add(audio_.enabled ? "Music: on" : "Music: off", {{"local", "sound"}});
+                add("Toggle fullscreen", {{"local", "fullscreen"}});
+            }
+            draw_list("Actions");
         }
+    }
+    static float control_height() {
+#ifdef __ANDROID__
+        return 105;
+#else
+        return 70;
+#endif
     }
     void add_screen_choices(const Json &view, const std::string &screen) {
         const char *section = screen == "character" ? "character" : screen == "skills" ? "skills" : nullptr;
@@ -1137,13 +1223,58 @@ private:
                     if (stat.value("increase_visible", false))
                         add("+1 " + str(stat, "label") + " (" + std::to_string(number(stat, "value")) + ")",
                             {{"op", "command"}, {"command", {{"kind", "stat_increase"},
-                             {"stat_name", str(stat, "stat_name")}}}}, stat.value("increase_enabled", false));
+                             {"stat_name", str(stat, "stat_name")}}}}, stat.value("increase_enabled", false),
+                            readable(str(stat, "disabled_reason")));
                 if (model.contains("advancement_options")) for (const auto &skill : model["advancement_options"])
                     if (!skill.value("purchased", false))
                         add("Buy " + str(skill, "name"), {{"op", "command"}, {"command", {
                             {"kind", "advancement_purchase"}, {"drifter_id", str(model, "selected_target_id")},
-                            {"skill_id", str(skill, "skill_id")}}}}, skill.value("can_purchase", false));
+                            {"skill_id", str(skill, "skill_id")}}}}, skill.value("can_purchase", false),
+                            readable(str(skill, "blocked_reason")));
+                if (model.contains("loadout")) for (const auto &slot : model["loadout"])
+                    add("Change slot " + std::to_string(number(slot, "slot") + 1),
+                        {{"local", "skill_slot"}, {"slot", number(slot, "slot")}});
+                if (skill_slot_ >= 0 && model.contains("available_moves")) {
+                    for (const auto &move : model["available_moves"])
+                        if (!str(move, "move_id").empty())
+                            add("Slot " + std::to_string(skill_slot_ + 1) + ": " + str(move, "name"),
+                                {{"op", "command"}, {"command", {{"kind", "advancement_equip"},
+                                {"drifter_id", str(model, "selected_target_id")},
+                                {"move_id", str(move, "move_id")}, {"slot", skill_slot_}}}});
+                    add("Cancel slot selection", {{"local", "cancel_slot"}});
+                }
             }
+        }
+        if (screen == "weapon" && view.contains("weapon") && view["weapon"].is_object())
+            for (const auto &target : view["weapon"]["targets"])
+                add(str(target, "display_name"), {{"op", "command"}, {"command", {
+                    {"kind", "weapon_target"}, {"drifter_id", str(target, "drifter_id")}}}});
+        if (screen == "equipment" && view.contains("equipment") && view["equipment"].is_object()) {
+            const auto &equipment = view["equipment"];
+            for (const auto &target : equipment["targets"])
+                add(str(target, "display_name"), {{"op", "command"}, {"command", {
+                    {"kind", "character_target"}, {"drifter_id", str(target, "drifter_id")}}}});
+            for (const auto &item : equipment["instances"])
+                add(str(item, "display_name") + " / " + readable(str(item, "slot_id")),
+                    {{"op", "command"}, {"command", {{"kind", "equipment_instance"},
+                    {"instance_id", str(item, "instance_id")}}}});
+            for (const auto &action : equipment["actions"]) {
+                Json command = {{"kind", "equipment_action"},
+                    {"target_drifter_id", str(equipment, "selected_target_id")},
+                    {"equipment_instance_id", str(equipment, "selected_instance_id")},
+                    {"operation", str(action, "operation")},
+                    {"expected_transaction_sequence", number(view, "hub_transaction_sequence")}};
+                if (!str(action, "modifier_instance_id").empty())
+                    command["modifier_instance_id"] = str(action, "modifier_instance_id");
+                if (!str(action, "affix_id").empty()) command["affix_id"] = str(action, "affix_id");
+                add(str(action, "label"), {{"op", "command"}, {"command", command}},
+                    action.value("enabled", false), str(action, "disabled_reason"));
+            }
+        }
+        if (screen == "equipment_confirmation") {
+            for (bool confirmed : {true, false})
+                add(confirmed ? "Confirm" : "Cancel", {{"op", "command"}, {"command", {
+                    {"kind", "equipment_confirmation"}, {"confirmed", confirmed}}}});
         }
         if (screen == "items" && view.contains("inventory") && view["inventory"].is_object()) {
             const auto &inventory = view["inventory"];
@@ -1162,73 +1293,165 @@ private:
                 target.value("enabled", false));
     }
     void draw_details(const Json &view, const std::string &screen) {
+        text_.draw(readable(screen), left_ + 28, top_ + 91, .83f, gold);
+        const float x = left_ + 34, y = top_ + 155;
         if (screen == "map" && view.contains("route_map") && view["route_map"].is_object()) {
             const auto &nodes = view["route_map"].at("nodes");
-            fill(renderer_, {left_, top_ + 85, 645, bottom_ - top_ - 85}, ink);
-            text_.draw("Approach map", left_ + 22, top_ + 98, .8f, gold);
-            float y = top_ + 166;
-            const float spacing = std::min(49.0f, (bottom_ - top_ - 200) /
-                float(std::max<size_t>(1, nodes.size() > 0 ? nodes.size() - 1 : 0)));
+            const float w = std::min(990.0f, (right_ - left_) * .55f), h = w * 941 / 1672;
+            if (!artwork_.draw("map", {x, y, w, h}, true)) fill(renderer_, {x, y, w, h}, {217, 174, 110, 255});
+            const auto visible = std::count_if(nodes.begin(), nodes.end(), [](const Json &n) {
+                return str(n, "state") == "current" || str(n, "state") == "completed";
+            });
+            float line_y = y + 42;
+            const float spacing = std::min(55.0f, (h - 78) / float(std::max(1, int(visible))));
             for (const auto &node : nodes) {
-                text_.draw(str(node, "state") + "  |  " + str(node, "display_label"),
-                           left_ + 22, y, .49f, str(node, "state") == "current" ? gold : ivory);
-                y += spacing;
+                const auto state = str(node, "state");
+                if (state != "current" && state != "completed") continue;
+                const SDL_Color brown = native_ui::parchment_ink;
+                fill(renderer_, {x + 65, line_y + 12, 13, 13}, brown);
+                if (state == "current") fill(renderer_, {x + 61, line_y + 8, 21, 21}, brown);
+                text_.draw(str(node, "display_label"), x + 95, line_y, .52f, brown);
+                line_y += spacing;
             }
         } else if (screen == "character" && view["character"].is_object()) {
             const auto &c = view["character"];
-            fill(renderer_, {left_, top_ + 85, 600, 505}, ink);
-            text_.draw(str(c, "display_name"), left_ + 22, top_ + 100, .63f, gold);
+            const auto id = str(c, "selected_target_id");
+            if (id == "branoc" || id == "azhvielle" || id == "zhaivra" || id == "joruun")
+                artwork_.draw(id, {x, y + 55, 420, 620});
+            const float tx = x + 430;
+            text_.draw(str(c, "display_name"), tx, y, .70f, gold);
             text_.draw("Level " + std::to_string(number(c, "level")) + "  |  HP " +
                 std::to_string(number(c, "hp_current")) + "/" + std::to_string(number(c, "hp_maximum")),
-                left_ + 22, top_ + 156, .55f, ivory);
-            float y = top_ + 215;
+                tx, y + 65, .51f, ivory);
+            float stat_y = y + 125;
             if (c.contains("stats")) for (const auto &stat : c["stats"]) {
                 text_.draw(str(stat, "label") + ": " + std::to_string(number(stat, "value")),
-                           left_ + 22, y, .52f, ivory); y += 49;
+                           tx, stat_y, .52f, ivory); stat_y += 49;
             }
         } else if (screen == "items") {
-            fill(renderer_, {left_, top_ + 85, 600, 110}, ink);
-            text_.draw("Inventory", left_ + 22, top_ + 98, .75f, gold);
+            text_.draw("Shared inventory", x, y, .68f, gold);
             if (view["inventory"].is_object() && view["inventory"].value("items", Json::array()).empty())
-                text_.draw("No items carried.", left_ + 22, top_ + 150, .52f, ivory);
+                text_.draw("No items carried.", x, y + 64, .55f, ivory);
+            else text_.paragraph("Select an item to inspect it.", x, y + 64, 800, .55f, muted, 2);
         } else if (screen == "item_inspect" && view.contains("inventory") && view["inventory"].is_object()) {
             const auto &item = view["inventory"]["inspected_item"];
             if (item.is_object()) {
-                fill(renderer_, {left_, top_ + 85, 600, 220}, ink);
-                text_.draw(str(item, "display_name"), left_ + 22, top_ + 100, .75f, gold);
-                text_.paragraph(str(item, "description"), left_ + 22, top_ + 155, 550, .52f, ivory, 3);
+                text_.draw(str(item, "display_name"), x, y, .72f, gold);
+                text_.paragraph(str(item, "description"), x, y + 70, 860, .56f, ivory, 6);
             }
         } else if (screen == "map_inspect" && view.contains("encounter_inspection")) {
             const auto &inspection = view["encounter_inspection"];
             if (inspection.is_object()) {
-                fill(renderer_, {left_, top_ + 85, 600, 350}, ink);
-                text_.draw(str(inspection, "encounter_label"), left_ + 22, top_ + 100, .75f, gold);
-                float y = top_ + 165;
+                text_.draw(str(inspection, "encounter_label"), x, y, .72f, gold);
+                float line_y = y + 70;
                 if (inspection.contains("composition")) for (const auto &enemy : inspection["composition"]) {
-                    if (enemy.is_string()) text_.draw(enemy.get<std::string>(), left_ + 22, y, .52f, ivory);
-                    y += 49;
+                    if (enemy.is_string()) text_.draw(enemy.get<std::string>(), x, line_y, .55f, ivory);
+                    line_y += 49;
                 }
             }
         } else if (screen == "skills" && view.contains("skills") && view["skills"].is_object()) {
             const auto &skills = view["skills"];
-            fill(renderer_, {left_, top_ + 85, 600, 115}, ink);
             text_.draw("Growth Points: " + std::to_string(number(skills, "growth_points_available")),
-                       left_ + 22, top_ + 100, .68f, gold);
+                       x, y, .68f, gold);
+        } else text_.paragraph(str(view, "adventure_text"), x, y, 860, .56f, ivory, 8);
+    }
+    std::string combat_name(const Json &combat, const std::string &id) const {
+        if (combat.contains("combatants")) for (const auto &actor : combat["combatants"]) {
+            if (str(actor, "instance_id") != id) continue;
+            const auto content = str(actor, "content_id");
+            const auto &actors = scenes_.catalog().at("actors");
+            if (actors.contains(content))
+                return str(actors.at(content), "label") + " " + std::to_string(number(actor, "ordinal"));
         }
+        return id;
+    }
+    bool battle_offer_matches(const Json &offer, const std::string &context) const {
+        const auto &intent = offer.at("intent");
+        const auto action = str(intent, "action");
+        if (context == "items") return action == "potion" || action == "inventory" || action == "escape";
+        if (context == "move" || context == "super")
+            return action == "move" && (str(offer, "resource_type") == "super") == (context == "super");
+        return action == context;
+    }
+    void add_battle_choices(const Json &combat) {
+        const auto &offers = combat.at("offers");
+        auto submit_offer = [&](const Json &offer, const std::string &label) {
+            Json command = offer.at("intent"); command["kind"] = "battle_intent";
+            add(label, {{"op", "command"}, {"command", command}}, offer.value("enabled", false),
+                str(offer, "disabled_reason"));
+        };
+        if (battle_stage_ == 0) {
+            for (const std::string context : {"move", "defend", "heal", "items", "super"}) {
+                if (context == "super" && (!combat.contains("super_meter") ||
+                    !combat.at("super_meter").value("activation_offered", false))) continue;
+                const Json *first = nullptr;
+                bool available = false;
+                for (const auto &offer : offers) if (battle_offer_matches(offer, context)) {
+                    if (!first || (!first->value("enabled", false) && offer.value("enabled", false))) first = &offer;
+                    available |= offer.value("enabled", false);
+                }
+                if (!first) continue;
+                const std::string label = context == "move" ? "Attack" : readable(context);
+                if (context == "defend" || context == "heal") submit_offer(*first, label);
+                else add(label, {{"local", "battle_context"}, {"context", context}}, available,
+                         str(*first, "disabled_reason"));
+            }
+            add(audio_.enabled ? "Options" : "Options", {{"local", "settings"}});
+            return;
+        }
+        if (battle_stage_ == 1) {
+            std::set<std::string> seen;
+            for (const auto &offer : offers) {
+                if (!battle_offer_matches(offer, battle_context_)) continue;
+                const auto id = str(offer.at("intent"), "target_instance_id");
+                if (id.empty() || !seen.insert(id).second) continue;
+                bool enabled = false;
+                std::string reason;
+                for (const auto &other : offers) if (battle_offer_matches(other, battle_context_) &&
+                    str(other.at("intent"), "target_instance_id") == id) {
+                    enabled |= other.value("enabled", false);
+                    if (reason.empty()) reason = str(other, "disabled_reason");
+                }
+                add(combat_name(combat, id), {{"local", "battle_target"}, {"target", id}}, enabled, reason);
+            }
+            bool untargeted = false;
+            for (const auto &offer : offers) if (battle_offer_matches(offer, battle_context_) &&
+                str(offer.at("intent"), "target_instance_id").empty()) untargeted = true;
+            if (untargeted) add("No target", {{"local", "battle_target"}, {"target", ""}});
+        } else {
+            for (const auto &offer : offers) {
+                const auto &intent = offer.at("intent");
+                if (!battle_offer_matches(offer, battle_context_) ||
+                    str(intent, "target_instance_id") != battle_target_) continue;
+                std::string label = str(intent, "move_key");
+                if (label.empty()) label = str(intent, "item_id");
+                if (label.empty()) label = str(intent, "inventory_action_id");
+                if (label.empty()) label = str(intent, "action");
+                submit_offer(offer, readable(label));
+            }
+        }
+        add("Back", {{"local", "battle_back"}});
     }
     void draw_combat(const Json &view, const Json &combat) {
         const auto &states = combat.at("combatant_states");
-        float x = left_, y = top_ + 68;
+        float side_y[] = {top_ + 68, top_ + 68};
+        const float card_width = std::min(455.0f, (right_ - left_) * .32f);
         for (const auto &member : states) {
+            const int side = str(member, "side") == "drifter" ? 0 : 1;
+            const float x = side ? right_ - card_width : left_, y = side_y[side];
             std::string id = str(member, "instance_id"), label = id;
             for (const auto &actor : combat.at("combatants")) if (str(actor, "instance_id") == id) {
                 const auto content = str(actor, "content_id");
                 const auto &actors = scenes_.catalog().at("actors");
                 if (actors.contains(content)) label = str(actors.at(content), "label");
             }
-            fill(renderer_, {x, y, 530, 67}, ink);
-            text_.draw(label + "  HP " + std::to_string(number(member, "health_current")) + "/" +
-                std::to_string(number(member, "health_maximum")), x + 12, y + 1, .53f, ivory);
+            native_ui::panel(renderer_, {x, y, card_width, 80});
+            text_.draw(label + "  " + std::to_string(number(member, "health_current")) + "/" +
+                std::to_string(number(member, "health_maximum")), x + 12, y + 3, .49f, ivory);
+            const int maximum = number(member, "health_maximum");
+            const float fraction = maximum > 0 ? std::clamp(float(number(member, "health_current")) / maximum, 0.0f, 1.0f) : 0;
+            fill(renderer_, {x + 12, y + 32, card_width - 24, 5}, {63, 45, 35, 255});
+            fill(renderer_, {x + 12, y + 32, (card_width - 24) * fraction, 5}, {158, 67, 48, 255});
             std::string detail;
             if (str(member, "side") == "drifter") {
                 detail = "MP " + std::to_string(number(member, "mana_current")) + "/" +
@@ -1240,18 +1463,36 @@ private:
                 std::string name = status.is_string() ? status.get<std::string>() : str(status, "label");
                 if (!name.empty()) detail += (detail.empty() ? "" : "  |  ") + name;
             }
-            text_.paragraph(detail, x + 12, y + 36, 505, .40f, muted, 1);
-            y += 71;
+            text_.paragraph(detail, x + 12, y + 39, card_width - 24, .40f, muted, 1);
+            side_y[side] += 85;
+        }
+        if (combat.contains("initiative") && combat["initiative"].is_object()) {
+            const auto &initiative = combat["initiative"];
+            std::string order = "Turn Order: ";
+            if (initiative.contains("order_instance_ids")) for (const auto &id : initiative["order_instance_ids"]) {
+                if (!id.is_string()) continue;
+                if (order != "Turn Order: ") order += " > ";
+                order += combat_name(combat, id.get<std::string>());
+            }
+            const float w = std::min(950.0f, right_ - left_ - 2 * card_width - 20);
+            const float x = (left_ + right_ - w) / 2;
+            native_ui::panel(renderer_, {x, top_ + 68, w, 62});
+            text_.paragraph(order, x + 12, top_ + 72, w - 24, .43f, gold, 1);
+            if (combat.value("momentum_enabled", false))
+                text_.draw("Momentum " + std::to_string(number(combat, "momentum_position")) + "/10",
+                           x + 12, top_ + 99, .40f, muted);
         }
         if (playing()) {
             int skip = add("Skip playback", {{"local", "skip"}});
             button(skip, {right_ - 280, bottom_ - 75, 280, 70});
             return;
         }
+#ifdef DD_GAME_SMOKE
+        // Legacy qualification probes select complete intents directly.
         if (combat.contains("offers")) for (const auto &offer : combat["offers"]) {
             const auto &intent = offer.at("intent");
-            std::string label = str(intent, "move_key");
-            if (label.empty()) label = str(intent, "action");
+            std::string label = readable(str(intent, "move_key"));
+            if (label.empty()) label = readable(str(intent, "action"));
             std::string target = str(intent, "target_instance_id");
             for (const auto &actor : combat.at("combatants")) if (str(actor, "instance_id") == target &&
                     str(actor, "side") == "enemy") {
@@ -1259,60 +1500,64 @@ private:
                 label += " / " + content + " " + std::to_string(number(actor, "ordinal"));
             }
             Json command = intent; command["kind"] = "battle_intent";
-            add(label, {{"op", "command"}, {"command", command}}, offer.value("enabled", false));
+            add(label, {{"op", "command"}, {"command", command}}, offer.value("enabled", false),
+                str(offer, "disabled_reason"));
         }
-#ifdef DD_PRESENTATION_PROOF
+#else
+        if (!combat.value("complete", false) && combat.contains("offers")) add_battle_choices(combat);
+#endif
         if (combat.value("complete", false) || view.value("settlement_pending", false)) {
             add("Retry settlement", {{"op", "recover"}});
         }
         draw_combat_rail();
-#else
-        draw_list("Combat actions");
-        if (combat.value("complete", false) || view.value("settlement_pending", false)) {
-            int recover = add("Retry settlement", {{"op", "recover"}});
-            button(recover, {right_ - 560, bottom_ - 75, 560, 70});
-        }
-#endif
     }
-#ifdef DD_PRESENTATION_PROOF
-    // Keep the world and target markers clear of the action controls.
-    int combat_rail_slots() const { return bottom_ < 1020 ? 4 : 8; }
+    int combat_rail_slots() const { return 8; }
     void draw_combat_rail() {
         const int count = int(entries_.size()) - 1;
         if (count <= 0) return;
         const int slots = combat_rail_slots();
         scroll_ = std::clamp(scroll_, 0, std::max(0, count - slots));
-        const float rail_height = slots == 8 ? 152.0f : 79.0f;
+        const float row_height = control_height();
+        const float rail_height = 2 * (row_height + 8) + 8;
         const float y = bottom_ - rail_height, gap = 8, width = (right_ - left_ - 3 * gap) / 4;
-        fill(renderer_, {left_, y - 36, right_ - left_, rail_height + 36}, ink);
+        native_ui::panel(renderer_, {left_, y - 40, right_ - left_, rail_height + 40});
         const std::string range = count > slots ? "  |  " + std::to_string(scroll_ + 1) + "-" +
             std::to_string(std::min(count, scroll_ + slots)) + " / " + std::to_string(count) : "";
-        text_.draw("Combat actions" + range, left_ + 12, y - 35, .60f, gold);
+        const std::string heading = battle_stage_ == 1 ? "Choose a target" :
+            battle_stage_ == 2 ? "Choose an ability" : "Battle commands";
+        text_.draw(heading + range, left_ + 12, y - 35, .60f, gold);
         for (int i = 0; i < slots && i + scroll_ < count; ++i) {
             button(1 + scroll_ + i, {left_ + (i % 4) * (width + gap),
-                   y + (i / 4) * 73.0f, width, 65});
+                   y + (i / 4) * (row_height + 8), width, row_height});
+        }
+        if (count > slots) draw_paging(y - 40, scroll_, count, slots);
+    }
+    void draw_paging(float y, int offset, int count, int slots) {
+        for (int direction : {-1, 1}) {
+            if ((direction < 0 && offset == 0) || (direction > 0 && offset + slots >= count)) continue;
+            SDL_FRect rect = {right_ - (direction < 0 ? 160.0f : 82.0f), y, 72, 38};
+            native_ui::control(renderer_, text_, rect, direction < 0 ? "<" : ">", false, true);
+            buttons_.push_back({rect, direction < 0 ? -1 : -2});
         }
     }
-#endif
     int action_capacity() const {
-#ifdef DD_PRESENTATION_PROOF
         if (shown_.contains("combat") && shown_.at("combat").is_object()) return combat_rail_slots();
-#endif
         return list_rows_for(top_, bottom_);
     }
     static int list_rows_for(float top, float bottom) {
-        return std::clamp(1 + int(std::max(0.0f, bottom - top - 222) / 73), 1, 10);
+        return std::clamp(1 + int(std::max(0.0f, bottom - top - 260) / (control_height() + 8)), 1, 10);
     }
     void draw_list(const std::string &heading) {
         if (entries_.size() <= 1) return;
         float x = right_ - 580, y = top_ + 90;
-        fill(renderer_, {x, y, 580, bottom_ - y}, ink);
+        native_ui::panel(renderer_, {x, y, 580, bottom_ - y});
         text_.draw(heading, x + 20, y + 8, .73f, gold);
         const int rows = list_rows_for(top_, bottom_);
         int count = int(entries_.size()) - 1;
         scroll_ = std::clamp(scroll_, 0, std::max(0, count - rows));
         for (int row = 0; row < rows && row + scroll_ < count; ++row)
-            button(1 + row + scroll_, {x + 18, y + 67 + row * 73, 544, 65});
+            button(1 + row + scroll_, {x + 18, y + 67 + row * (control_height() + 8), 544, control_height()});
+        if (count > rows) draw_paging(y + 23, scroll_, count, rows);
     }
     void request(const Json &command) {
 #if defined(DD_GAME_SMOKE) && defined(DD_PRESENTATION_PROOF)
@@ -1335,6 +1580,13 @@ private:
         Json previous = shown_;
         state_ = response; shown_ = response;
         selected_ = 1; scroll_ = 0; notice_.clear(); steps_.clear(); step_ = 0;
+        context_open_ = true;
+        skill_slot_ = -1; battle_stage_ = 0; battle_context_.clear(); battle_target_.clear();
+        battle_results_ = false;
+        if (response.contains("batch") && response["batch"].contains("events"))
+            for (const auto &event : response["batch"]["events"])
+                if (str(event, "event_type") == "victory" || str(event, "event_type") == "defeat")
+                    battle_results_ = true;
         const Json &context = previous.contains("combat") && previous["combat"].is_object() ? previous : response;
         const bool valid = response.contains("batch") && context.contains("combat") &&
             context["combat"].is_object() && context.contains("view") &&
@@ -1432,41 +1684,75 @@ private:
         notice_.clear(); selected_ = 1;
     }
     void run_entry(int index) {
-        if (index < 0 || index >= int(entries_.size()) || !entries_[index].enabled) return;
+        if (index < 1 || index >= int(entries_.size())) return;
+        if (!entries_[index].enabled) {
+            return_focus_ = index; return_scroll_ = scroll_;
+            popup_ = entries_[index].reason.empty() ? "This action is not available here." : entries_[index].reason;
+            selected_ = 1; return;
+        }
         Json command = entries_[index].command;
         buttons_.clear();
         entries_.clear();
         if (command.contains("local")) {
             std::string local = str(command, "local");
-            if (local == "settings") { settings_ = !settings_; selected_ = 1; }
+            if (local == "settings") {
+                if (settings_) { settings_ = false; selected_ = return_focus_; scroll_ = return_scroll_; }
+                else { return_focus_ = index; return_scroll_ = scroll_; settings_ = true; selected_ = 1; }
+            }
+            else if (local == "dismiss_popup") { popup_.clear(); selected_ = return_focus_; scroll_ = return_scroll_; }
+            else if (local == "context") { context_open_ = !context_open_; selected_ = index; }
+            else if (local == "skill_slot") { skill_slot_ = command.at("slot").get<int>(); }
+            else if (local == "cancel_slot") { skill_slot_ = -1; selected_ = 1; }
+            else if (local == "battle_context") {
+                battle_context_ = str(command, "context"); battle_target_.clear();
+                battle_targeting_ = false;
+                if (shown_.contains("combat") && shown_["combat"].contains("offers"))
+                    for (const auto &offer : shown_["combat"]["offers"])
+                        if (battle_offer_matches(offer, battle_context_) &&
+                            !str(offer.at("intent"), "target_instance_id").empty()) battle_targeting_ = true;
+                battle_stage_ = battle_targeting_ ? 1 : 2; selected_ = 1; scroll_ = 0;
+            }
+            else if (local == "battle_target") {
+                battle_target_ = str(command, "target"); battle_stage_ = 2; selected_ = 1; scroll_ = 0;
+            }
+            else if (local == "battle_back") {
+                battle_stage_ = battle_stage_ == 2 && battle_targeting_ ? 1 : 0;
+                selected_ = 1; scroll_ = 0;
+            }
+            else if (local == "choose_drifter") { choose_drifter_ = true; selected_ = 1; }
+            else if (local == "cancel_selection") { choose_drifter_ = false; selected_ = 1; }
             else if (local == "sound") { audio_.enabled = !audio_.enabled; audio_.update(); }
             else if (local == "fullscreen") fullscreen();
             else if (local == "skip") skip();
             else if (local == "roster") { roster_index_ = command.at("index").get<size_t>(); selected_ = index; }
             else if (local == "profile") select_profile(command.at("slot").get<int>());
-            else if (local == "cancel_new") { confirm_new_ = false; selected_ = 1; }
+            else if (local == "cancel_new") { confirm_new_ = false; selected_ = return_focus_; }
             else if (local == "confirm_new") {
-                confirm_new_ = false;
+                confirm_new_ = false; choose_drifter_ = false;
                 request({{"op", "start"}, {"drifter_id", str(shown_.at("roster").at(roster_index_), "id")}});
             }
             return;
         }
         if (playing()) return;
         if (str(command, "op") == "start" && shown_.value("can_continue", false)) {
-            confirm_new_ = true; selected_ = 1; return;
+            return_focus_ = index; confirm_new_ = true; selected_ = 1; return;
         }
+        if (str(command, "op") == "start" || str(command, "op") == "continue") choose_drifter_ = false;
         request(command);
     }
     void click(float x, float y) {
         const SDL_FPoint point = {x, y};
         for (const auto &button : buttons_) if (SDL_PointInRectFloat(&point, &button.rect)) {
+            if (button.index < 0) { scroll(button.index == -1 ? -4 : 4); return; }
             run_entry(button.index); return;
         }
-#ifdef DD_PRESENTATION_PROOF
         if (!playing() && !settings_) {
             const auto id = scenes_.target_at(x, y);
             if (!id.empty()) for (size_t i = 1; i < entries_.size(); ++i) {
                 const auto &cmd = entries_[i].command;
+                if (entries_[i].enabled && str(cmd, "local") == "battle_target" && str(cmd, "target") == id) {
+                    run_entry(int(i)); return;
+                }
                 if (entries_[i].enabled && cmd.contains("command") && str(cmd["command"], "target_instance_id") == id) {
                     selected_ = int(i);
                     const int rows = action_capacity();
@@ -1475,22 +1761,26 @@ private:
                 }
             }
         }
-#endif
     }
     void move(int direction) {
         if (playing()) return;
         if (entries_.size() < 2) return;
-        int next = selected_;
-        for (size_t tries = 0; tries < entries_.size(); ++tries) {
-            next = 1 + ((next - 1 + direction + int(entries_.size()) - 1) % (int(entries_.size()) - 1));
-            if (entries_[next].enabled) break;
-        }
+        const int next = 1 + ((selected_ - 1 + direction + int(entries_.size()) - 1) % (int(entries_.size()) - 1));
         selected_ = next;
         if (selected_ - 1 < scroll_) scroll_ = selected_ - 1;
         const int rows = action_capacity();
         if (selected_ - 1 >= scroll_ + rows) scroll_ = selected_ - rows;
     }
-    void scroll(int amount) { scroll_ = std::max(0, scroll_ + amount); }
+    void scroll(int amount) {
+        if (settings_ || confirm_new_ || !popup_.empty() || !shown_.contains("view")) return;
+        const auto &view = shown_["view"];
+        const auto screen = str(view, "screen");
+        if ((!shown_.contains("combat") || !shown_["combat"].is_object()) &&
+            (screen == "main" || screen == "rest" || screen == "hub")) return;
+        const int slots = action_capacity(), count = int(entries_.size()) - 1;
+        scroll_ = std::clamp(scroll_ + amount, 0, std::max(0, count - slots));
+        selected_ = std::clamp(selected_, 1 + scroll_, std::max(1 + scroll_, std::min(count, scroll_ + slots)));
+    }
     void activate() {
         if (playing()) { skip(); return; }
 #ifdef DD_RESOURCE_EXPERIMENT
@@ -1503,28 +1793,40 @@ private:
 #ifdef DD_RESOURCE_EXPERIMENT
         if (resource_pending_) return;
 #endif
-        if (settings_) { settings_ = false; return; }
+        if (!popup_.empty()) { popup_.clear(); selected_ = return_focus_; scroll_ = return_scroll_; return; }
+        if (settings_) { settings_ = false; selected_ = return_focus_; scroll_ = return_scroll_; return; }
+        if (confirm_new_) { confirm_new_ = false; selected_ = return_focus_; return; }
+        if (battle_stage_ > 0) {
+            battle_stage_ = battle_stage_ == 2 && battle_targeting_ ? 1 : 0;
+            selected_ = 1; scroll_ = 0; return;
+        }
+        if (skill_slot_ >= 0) { skill_slot_ = -1; selected_ = 1; return; }
+        if (choose_drifter_) { choose_drifter_ = false; selected_ = 1; return; }
         for (size_t i = 1; i < entries_.size(); ++i) {
             if (str(entries_[i].command, "op") == "command" && entries_[i].command.contains("command") &&
                 str(entries_[i].command["command"], "action") == "back") { run_entry(int(i)); return; }
         }
-        settings_ = true;
+        return_focus_ = selected_; return_scroll_ = scroll_; settings_ = true; selected_ = 1;
     }
 
     SDL_Window *window_;
     SDL_Renderer *renderer_;
     SceneRenderer scenes_;
     TextRenderer text_;
+    native_ui::Artwork artwork_;
     GameClient client_;
     AudioLoop audio_;
-    std::string profile_directory_;
+    std::string profile_directory_, font_path_;
     Json state_, shown_;
     std::vector<Entry> entries_;
     std::vector<Button> buttons_;
     std::vector<legacy_playback::Step> steps_;
     std::vector<SDL_Gamepad *> pads_;
-    std::string notice_, last_playback_batch_;
+    std::string notice_, last_playback_batch_, popup_;
     bool ready_ = false, running_ = true, settings_ = false, suspended_ = false, confirm_new_ = false;
+    bool choose_drifter_ = false, context_open_ = true, battle_results_ = false, battle_targeting_ = false;
+    int skill_slot_ = -1, battle_stage_ = 0;
+    std::string battle_context_, battle_target_;
     bool app_background_ = false, focus_lost_ = false;
 #if defined(DD_GAME_SMOKE) && !defined(DD_PRESENTATION_PROOF)
     uint64_t legacy_batches_ = 0, legacy_terminals_ = 0;
@@ -1555,7 +1857,7 @@ private:
     float finger_y_ = 0, finger_start_y_ = 0, finger_scroll_ = 0;
     bool finger_drag_ = false;
     size_t roster_index_ = 0, step_ = 0;
-    int selected_ = 1, scroll_ = 0, profile_slot_ = 1;
+    int selected_ = 1, scroll_ = 0, profile_slot_ = 1, return_focus_ = 1, return_scroll_ = 0;
     uint64_t epoch_ = 0, playback_start_ = 0, paused_at_ = 0;
     float left_ = 22, top_ = 16, right_ = 1898, bottom_ = 1060;
 };
@@ -1597,6 +1899,7 @@ int main(int argc, char **argv) {
     }
 #ifdef __ANDROID__
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+    SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
 #endif
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) { SDL_Log("SDL init: %s", SDL_GetError()); return 1; }
     if (profile_directory.empty()) {

@@ -98,11 +98,14 @@ class AndroidTests(unittest.TestCase):
                  "res/environments/env.png", "src/app/game.py", "portability/micropython/p.py",
                  "native/platform/android-game/build.gradle",
                  "native/platform/android-game/settings.gradle",
-                 "native/platform/android-game/app/build.gradle"]
+                 "native/platform/android-game/app/build.gradle",
+                 "native/presentation/ui_assets.json", "res/ui/logo.png"]
         for name in names:
             self.write(root, name)
         self.write(root, names[2], b'{"clips":{"a":{"path":"art.png"}}}')
         self.write(root, names[3], b'{"assets":{"a":{"path":"env.png"}}}')
+        self.write(root, names[13], b'{"logo":"res/ui/logo.png"}')
+        self.write(root, names[14], b"logo")
         native = root / "native"
         pinned = []
         for name in ("out/tools/msys-make/usr/bin/make.exe", "out/vendor/SDL3.tar.gz"):
@@ -131,6 +134,8 @@ class AndroidTests(unittest.TestCase):
             self.assertEqual(inputs["micropython_revision"], MICROPYTHON_REVISION)
             self.assertEqual(inputs["toolchain_files_sha256"], {"java": "a"})
             self.assertTrue((Path(self.locations["android_project"]) / "tools/package_game.py").is_file())
+            self.assertEqual((Path(self.locations["android_project"]).parent / "res/ui/logo.png").read_bytes(),
+                             b"logo")
             self.assertTrue((Path(self.locations["android_project"]) /
                              "out/vendor/micropython/lib/optional").is_dir())
             self.assertTrue((Path(self.locations["android_project"]) /
@@ -151,11 +156,13 @@ class AndroidTests(unittest.TestCase):
         locations = self.store.allocate("android")
         root = self.workspace.root
         names = ("web/play/woodland/catalog.json", "res/environments/environments.json",
-                 "res/music/theme.m4a", "tools/build_browser_site.py", "native/out/vendor/input")
+                 "res/music/theme.m4a", "tools/build_browser_site.py", "native/out/vendor/input",
+                 "native/presentation/ui_assets.json")
         for name in names:
             self.write(root, name)
         self.write(root, names[0], b'{"clips":{}}')
         self.write(root, names[1], b'{"assets":{}}')
+        self.write(root, names[5], b'{}')
         tracked = tuple("root/" + name for name in names)
         with patch("tools.cli404.android.git_files",
                    side_effect=lambda repo, *args: () if "--others" in args else tracked), \

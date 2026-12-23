@@ -414,12 +414,6 @@ int SceneRenderer::benchmark_advance(uint32_t time) {
 }
 #endif
 
-std::string SceneRenderer::target_at(float x, float y) const {
-    const SDL_FPoint p = {x, y};
-    for (const auto &marker : markers_) if (SDL_PointInRectFloat(&p, &marker.rect)) return marker.id;
-    return "";
-}
-
 bool SceneRenderer::draw_proof(uint64_t time_ms, uint64_t beat_ms, const std::string &target, bool combat) {
     constexpr auto max_ms = std::numeric_limits<uint32_t>::max();
     const std::vector<DD_Picture> *cached = nullptr;
@@ -510,6 +504,13 @@ bool SceneRenderer::draw_proof(uint64_t time_ms, uint64_t beat_ms, const std::st
     return true;
 }
 #endif
+
+std::string SceneRenderer::target_at(float x, float y) const {
+    const SDL_FPoint p = {x, y};
+    for (auto it = markers_.rbegin(); it != markers_.rend(); ++it)
+        if (SDL_PointInRectFloat(&p, &it->rect)) return it->id;
+    return "";
+}
 
 std::string SceneRenderer::scene_for(const Json &view, const Json &combat) const {
     const Json &context = combat.is_object() ? combat : view;
@@ -663,10 +664,8 @@ bool SceneRenderer::draw(const std::string &scene, const Json &combat, const std
         // A lost renderer must not switch choreography halfway through a batch.
         if (proof_->playing()) return false;
     }
-    markers_.clear();
-#else
-    (void)selected_target;
 #endif
+    markers_.clear();
     const auto &scenery = catalog_.at("scenes").at(scene);
     bool ok = true;
     auto layers = [&](const Json &items) {
@@ -744,6 +743,19 @@ bool SceneRenderer::draw(const std::string &scene, const Json &combat, const std
             const float left = 12 + pivot.first * scale;
             const float right = 1290 - (cell.first - pivot.first) * scale;
             anchor.x = std::clamp(anchor.x, left, std::max(left, right));
+        }
+        if (combat.is_object() && actor.alive) {
+            markers_.push_back({actor.id, {anchor.x - 90, anchor.y - 200, 180, 220}});
+            if (actor.id == selected_target) {
+                SDL_FPoint ring[33];
+                for (int i = 0; i <= 32; ++i) {
+                    const double angle = i * (6.283185307179586 / 32);
+                    ring[i] = {anchor.x + float(std::cos(angle)) * 78,
+                               anchor.y + 5 + float(std::sin(angle)) * 20};
+                }
+                SDL_SetRenderDrawColor(renderer_, 232, 193, 115, 255);
+                SDL_RenderLines(renderer_, ring, 33);
+            }
         }
         ok = picture(clip, {anchor.x, anchor.y}, animation, loop, scale) && ok;
     }
