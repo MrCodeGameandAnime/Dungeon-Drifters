@@ -60,3 +60,25 @@ is historical, includes outstanding device/signing limits and is not a
 production release. No existing adapter verifies all current exact-SHA
 release requirements; release operations remain blocked. A build or package
 alone must never promote a platform or publish artifacts.
+
+## Gate 4 Reconciliation
+
+The Android script's `-Data` selects input assets, not an output directory.
+Its default Gradle invocation writes the app's `build/`, `.cxx/` and
+project cache locations. `-GradleUserHome` only changes the Gradle user
+cache. When embed tables are missing, the script also generates into
+`native/out/generated/android-{arm64,x64}`. The only existing Gradle
+build-directory override is `-PresentationProof`, which changes the build
+mode and writes to the shared `native/out/android-presentation-proof` tree.
+Neither mode isolates the normal game build. A custom Gradle init script or
+copied project would require a new, unverified build path, so Android build
+remains explicitly unavailable. Host-only Android contract tests do not
+claim device qualification.
+
+The web release adapter uses the existing Pages builder only after verifying
+the existing published `v1.0` seal, a clean matching source SHA, successful
+exact-SHA dungeon push CI jobs and rolling export, and the release-note
+attestation of those runs. Verification is read-only against the public
+GitHub API and fails closed if evidence is missing or inaccessible. This
+does not authorize a new release, tag, deployment or publication. Native
+release qualification and signing remain outside the V1.0 policy.

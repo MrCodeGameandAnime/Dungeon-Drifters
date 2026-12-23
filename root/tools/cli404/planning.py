@@ -57,6 +57,10 @@ def render_plan(parsed, manifest, host=None):
                 lines.append("Blocked " + labels[target] + ": requires " + operation.host + " host.")
             if operation.note:
                 lines.append("Note for " + labels[target] + ": " + operation.note)
+            if operation.uses_build:
+                lines.append("Requires a recorded build: " + labels[target])
+            if operation.qualification:
+                lines.append("Release policy: " + operation.qualification)
     for suite in parsed.suites:
         invocations.setdefault(suites[suite].invocation, []).append(suite)
     lines.append("Unavailable or not mapped: " + (", ".join(unmapped) or "none"))

@@ -66,7 +66,7 @@ class ArtifactStore:
             "pages_site": str(root / ".pytest-tmp-pages"),
         }
 
-    def record(self, target, locations, operation, source, checks):
+    def record(self, target, locations, operation, source, checks, *, kind="build"):
         base = self._base()
         files = {}
         for template in operation.artifacts:
@@ -80,6 +80,7 @@ class ArtifactStore:
             paths[key] = path.relative_to(self.workspace.repo.resolve()).as_posix()
         data = {
             "target": target,
+            "kind": self._kind(kind),
             "source_sha": source[0],
             "working_tree": source[1],
             "configuration": operation.configuration,
@@ -90,7 +91,7 @@ class ArtifactStore:
         }
         directory = self._local(base / "records", base)
         directory.mkdir(parents=True, exist_ok=True)
-        destination = self._local(directory / (self._target(target) + ".json"), base)
+        destination = self._local(directory / self._record_name(target, kind), base)
         descriptor, temporary = tempfile.mkstemp(dir=directory, suffix=".tmp")
         try:
             with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as stream:
@@ -102,13 +103,24 @@ class ArtifactStore:
                 os.unlink(temporary)
         return data
 
-    def load(self, target, *, verify=True):
+    @staticmethod
+    def _kind(kind):
+        if kind not in ("build", "release"):
+            raise ValueError("Invalid artifact record kind")
+        return kind
+
+    def _record_name(self, target, kind):
+        target = self._target(target)
+        return ("" if self._kind(kind) == "build" else "release-") + target + ".json"
+
+    def load(self, target, *, verify=True, kind="build"):
         base = self._base()
-        path = self._local(base / "records" / (self._target(target) + ".json"), base)
+        path = self._local(base / "records" / self._record_name(target, kind), base)
         if not path.is_file():
             raise ValueError("No successful CLI build recorded for " + target)
         data = json.loads(path.read_text(encoding="utf-8"))
-        if data.get("target") != target or data.get("result") != "success":
+        if (data.get("target") != target or data.get("result") != "success" or
+                data.get("kind", "build") != kind):
             raise ValueError("Invalid build record for " + target)
         for value in data["paths"].values():
             self._local(self.workspace.repo.resolve() / value, base / "builds")

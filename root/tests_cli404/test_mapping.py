@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 
-from tools.cli404.manifest import DEFAULT, NATIVE_TEST
+from tools.cli404.manifest import DEFAULT, GAMEPLAY_TEST, NATIVE_TEST
 from tools.cli404.parser import parse_args
 from tools.cli404.planning import render_plan
 
@@ -17,9 +17,10 @@ class RepositoryMappingTests(unittest.TestCase):
         self.assertTrue(operations["windows"]["build"].preparation)
         self.assertTrue(operations["android"]["build"].blocked)
         self.assertEqual(operations["android"]["test"].invocation, NATIVE_TEST)
-        self.assertEqual(operations["windows"]["test"].preparation, (NATIVE_TEST,))
-        for key in ("windows", "android", "web"):
+        self.assertEqual(operations["windows"]["test"].preparation, (GAMEPLAY_TEST, NATIVE_TEST))
+        for key in ("windows", "android"):
             self.assertTrue(operations[key]["release"].blocked)
+        self.assertEqual(operations["web"]["release"].qualification, "m9-v1.0")
         for key in ("macos", "linux", "ios"):
             self.assertFalse(operations[key])
 

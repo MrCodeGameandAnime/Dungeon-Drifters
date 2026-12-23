@@ -85,12 +85,14 @@ class CliTests(unittest.TestCase):
         self.assertEqual(output.count('"example"'), 1)
         self.assertIn("tests_resource_pipeline/run.mjs", output)
 
-    def test_no_execution_is_connected(self):
-        for command in ("test", "run", "release"):
-            with self.subTest(command=command):
-                status, output, errors = invoke((command, "windows"))
-                self.assertEqual((status, output), (4, ""))
-                self.assertIn("not connected yet", errors)
+    def test_unmapped_operations_fail_without_execution(self):
+        with patch("subprocess.Popen", side_effect=AssertionError("process")), \
+                patch("subprocess.run", side_effect=AssertionError("process")):
+            for command in ("build", "test", "run", "release"):
+                with self.subTest(command=command):
+                    status, output, errors = invoke((command, "macos"))
+                    self.assertEqual((status, errors), (4, ""))
+                    self.assertIn("not mapped", output)
         status, output, errors = invoke(("build", "bogus"))
         self.assertEqual((status, output), (2, ""))
         self.assertIn("Unknown target", errors)

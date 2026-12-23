@@ -1,10 +1,13 @@
 """Target-scoped orchestration for existing invocations."""
 
 import re
+from string import Formatter
 
 from .artifacts import ArtifactStore
 from .execution import summarize
 from .logs import source_info
+from .manifest import Operation
+from .qualification import verify_release
 
 
 def operation_for(platform, command):
@@ -22,7 +25,11 @@ def check_operation(operation, workspace, inspector, emit):
         key for invocation in (*operation.preparation, operation.invocation)
         for key in invocation.prerequisites
     )
-    checks = tuple(inspector.check(key) for key in keys)
+    return check_requirements(keys, inspector, emit)
+
+
+def check_requirements(keys, inspector, emit):
+    checks = tuple(inspector.check(key) for key in dict.fromkeys(keys))
     for check in checks:
         if check.status != "pass":
             emit("{0}: {1}; required={2}; detected={3}".format(
@@ -35,14 +42,14 @@ def check_operation(operation, workspace, inspector, emit):
     return 0, "ready", checks
 
 
-def build_targets(targets, manifest, workspace, inspector, runner, emit, *,
-                  store=None, source=source_info):
+def _produce(command, targets, manifest, workspace, inspector, runner, emit, *,
+             store=None, source=source_info, qualifier=verify_release):
     workspace.validate_state()
     store = store if store is not None else ArtifactStore(workspace)
     platforms = {item.id: item for item in manifest.platforms}
     outcomes = {}
     for target in targets:
-        operation = operation_for(platforms[target], "build")
+        operation = operation_for(platforms[target], command)
         code, detail, checks = check_operation(operation, workspace, inspector, emit)
         if code:
             outcomes[target] = (code, detail)
@@ -51,6 +58,17 @@ def build_targets(targets, manifest, workspace, inspector, runner, emit, *,
         if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", before[0]) or before[1] not in ("clean", "dirty"):
             outcomes[target] = (3, "source provenance unavailable")
             continue
+        if command == "release":
+            policy = next((item for item in manifest.release_policies
+                           if item.id == operation.qualification), None)
+            if policy is None:
+                outcomes[target] = (4, "no release qualification policy")
+                continue
+            allowed, reason = qualifier(policy, before)
+            emit("Release qualification: " + reason)
+            if not allowed:
+                outcomes[target] = (4, "release qualification not satisfied")
+                continue
         try:
             locations = store.allocate(target)
             failed = False
@@ -66,10 +84,66 @@ def build_targets(targets, manifest, workspace, inspector, runner, emit, *,
             if after != before:
                 outcomes[target] = (5, "source changed or became unavailable during build")
                 continue
-            record = store.record(target, locations, operation, before, checks)
+            record = store.record(target, locations, operation, before, checks, kind=command)
             for path, digest in record["artifacts"].items():
                 emit("Artifact: " + path + " SHA-256 " + digest)
-            outcomes[target] = (0, "built; provenance recorded")
+            outcomes[target] = (0, command + " completed; provenance recorded")
         except (OSError, ValueError, KeyError) as error:
             outcomes[target] = (5, "build record failed: " + str(error))
+    return summarize(outcomes, emit)
+
+
+def build_targets(targets, manifest, workspace, inspector, runner, emit, **kwargs):
+    return _produce("build", targets, manifest, workspace, inspector, runner, emit, **kwargs)
+
+
+def release_targets(targets, manifest, workspace, inspector, runner, emit, **kwargs):
+    return _produce("release", targets, manifest, workspace, inspector, runner, emit, **kwargs)
+
+
+def _invocation_key(invocation, bindings):
+    fields = {field for value in (*invocation.argv, *(v for _, v in invocation.env))
+              for _, field, _, _ in Formatter().parse(value) if field in bindings}
+    return invocation, tuple((field, bindings[field]) for field in sorted(fields))
+
+
+def execute_selected(command, targets, suites, manifest, workspace, inspector, runner, emit, *,
+                     store=None):
+    store = store if store is not None else ArtifactStore(workspace)
+    platforms = {item.id: item for item in manifest.platforms}
+    suite_map = {item.id: item for item in manifest.suites}
+    outcomes, completed = {}, {}
+
+    def execute(invocations, bindings):
+        for invocation in invocations:
+            key = _invocation_key(invocation, bindings)
+            if key not in completed:
+                completed[key] = runner.run(invocation, bindings)
+            if completed[key]:
+                return 5, "command failed with exit " + str(completed[key])
+        return 0, command + " completed"
+
+    for target in targets:
+        operation = operation_for(platforms[target], command)
+        code, detail, _ = check_operation(operation, workspace, inspector, emit)
+        if code:
+            outcomes[target] = (code, detail)
+            continue
+        bindings = {}
+        if operation.uses_build:
+            try:
+                record = store.load(target)
+                bindings = store.bindings(record)
+                emit("Using " + target + " build from " + record["source_sha"])
+            except (OSError, ValueError, KeyError) as error:
+                outcomes[target] = (4, str(error))
+                continue
+        if operation.note:
+            emit("Note for " + target + ": " + operation.note)
+        outcomes[target] = execute((*operation.preparation, operation.invocation), bindings)
+
+    for suite in suites:
+        invocation = suite_map[suite].invocation
+        code, detail, _ = check_operation(Operation("test", invocation), workspace, inspector, emit)
+        outcomes[suite] = (code, detail) if code else execute((invocation,), {})
     return summarize(outcomes, emit)

@@ -30,6 +30,8 @@ class Operation:
     note: str = ""
     requirements: tuple[str, ...] = ()
     configuration: str = "default"
+    uses_build: bool = False
+    qualification: str | None = None
 
 
 @dataclass(frozen=True)
@@ -70,17 +72,34 @@ class Command:
 
 
 @dataclass(frozen=True)
+class ReleasePolicy:
+    id: str
+    tag: str
+    repository: str
+    ci_workflow: str
+    ci_jobs: tuple[str, ...]
+    export_workflow: str
+    branch: str
+    export_job: str
+    export_steps: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class Manifest:
     platforms: tuple[Platform, ...]
     groups: tuple[Group, ...]
     commands: tuple[Command, ...]
     suites: tuple[Suite, ...]
     prerequisites: tuple[Prerequisite, ...]
+    release_policies: tuple[ReleasePolicy, ...] = ()
 
     def __post_init__(self):
         platform_ids = {item.id for item in self.platforms}
         commands = {item.id for item in self.commands}
         prerequisites = {item.id for item in self.prerequisites}
+        policies = {item.id for item in self.release_policies}
+        if len(policies) != len(self.release_policies):
+            raise ValueError("Duplicate release policy ID")
         if len(platform_ids) != len(self.platforms):
             raise ValueError("Duplicate platform ID")
         if len(commands) != len(self.commands):
@@ -106,6 +125,8 @@ class Manifest:
             for operation in platform.operations:
                 if not set(operation.requirements) <= prerequisites:
                     raise ValueError("Unknown operation prerequisite for " + platform.id)
+                if operation.qualification and operation.qualification not in policies:
+                    raise ValueError("Unknown release policy for " + platform.id)
                 for invocation in (*operation.preparation, operation.invocation):
                     self._validate_invocation(invocation, prerequisites)
         for suite in self.suites:
@@ -151,11 +172,14 @@ NATIVE_TEST = Invocation(
     ("{python}", "-m", "unittest", "discover", "-s", "native/tests_game", "-p", "test_*.py"),
     "root", ("python",),
 )
+GAMEPLAY_TEST = Invocation(
+    ("{python}", "-m", "pytest", "tests"), "root", ("python", "pytest"),
+)
 STAGE_GAME = Invocation(
     ("{python}", "native/tools/package_game.py", "--output", "{data}"),
     "root", ("python", "git", "ffmpeg", "native-vendor"),
 )
-RELEASE_BLOCK = "No verified exact-SHA release qualification adapter is available."
+RELEASE_BLOCK = "The existing V1.0 release policy does not qualify native packages."
 VENV_CREATE = Invocation(
     ("{bootstrap_python}", "-m", "venv", "{venv}"), "root", ("python",),
 )
@@ -213,11 +237,11 @@ DEFAULT = Manifest(
                 ("{ctest}", "--test-dir", "{windows_build}", "-C", "Release",
                  "--no-tests=error", "--output-on-failure"),
                 "root", ("ctest",)),
-                preparation=(NATIVE_TEST,), host="windows",
+                preparation=(GAMEPLAY_TEST, NATIVE_TEST), host="windows", uses_build=True,
                 note="CTest requires a previously built CLI Windows target."),
             Operation("run", Invocation(
                 ("{windows_build}/DungeonDrifters.exe", "--data", "{data}"), "root"),
-                host="windows", note="Requires a previously built CLI Windows target."),
+                host="windows", uses_build=True, note="Requires a previously built CLI Windows target."),
             Operation("release", Invocation(
                 ("{python}", "native/tools/package_windows_game.py", "--exe",
                  "{windows_build}/DungeonDrifters.exe", "--data", "{data}",
@@ -241,7 +265,7 @@ DEFAULT = Manifest(
                 preparation=(STAGE_GAME,),
                 artifacts=("native/platform/android-game/app/build/outputs/apk/debug/app-debug.apk",),
                 host="windows", blocked="The script writes shared Gradle and generated outputs."),
-            Operation("test", NATIVE_TEST,
+            Operation("test", NATIVE_TEST, preparation=(GAMEPLAY_TEST,),
                 note="Host packaging contracts only; no device or controller test is run."),
             Operation("release", Invocation(
                 ("{powershell}", "-NoProfile", "-File", "native/cmake/build-android-game.ps1",
@@ -262,15 +286,18 @@ DEFAULT = Manifest(
                 configuration="browser site"),
             Operation("test", Invocation(
                 ("{python}", "-m", "pytest", "web_tests"), "root", ("python", "pytest")),
+                preparation=(GAMEPLAY_TEST,),
                 note="Python browser contracts; Playwright smoke remains a separate qualification."),
             Operation("run", Invocation(
                 ("{python}", "-m", "http.server", "8765", "--bind", "127.0.0.1",
                  "--directory", "{web_site}"), "root", ("python",)),
+                uses_build=True,
                 note="Serves a previously built CLI site on localhost; does not open a browser."),
             Operation("release", Invocation(
                 ("{python}", "tools/build_pages_site.py", "--output", "{pages_site}"),
                 "root", ("python",), (("DD_KEEP_PREVIEWS", "1"),)),
-                artifacts=("{pages_site}",), blocked=RELEASE_BLOCK),
+                artifacts=("{pages_site}/index.html", "{pages_site}"),
+                qualification="m9-v1.0", configuration="V1.0 Pages"),
         )),
     ),
     groups=(
@@ -289,8 +316,7 @@ DEFAULT = Manifest(
         Command("release", "Enforce release qualification and produce artifacts."),
     ),
     suites=(
-        Suite("gameplay", "Python gameplay tests", Invocation(
-            ("{python}", "-m", "pytest", "tests"), "root", ("python", "pytest"))),
+        Suite("gameplay", "Python gameplay tests", GAMEPLAY_TEST),
         Suite("pipeline", "Independent resource pipeline tests", Invocation(
             ("node", "tests_resource_pipeline/run.mjs"), "root", ("node",))),
     ),
@@ -319,5 +345,12 @@ DEFAULT = Manifest(
                      remediation="Follow the generate-embed step in native/GAME.md."),
         Prerequisite("android-embed", "Generated Android MicroPython embed tables",
                      remediation="Follow the Android generation steps in native/GAME.md."),
+    ),
+    release_policies=(
+        ReleasePolicy("m9-v1.0", "v1.0", "MrCodeGameandAnime/Dungeon-Drifters",
+                      "tests.yml", ("Tests", "Graphics", "Profile Service (PostgreSQL)"),
+                      "onboarding-export.yml", "dungeon",
+                      "Publish the rolling engine snapshot",
+                      ("Build and validate engine ZIP", "Publish the rolling prerelease ZIP")),
     ),
 )

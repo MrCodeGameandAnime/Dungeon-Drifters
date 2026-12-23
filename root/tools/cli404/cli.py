@@ -147,6 +147,16 @@ def main(argv=None, *, manifest=DEFAULT, stdout=None, stderr=None):
             status = build_targets(parsed.resolution.targets, manifest, workspace,
                                    Inspector(workspace, manifest=manifest, log=log),
                                    Runner(workspace, emit, log), emit)
+        elif parsed.command.id in ("test", "run"):
+            from .orchestration import execute_selected
+            status = execute_selected(parsed.command.id, parsed.resolution.targets, parsed.suites,
+                                      manifest, workspace, Inspector(workspace, manifest=manifest, log=log),
+                                      Runner(workspace, emit, log), emit)
+        elif parsed.command.id == "release":
+            from .orchestration import release_targets
+            status = release_targets(parsed.resolution.targets, manifest, workspace,
+                                     Inspector(workspace, manifest=manifest, log=log),
+                                     Runner(workspace, emit, log), emit)
         else:
             print("404: " + parsed.command.id + " execution is not connected yet; "
                   "use --dry-run to inspect the plan.", file=stderr)
