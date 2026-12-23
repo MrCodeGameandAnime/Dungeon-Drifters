@@ -99,6 +99,18 @@ class ResolutionTests(unittest.TestCase):
         with self.assertRaisesRegex(ArgumentError, "only one platform"):
             parse_args(("run", "desktop"))
 
+    def test_windows_run_profile_directory(self):
+        parsed = parse_args(("run", "windows", "--profile-dir", "a path", "--dry-run"))
+        self.assertEqual(parsed.profile_dir, "a path")
+        self.assertEqual(parse_args(("run", "-w", "--profile-dir=a path")).profile_dir, "a path")
+        for args in (("run", "windows", "--profile-dir"),
+                     ("run", "windows", "--profile-dir="),
+                     ("run", "web", "--profile-dir", "x"),
+                     ("build", "windows", "--profile-dir", "x"),
+                     ("run", "windows", "--profile-dir=x", "--profile-dir=y")):
+            with self.subTest(args=args), self.assertRaises(ArgumentError):
+                parse_args(args)
+
     def test_independent_suites(self):
         parsed = parse_args(("test", "pipeline", "web", "gameplay", "pipeline"))
         self.assertEqual(parsed.suites, ("gameplay", "pipeline"))

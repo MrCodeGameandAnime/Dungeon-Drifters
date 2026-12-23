@@ -1,9 +1,11 @@
 """Target-scoped orchestration for existing invocations."""
 
 import re
+from dataclasses import replace
 from string import Formatter
 
 from .artifacts import ArtifactStore
+from .context import caller_path
 from .execution import summarize
 from .logs import source_info
 from .manifest import Operation
@@ -108,7 +110,15 @@ def _invocation_key(invocation, bindings):
 
 
 def execute_selected(command, targets, suites, manifest, workspace, inspector, runner, emit, *,
-                     store=None):
+                     store=None, profile_dir=None):
+    profile = None
+    if profile_dir is not None:
+        if command != "run" or tuple(targets) != ("windows",):
+            raise ValueError("Profile directory requires the Windows run target")
+        profile = caller_path(profile_dir)
+        if not profile.is_dir():
+            emit("Profile directory does not exist: " + str(profile))
+            return 3
     store = store if store is not None else ArtifactStore(workspace)
     platforms = {item.id: item for item in manifest.platforms}
     suite_map = {item.id: item for item in manifest.suites}
@@ -140,7 +150,11 @@ def execute_selected(command, targets, suites, manifest, workspace, inspector, r
                 continue
         if operation.note:
             emit("Note for " + target + ": " + operation.note)
-        outcomes[target] = execute((*operation.preparation, operation.invocation), bindings)
+        invocation = operation.invocation
+        if profile is not None:
+            bindings = {**bindings, "profile_dir": str(profile)}
+            invocation = replace(invocation, argv=(*invocation.argv, "--profile-dir", "{profile_dir}"))
+        outcomes[target] = execute((*operation.preparation, invocation), bindings)
 
     for suite in suites:
         invocation = suite_map[suite].invocation

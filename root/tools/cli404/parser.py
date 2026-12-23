@@ -32,6 +32,7 @@ class Parsed:
     help: bool = False
     dry_run: bool = False
     log: LogRequest | None = None
+    profile_dir: str | None = None
 
 
 def resolve_targets(selections, manifest=DEFAULT):
@@ -71,6 +72,7 @@ def parse_args(argv, manifest: Manifest = DEFAULT):
     requested, selections, selected_suites = [], [], set()
     seen = set()
     log = None
+    profile_dir = None
     i = 1
     while i < len(argv):
         token = argv[i]
@@ -83,7 +85,8 @@ def parse_args(argv, manifest: Manifest = DEFAULT):
             else:
                 selected_suites.add(token)
         elif token.startswith("-"):
-            option = "--log" if token.startswith("--log=") else token
+            option = ("--log" if token.startswith("--log=") else
+                      "--profile-dir" if token.startswith("--profile-dir=") else token)
             if option not in command.options:
                 raise ArgumentError("Unknown option for " + command.id + ": " + token)
             if option in seen:
@@ -103,6 +106,14 @@ def parse_args(argv, manifest: Manifest = DEFAULT):
                         path = following
                         i += 1
                 log = LogRequest(path)
+            elif option == "--profile-dir":
+                if token.startswith("--profile-dir="):
+                    profile_dir = token[len("--profile-dir="):]
+                elif i + 1 < len(argv) and not argv[i + 1].startswith("-"):
+                    i += 1
+                    profile_dir = argv[i]
+                if not profile_dir:
+                    raise ArgumentError("--profile-dir requires a directory")
         else:
             raise ArgumentError("Unknown target: " + token)
         i += 1
@@ -112,8 +123,10 @@ def parse_args(argv, manifest: Manifest = DEFAULT):
         raise ArgumentError("Selection resolves to no platforms")
     if command.max_targets is not None and len(resolution.targets) > command.max_targets:
         raise ArgumentError(command.id + " accepts only one platform")
+    if profile_dir is not None and (command.id != "run" or resolution.targets != ("windows",)):
+        raise ArgumentError("--profile-dir requires the Windows run target")
     return Parsed(
         command, tuple(requested), resolution,
         tuple(suite.id for suite in manifest.suites if suite.id in selected_suites),
-        "--help" in seen, "--dry-run" in seen, log,
+        "--help" in seen, "--dry-run" in seen, log, profile_dir,
     )

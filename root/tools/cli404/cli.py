@@ -11,6 +11,7 @@ OPTION_HELP = {
     "--help": ("--help", "Detailed command help"),
     "--dry-run": ("--dry-run", "Preview targets and commands"),
     "--log": ("--log [file]", "Request an execution log"),
+    "--profile-dir": ("--profile-dir DIR", "Use an existing Windows profile directory"),
 }
 
 
@@ -151,7 +152,8 @@ def main(argv=None, *, manifest=DEFAULT, stdout=None, stderr=None):
             from .orchestration import execute_selected
             status = execute_selected(parsed.command.id, parsed.resolution.targets, parsed.suites,
                                       manifest, workspace, Inspector(workspace, manifest=manifest, log=log),
-                                      Runner(workspace, emit, log), emit)
+                                      Runner(workspace, emit, log), emit,
+                                      profile_dir=parsed.profile_dir)
         elif parsed.command.id == "release":
             from .orchestration import release_targets
             status = release_targets(parsed.resolution.targets, manifest, workspace,

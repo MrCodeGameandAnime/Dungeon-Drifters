@@ -46,11 +46,24 @@ class SelectedTests(unittest.TestCase):
         self.workspace = Workspace(Path(self.temp.name), "python", "windows")
         self.messages = []
 
-    def execute(self, command, targets, suites, runner, store):
+    def execute(self, command, targets, suites, runner, store, **kwargs):
         with patch("subprocess.Popen", side_effect=AssertionError("real process")), \
                 patch("subprocess.run", side_effect=AssertionError("real process")):
             return execute_selected(command, targets, suites, DEFAULT, self.workspace,
-                                    Inspector(), runner, self.messages.append, store=store)
+                                    Inspector(), runner, self.messages.append, store=store, **kwargs)
+
+    def test_windows_run_uses_only_an_existing_explicit_profile_directory(self):
+        runner, store = Runner(), Store()
+        profile = self.workspace.repo / "isolated {profile}"
+        self.assertEqual(self.execute("run", ("windows",), (), runner, store,
+                                      profile_dir=str(profile)), 3)
+        self.assertEqual(runner.calls, [])
+        profile.mkdir()
+        self.assertEqual(self.execute("run", ("windows",), (), runner, store,
+                                      profile_dir=str(profile)), 0)
+        invocation, bindings = runner.calls[0]
+        argv, _, _ = self.workspace.invocation(invocation, bindings)
+        self.assertEqual(argv[-2:], ("--profile-dir", str(profile.resolve())))
 
     def test_shared_gameplay_and_native_tests_run_once(self):
         runner, store = Runner(), Store()

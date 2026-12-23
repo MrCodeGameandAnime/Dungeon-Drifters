@@ -318,7 +318,8 @@ DEFAULT = Manifest(
                 selects=False, options=("--help",)),
         Command("build", "Build selected platforms."),
         Command("test", "Run selected platform or independent test suites.", suites=True),
-        Command("run", "Launch an existing built target.", max_targets=1),
+        Command("run", "Launch an existing built target.",
+                options=("--help", "--dry-run", "--log", "--profile-dir"), max_targets=1),
         Command("release", "Enforce release qualification and produce artifacts."),
     ),
     suites=(

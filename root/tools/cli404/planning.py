@@ -1,6 +1,7 @@
 """Render a read-only plan from manifest data; never execute it."""
 
 import json
+from dataclasses import replace
 
 
 def render_plan(parsed, manifest, host=None):
@@ -50,6 +51,9 @@ def render_plan(parsed, manifest, host=None):
             unmapped.append(labels[target])
         if operation is not None:
             for invocation in (*operation.preparation, operation.invocation):
+                if parsed.profile_dir is not None and invocation == operation.invocation:
+                    invocation = replace(invocation, argv=(
+                        *invocation.argv, "--profile-dir", parsed.profile_dir))
                 invocations.setdefault(invocation, []).append(target)
             if operation.blocked:
                 lines.append("Blocked " + labels[target] + ": " + operation.blocked)

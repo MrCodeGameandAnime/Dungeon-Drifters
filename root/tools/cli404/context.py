@@ -17,6 +17,10 @@ def bundled_ctest(environ):
     return str(candidate) if candidate.is_file() else None
 
 
+def caller_path(path):
+    return (Path(os.environ.get("DD404_CALLER_DIR", Path.cwd())) / path).resolve()
+
+
 @dataclass(frozen=True)
 class Workspace:
     repo: Path
