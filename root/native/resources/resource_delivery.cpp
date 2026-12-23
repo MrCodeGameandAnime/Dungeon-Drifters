@@ -25,6 +25,9 @@ bool same(const Job &a, const Job &b) {
     return a.sha256==b.sha256 && a.width==b.width && a.height==b.height && a.encoded==b.encoded;
 }
 double estimate(const Job &j) { return 4.0+double(pixels(j))/(8.0*1024*1024); }
+#ifdef DD_GAME_SMOKE
+bool tracing() { static const bool enabled=SDL_getenv("DD_R4_WAIT_TRACE")!=nullptr; return enabled; }
+#endif
 class BatchWorker final : public Worker {
 public:
     explicit BatchWorker(const Job &job) : job_(job) {}
@@ -35,6 +38,15 @@ public:
         if (!batch_.wait()) {
             SDL_Log("DD_R4|WORKER_ERROR|%s|%s",job_.key.c_str(),batch_.error().c_str()); return false;
         }
+#ifdef DD_GAME_SMOKE
+        if (tracing()) {
+            const auto &t=batch_.timings().at(0);
+            SDL_Log("DD_R4|RESOURCE_STAGE|%s|%llu|%llu|%llu|%llu|%llu|%llu|%llu",job_.key.c_str(),
+                (unsigned long long)job_.generation,(unsigned long long)t.read_start,(unsigned long long)t.read_end,
+                (unsigned long long)t.hash_start,(unsigned long long)t.hash_end,
+                (unsigned long long)t.decode_start,(unsigned long long)t.decode_end);
+        }
+#endif
         surface=batch_.lease(job_.key,job_.generation); return bool(surface);
     }
 private:
@@ -111,6 +123,11 @@ bool Delivery::request(uint64_t generation, const std::vector<Demand> &demand) {
         if (inserted.second) s.job=e.second->job;
         auto &r=s.refs[generation]; r.demanded=true; r.priority=e.second->priority;
         r.deadline=e.second->deadline_ms; s.used=++serial_;
+#ifdef DD_GAME_SMOKE
+        if (tracing()) SDL_Log("DD_R4|RESOURCE_REQUEST|%llu|%s|%d|%.0f|%llu",
+            (unsigned long long)generation,e.first.c_str(),r.priority,r.deadline,
+            (unsigned long long)SDL_GetPerformanceCounter());
+#endif
     }
     return true;
 }
@@ -119,6 +136,22 @@ bool Delivery::ready(uint64_t generation, const std::string &key) const {
     auto it=slots_.find(key);
     return it!=slots_.end() && it->second.state==State::ready && it->second.refs.count(generation);
 }
+#ifdef DD_GAME_SMOKE
+void Delivery::trace_wait(uint64_t generation, const std::set<std::string> &visible) const {
+    if (!tracing() || !owner()) return;
+    SDL_Log("DD_R4|WAIT_INVENTORY|%llu|%llu|%llu|%llu|%llu",(unsigned long long)generation,
+        (unsigned long long)SDL_GetPerformanceCounter(),(unsigned long long)bytes_,
+        (unsigned long long)limits_.bytes,(unsigned long long)SDL_GetPerformanceFrequency());
+    for (const auto &entry:slots_) {
+        const auto &s=entry.second;
+        auto ref=s.refs.find(generation);
+        SDL_Log("DD_R4|WAIT_SLOT|%s|%d|%d|%llu|%d|%.0f|%llu",entry.first.c_str(),int(s.state),
+            int(visible.count(entry.first)),(unsigned long long)s.charge,
+            ref==s.refs.end() ? -1 : ref->second.priority,ref==s.refs.end() ? -1 : ref->second.deadline,
+            (unsigned long long)(ref==s.refs.end() ? 0 : ref->second.leases));
+    }
+}
+#endif
 bool Delivery::acquire(uint64_t generation, const std::string &key) {
     if (!ready(generation,key)) return false;
     auto &s=slots_.at(key); ++s.refs.at(generation).leases; s.used=++serial_; return true;
@@ -196,7 +229,14 @@ bool Delivery::pump(double now, upload_budget::Policy policy, double slack) {
         if (policy==upload_budget::Policy::adaptive && (uploads || n.priority!=0) &&
             (spent+predicted>slack || uploaded+n.bytes>(16ull<<20))) continue;
         const auto start=std::chrono::steady_clock::now();
+#ifdef DD_GAME_SMOKE
+        const auto trace_start=tracing() ? SDL_GetPerformanceCounter() : 0;
+#endif
         if (!sink_.upload(n.key,s.surface.get())) { discard(s); s.state=State::failed; return false; }
+#ifdef DD_GAME_SMOKE
+        if (trace_start) SDL_Log("DD_R4|RESOURCE_UPLOAD|%s|%llu|%llu",n.key.c_str(),
+            (unsigned long long)trace_start,(unsigned long long)SDL_GetPerformanceCounter());
+#endif
         const double actual=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();
         upload_costs_.observe(n.bytes,actual);
         s.surface.reset(); bytes_-=s.charge; s.charge=n.bytes; bytes_+=s.charge;
@@ -208,6 +248,11 @@ bool Delivery::pump(double now, upload_budget::Policy policy, double slack) {
         auto &s=slots_.at(n.key); const auto charge=reservation(s.job);
         if (!deadline_schedule::admit(n.priority,active,0,charge,limits_.bytes) || !room(charge,n.priority)) continue;
         Job job=s.job; job.generation=++work_generation_;
+#ifdef DD_GAME_SMOKE
+        if (tracing()) SDL_Log("DD_R4|RESOURCE_ADMIT|%s|%llu|%llu|%llu",n.key.c_str(),
+            (unsigned long long)job.generation,(unsigned long long)SDL_GetPerformanceCounter(),
+            (unsigned long long)charge);
+#endif
         s.worker=start_(job);
         if (!s.worker) { s.state=State::failed; return false; }
         s.state=State::loading; s.charge=charge; bytes_+=charge; peak_=std::max(peak_,bytes_); ++active;

@@ -257,6 +257,13 @@ public:
 #ifdef DD_GAME_SMOKE
                         resource_wait_counter_=SDL_GetPerformanceCounter();
                         resource_wait_playing_=proof_playback_ && !proof_wait_ && !proof_hold_;
+                        if (SDL_getenv("DD_R4_WAIT_TRACE")) {
+                            const char *phase=proof_wait_ ? "opening" : terminal_presented_ ? "terminal" :
+                                resource_wait_playing_ ? "active" : "scene-transition";
+                            SDL_Log("DD_R4|WAIT_BEGIN|%s|%u|%llu",phase,beat,
+                                (unsigned long long)resource_wait_counter_);
+                            scenes_.trace_wait();
+                        }
                         if (proof_playback_) ++playback_waits_;
 #endif
                     }
@@ -284,6 +291,8 @@ public:
 #ifdef DD_GAME_SMOKE
                 if (resource_wait_counter_) {
                     const double blocked=1000.0*(SDL_GetPerformanceCounter()-resource_wait_counter_)/SDL_GetPerformanceFrequency();
+                    if (SDL_getenv("DD_R4_WAIT_TRACE")) SDL_Log("DD_R4|WAIT_END|%llu|%llu",
+                        (unsigned long long)resource_wait_counter_,(unsigned long long)SDL_GetPerformanceCounter());
                     resource_blocked_ms_+=blocked;
                     if (resource_wait_playing_) {
                         ++active_waits_; active_blocked_ms_+=blocked;
@@ -357,6 +366,113 @@ public:
 
 #ifdef DD_GAME_SMOKE
 #ifdef DD_RESOURCE_EXPERIMENT
+    bool pacing_probe(const std::string &starter) {
+        const auto fail=[](const char *reason) { SDL_Log("DD_R4|PACING_FAILURE|%s",reason); return false; };
+        if ((starter!="branoc" && starter!="zhaivra") ||
+            !dd_vm_exec("import random; random.seed(431)")) return fail("seed");
+        const auto frequency=SDL_GetPerformanceFrequency();
+        const auto ms=[frequency](uint64_t ticks) { return 1000.0*ticks/frequency; };
+        const auto *mode=SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window_));
+        int vsync=0;
+        if (!mode || mode->refresh_rate<=0 || !SDL_GetRenderVSync(renderer_,&vsync) || vsync!=1) return fail("refresh");
+        const auto timeout=SDL_GetTicks()+120000;
+        uint64_t warm_start=0, previous=0, dispatch=0, pose=0, impact=0, terminal=0, samples=0;
+        double previous_blocked=0, pending_draw=0, pending_sample=0;
+        bool warmed=false;
+        Json frames=Json::array(), actions=Json::array(), intent;
+        std::string impact_event;
+        scenes_.measure_samples(true);
+        while (SDL_GetTicks()<timeout) {
+            SDL_PumpEvents();
+            scenes_.begin_sample_frame();
+            const auto draw_start=SDL_GetPerformanceCounter();
+            draw();
+            const auto drawn=SDL_GetPerformanceCounter();
+            pending_draw+=ms(drawn-draw_start); pending_sample+=scenes_.frame_sample_ms();
+            if (resource_error_ || scenes_.fallbacks()) return fail("resource");
+            if (present_frame_) {
+                if (!SDL_RenderPresent(renderer_)) return fail("present");
+                const auto presented=SDL_GetPerformanceCounter();
+                if (warmed && previous) frames.push_back({ms(presented-previous),pending_sample,pending_draw,
+                    ms(presented-drawn),resource_blocked_ms_-previous_blocked});
+                previous=presented; previous_blocked=resource_blocked_ms_;
+                pending_draw=pending_sample=0;
+                if (dispatch && !pose && proof_playback_ && !proof_wait_ && !proof_hold_ &&
+                    scenes_.proof_samples()>samples) pose=presented;
+                if (dispatch && !impact && !impact_event.empty() && scenes_.cue_delivered(impact_event)) impact=presented;
+                if (dispatch && !terminal && terminal_presented_) terminal=presented;
+                if (dispatch && !playing()) {
+                    if (!pose || !impact || (scenes_.resource_mode() && !terminal)) return fail("action-markers");
+                    const auto batch=state_.at("batch").dump();
+                    if (warmed) actions.push_back({{"intent",intent},{"pose_ms",ms(pose-dispatch)},
+                        {"impact_ms",ms(impact-dispatch)},{"complete_ms",ms((terminal ? terminal : presented)-dispatch)},
+                        {"terminal_frame",bool(terminal)},
+                        {"next_ready_ms",ms(presented-dispatch)},
+                        {"batch",resource_jobs::encoded_digest(batch.data(),batch.size())}});
+                    else {
+                        warmed=true; warm_start=presented; previous_blocked=resource_blocked_ms_;
+                    }
+                    dispatch=pose=impact=terminal=0; impact_event.clear();
+                }
+                if (warmed && ms(presented-warm_start)>=60000) {
+                    Json result={{"starter",starter},{"seed",431},{"seconds",ms(presented-warm_start)/1000},
+                        {"refresh_hz",mode->refresh_rate},{"vsync",vsync},{"renderer",SDL_GetRendererName(renderer_)},
+                        {"frame_fields",{"gap_ms","sample_bridge_ms","draw_ms","present_ms","resource_wait_ms"}},
+                        {"frames",frames},{"actions",actions},{"fallbacks",scenes_.fallbacks()}};
+                    SDL_Log("DD_R4|PACING_SAMPLE|%s",result.dump().c_str()); return true;
+                }
+            } else SDL_Delay(1);
+            if (playing() || dispatch || resource_pending_ || !present_frame_) continue;
+            int choice=-1, best=-1000;
+            const bool battle=shown_.contains("combat") && shown_["combat"].is_object();
+            for (size_t i=1;i<entries_.size();++i) {
+                const auto &entry=entries_[i];
+                if (!entry.enabled) continue;
+                const auto &cmd=entry.command;
+                int score=-1000;
+                if (confirm_new_ && str(cmd,"local")=="confirm_new") score=100;
+                else if (!shown_.contains("view")) {
+                    if (str(cmd,"local")=="roster" &&
+                        str(shown_.at("roster").at(cmd.at("index").get<size_t>()),"id")==starter) score=100;
+                    if (str(cmd,"op")=="start" && str(shown_.at("roster").at(roster_index_),"id")==starter) score=200;
+                } else if (battle && cmd.contains("command") && str(cmd.at("command"),"kind")=="battle_intent") {
+                    const auto &input=cmd.at("command");
+                    const auto action=str(input,"action"), move=str(input,"move_key");
+                    if (action=="move" && !str(input,"target_instance_id").empty()) score=20;
+                    if (action=="attack") score=10;
+                    if (action=="defend") score=0;
+                    if (move==(starter=="branoc" ? "Crestgrave Reaping" : "Mournpoint Verdict")) score=100;
+                } else if (!battle) {
+                    const auto op=str(cmd,"op");
+                    const auto action=cmd.contains("command") ? str(cmd.at("command"),"action") : "";
+                    if (op=="enter" || op=="retry" || action=="enter_encounter") score=100;
+                    else if (action=="continue" || action=="skip_rest" || action=="return_to_hub") score=80;
+                    else if (action=="rest") score=50;
+                }
+                if (score>best) { best=score; choice=int(i); }
+            }
+            if (choice<1 || best<0) { SDL_Log("DD_R4|PACING_BLOCKED|%s",str(shown_["view"],"screen").c_str()); return fail("choice"); }
+            if (battle) {
+                intent=entries_[choice].command.at("command");
+                dispatch=SDL_GetPerformanceCounter(); samples=scenes_.proof_samples();
+            }
+            selected_=choice; activate();
+            if (!notice_.empty()) return fail("rejected-command");
+            if (battle) {
+                if (!proof_playback_ || !state_.contains("batch")) return fail("missing-playback");
+                for (const auto &event:state_["batch"].at("events")) {
+                    const auto type=str(event,"event_type");
+                    if ((type=="damage" || type=="miss") &&
+                        str(event,"actor_instance_id")==str(intent,"actor_instance_id")) {
+                        impact_event=str(event,"event_id"); break;
+                    }
+                }
+                if (impact_event.empty()) return fail("missing-impact");
+            }
+        }
+        SDL_Log("DD_R4|PACING_TIMEOUT"); return false;
+    }
+
     bool resource_probe(const std::string &starter,uint64_t launch) {
         if ((!scenes_.resource_mode() && scenes_.resource_policy()!="original") || (starter!="branoc" && starter!="zhaivra") ||
             !dd_vm_exec("import random; random.seed(431)")) return false;
@@ -1423,6 +1539,7 @@ int main(int argc, char **argv) {
     std::string smoke_captures;
 #ifdef DD_RESOURCE_EXPERIMENT
     std::string resource_starter;
+    std::string pacing_starter;
 #endif
 #ifdef DD_PRESENTATION_PROOF
     bool controller_check = false;
@@ -1439,6 +1556,7 @@ int main(int argc, char **argv) {
         else if (arg == "--capture-dir" && i + 1 < argc) smoke_captures = argv[++i];
 #ifdef DD_RESOURCE_EXPERIMENT
         else if (arg == "--r4-probe" && i + 1 < argc) resource_starter = argv[++i];
+        else if (arg == "--r4-pacing" && i + 1 < argc) pacing_starter = argv[++i];
 #endif
 #ifdef DD_PRESENTATION_PROOF
         else if (arg == "--controller-check") controller_check = true;
@@ -1485,6 +1603,9 @@ int main(int argc, char **argv) {
         Game game(window, renderer, data, profile_directory, &stack_top);
         if (!game.ready()) result = 1;
 #if defined(DD_GAME_SMOKE) && defined(DD_RESOURCE_EXPERIMENT)
+        if (!result && !pacing_starter.empty()) {
+            result=game.pacing_probe(pacing_starter) ? 0 : 1; game.stop();
+        }
         if (!result && !resource_starter.empty()) {
             result=game.resource_probe(resource_starter,launch) ? 0 : 1; game.stop();
         }

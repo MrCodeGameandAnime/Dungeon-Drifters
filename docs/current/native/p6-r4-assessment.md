@@ -58,3 +58,7 @@ Keep #60 and #62 open for owner review.
 The subsequent [experimental browser checkpoint](p6-r4-experiment-checkpoint.md)
 records the bounded residency correction and isolated action checks. It does
 not change this assessment's adoption disposition.
+
+The [native pacing checkpoint](p6-r4-native-pacing.md) records the later
+focused wait traces and stopped paired warm run. Native functional and fault
+results remain valid within their tested scope; pacing remains REVISE.

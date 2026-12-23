@@ -224,7 +224,13 @@ bool SceneRenderer::prepare_resources(const std::string &scene, const Json &comb
     if (resource_policy_=="queued-full") {
         for (const auto &use:uses_) visible.insert(use.job.key);
     } else {
+#ifdef DD_GAME_SMOKE
+        const auto sample_start=smoke_timing_ ? SDL_GetPerformanceCounter() : 0;
+#endif
         const int count=proof_->sample(scene_ms,beat_ms);
+#ifdef DD_GAME_SMOKE
+        if (sample_start) smoke_sample_ms_+=1000.0*(SDL_GetPerformanceCounter()-sample_start)/SDL_GetPerformanceFrequency();
+#endif
         if (count<0) { resource_failed_=true; return false; }
         for (int i=0;i<count;++i) {
             const char *clip=proof_->clip(proof_->picture(i).clip);
@@ -279,6 +285,17 @@ bool SceneRenderer::prepare_resources(const std::string &scene, const Json &comb
     }
     prepared_generation_=generation;
     return true;
+}
+#endif
+
+#if defined(DD_GAME_SMOKE) && defined(DD_RESOURCE_EXPERIMENT)
+void SceneRenderer::trace_wait() const {
+    if (!SDL_getenv("DD_R4_WAIT_TRACE") || !delivery_) return;
+    SDL_Log("DD_R4|WAIT_SCENE|%s|%llu",scene_.c_str(),(unsigned long long)delivery_generation_);
+    for (const auto &use:uses_) if (last_visible_.count(use.job.key) &&
+        !delivery_->ready(delivery_generation_,use.job.key))
+        SDL_Log("DD_R4|WAIT_MISSING|%s|%u",use.job.key.c_str(),use.first);
+    delivery_->trace_wait(delivery_generation_,last_visible_);
 }
 #endif
 
@@ -416,7 +433,13 @@ bool SceneRenderer::draw_proof(uint64_t time_ms, uint64_t beat_ms, const std::st
     } else {
         const auto start = SDL_GetPerformanceCounter();
 #endif
+#if defined(DD_GAME_SMOKE) && defined(DD_RESOURCE_EXPERIMENT)
+        const auto smoke_start=smoke_timing_ ? SDL_GetPerformanceCounter() : 0;
+#endif
         count = proof_->sample(uint32_t(time_ms % max_ms), uint32_t(std::min<uint64_t>(beat_ms, max_ms)));
+#if defined(DD_GAME_SMOKE) && defined(DD_RESOURCE_EXPERIMENT)
+        if (smoke_start) smoke_sample_ms_+=1000.0*(SDL_GetPerformanceCounter()-smoke_start)/SDL_GetPerformanceFrequency();
+#endif
 #ifdef DD_PRESENTATION_BENCHMARK
         sample_ms_ = 1000.0 * (SDL_GetPerformanceCounter() - start) / SDL_GetPerformanceFrequency();
     }

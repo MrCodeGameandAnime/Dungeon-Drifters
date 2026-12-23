@@ -133,24 +133,45 @@ Surface Batch::prepare(const Job &job, Timing &timing) {
     auto live = [this] { if (cancelled_.load()) throw std::runtime_error("Cancelled"); };
     live();
     auto start = SDL_GetPerformanceCounter();
+#ifdef DD_GAME_SMOKE
+    timing.read_start = start;
+#endif
     std::unique_ptr<SDL_IOStream, decltype(&SDL_CloseIO)> io(SDL_IOFromFile(job.path.c_str(), "rb"), SDL_CloseIO);
     if (!io || SDL_GetIOSize(io.get()) < 0 || uint64_t(SDL_GetIOSize(io.get())) != job.encoded)
         throw std::runtime_error("Encoded size mismatch");
     std::vector<uint8_t> bytes(size_t(job.encoded));
     if (SDL_ReadIO(io.get(), bytes.data(), bytes.size()) != bytes.size()) throw std::runtime_error("Read failed");
-    io.reset(); timing.read_ms = elapsed(start); live();
+    io.reset(); timing.read_ms = elapsed(start);
+#ifdef DD_GAME_SMOKE
+    timing.read_end = SDL_GetPerformanceCounter();
+#endif
+    live();
     start = SDL_GetPerformanceCounter();
+#ifdef DD_GAME_SMOKE
+    timing.hash_start = start;
+#endif
     if (sha256(bytes.data(),bytes.size()) != job.sha256) throw std::runtime_error("Digest mismatch");
-    timing.hash_ms = elapsed(start); live();
+    timing.hash_ms = elapsed(start);
+#ifdef DD_GAME_SMOKE
+    timing.hash_end = SDL_GetPerformanceCounter();
+#endif
+    live();
     static const uint8_t signature[] = {137,80,78,71,13,10,26,10};
     if (bytes.size() < 33 || std::memcmp(bytes.data(), signature, 8) || be32(bytes.data()+8) != 13 ||
         std::memcmp(bytes.data()+12, "IHDR", 4) || be32(bytes.data()+16) != job.width || be32(bytes.data()+20) != job.height)
         throw std::runtime_error("PNG dimensions mismatch");
     start = SDL_GetPerformanceCounter();
+#ifdef DD_GAME_SMOKE
+    timing.decode_start = start;
+#endif
     SDL_IOStream *input = SDL_IOFromConstMem(bytes.data(), bytes.size());
     SDL_Surface *raw = input ? SDL_LoadPNG_IO(input, true) : nullptr;
     Surface surface(raw, SDL_DestroySurface);
-    timing.decode_ms = elapsed(start); live();
+    timing.decode_ms = elapsed(start);
+#ifdef DD_GAME_SMOKE
+    timing.decode_end = SDL_GetPerformanceCounter();
+#endif
+    live();
     if (!surface || surface->w != int(job.width) || surface->h != int(job.height))
         throw std::runtime_error("Decode failed");
     return surface;

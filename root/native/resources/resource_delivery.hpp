@@ -6,6 +6,9 @@
 #include <functional>
 #include <map>
 #include <memory>
+#ifdef DD_GAME_SMOKE
+#include <set>
+#endif
 #include <thread>
 #include <vector>
 
@@ -53,6 +56,9 @@ public:
     void purge();
     uint64_t bytes() const { return bytes_; }
     uint64_t peak() const { return peak_; }
+#ifdef DD_GAME_SMOKE
+    void trace_wait(uint64_t generation, const std::set<std::string> &visible) const;
+#endif
 
 private:
     enum class State { queued, loading, cancelling, decoded, ready, failed };

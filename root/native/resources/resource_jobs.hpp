@@ -28,6 +28,9 @@ struct Limits {
 };
 struct Timing {
     double read_ms = 0, hash_ms = 0, decode_ms = 0;
+#ifdef DD_GAME_SMOKE
+    uint64_t read_start = 0, read_end = 0, hash_start = 0, hash_end = 0, decode_start = 0, decode_end = 0;
+#endif
 };
 using Surface = std::shared_ptr<SDL_Surface>;
 std::string pixel_digest(SDL_Surface *surface);

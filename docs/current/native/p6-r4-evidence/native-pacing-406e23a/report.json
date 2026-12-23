@@ -1,0 +1,199 @@
+{
+  "schema": 1,
+  "source": {
+    "revision": "406e23a81b89050e6aa0794a414fdca528c02db5",
+    "tracked_delta": "304b553fce701b366a5942b3b92b1f0a89f9548582317964aa8a56570ab91cff",
+    "untracked": {
+      "presentation/tests/r4_native_pacing.py": "364ac825219b268292bbf88dfa85d99d8902102bf0855c66eb3f287eefc38f81",
+      "presentation/tests/test_r4_native_pacing.py": "ac9ae4482f1ccd32ae45443ec9bc3e16c192568067f828cd36074c4a2e3d6995"
+    }
+  },
+  "artifacts": {
+    "client": "cf483d439f2440a2795a06460a18532fa74c393a44fcabaec3ba4165f8117104",
+    "game_manifest": "30f1c45de50edb012e20dcddcb739be1aa21926679b785a5cd425da47480df2e"
+  },
+  "baseline_revision": "58aab418b54740f3c02490b255e6f9e91fc6b85d",
+  "conditions": {
+    "os": "Windows-11-10.0.26320-SP0",
+    "machine": "AMD64",
+    "control": "same executable, original proof path; no matched resource budget",
+    "candidate": "deadline, canonical, 2 workers, 256 MiB, one upload",
+    "clock": "SDL present-return intervals; software proxy",
+    "disk_cache": "not flushed"
+  },
+  "pairs": [
+    {
+      "starter": "branoc",
+      "pair": 0,
+      "order": [
+        "original",
+        "deadline"
+      ],
+      "control": {
+        "seconds": 60.0119068,
+        "frames": 3568,
+        "actions": 7,
+        "frame_p95_ms": 17.8132,
+        "frame_p99_ms": 19.6968,
+        "max_gap_ms": 155.5408,
+        "missed_fraction": 0.002802690582959641,
+        "sample_bridge_p95_ms": 0.0066,
+        "resource_gap_count": 0,
+        "unattributed_gap_count": 9,
+        "pose_ms": 155.4321,
+        "impact_ms": 1716.5803,
+        "complete_ms": 9282.9017,
+        "next_ready_ms": 9282.9017
+      },
+      "candidate": {
+        "seconds": 60.0126211,
+        "frames": 3579,
+        "actions": 7,
+        "frame_p95_ms": 17.1604,
+        "frame_p99_ms": 19.2161,
+        "max_gap_ms": 77.7233,
+        "missed_fraction": 0.003911707180776753,
+        "sample_bridge_p95_ms": 0.0137,
+        "resource_gap_count": 0,
+        "unattributed_gap_count": 10,
+        "pose_ms": 72.1556,
+        "impact_ms": 1633.3313,
+        "complete_ms": 9249.165,
+        "next_ready_ms": 9265.9442
+      },
+      "matched_actions": 7,
+      "failures": []
+    },
+    {
+      "starter": "branoc",
+      "pair": 1,
+      "order": [
+        "deadline",
+        "original"
+      ],
+      "control": {
+        "seconds": 60.0125602,
+        "frames": 3568,
+        "actions": 7,
+        "frame_p95_ms": 17.2341,
+        "frame_p99_ms": 19.2087,
+        "max_gap_ms": 138.3577,
+        "missed_fraction": 0.003082959641255605,
+        "sample_bridge_p95_ms": 0.0073,
+        "resource_gap_count": 0,
+        "unattributed_gap_count": 10,
+        "pose_ms": 138.2988,
+        "impact_ms": 1699.9827,
+        "complete_ms": 9266.4032,
+        "next_ready_ms": 9266.4032
+      },
+      "candidate": {
+        "seconds": 60.0121714,
+        "frames": 3577,
+        "actions": 7,
+        "frame_p95_ms": 17.4462,
+        "frame_p99_ms": 19.8818,
+        "max_gap_ms": 82.8653,
+        "missed_fraction": 0.004193458205199888,
+        "sample_bridge_p95_ms": 0.012,
+        "resource_gap_count": 0,
+        "unattributed_gap_count": 10,
+        "pose_ms": 82.8322,
+        "impact_ms": 1649.8109,
+        "complete_ms": 9265.6693,
+        "next_ready_ms": 9282.7291
+      },
+      "matched_actions": 7,
+      "failures": []
+    },
+    {
+      "starter": "branoc",
+      "pair": 2,
+      "order": [
+        "original",
+        "deadline"
+      ],
+      "control": {
+        "seconds": 60.0119755,
+        "frames": 3535,
+        "actions": 7,
+        "frame_p95_ms": 18.6918,
+        "frame_p99_ms": 25.1321,
+        "max_gap_ms": 422.1686,
+        "missed_fraction": 0.010183875530410185,
+        "sample_bridge_p95_ms": 0.0094,
+        "resource_gap_count": 0,
+        "unattributed_gap_count": 18,
+        "pose_ms": 422.0279,
+        "impact_ms": 1980.4598,
+        "complete_ms": 9265.9366,
+        "next_ready_ms": 9265.9366
+      },
+      "candidate": {
+        "seconds": 60.0126536,
+        "frames": 3577,
+        "actions": 7,
+        "frame_p95_ms": 17.8784,
+        "frame_p99_ms": 19.6428,
+        "max_gap_ms": 84.7625,
+        "missed_fraction": 0.0027956388034665923,
+        "sample_bridge_p95_ms": 0.012,
+        "resource_gap_count": 0,
+        "unattributed_gap_count": 9,
+        "pose_ms": 84.6875,
+        "impact_ms": 1649.7798,
+        "complete_ms": 9266.2001,
+        "next_ready_ms": 9282.7542
+      },
+      "matched_actions": 7,
+      "failures": []
+    },
+    {
+      "starter": "branoc",
+      "pair": 3,
+      "order": [
+        "deadline",
+        "original"
+      ],
+      "control": {
+        "seconds": 60.0128354,
+        "frames": 3556,
+        "actions": 7,
+        "frame_p95_ms": 17.8207,
+        "frame_p99_ms": 19.8043,
+        "max_gap_ms": 147.0172,
+        "missed_fraction": 0.004780652418447694,
+        "sample_bridge_p95_ms": 0.0072,
+        "resource_gap_count": 0,
+        "unattributed_gap_count": 12,
+        "pose_ms": 146.9201,
+        "impact_ms": 1716.0882,
+        "complete_ms": 9267.5138,
+        "next_ready_ms": 9267.5138
+      },
+      "candidate": {
+        "seconds": 60.012270900000004,
+        "frames": 3530,
+        "actions": 7,
+        "frame_p95_ms": 18.0562,
+        "frame_p99_ms": 23.7554,
+        "max_gap_ms": 538.8119,
+        "missed_fraction": 0.0073654390934844195,
+        "sample_bridge_p95_ms": 0.012499999999999999,
+        "resource_gap_count": 0,
+        "unattributed_gap_count": 17,
+        "pose_ms": 538.7229,
+        "impact_ms": 2100.8413,
+        "complete_ms": 9330.756,
+        "next_ready_ms": 9347.4872
+      },
+      "matched_actions": 7,
+      "failures": [
+        "frame_p99_ms",
+        "pose_ms",
+        "impact_ms"
+      ]
+    }
+  ],
+  "status": "fail"
+}

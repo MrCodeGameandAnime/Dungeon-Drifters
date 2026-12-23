@@ -54,6 +54,10 @@ public:
     uint64_t proof_cues() const { return proof_cues_; }
 #ifdef DD_RESOURCE_EXPERIMENT
     uint64_t uploads() const { return uploads_; }
+    void trace_wait() const;
+    void measure_samples(bool enabled) { smoke_timing_=enabled; }
+    void begin_sample_frame() { smoke_sample_ms_=0; }
+    double frame_sample_ms() const { return smoke_sample_ms_; }
     uint64_t draws() const { return draws_; }
     uint64_t reserved_peak() const { return delivery_ ? delivery_->peak() : 0; }
     uint64_t fallbacks() const { return fallbacks_; }
@@ -124,6 +128,8 @@ private:
     uint64_t proof_samples_ = 0, proof_cues_ = 0;
 #ifdef DD_RESOURCE_EXPERIMENT
     uint64_t uploads_=0, draws_=0, fallbacks_=0;
+    bool smoke_timing_=false;
+    double smoke_sample_ms_=0;
     std::set<std::string> delivered_cues_;
     std::string fault_kind_, fault_key_;
     bool fault_injected_=false, fault_armed_=false;
