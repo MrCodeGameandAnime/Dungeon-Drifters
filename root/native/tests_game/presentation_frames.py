@@ -5,12 +5,15 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
+import sys
 
 from PIL import Image, ImageChops, ImageStat, ImageDraw
 from packaged_provenance import cache_values, check_configuration, verify_data
 
 CATALOG_MODULE_SOURCE = Path(__file__).resolve().parents[2] / "web/play/woodland/catalog.mjs"
+REPOSITORY = Path(__file__).resolve().parents[3]
 
 
 def digest(path):
@@ -75,6 +78,65 @@ def verify_sources(data, site, browser_manifest, cache, benchmark, product):
             checked_art[browser_path] = digest(browser_path)
         if checked_art[browser_path] != clip["sha256"]:
             raise ValueError("browser artwork identity mismatch: " + key)
+
+
+def verify_native_source(sha, repository=REPOSITORY):
+    if not re.fullmatch(r"[0-9a-f]{40}", sha):
+        raise ValueError("native source must be a full commit SHA")
+
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=repository, capture_output=True, text=True)
+
+    commit = git("rev-parse", "--verify", sha + "^{commit}")
+    if commit.returncode or commit.stdout.strip() != sha:
+        raise ValueError("native source commit is unavailable")
+    # Capture tooling and documentation may be added after the runtime checkpoint.
+    paths = (".", ":(exclude)docs/**", ":(exclude)root/native/tests_game/presentation_frames.py",
+             ":(exclude)root/native/tests_game/test_presentation_frames.py")
+    diff = git("diff", "--quiet", sha, "--", *paths)
+    untracked = git("ls-files", "--others", "--exclude-standard", "--", *paths)
+    if diff.returncode or untracked.returncode or untracked.stdout.strip():
+        raise ValueError("native source differs from the declared commit")
+    tree = git("rev-parse", sha + "^{tree}")
+    if tree.returncode:
+        raise ValueError("native source tree is unavailable")
+    return tree.stdout.strip()
+
+
+def bind_existing():
+    parser = argparse.ArgumentParser(description="Bind verified capture files to a checked source tree.")
+    for name in ("report", "native-frames", "browser-frames", "data", "exe", "product-exe", "build-cache", "output"):
+        parser.add_argument("--" + name, required=True, type=Path)
+    parser.add_argument("--native-source-sha", required=True)
+    args = parser.parse_args(sys.argv[2:])
+    tree = verify_native_source(args.native_source_sha)
+    report = json.loads(args.report.read_text("utf-8"))
+    manifest_path = args.browser_frames / "manifest.json"
+    manifest = json.loads(manifest_path.read_text("utf-8"))
+    verify_frames(manifest, args.browser_frames)
+    check_configuration("authored", cache_values(args.build_cache))
+    identities = {"browser_manifest_sha256": manifest_path, "data_manifest_sha256": args.data / "game-manifest.json",
+                  "bundle_sha256": args.data / "presentation-proof/bundle.json", "native_executable_sha256": args.exe,
+                  "product_executable_sha256": args.product_exe, "build_cache_sha256": args.build_cache}
+    if any(report[key] != digest(path) for key, path in identities.items()):
+        raise ValueError("capture artifact identity mismatch")
+    if report["source_revision"] != manifest["revision"]:
+        raise ValueError("browser revision mismatch")
+    for case in report["cases"]:
+        for frame in case["frames"]:
+            name = f"{case['name']}-{frame['ms']}.png"
+            if Path(name).name != name or digest(args.native_frames / name) != frame["native_sha256"]:
+                raise ValueError("native frame identity mismatch: " + name)
+            if digest(args.browser_frames / name) != frame["browser_sha256"]:
+                raise ValueError("browser frame identity mismatch: " + name)
+    binding = {"native_source_sha": args.native_source_sha, "native_source_tree": tree,
+               "capture_report_sha256": digest(args.report), "browser_reference_revision": manifest["revision"],
+               **{key: digest(path) for key, path in identities.items()},
+               "scope": "Runtime source equality checked at binding; artifact hashes are not a hermetic build attestation."}
+    with args.output.open("x", encoding="utf-8") as out:
+        json.dump(binding, out, indent=2)
+        out.write("\n")
+    print("DD_PRESENTATION|SOURCE_BINDING|PASS|" + args.native_source_sha)
 
 
 def main():
@@ -144,4 +206,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:2] == ["--bind-existing"]:
+        bind_existing()
+    else:
+        main()

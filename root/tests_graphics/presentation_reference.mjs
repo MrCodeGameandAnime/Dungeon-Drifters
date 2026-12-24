@@ -310,9 +310,12 @@ try {
     assert.ok(frameDir, "Set DD_PRESENTATION_FRAME_DIR to a new evidence directory");
     await mkdir(frameDir, {recursive:false});
     const fixture = JSON.parse(await readFile(inputFile, "utf8"));
-    const names = ["catalog-branoc_starting_crestgrave_reaping-hit", "catalog-branoc_starting_crestgrave_reaping-miss",
+    const defaultNames = ["catalog-branoc_starting_crestgrave_reaping-hit", "catalog-branoc_starting_crestgrave_reaping-miss",
       "catalog-zhaivra_starting_mournpoint_verdict-hit", "catalog-azhvielle_starting_mournglass_bloom-hit",
       "catalog-enemy_goblin_lord_move_black_banner_flame-hit"];
+    const names = process.env.DD_PRESENTATION_FRAME_CASES?.split(",") ?? defaultNames;
+    assert.ok(names.length && new Set(names).size === names.length && names.every(name => /^[a-z0-9_-]+$/.test(name)),
+      "Frame case names must be unique safe identifiers");
     inputs = names.map(name => {
       const input = fixture.inputs.find(item => item.name === name);
       assert.ok(input, `Missing frame input ${name}`); return input;

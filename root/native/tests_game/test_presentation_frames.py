@@ -1,13 +1,35 @@
 import hashlib
 import json
 from pathlib import Path
+import shutil
+import subprocess
 import tempfile
 import unittest
 
-from presentation_frames import CATALOG_MODULE_SOURCE, verify_frames, verify_sources
+from presentation_frames import CATALOG_MODULE_SOURCE, verify_frames, verify_native_source, verify_sources
 
 
 class CaptureProvenanceTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("git"), "Git is required for source binding")
+    def test_source_binding_rejects_changed_and_untracked_runtime(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def git(*args):
+                return subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True).stdout.strip()
+            git("init")
+            (root / "runtime.cpp").write_text("original", encoding="utf-8")
+            git("add", "runtime.cpp")
+            git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-m", "baseline")
+            sha = git("rev-parse", "HEAD")
+            self.assertEqual(verify_native_source(sha, root), git("rev-parse", "HEAD^{tree}"))
+            (root / "runtime.cpp").write_text("changed", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "differs"):
+                verify_native_source(sha, root)
+            (root / "runtime.cpp").write_text("original", encoding="utf-8")
+            (root / "extra.cpp").write_text("untracked", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "differs"):
+                verify_native_source(sha, root)
+
     def test_rejects_mixed_sources_artwork_and_builds(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
