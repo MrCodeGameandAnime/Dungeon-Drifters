@@ -1,6 +1,7 @@
 {
   "logo": "res/Dungeon Drifters Logo.png",
   "map": "res/misc/map_parchment.png",
+  "selection": "res/Hub/areas/hub_portal.png",
   "branoc": "res/sprites/Ser Branoc/Ser Branoc Sprite.png",
   "azhvielle": "res/sprites/Azhvielle/Azhvielle Sprite.png",
   "zhaivra": "res/sprites/Zhaivra Kelyth/Zhaivra Kelyth Sprite.png",

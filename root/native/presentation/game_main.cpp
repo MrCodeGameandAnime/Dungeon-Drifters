@@ -687,7 +687,7 @@ public:
         return last_visible && in_bounds;
     }
 
-    bool check_title_layout() {
+    bool check_title_layout(const std::string &captures, const std::string &starter) {
         const auto fail=[](const char *why, size_t index) {
             SDL_Log("DD_NATIVE|TITLE_DETAIL|%s|%zu",why,index); return false;
         };
@@ -696,6 +696,13 @@ public:
         const size_t count = shown_["roster"].size();
         for (size_t i = 0; i < count; ++i) {
             if (!smoke_draw()) return fail("draw",i);
+            if (i == 0 && !captures.empty()) {
+                SDL_Surface *surface = SDL_RenderReadPixels(renderer_, nullptr);
+                const std::string path = captures + "/" + starter + "-selection.png";
+                const bool saved = surface && SDL_SavePNG(surface, path.c_str());
+                if (surface) SDL_DestroySurface(surface);
+                if (!saved) return fail("capture",i);
+            }
             const Button *roster_button = nullptr;
             for (size_t a = 0; a < buttons_.size(); ++a) {
                 const auto &button = buttons_[a];
@@ -759,7 +766,7 @@ public:
     }
 
     bool journey(const std::string &starter, const std::string &captures) {
-        if (!check_title_layout()) {
+        if (!check_title_layout(captures, starter)) {
             SDL_Log("DD_NATIVE|TITLE_LAYOUT|FAIL"); return false;
         }
 #ifdef DD_RESOURCE_EXPERIMENT
@@ -1092,48 +1099,68 @@ private:
     void draw_title() {
         const auto &roster = shown_.at("roster");
         if (roster.empty()) return;
-        const auto &person = roster.at(roster_index_);
+        if (choose_drifter_) {
+            draw_drifter_selection(roster);
+            return;
+        }
         const float x = right_ - 620, y = top_ + 58, h = bottom_ - y;
         const float row = control_height(), step = row + 10;
         artwork_.draw("logo", {left_ + 24, top_ + 22, std::min(580.0f, x - left_ - 48), 235});
         native_ui::panel(renderer_, {x, y, 620, h});
-        text_.draw(choose_drifter_ ? "Choose a Drifter" : "Dungeon Drifters",
-                   x + 30, y + 18, .85f, gold);
+        text_.draw("Dungeon Drifters", x + 30, y + 18, .85f, gold);
         if (str(shown_, "profile_status") == "invalid") {
             text_.paragraph("This profile could not be read. Choose another profile; the file was not changed.",
                             x + 30, y + 70, 560, .48f, ivory, 2);
         }
-        if (!choose_drifter_) {
-            const bool valid = str(shown_, "profile_status") != "invalid";
-            int start = add("New Game", {{"local", "choose_drifter"}}, valid,
-                            "This profile could not be read. Select another profile.");
-            int resume = add("Continue", {{"op", "continue"}}, shown_.value("can_continue", false),
-                             "There is no saved journey in this profile.");
-            int options = add("Options", {{"local", "settings"}});
-            button(start, {x + 30, y + 110, 560, row});
-            button(resume, {x + 30, y + 110 + step, 560, row});
-            button(options, {x + 30, y + 110 + 2 * step, 560, row});
-            const float profiles_y = y + 126 + 3 * step;
-            text_.draw("Local profiles", x + 30, profiles_y, .57f, gold);
-            for (int slot = 1; slot <= 3; ++slot) {
-                int index = add("Profile " + std::to_string(slot) + (slot == profile_slot_ ? " *" : ""),
-                                {{"local", "profile"}, {"slot", slot}});
-                button(index, {x + 30 + (slot - 1) * 188.0f, profiles_y + 65, 180, row});
-            }
-            return;
+        const bool valid = str(shown_, "profile_status") != "invalid";
+        int start = add("New Game", {{"local", "choose_drifter"}}, valid,
+                        "This profile could not be read. Select another profile.");
+        int resume = add("Continue", {{"op", "continue"}}, shown_.value("can_continue", false),
+                         "There is no saved journey in this profile.");
+        int options = add("Options", {{"local", "settings"}});
+        button(start, {x + 30, y + 110, 560, row});
+        button(resume, {x + 30, y + 110 + step, 560, row});
+        button(options, {x + 30, y + 110 + 2 * step, 560, row});
+        const float profiles_y = y + 126 + 3 * step;
+        text_.draw("Local profiles", x + 30, profiles_y, .57f, gold);
+        for (int slot = 1; slot <= 3; ++slot) {
+            int index = add("Profile " + std::to_string(slot) + (slot == profile_slot_ ? " *" : ""),
+                            {{"local", "profile"}, {"slot", slot}});
+            button(index, {x + 30 + (slot - 1) * 188.0f, profiles_y + 65, 180, row});
         }
-        text_.draw(str(person, "name") + " / " + str(person, "archetype"), x + 30, y + 82, .59f, ivory);
-        text_.paragraph(str(person, "summary"), x + 30, y + 132, 560, .51f, muted, 5);
-        text_.draw(str(person, "role"), x + 30, y + 268, .48f, gold);
+    }
+    void draw_drifter_selection(const Json &roster) {
+        artwork_.draw("selection", {0, 0, 1920, 1080}, true);
+        fill(renderer_, {0, 0, 1920, 1080}, {20, 19, 13, 65});
+        text_.draw("Choose your Drifter", left_ + 28, top_ + 10, 1.05f, gold);
+        fill(renderer_, {left_ + 28, top_ + 88, right_ - left_ - 56, 2}, native_ui::line);
+        const float gap = 16, margin = 28;
+        const float width = (right_ - left_ - 2 * margin - (roster.size() - 1) * gap) / roster.size();
+        const float y = top_ + 150, height = bottom_ - y - 120;
         for (size_t i = 0; i < roster.size(); ++i) {
+            const float x = left_ + margin + i * (width + gap);
             int index = add(str(roster[i], "name"), {{"local", "roster"}, {"index", i}});
-            button(index, {x + 30 + float(i % 2) * 283, y + 330 + float(i / 2) * step, 273, row});
+            const bool focused = selected_ == index || roster_index_ == i;
+            fill(renderer_, {x, y, width, height}, {26, 25, 19, 175});
+            fill(renderer_, {x, y, width, focused ? 3.0f : 1.0f},
+                 focused ? native_ui::accent : native_ui::line);
+            fill(renderer_, {x, y + height - 1, width, 1}, native_ui::line);
+            fill(renderer_, {x, y, 1, height}, native_ui::line);
+            fill(renderer_, {x + width - 1, y, 1, height}, native_ui::line);
+            artwork_.draw(str(roster[i], "id"), {x + 12, y + 15, width - 24, height - 245});
+            const float text_y = y + height - 222;
+            text_.paragraph(str(roster[i], "name"), x + 16, text_y, width - 32, .75f, gold, 1);
+            text_.paragraph(str(roster[i], "archetype") + " | " + str(roster[i], "role"),
+                            x + 16, text_y + 57, width - 32, .49f, ivory, 2);
+            text_.paragraph(str(roster[i], "summary"), x + 16, text_y + 125,
+                            width - 32, .46f, muted, 2);
+            buttons_.push_back({{x, y, width, height}, index});
         }
-        const float actions_y = y + 330 + float((roster.size() + 1) / 2) * step;
-        int start = add("Begin Approach", {{"op", "start"}, {"drifter_id", str(person, "id")}});
+        int start = add("Begin Approach", {{"op", "start"}, {"drifter_id", str(roster.at(roster_index_), "id")}});
         int cancel = add("Back", {{"local", "cancel_selection"}});
-        button(start, {x + 30, actions_y, 560, row});
-        button(cancel, {x + 30, actions_y + step, 560, row});
+        const float row = control_height(), actions_y = bottom_ - row - 8;
+        button(cancel, {left_ + margin, actions_y, 280, row});
+        button(start, {right_ - margin - 380, actions_y, 380, row});
     }
     void draw_confirm_new() {
         const float row = control_height(), height = 214 + 2 * row;
