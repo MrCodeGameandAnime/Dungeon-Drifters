@@ -1255,7 +1255,8 @@ private:
                 add(str(target, "display_name"), {{"op", "command"}, {"command", {
                     {"kind", "character_target"}, {"drifter_id", str(target, "drifter_id")}}}});
             for (const auto &item : equipment["instances"])
-                add(str(item, "display_name") + " / " + readable(str(item, "slot_id")),
+                add((str(item, "instance_id") == str(equipment, "selected_instance_id") ? "[Selected] " : "") +
+                    str(item, "display_name") + " / " + readable(str(item, "slot_id")),
                     {{"op", "command"}, {"command", {{"kind", "equipment_instance"},
                     {"instance_id", str(item, "instance_id")}}}});
             for (const auto &action : equipment["actions"]) {
@@ -1279,7 +1280,8 @@ private:
         if (screen == "items" && view.contains("inventory") && view["inventory"].is_object()) {
             const auto &inventory = view["inventory"];
             if (inventory.contains("items")) for (const auto &item : inventory["items"])
-                add(str(item, "display_name") + " x" + std::to_string(number(item, "quantity")),
+                add((str(item, "selection_key") == str(inventory, "selected_item_key") ? "[Selected] " : "") +
+                    str(item, "display_name") + " x" + std::to_string(number(item, "quantity")),
                     {{"op", "command"}, {"command", {{"kind", "overworld_item"},
                      {"selection_key", str(item, "selection_key")}}}});
         }
@@ -1332,7 +1334,41 @@ private:
             text_.draw("Shared inventory", x, y, .68f, gold);
             if (view["inventory"].is_object() && view["inventory"].value("items", Json::array()).empty())
                 text_.draw("No items carried.", x, y + 64, .55f, ivory);
-            else text_.paragraph("Select an item to inspect it.", x, y + 64, 800, .55f, muted, 2);
+            else {
+                const auto &inventory = view["inventory"];
+                const auto selected = str(inventory, "selected_item_key");
+                bool found = false;
+                if (inventory.contains("items")) for (const auto &item : inventory["items"]) {
+                    if (str(item, "selection_key") != selected) continue;
+                    text_.draw(str(item, "display_name"), x, y + 70, .72f, gold);
+                    text_.draw("Quantity: " + std::to_string(number(item, "quantity")) + " | " +
+                               str(item, "location_label"), x, y + 132, .52f, ivory);
+                    text_.paragraph(str(item, "description"), x, y + 192, 800, .56f, ivory, 6);
+                    found = true; break;
+                }
+                if (!found) text_.paragraph("Select an item to inspect it.", x, y + 64, 800, .55f, muted, 2);
+            }
+        } else if (screen == "equipment" && view.contains("equipment") && view["equipment"].is_object()) {
+            const auto &equipment = view["equipment"];
+            bool found = false;
+            if (equipment.contains("instances")) for (const auto &item : equipment["instances"]) {
+                if (str(item, "instance_id") != str(equipment, "selected_instance_id")) continue;
+                text_.draw(str(item, "display_name"), x, y, .72f, gold);
+                const auto owner = str(item, "equipped_by_name");
+                text_.paragraph(readable(str(item, "slot_id")) +
+                    (item.value("secured", false) ? " | Secured" : " | Unsecured") +
+                    (owner.empty() ? " | Not equipped" : " | Equipped by " + owner),
+                    x, y + 62, 800, .52f, ivory, 2);
+                float line = y + 145;
+                for (const char *field : {"stat_summary", "modifier_summary"})
+                    if (item.contains(field)) for (const auto &value : item[field]) {
+                        if (!value.is_string() || line > bottom_ - 55) continue;
+                        text_.paragraph(value.get<std::string>(), x, line, 800, .52f, ivory, 2);
+                        line += 55;
+                    }
+                found = true; break;
+            }
+            if (!found) text_.paragraph("Select equipment to inspect it.", x, y, 800, .55f, muted, 2);
         } else if (screen == "item_inspect" && view.contains("inventory") && view["inventory"].is_object()) {
             const auto &item = view["inventory"]["inspected_item"];
             if (item.is_object()) {
@@ -1382,8 +1418,7 @@ private:
         };
         if (battle_stage_ == 0) {
             for (const std::string context : {"move", "defend", "heal", "items", "super"}) {
-                if (context == "super" && (!combat.contains("super_meter") ||
-                    !combat.at("super_meter").value("activation_offered", false))) continue;
+                if (context == "super" && !combat.value("super_activation_offered", false)) continue;
                 const Json *first = nullptr;
                 bool available = false;
                 for (const auto &offer : offers) if (battle_offer_matches(offer, context)) {
@@ -1554,6 +1589,28 @@ private:
         text_.draw(heading, x + 20, y + 8, .73f, gold);
         const int rows = list_rows_for(top_, bottom_);
         int count = int(entries_.size()) - 1;
+        if (restore_selection_ && shown_.contains("view") && shown_["view"].is_object()) {
+            const auto &view = shown_["view"];
+            const auto screen = str(view, "screen");
+            const char *kind = screen == "items" ? "overworld_item" :
+                               screen == "equipment" ? "equipment_instance" : "";
+            const std::string id = screen == "items" && view.contains("inventory")
+                ? str(view["inventory"], "selected_item_key")
+                : screen == "equipment" && view.contains("equipment")
+                    ? str(view["equipment"], "selected_instance_id") : "";
+            if (*kind && !id.empty()) for (int i = 1; i <= count; ++i) {
+                const auto &entry = entries_[i].command;
+                if (!entry.contains("command")) continue;
+                const auto &command = entry["command"];
+                if (str(command, "kind") == kind &&
+                    str(command, screen == "items" ? "selection_key" : "instance_id") == id) {
+                    selected_ = i;
+                    scroll_ = std::max(0, i - rows);
+                    break;
+                }
+            }
+            restore_selection_ = false;
+        }
         scroll_ = std::clamp(scroll_, 0, std::max(0, count - rows));
         for (int row = 0; row < rows && row + scroll_ < count; ++row)
             button(1 + row + scroll_, {x + 18, y + 67 + row * (control_height() + 8), 544, control_height()});
@@ -1580,6 +1637,7 @@ private:
         Json previous = shown_;
         state_ = response; shown_ = response;
         selected_ = 1; scroll_ = 0; notice_.clear(); steps_.clear(); step_ = 0;
+        restore_selection_ = true;
         context_open_ = true;
         skill_slot_ = -1; battle_stage_ = 0; battle_context_.clear(); battle_target_.clear();
         battle_results_ = false;
@@ -1857,6 +1915,7 @@ private:
     float finger_y_ = 0, finger_start_y_ = 0, finger_scroll_ = 0;
     bool finger_drag_ = false;
     size_t roster_index_ = 0, step_ = 0;
+    bool restore_selection_ = false;
     int selected_ = 1, scroll_ = 0, profile_slot_ = 1, return_focus_ = 1, return_scroll_ = 0;
     uint64_t epoch_ = 0, playback_start_ = 0, paused_at_ = 0;
     float left_ = 22, top_ = 16, right_ = 1898, bottom_ = 1060;

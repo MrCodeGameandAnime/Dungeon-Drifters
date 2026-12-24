@@ -12,6 +12,8 @@ class PackagedProvenanceTests(unittest.TestCase):
         values = {"CMAKE_BUILD_TYPE": "Release", "DD_PRESENTATION_PROOF": "ON",
                   "DD_RESOURCE_EXPERIMENT": "OFF"}
         check_configuration("shared", values)
+        check_configuration("shared", dict(values, DD_PRESENTATION_PROOF="TRUE",
+                                           DD_RESOURCE_EXPERIMENT="FALSE"))
         with self.assertRaises(ValueError):
             check_configuration("deadline", values)
         with self.assertRaises(ValueError):

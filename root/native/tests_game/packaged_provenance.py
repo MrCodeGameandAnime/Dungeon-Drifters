@@ -60,7 +60,15 @@ def check_configuration(variant, values):
     if variant not in CONFIGURATIONS:
         raise ValueError("unknown variant")
     expected = CONFIGURATIONS[variant]
-    actual = (values.get("DD_PRESENTATION_PROOF"), values.get("DD_RESOURCE_EXPERIMENT"))
+    def cmake_boolean(value):
+        if value in ("ON", "TRUE", "1", "YES", "Y"):
+            return "ON"
+        if value in ("OFF", "FALSE", "0", "NO", "N"):
+            return "OFF"
+        return None
+
+    actual = tuple(cmake_boolean(values.get(key)) for key in
+                   ("DD_PRESENTATION_PROOF", "DD_RESOURCE_EXPERIMENT"))
     if values.get("CMAKE_BUILD_TYPE") != "Release" or actual != expected:
         raise ValueError("build cache does not match the requested Release variant")
 
