@@ -527,6 +527,12 @@ std::string SceneRenderer::target_at(float x, float y) const {
     return "";
 }
 
+#if defined(DD_AUTHORED_PRESENTATION) && defined(DD_GAME_SMOKE)
+bool SceneRenderer::has_explorer() const {
+    return proof_ && proof_->actor("explorer");
+}
+#endif
+
 std::string SceneRenderer::scene_for(const Json &view, const Json &combat) const {
     const Json &context = combat.is_object() ? combat : view;
     if (string_or(context, "route_id") != "surface") return "";

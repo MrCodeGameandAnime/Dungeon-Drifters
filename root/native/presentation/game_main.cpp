@@ -226,6 +226,11 @@ public:
         }
     }
 
+#ifdef DD_AUTHORED_PRESENTATION
+    static std::string scene_preview(const std::string &scene, const Json &combat, const std::string &preview) {
+        return scene == "dungeon-entrance" && !combat.is_object() ? "" : preview;
+    }
+#endif
     void draw(uint64_t test_now = 0) {
         uint64_t now = test_now ? test_now : (suspended_ ? paused_at_ : SDL_GetTicks());
 #ifdef DD_RESOURCE_EXPERIMENT
@@ -259,6 +264,9 @@ public:
             preview = str(shown_["roster"][std::min<size_t>(roster_index_, shown_["roster"].size()-1)], "id");
         else preview = str(view, "lead_drifter_id");
         std::string scene = title ? "woodland-road" : scenes_.scene_for(view, combat);
+#ifdef DD_AUTHORED_PRESENTATION
+        preview = scene_preview(scene, combat, preview);
+#endif
 #ifdef DD_RESOURCE_EXPERIMENT
         // There is no authored actor before the title roster has loaded.
         if (title && preview.empty()) scene.clear();
@@ -825,18 +833,28 @@ public:
         if (!smoke_draw()) return false;
         const std::string origin_scene = scenes_.scene_for(shown_.at("view"), Json());
         if (origin_scene.empty()) return false;
+        const auto actor = [&](const Json &view, const std::string &scene) {
+            return scene_preview(scene, Json(), str(view, "lead_drifter_id"));
+        };
+        const std::string origin_actor = actor(shown_.at("view"), origin_scene);
+        if ((screen == "hub" && (origin_scene != "dungeon-entrance" || !origin_actor.empty())) ||
+            (screen == "main" && origin_actor.empty()) || scenes_.has_explorer() != !origin_actor.empty()) return false;
         for (const std::string action : {"map", "character", "items"}) {
             const int index = find_action(action);
             if (index < 1 || !entries_[index].enabled || !click_entry(index) ||
                 !smoke_draw() || !at_screen(action) || !capture(action)) return false;
             if (action == "map") {
-                if (scenes_.scene_for(shown_.at("view"), Json()) != origin_scene) return false;
+                if (scenes_.scene_for(shown_.at("view"), Json()) != origin_scene ||
+                    actor(shown_.at("view"), origin_scene) != origin_actor ||
+                    scenes_.has_explorer() != !origin_actor.empty()) return false;
                 const int inspect = find_action("inspect");
                 if (inspect < 1) return false;
                 if (entries_[inspect].enabled) {
                     if (!click_entry(inspect) || !smoke_draw() || !at_screen("map_inspect") ||
                         !capture("map-inspect")) return false;
-                    if (scenes_.scene_for(shown_.at("view"), Json()) != origin_scene) return false;
+                    if (scenes_.scene_for(shown_.at("view"), Json()) != origin_scene ||
+                        actor(shown_.at("view"), origin_scene) != origin_actor ||
+                        scenes_.has_explorer() != !origin_actor.empty()) return false;
                     escape();
                     if (!smoke_draw() || !at_screen("map")) return false;
                 } else {

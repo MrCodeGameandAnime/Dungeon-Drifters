@@ -71,6 +71,7 @@ bool PortableScene::load(const std::string &path, const Json *catalog) {
 
 PortableScene::Json PortableScene::roster(const Json &combat, const std::string &preview) const {
     if (combat.is_object() && combat.contains("combatants")) return combat.at("combatants");
+    if (preview.empty()) return Json::array();
     return Json::array({{{"instance_id", "explorer"}, {"content_id", preview},
                           {"side", "drifter"}, {"alive", true}}});
 }
@@ -115,6 +116,7 @@ bool PortableScene::idle(const std::string &scene, const Json &combat, const std
     if (playing_) return true;
     if (plan_ && scene_ == scene) {
         if (combat.is_object() && combat.contains("combatants") && actors_ == combat.at("combatants")) return true;
+        if (!combat.is_object() && preview.empty() && actors_.is_array() && actors_.empty()) return true;
         if (!combat.is_object() && actors_.is_array() && actors_.size() == 1 &&
             actors_.at(0).at("content_id") == preview) return true;
     }

@@ -35,6 +35,9 @@ public:
     bool draw(const std::string &scene, const Json &combat, const std::string &preview,
               uint64_t time_ms, const Json *event, uint64_t event_ms, const std::string &target = "");
     std::string target_at(float x, float y) const;
+#if defined(DD_AUTHORED_PRESENTATION) && defined(DD_GAME_SMOKE)
+    bool has_explorer() const;
+#endif
 #ifdef DD_PRESENTATION_PROOF
     bool begin_proof(const std::string &scene, const Json &combat, const std::string &preview, const Json &events);
     uint32_t proof_duration() const;
