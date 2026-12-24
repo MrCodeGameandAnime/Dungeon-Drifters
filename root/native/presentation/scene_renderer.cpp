@@ -536,7 +536,13 @@ std::string SceneRenderer::scene_for(const Json &view, const Json &combat) const
     const auto &locations = catalog_.at("routeLocationScenes");
     if (!locations.contains(node)) return "";
     const auto &location = locations.at(node);
-    if (location.contains("screen") && location["screen"] != view.value("screen", "")) return "";
+    const auto screen = view.value("screen", "");
+    bool hub_map_overlay = false;
+#ifdef DD_AUTHORED_PRESENTATION
+    hub_map_overlay = location.value("screen", "") == "hub" &&
+        (screen == "map" || screen == "map_inspect");
+#endif
+    if (location.contains("screen") && location["screen"] != screen && !hub_map_overlay) return "";
     return string_or(location, "scene");
 }
 

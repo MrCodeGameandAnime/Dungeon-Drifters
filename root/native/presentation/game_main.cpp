@@ -823,16 +823,20 @@ public:
             return capture_ui(captures.empty() ? "" : captures + "/" + starter + "-" + screen + "-" + name + ".png");
         };
         if (!smoke_draw()) return false;
+        const std::string origin_scene = scenes_.scene_for(shown_.at("view"), Json());
+        if (origin_scene.empty()) return false;
         for (const std::string action : {"map", "character", "items"}) {
             const int index = find_action(action);
             if (index < 1 || !entries_[index].enabled || !click_entry(index) ||
                 !smoke_draw() || !at_screen(action) || !capture(action)) return false;
             if (action == "map") {
+                if (scenes_.scene_for(shown_.at("view"), Json()) != origin_scene) return false;
                 const int inspect = find_action("inspect");
                 if (inspect < 1) return false;
                 if (entries_[inspect].enabled) {
                     if (!click_entry(inspect) || !smoke_draw() || !at_screen("map_inspect") ||
                         !capture("map-inspect")) return false;
+                    if (scenes_.scene_for(shown_.at("view"), Json()) != origin_scene) return false;
                     escape();
                     if (!smoke_draw() || !at_screen("map")) return false;
                 } else {
@@ -885,6 +889,21 @@ public:
             const auto &combat = shown_.at("combat");
             ok = battle_fact_state(combat, str(combat, "actor_instance_id")) &&
                  battle_fact_state(combat, battle_target_) && battle_stage_ == 2;
+            Json sample = {{"health_current", 17}, {"health_maximum", 20}, {"mana_maximum", 0},
+                {"super_maximum", 0}, {"statuses", Json::array({"frozen"})},
+                {"effects", Json::array({{{"kind", "heal_cooldown"}, {"value", 3}},
+                                         {{"kind", "turbulence"}, {"value", 0}}})}};
+            std::string facts;
+            for (const auto &line : battle_fact_lines(sample, 10000)) facts += line + " ";
+            ok = ok && facts.find("HP 17/20") != std::string::npos &&
+                facts.find("Frozen") != std::string::npos && facts.find("Heal Cooldown 3") != std::string::npos &&
+                facts.find("Turbulence") != std::string::npos && facts.find("MP ") == std::string::npos &&
+                facts.find("Super ") == std::string::npos;
+            sample["mana_current"] = 2; sample["mana_maximum"] = 5;
+            sample["super_current"] = 4; sample["super_maximum"] = 100;
+            facts.clear();
+            for (const auto &line : battle_fact_lines(sample, 10000)) facts += line + " ";
+            ok = ok && facts.find("MP 2/5") != std::string::npos && facts.find("Super 4/100") != std::string::npos;
             const float rail_y = bottom_ - (2 * (control_height() + 8) + 8);
             const float facts_x = right_ - battle_facts_width();
             for (const auto &button : buttons_) if (button.rect.y >= rail_y)
@@ -2083,21 +2102,62 @@ private:
         return nullptr;
     }
     float battle_facts_width() const { return std::min(490.0f, (right_ - left_) * .29f); }
-    void draw_battle_facts(const Json &combat, float x, float y, float width, float height) {
-        fill(renderer_, {x, y + 8, 2, height - 16}, gold);
-        auto fact = [&](const std::string &heading, const std::string &id, float row_y) {
-            const Json *member = battle_fact_state(combat, id);
-            const std::string label = member ? combat_name(combat, id) : "No target";
-            text_.paragraph(heading + "  |  " + label, x + 16, row_y, width - 28, .52f, gold, 1);
-            if (!member) return;
-            const std::string resources = "HP " + std::to_string(number(*member, "health_current")) + "/" +
-                std::to_string(number(*member, "health_maximum")) + "   MP " +
-                std::to_string(number(*member, "mana_current")) + "/" +
-                std::to_string(number(*member, "mana_maximum"));
-            text_.paragraph(resources, x + 16, row_y + 30, width - 28, .46f, ivory, 1);
+    std::vector<std::string> battle_fact_lines(const Json &member, float width) const {
+        std::string resources, effects;
+        auto append = [](std::string &list, const std::string &value) {
+            if (value.empty()) return;
+            if (!list.empty()) list += "  |  ";
+            list += value;
         };
-        fact("Active", str(combat, "actor_instance_id"), y + 4);
-        fact("Target", battle_target_, y + height / 2 + 4);
+        for (const auto &metric : {std::pair{"health", "HP"}, std::pair{"mana", "MP"},
+                                   std::pair{"super", "Super"}}) {
+            const std::string maximum = std::string(metric.first) + "_maximum";
+            const std::string current = std::string(metric.first) + "_current";
+            const int max = number(member, maximum.c_str());
+            if (max > 0) append(resources, std::string(metric.second) + " " +
+                std::to_string(number(member, current.c_str())) + "/" + std::to_string(max));
+        }
+        if (member.contains("statuses") && member["statuses"].is_array())
+            for (const auto &status : member["statuses"])
+                if (status.is_string()) append(effects, readable(status.get<std::string>()));
+        if (member.contains("effects") && member["effects"].is_array())
+            for (const auto &effect : member["effects"]) {
+                auto label = readable(str(effect, "kind"));
+                const int value = number(effect, "value");
+                if (!label.empty() && value) label += " " + std::to_string(value);
+                append(effects, label);
+            }
+        auto lines = feedback_lines(resources, width, .46f);
+        auto effect_lines = feedback_lines(effects, width, .46f);
+        lines.insert(lines.end(), effect_lines.begin(), effect_lines.end());
+        return lines;
+    }
+    void draw_battle_facts(const Json &combat, float x, float y, float width, float height) {
+        struct Fact { std::string heading; std::vector<std::string> lines; };
+        std::array<Fact, 2> facts;
+        size_t line_count = 0, index = 0;
+        for (const auto &id : {str(combat, "actor_instance_id"), battle_target_}) {
+            const Json *member = battle_fact_state(combat, id);
+            auto &fact = facts[index];
+            fact.heading = std::string(index++ ? "Target" : "Active") + "  |  " +
+                (member ? combat_name(combat, id) : "No target");
+            if (member) fact.lines = battle_fact_lines(*member, width - 28);
+            line_count += fact.lines.size();
+        }
+        const float bottom = y + height;
+        const float panel_top = std::max(top_ + 140, bottom - std::max(height, 90 + float(line_count) * 27));
+        const float step = std::min(27.0f, (bottom - panel_top - 90) / float(std::max<size_t>(1, line_count)));
+        native_ui::panel(renderer_, {x, panel_top, width, bottom - panel_top});
+        float row_y = panel_top + 8;
+        for (const auto &fact : facts) {
+            text_.paragraph(fact.heading, x + 16, row_y, width - 28, .52f, gold, 1);
+            row_y += 32;
+            for (const auto &line : fact.lines) {
+                text_.draw(line, x + 16, row_y, .46f * step / 27, ivory);
+                row_y += step;
+            }
+            row_y += 8;
+        }
     }
 #endif
     int combat_rail_slots() const {
