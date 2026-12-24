@@ -693,7 +693,7 @@ bool SceneRenderer::draw(const std::string &scene, const Json &combat, const std
             for (size_t i = 0; i < members.size() && i < positions.size(); ++i) {
                 const auto &m = members[i];
                 actors.push_back({m.at("instance_id"), m.at("content_id"), side,
-                                  positions[i], m.at("alive")});
+                                  {positions[i].first, positions[i].second}, m.at("alive")});
             }
         }
     } else if (!preview.empty()) {
