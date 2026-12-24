@@ -819,6 +819,18 @@ public:
         choice = ok ? find("battle_target", "", nullptr) : -1;
         if (choice > 0) { run_entry(choice); ok = smoke_draw() && smoke_draw() && capture("battle-moves"); }
         else ok = false;
+#ifdef DD_AUTHORED_PRESENTATION
+        if (ok) {
+            const auto &combat = shown_.at("combat");
+            ok = battle_fact_state(combat, str(combat, "actor_instance_id")) &&
+                 battle_fact_state(combat, battle_target_) && battle_stage_ == 2;
+            const float rail_y = bottom_ - (2 * (control_height() + 8) + 8);
+            const float facts_x = right_ - battle_facts_width();
+            for (const auto &button : buttons_) if (button.rect.y >= rail_y)
+                ok = ok && button.rect.x + button.rect.w <= facts_x - 7.9f;
+            SDL_Log("DD_NATIVE|BATTLE_FACTS|%s", ok ? "PASS" : "FAIL");
+        }
+#endif
 #ifndef DD_PRESENTATION_PROOF
         // The solo enemy uses the same full-scene anchor as the web projection.
         ok = ok && !battle_target_.empty() && scenes_.target_at(1340, 729) == battle_target_;
@@ -1912,26 +1924,72 @@ private:
         if (!feedback_events_.empty() && battle_stage_ == 0)
             add("Action details", {{"local", "feedback_open"}});
 #endif
-        draw_combat_rail();
+        draw_combat_rail(combat);
     }
-    int combat_rail_slots() const { return 8; }
-    void draw_combat_rail() {
+#ifdef DD_AUTHORED_PRESENTATION
+    const Json *battle_fact_state(const Json &combat, const std::string &id) const {
+        if (id.empty() || !combat.contains("combatant_states")) return nullptr;
+        for (const auto &member : combat.at("combatant_states"))
+            if (str(member, "instance_id") == id) return &member;
+        return nullptr;
+    }
+    float battle_facts_width() const { return std::min(490.0f, (right_ - left_) * .29f); }
+    void draw_battle_facts(const Json &combat, float x, float y, float width, float height) {
+        fill(renderer_, {x, y + 8, 2, height - 16}, gold);
+        auto fact = [&](const std::string &heading, const std::string &id, float row_y) {
+            const Json *member = battle_fact_state(combat, id);
+            const std::string label = member ? combat_name(combat, id) : "No target";
+            text_.paragraph(heading + "  |  " + label, x + 16, row_y, width - 28, .52f, gold, 1);
+            if (!member) return;
+            const std::string resources = "HP " + std::to_string(number(*member, "health_current")) + "/" +
+                std::to_string(number(*member, "health_maximum")) + "   MP " +
+                std::to_string(number(*member, "mana_current")) + "/" +
+                std::to_string(number(*member, "mana_maximum"));
+            text_.paragraph(resources, x + 16, row_y + 30, width - 28, .46f, ivory, 1);
+        };
+        fact("Active", str(combat, "actor_instance_id"), y + 4);
+        fact("Target", battle_target_, y + height / 2 + 4);
+    }
+#endif
+    int combat_rail_slots() const {
+#ifdef DD_AUTHORED_PRESENTATION
+        if (battle_stage_ == 2) return 6;
+#endif
+        return 8;
+    }
+    void draw_combat_rail(const Json &combat) {
         const int count = int(entries_.size()) - 1;
         if (count <= 0) return;
         const int slots = combat_rail_slots();
         scroll_ = std::clamp(scroll_, 0, std::max(0, count - slots));
         const float row_height = control_height();
         const float rail_height = 2 * (row_height + 8) + 8;
-        const float y = bottom_ - rail_height, gap = 8, width = (right_ - left_ - 3 * gap) / 4;
+        const float y = bottom_ - rail_height, gap = 8;
+        int columns = 4;
+        float controls_width = right_ - left_;
+#ifdef DD_AUTHORED_PRESENTATION
+        if (battle_stage_ == 2) {
+            const float facts_width = battle_facts_width();
+            controls_width -= facts_width + 8;
+            columns = 3;
+        }
+#else
+        (void)combat;
+#endif
+        const float width = (controls_width - (columns - 1) * gap) / columns;
         native_ui::panel(renderer_, {left_, y - 40, right_ - left_, rail_height + 40});
+#ifdef DD_AUTHORED_PRESENTATION
+        if (battle_stage_ == 2)
+            draw_battle_facts(combat, right_ - battle_facts_width(), y, battle_facts_width(), rail_height);
+#endif
         const std::string range = count > slots ? "  |  " + std::to_string(scroll_ + 1) + "-" +
             std::to_string(std::min(count, scroll_ + slots)) + " / " + std::to_string(count) : "";
         const std::string heading = battle_stage_ == 1 ? "Choose a target" :
             battle_stage_ == 2 ? "Choose an ability" : "Battle commands";
         text_.draw(heading + range, left_ + 12, y - 35, .60f, gold);
         for (int i = 0; i < slots && i + scroll_ < count; ++i) {
-            button(1 + scroll_ + i, {left_ + (i % 4) * (width + gap),
-                   y + (i / 4) * (row_height + 8), width, row_height});
+            button(1 + scroll_ + i, {left_ + (i % columns) * (width + gap),
+                   y + (i / columns) * (row_height + 8), width, row_height});
         }
         if (count > slots) draw_paging(y - 40, scroll_, count, slots);
     }
