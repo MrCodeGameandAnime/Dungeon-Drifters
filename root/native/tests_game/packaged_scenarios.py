@@ -25,7 +25,7 @@ def stable_profile(encoded):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--encounter", choices=ENCOUNTERS, required=True)
-    parser.add_argument("--variant", choices=("original", "shared", "deadline"), required=True)
+    parser.add_argument("--variant", choices=("original", "shared", "deadline", "authored"), required=True)
     parser.add_argument("--output", type=Path, required=True, help="new directory")
     args = parser.parse_args()
     node = ENCOUNTERS[args.encounter]
@@ -42,6 +42,16 @@ def main():
                         {"name": "first-combat-offer", "click": first_offer,
                          "wait_ms": 12000, "duration_ms": 3000,
                          "region": [.12, .20, .78, .76]}]}
+    if args.variant == "authored":
+        # The product selects a target before an ability; only the latter starts playback.
+        spec["actions"][-1]["name"] = "attack-context"
+        spec["actions"][-1]["region"] = [0, .78, 1, 1]
+        spec["actions"].extend([
+            {"name": "select-target", "click": first_offer, "wait_ms": 500, "duration_ms": 1000,
+             "region": [0, .78, 1, 1]},
+            {"name": "select-ability", "click": first_offer, "wait_ms": 500, "duration_ms": 3500,
+             "region": [.12, .20, .78, .76]},
+        ])
     (args.output / "scenario.json").write_text(json.dumps(spec, indent=2), encoding="utf-8")
     print(args.output.resolve())
 

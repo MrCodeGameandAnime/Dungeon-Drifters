@@ -79,8 +79,20 @@ bool SceneRenderer::load() {
     if (skip_proof_) return catalog_.contains("scenes") && catalog_.contains("clips");
 #endif
     auto proof = std::make_unique<PortableScene>();
-    if (proof->load(root_ + "/../presentation-proof/bundle.json")) proof_ = std::move(proof);
-    else SDL_Log("Portable presentation unavailable (%s); retaining the existing renderer.",dd_error());
+#ifdef DD_AUTHORED_PRESENTATION
+    const bool loaded = proof->load(root_ + "/../presentation-proof/bundle.json", &catalog_);
+#else
+    const bool loaded = proof->load(root_ + "/../presentation-proof/bundle.json");
+#endif
+    if (loaded) proof_ = std::move(proof);
+    else SDL_Log("Portable presentation unavailable (%s).",dd_error());
+#ifdef DD_AUTHORED_PRESENTATION
+    if (!proof_) {
+        SDL_Log("DD_NATIVE|PRESENTATION|FAILED|authored bundle unavailable");
+        return false;
+    }
+    SDL_Log("DD_NATIVE|PRESENTATION|authored|resource=off");
+#endif
 #ifdef DD_RESOURCE_EXPERIMENT
     const char *mode=SDL_getenv("DD_RESOURCE_POLICY");
     if (!mode || !*mode) mode="deadline"; // Only the explicit experiment build enables this path.
@@ -325,9 +337,12 @@ bool SceneRenderer::begin_proof(const std::string &scene, const Json &combat, co
     return true;
 }
 uint32_t SceneRenderer::proof_duration() const { return proof_ ? proof_->duration() : 0; }
-void SceneRenderer::advance_proof(uint32_t ms, bool silent) {
+uint32_t SceneRenderer::proof_boundary(uint32_t ms) const { return proof_ ? proof_->next_boundary(ms) : 0; }
+void SceneRenderer::advance_proof(uint32_t ms, bool silent, std::vector<std::string> *events) {
     if (proof_) {
         const int count = proof_->advance(ms, silent);
+        if (!silent && events && count > 0)
+            for (int i=0;i<count;++i) if (const char *name=proof_->cue_name(i)) events->emplace_back(name);
 #ifdef DD_GAME_SMOKE
         if (!silent && count > 0) {
             proof_cues_ += count;
@@ -664,6 +679,10 @@ bool SceneRenderer::draw(const std::string &scene, const Json &combat, const std
         // A lost renderer must not switch choreography halfway through a batch.
         if (proof_->playing()) return false;
     }
+#ifdef DD_AUTHORED_PRESENTATION
+    // A supported scene must never silently substitute legacy choreography.
+    return false;
+#endif
 #endif
     markers_.clear();
     const auto &scenery = catalog_.at("scenes").at(scene);

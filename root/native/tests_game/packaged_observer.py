@@ -560,7 +560,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--profile", type=Path)
     parser.add_argument("--provenance", type=Path, required=True)
-    parser.add_argument("--variant", choices=("original", "shared", "deadline"), required=True)
+    parser.add_argument("--variant", choices=("original", "shared", "deadline", "authored"), required=True)
     parser.add_argument("--allow-focus", action="store_true",
                         help="allow focusing the new game window and sending the scenario inputs")
     parser.add_argument("--manual-focus", action="store_true",

@@ -11,7 +11,9 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
 from build_presentation import (  # noqa: E402
-    compile_bundle, encode, load_catalog, png_dimensions, source_file,
+    catalog_digest, compile_bundle, encode, load_catalog, png_dimensions, projection_digest,
+    resolved_catalog_digest, scene_digest, source_file,
+    validate_product_bundle,
 )
 
 
@@ -63,6 +65,35 @@ class PresentationCompilerTests(unittest.TestCase):
         self.assertIn("battle-standard", maps["native"])
         self.assertEqual({layer["place"] for layer in bundle["actions"][
             "enemy_goblin_lord_move_black_banner_flame"]["layers"]}, {"standard"})
+
+        catalog = copy.deepcopy(self.catalog)
+        catalog["scenes"].pop("hub-portal")
+        catalog["clips"] = {key: catalog["clips"][key] for key in bundle["clips"]}
+        catalog.update(formations=bundle["formations"], boss_formation=bundle["boss_formation"],
+                       catalog_sha256=catalog_digest(), projection_sha256=projection_digest())
+        bundle.update(scope="approach", catalog_sha256=catalog_digest(), projection_sha256=projection_digest(),
+                      scene_sha256=scene_digest(), resolved_catalog_sha256=resolved_catalog_digest())
+        def sign(value):
+            value.pop("digest", None)
+            value["digest"] = hashlib.sha256(encode(value)).hexdigest()
+        sign(bundle)
+        validate_product_bundle(bundle, catalog)
+        for field in ("scope", "catalog_sha256", "projection_sha256", "formations", "boss_formation",
+                      "actors", "actions", "scenes", "footprints", "clips"):
+            with self.subTest(field=field):
+                altered = copy.deepcopy(bundle)
+                altered.pop(field)
+                sign(altered)
+                with self.assertRaises(ValueError):
+                    validate_product_bundle(altered, catalog)
+        altered = copy.deepcopy(bundle)
+        altered["clips"][next(iter(altered["clips"]))]["ends"][0] += 1
+        sign(altered)
+        with self.assertRaises(ValueError):
+            validate_product_bundle(altered, catalog)
+        bundle["digest"] = "invalid"
+        with self.assertRaisesRegex(ValueError, "digest"):
+            validate_product_bundle(bundle, catalog)
 
     def test_one_authored_edit_changes_the_shared_bundle(self):
         baseline, maps, _ = self.compile()

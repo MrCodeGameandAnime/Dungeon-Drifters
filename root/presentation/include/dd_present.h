@@ -35,6 +35,8 @@ const char *dd_error(void);
 const char *dd_clip_name(const DD_Bundle *bundle, uint32_t clip);
 const char *dd_name(const DD_Plan *plan, uint32_t id);
 uint32_t dd_duration(const DD_Plan *plan);
+/* Next authored stage boundary strictly after beat_ms, or duration at the end. */
+uint32_t dd_next_boundary(const DD_Plan *plan, uint32_t beat_ms);
 /* Conservative set of clip IDs this plan may emit, sorted and unique. */
 int32_t dd_required_clips(const DD_Plan *plan, uint32_t *output, uint32_t capacity, uint32_t *required);
 /* Same sorted union; conditional clips may be admitted earlier than needed. */

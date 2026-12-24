@@ -8,8 +8,8 @@ import {chromium} from "playwright";
 
 const [siteArg, outputArg, revision, mode] = process.argv.slice(2);
 if (!siteArg || !outputArg || !revision || !/^[a-f0-9]{40}$/.test(revision) ||
-    !["--record", "--verify"].includes(mode)) {
-  throw new Error("Usage: node presentation_reference.mjs <built-site> <fixture.json> <source-sha> --record|--verify");
+    !["--record", "--verify", "--catalog", "--frames"].includes(mode)) {
+  throw new Error("Usage: node presentation_reference.mjs <built-site> <fixture.json> <source-sha> --record|--verify|--catalog|--frames");
 }
 const site = path.resolve(siteArg);
 const output = path.resolve(outputArg);
@@ -147,6 +147,10 @@ async function liveCase(id, move) {
 async function replay(input, sceneSource) {
   const page = await browser.newPage({viewport:{width:1920,height:1080}});
   try {
+    const frameDir = mode === "--frames" ? process.env.DD_PRESENTATION_FRAME_DIR : null;
+    if (frameDir) await page.exposeFunction("__captureProof", async time => {
+      await page.screenshot({path:path.join(frameDir, `${input.name}-${time}.png`)});
+    });
     await page.route("**/woodland/scene.mjs", route => route.fulfill({
       contentType:"text/javascript", body:instrument(sceneSource),
     }));
@@ -194,6 +198,12 @@ async function replay(input, sceneSource) {
       }).sort((a,b) => a.order-b.order);
     });
     await page.goto(base + "__presentation_reference__");
+    if (frameDir) {
+      await page.addStyleTag({url:base + "woodland/woodland.css"});
+      await page.evaluate(() => {
+        document.body.style.cssText = "margin:0;background:#171b16";
+      });
+    }
     return await page.evaluate(async input => {
       const {createScene} = await import("/woodland/scene.mjs");
       const {actorLayout, woodlandExploration} = await import("/woodland/projection.mjs");
@@ -211,6 +221,10 @@ async function replay(input, sceneSource) {
       actors = actors.map(({instance_id,content_id,side,alive,anchor}) =>
         ({instance_id,content_id,side,alive,anchor}));
       const viewport = document.createElement("div"); document.body.append(viewport);
+      if (window.__captureProof) {
+        viewport.className = "woodland-viewport";
+        viewport.style.cssText = "position:relative;width:1920px;height:1080px;margin:0;border:0;overflow:hidden";
+      }
       const scene = createScene(viewport, actors, sceneId);
       await scene.start();
       const cues = [];
@@ -236,11 +250,40 @@ async function replay(input, sceneSource) {
         if (timing.retreat) boundary(timing.lead+timing.actionTime+timing.retreat.entry+timing.retreat.travel);
         for (const layer of timing.layers) {
           boundary(timing.lead+layer.offset);
-          if (layer.flight) boundary(timing.lead+layer.offset+layer.flight);
+          if (layer.flight) {
+            if (input.name.startsWith("catalog-")) boundary(timing.lead+layer.offset+Math.floor(layer.flight/2));
+            boundary(timing.lead+layer.offset+layer.flight);
+          }
+        }
+        if (input.name.startsWith("catalog-")) {
+          const action = catalog.actions[input.event?.action_content_id];
+          let t = timing.lead;
+          for (const dt of catalog.clips[action?.clip]?.times ?? []) { boundary(t); t += dt; }
+          const hit = catalog.actors[actors.find(a => a.instance_id === input.event?.target_instance_id)?.content_id]?.hit;
+          t = timing.visualImpact;
+          for (const dt of catalog.clips[hit]?.times ?? []) { boundary(t); t += dt; }
+          for (const layer of timing.layers) {
+            t = timing.lead+layer.offset;
+            for (const dt of catalog.clips[layer.clip]?.times ?? []) { boundary(t); t += dt; }
+          }
         }
       }
       const limit = timing ? timing.end+1 : 5120;
       const samples = [];
+      if (window.__captureProof && timing) {
+        const layerSamples = timing.layers.flatMap(layer => {
+          const length = layer.flight ?? (catalog.clips[layer.clip]?.times ?? []).reduce((a,b) => a+b, 0);
+          return [timing.lead+layer.offset, timing.lead+layer.offset+Math.floor(length/2),
+            timing.lead+layer.offset+Math.max(0,length-1)];
+        });
+        const selected = [...new Set([0, Math.floor(timing.lead/2), timing.lead+Math.floor(timing.actionTime/2),
+          Math.max(0,timing.visualImpact-1), timing.visualImpact, timing.visualImpact+100,
+          Math.max(0,timing.end-1), ...layerSamples])]
+          .filter(t => t < limit).sort((a,b) => a-b);
+        for (const time of selected) { await clock.advance(time); await window.__captureProof(time); }
+        await clock.advance(limit); await playing; scene.dispose();
+        return {sceneId, actors, timing, frameTimes:selected};
+      }
       for (const time of [...times].filter(t => t <= limit).sort((a,b) => a-b)) {
         await clock.advance(time);
         samples.push({time, raw:window.__proofRaw, pictures:window.__proofPaint});
@@ -257,11 +300,67 @@ try {
   const sceneSource = await readFile(path.join(site, "woodland", "scene.mjs"), "utf8");
   const catalog = await readFile(path.join(site, "woodland", "catalog.json"));
   const projection = await readFile(path.join(site, "woodland", "projection.mjs"));
+  const catalogModule = await readFile(path.join(site, "woodland", "catalog.mjs"));
   const hashes = {scene:sha(sceneSource), projection:sha(projection), catalog:sha(catalog)};
   let inputs;
   let expected;
   let liveEvidence;
-  if (mode === "--verify") {
+  if (mode === "--frames") {
+    const frameDir = process.env.DD_PRESENTATION_FRAME_DIR;
+    assert.ok(frameDir, "Set DD_PRESENTATION_FRAME_DIR to a new evidence directory");
+    await mkdir(frameDir, {recursive:false});
+    const fixture = JSON.parse(await readFile(inputFile, "utf8"));
+    const names = ["catalog-branoc_starting_crestgrave_reaping-hit", "catalog-branoc_starting_crestgrave_reaping-miss",
+      "catalog-zhaivra_starting_mournpoint_verdict-hit", "catalog-azhvielle_starting_mournglass_bloom-hit",
+      "catalog-enemy_goblin_lord_move_black_banner_flame-hit"];
+    inputs = names.map(name => {
+      const input = fixture.inputs.find(item => item.name === name);
+      assert.ok(input, `Missing frame input ${name}`); return input;
+    });
+    const captures = [];
+    for (const input of inputs) captures.push({name:input.name, ...await replay(input, sceneSource)});
+    const inputs_sha256 = sha(await readFile(inputFile));
+    const frames_sha256 = {};
+    for (const capture of captures) for (const time of capture.frameTimes) {
+      const name = `${capture.name}-${time}.png`;
+      frames_sha256[name] = sha(await readFile(path.join(frameDir, name)));
+    }
+    await writeFile(path.join(frameDir, "manifest.json"), JSON.stringify({revision, hashes,
+      catalog_module_sha256:sha(catalogModule), inputs_sha256, frames_sha256, captures}, null, 2) + "\n");
+    console.log(`DD_PRESENTATION|FRAMES|PASS|${captures.length} sequences`);
+  } else if (mode === "--catalog") {
+    const catalog = JSON.parse(await readFile(path.join(site, "woodland", "catalog.json"), "utf8"));
+    inputs = [];
+    const nodes = {goblin:"surface_goblin_solo", goblin_warrior:"surface_warrior_solo",
+      goblin_shaman:"surface_shaman_solo", goblin_elite:"surface_elite_patrol", goblin_lord:"surface_goblin_lord"};
+    for (const key of Object.keys(catalog.actions)) {
+      const owner = Object.keys(catalog.actors).find(id => key.startsWith(id + "_starting_") ||
+        key.startsWith("enemy_" + id + "_move_"));
+      assert.ok(owner, "Unmapped authored action: " + key);
+      const enemy = owner.startsWith("goblin");
+      const combatants = [
+        {instance_id:"hero", content_id:enemy ? "branoc" : owner, side:"drifter", ordinal:1, alive:true},
+        {instance_id:"foe", content_id:enemy ? owner : "goblin", side:"enemy", ordinal:1, alive:true},
+      ];
+      for (const hit of [true, false]) inputs.push({name:`catalog-${key}-${hit ? "hit" : "miss"}`,
+        node:nodes[enemy ? owner : "goblin"], combatants, event:{event_id:key + (hit ? ":hit" : ":miss"),
+          event_type:hit ? "damage" : "miss", actor_instance_id:enemy ? "foe" : "hero",
+          target_instance_id:enemy ? "hero" : "foe", action_content_id:key, hit, damage:hit ? 1 : 0}});
+    }
+    const mixed = [
+      {instance_id:"hero",content_id:"branoc",side:"drifter",ordinal:1,alive:true},
+      {instance_id:"ally",content_id:"azhvielle",side:"drifter",ordinal:2,alive:true},
+      {instance_id:"lord",content_id:"goblin_lord",side:"enemy",ordinal:1,alive:true},
+      {instance_id:"guard",content_id:"goblin_warrior",side:"enemy",ordinal:2,alive:true},
+      {instance_id:"goblin",content_id:"goblin",side:"enemy",ordinal:3,alive:true},
+    ];
+    for (const hit of [true,false]) inputs.push({name:`catalog-mixed-boss-${hit ? "hit" : "miss"}`,
+      node:"surface_goblin_lord", combatants:mixed, event:{event_id:`boss:${hit}`, event_type:hit ? "damage" : "miss",
+        actor_instance_id:"lord", target_instance_id:"ally", action_content_id:"enemy_goblin_lord_move_black_banner_flame",
+        hit, damage:hit ? 1 : 0}});
+    for (const outcome of ["victory","defeat"]) inputs.push({name:`catalog-mixed-${outcome}`,
+      node:"surface_goblin_lord", combatants:mixed, event:{event_id:outcome,event_type:outcome}});
+  } else if (mode === "--verify") {
     expected = JSON.parse(await readFile(output, "utf8"));
     assert.deepEqual(hashes, expected.reference_hashes, "Built reference differs from pinned fixture");
     const bytes = await readFile(inputFile);
@@ -295,12 +394,17 @@ try {
     }
     inputs.push({name:"woodland-rest", rest:true});
   }
+  if (mode === "--frames") {
+    // Frame capture must not rewrite the reference fixture used to drive it.
+  } else {
   const cases = [];
   for (const input of inputs) {
     console.log(`DD_PRESENTATION|REPLAY|${input.name}`);
     const first = await replay(input, sceneSource);
-    const second = await replay(input, sceneSource);
-    assert.deepEqual(second, first, `Non-deterministic browser reference: ${input.name}`);
+    if (mode !== "--catalog") {
+      const second = await replay(input, sceneSource);
+      assert.deepEqual(second, first, `Non-deterministic browser reference: ${input.name}`);
+    }
     cases.push({name:input.name, ...first});
   }
   if (expected) {
@@ -314,6 +418,7 @@ try {
     await writeFile(output, JSON.stringify(fixture, null, 2) + "\n");
   }
   console.log(`DD_PRESENTATION|REFERENCE|PASS|${cases.length} cases|${browser.version()}`);
+  }
 } finally {
   if (browser) await browser.close();
   await new Promise(resolve => server.close(resolve));

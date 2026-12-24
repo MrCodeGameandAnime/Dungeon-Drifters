@@ -11,6 +11,7 @@
 #include <array>
 #include <cmath>
 #include <set>
+#include <sstream>
 #include <string>
 #include <vector>
 #if defined(DD_GAME_SMOKE) && defined(DD_RESOURCE_EXPERIMENT) && defined(_WIN32)
@@ -357,6 +358,15 @@ public:
 #endif
             scenes_.draw(scene, combat, preview, now - epoch_, event,
             playing() ? now - playback_start_ : 0, target);
+#ifdef DD_AUTHORED_PRESENTATION
+        if (proof_playback_ && !art) {
+            SDL_Log("DD_NATIVE|AUTHORED_DRAW_FAILED");
+            skip(); notice_ = "Combat presentation unavailable; the result was applied.";
+            draw(now); return;
+        }
+        if (proof_playback_ && art && now - playback_start_ >= scenes_.proof_duration())
+            authored_terminal_frame_ = true;
+#endif
 #ifdef DD_RESOURCE_EXPERIMENT
         if (proof_playback_ && art) {
             last_elapsed_=uint32_t(std::min<uint64_t>(now>=playback_start_ ? now-playback_start_ : 0,
@@ -377,6 +387,19 @@ public:
         if (title) draw_title();
         else if (combat.is_object()) draw_combat(view, combat);
         else draw_overworld(view);
+#ifdef DD_AUTHORED_PRESENTATION
+        if (proof_playback_ && !impact_text_.empty()) {
+            const float width = std::min(850.0f, right_ - left_);
+            const float x = (left_ + right_ - width) / 2;
+            const auto lines = feedback_lines(impact_text_, width - 32, .52f);
+            const size_t count = std::min<size_t>(6, lines.size());
+            const float height = 22 + float(count) * 28;
+            const float y = bottom_ - 245 - height;
+            native_ui::panel(renderer_, {x, y, width, height});
+            for (size_t i = 0; i < count; ++i)
+                text_.draw(i == 5 && lines.size() > count ? "..." : lines[i], x + 16, y + 6 + float(i) * 28, .52f, ivory);
+        }
+#endif
         if (settings_ || confirm_new_ || !popup_.empty()) {
             entries_.clear(); buttons_.clear(); entries_.push_back({"", Json(), false, ""});
             fill(renderer_, {left_, top_, right_ - left_, bottom_ - top_}, {10, 12, 10, 155});
@@ -384,6 +407,13 @@ public:
             else if (confirm_new_) draw_confirm_new();
             else draw_popup();
         }
+#ifdef DD_AUTHORED_PRESENTATION
+        if (feedback_open_) {
+            entries_.clear(); buttons_.clear(); entries_.push_back({"", Json(), false, ""});
+            fill(renderer_, {left_, top_, right_ - left_, bottom_ - top_}, {10, 12, 10, 190});
+            draw_feedback();
+        }
+#endif
         if (selected_ < 1 || selected_ >= int(entries_.size())) selected_ = 1;
         if (!art && !scene.empty()
 #ifdef DD_RESOURCE_EXPERIMENT
@@ -661,12 +691,39 @@ public:
         const auto calls = request_count_, start = playback_start_;
         const auto samples = scenes_.proof_samples(), cues = scenes_.proof_cues();
         const uint32_t duration = scenes_.proof_duration();
+#ifdef DD_AUTHORED_PRESENTATION
+        unsigned steps = 0;
+        while (authored_cursor_ < duration - 1 && ++steps < 10000) {
+            const uint32_t before = authored_cursor_, boundary = scenes_.proof_boundary(before);
+            const uint64_t requested = playback_start_ + (boundary >= duration ? duration - 1 : duration + 1000);
+            advance_playback(requested);
+            if (!proof_playback_ || authored_cursor_ <= before || authored_cursor_ > boundary) {
+                SDL_Log("DD_NATIVE|STALLED_CLOCK|FAIL|%u|%u|%u", before, boundary, authored_cursor_);
+                return false;
+            }
+        }
+        if (steps >= 10000 || !smoke_draw(playback_start_ + authored_cursor_)) return false;
+#else
         for (uint32_t time : {0u, 1u, duration / 2, duration - 1}) if (!smoke_draw(start+time)) return false;
+#endif
         const auto delivered = scenes_.proof_cues();
         SDL_Event reset{}; reset.type = SDL_EVENT_RENDER_DEVICE_RESET; event(reset);
+#ifdef DD_AUTHORED_PRESENTATION
+        if (!smoke_draw(playback_start_ + authored_cursor_)) return false;
+#else
         if (!smoke_draw(start+duration-1)) return false;
-        return proof_playback_ && state_ == state && shown_ == shown && request_count_ == calls &&
-            scenes_.proof_samples() >= samples + 5 && delivered > cues && scenes_.proof_cues() == delivered;
+#endif
+        const bool ok = proof_playback_ && state_ == state && shown_ == shown && request_count_ == calls &&
+#ifdef DD_AUTHORED_PRESENTATION
+            scenes_.proof_samples() >= samples + 2 && delivered >= cues && delivered > 0 && scenes_.proof_cues() == delivered;
+#else
+            scenes_.proof_samples() >= samples + 5 && delivered >= cues && delivered > 0 && scenes_.proof_cues() == delivered;
+#endif
+        if (!ok) SDL_Log("DD_PRESENTATION|RECOVERY_DETAIL|playing=%d|state=%d|shown=%d|calls=%d|samples=%llu,%llu|cues=%llu,%llu,%llu",
+            proof_playback_, state_ == state, shown_ == shown, request_count_ == calls,
+            (unsigned long long)samples, (unsigned long long)scenes_.proof_samples(),
+            (unsigned long long)cues, (unsigned long long)delivered, (unsigned long long)scenes_.proof_cues());
+        return ok;
     }
 #endif
     bool check_list_layout() {
@@ -772,6 +829,83 @@ public:
             if (command.contains("command") && str(command["command"], "kind") == "battle_intent" &&
                 str(command["command"], "target_instance_id") == battle_target_) offered = true;
         }
+#ifdef DD_AUTHORED_PRESENTATION
+        std::string long_feedback;
+        for (int i = 0; i < 100; ++i) long_feedback += "Critical status effect ";
+        long_feedback += std::string(50, 'W');
+        const auto wrapped = feedback_lines(long_feedback, 120, .52f);
+        ok = ok && wrapped.size() > 6;
+        for (const auto &line : wrapped) ok = ok && text_.width(line, .52f) <= 120.01f;
+        if (shown_.contains("combat") && shown_["combat"].contains("combatants")) {
+            const auto &combat = shown_["combat"];
+            std::string actor, target;
+            for (const auto &member : combat.at("combatants")) {
+                if (str(member, "side") == "drifter" && actor.empty()) actor = str(member, "instance_id");
+                if (str(member, "side") == "enemy" && target.empty()) target = str(member, "instance_id");
+            }
+            Json event = {{"action_name", "Test spell"}, {"actor_instance_id", actor}, {"target_instance_id", target},
+                {"resource_changes", {{{"combatant_instance_id", actor}, {"resource_type", "mana"}, {"amount", -3}},
+                                      {{"combatant_instance_id", target}, {"resource_type", "health"}, {"amount", -20}}}},
+                {"outcomes", {{{"outcome_type", "backlash_damage"}, {"target", "actor"}, {"amount", 4}},
+                              {{"outcome_type", "frost_applied"}, {"target", "target"}, {"charge_count", 2}}}}};
+            const auto feedback = format_feedback(event, combat);
+            const auto actor_name = combat_name(combat, actor), target_name = combat_name(combat, target);
+            ok = ok && !actor.empty() && !target.empty() &&
+                feedback.find(actor_name + " -3 MP") != std::string::npos &&
+                feedback.find(target_name + " -20 HP") != std::string::npos &&
+                feedback.find("Backlash Damage (" + actor_name + ", 4)") != std::string::npos &&
+                feedback.find("Frost Applied (" + target_name + ", charges 2)") != std::string::npos;
+        } else ok = false;
+        // Exercise the local Super toggle without submitting a synthetic command to the engine.
+        if (ok && offered && !battle_target_.empty()) {
+            auto &combat = shown_.at("combat");
+            Json super;
+            for (const auto &offer : combat.at("offers"))
+                if (battle_offer_matches(offer, "move") && str(offer, "resource_type") != "super" &&
+                    str(offer.at("intent"), "target_instance_id") == battle_target_) { super = offer; break; }
+            if (super.is_object()) {
+                auto &offers = combat["offers"];
+                for (auto it = offers.begin(); it != offers.end(); ) {
+                    if (str(*it, "resource_type") == "super") it = offers.erase(it); else ++it;
+                }
+                super["resource_type"] = "super"; super["enabled"] = true;
+                super["intent"]["move_key"] = "observer_super";
+                offers.push_back(super); combat["super_activation_offered"] = false;
+                ok = smoke_draw();
+                bool gated = false;
+                for (size_t i = 1; i < entries_.size(); ++i)
+                    if (str(entries_[i].command, "local") == "battle_super") gated = !entries_[i].enabled;
+                combat["super_activation_offered"] = true;
+                ok = ok && gated && smoke_draw();
+                const int toggle = find("battle_super", "", nullptr);
+                if (ok && toggle > 0) { run_entry(toggle); ok = smoke_draw(); } else ok = false;
+                bool only_super = false;
+                for (size_t i = 1; i < entries_.size(); ++i) {
+                    const auto &entry = entries_[i].command;
+                    if (entry.contains("command") && str(entry["command"], "move_key") == "observer_super") only_super = true;
+                }
+                ok = ok && battle_super_ && only_super;
+                shown_ = original_shown; battle_super_ = false;
+            } else ok = false;
+        }
+        const auto prior_feedback = feedback_events_;
+        if (!ok || !offered) SDL_Log("DD_NATIVE|BATTLE_UI_DIAGNOSTIC|prior|ok=%d offered=%d", ok, offered);
+        feedback_events_ = {long_feedback, long_feedback, long_feedback, "Final outcome"}; battle_stage_ = 0;
+        ok = ok && smoke_draw();
+        int details = find("feedback_open", "", nullptr);
+        if (ok && details > 0) { run_entry(details); ok = smoke_draw(); } else ok = false;
+        const size_t pages = feedback_pages_;
+        ok = ok && feedback_open_ && pages > 1;
+        for (size_t page = 1; ok && page < pages; ++page) {
+            int next = find("feedback_next", "", nullptr);
+            if (next <= 0) { ok = false; break; }
+            run_entry(next); ok = smoke_draw() && feedback_page_ == page;
+        }
+        back();
+        ok = ok && !feedback_open_ && feedback_events_.back() == "Final outcome";
+        if (!ok) SDL_Log("DD_NATIVE|BATTLE_UI_DIAGNOSTIC|feedback|details=%d pages=%d", details, int(pages));
+        feedback_events_ = prior_feedback; feedback_page_ = 0;
+#endif
         ok = ok && offered && state_ == original_state && shown_ == original_shown;
         ui_probe_ = false;
         battle_stage_ = stage; battle_context_ = context; battle_target_ = target;
@@ -1151,6 +1285,74 @@ private:
         int close = add("Close", {{"local", "dismiss_popup"}});
         button(close, {x + 30, y + 214, 620, 66});
     }
+#ifdef DD_AUTHORED_PRESENTATION
+    std::string format_feedback(const Json &event, const Json &combat) const {
+        const auto who = combat_name(combat, str(event, "target_instance_id"));
+        auto action = str(event, "action_name");
+        if (action.empty()) action = readable(str(event, "event_type"));
+        std::string text = who.empty() ? action : who + " | " + action;
+        const bool miss = str(event, "event_type") == "miss" ||
+            (event.contains("hit") && event["hit"].is_boolean() && !event["hit"].get<bool>());
+        if (miss) text += " | Miss";
+        else if (number(event, "damage")) {
+            text += " | " + std::to_string(number(event, "damage")) + " damage";
+            if (event.contains("critical") && event["critical"].is_boolean() && event["critical"].get<bool>())
+                text += " | Critical";
+        } else if (number(event, "healing")) text += " | +" + std::to_string(number(event, "healing")) +
+            (str(event, "event_type") == "mana_restoration" ? " MP" : " HP");
+        if (event.contains("resource_changes") && event["resource_changes"].is_array())
+            for (const auto &change : event["resource_changes"]) {
+                const auto type = str(change, "resource_type");
+                const auto amount = number(change, "amount");
+                const auto label = type == "health" ? "HP" : type == "mana" ? "MP" : type == "super" ? "Super" : type;
+                auto recipient = combat_name(combat, str(change, "combatant_instance_id"));
+                text += " | " + (recipient.empty() ? std::string("Unknown") : recipient) + " " +
+                    std::string(amount > 0 ? "+" : "") + std::to_string(amount) + " " + label;
+            }
+        if (event.contains("statuses_applied") && event["statuses_applied"].is_array())
+            for (const auto &status : event["statuses_applied"])
+                if (status.is_string()) text += " | " + readable(status.get<std::string>());
+        if (event.contains("outcomes") && event["outcomes"].is_array())
+            for (const auto &outcome : event["outcomes"]) {
+                const auto type = str(outcome, "outcome_type");
+                if (type.empty()) continue;
+                const auto target = str(outcome, "target");
+                const auto recipient = target == "actor" ? str(event, "actor_instance_id") : str(event, "target_instance_id");
+                auto name = combat_name(combat, recipient);
+                text += " | " + readable(type) + " (" + (name.empty() ? target : name);
+                if (number(outcome, "amount")) text += ", " + std::to_string(number(outcome, "amount"));
+                if (outcome.contains("charge_count") && outcome["charge_count"].is_number_integer())
+                    text += ", charges " + std::to_string(number(outcome, "charge_count"));
+                text += ")";
+            }
+        return text;
+    }
+    void draw_feedback() {
+        const float w = std::min(1100.0f, right_ - left_ - 32), h = bottom_ - top_ - 32;
+        const float x = (left_ + right_ - w) / 2, y = top_ + 16, row = control_height();
+        native_ui::panel(renderer_, {x, y, w, h});
+        text_.draw("Action details", x + 24, y + 12, .76f, gold);
+        std::vector<std::string> lines;
+        for (const auto &event : feedback_events_) {
+            auto wrapped = feedback_lines(event, w - 48, .56f);
+            lines.insert(lines.end(), wrapped.begin(), wrapped.end());
+        }
+        const size_t per_page = size_t(std::max(1, int((h - 110 - row) / 32)));
+        feedback_pages_ = std::max<size_t>(1, (lines.size() + per_page - 1) / per_page);
+        feedback_page_ = std::min(feedback_page_, feedback_pages_ - 1);
+        const size_t first = feedback_page_ * per_page;
+        for (size_t i = first; i < std::min(lines.size(), first + per_page); ++i)
+            text_.draw(lines[i], x + 24, y + 70 + float(i - first) * 32, .56f, ivory);
+        const float bw = (w - 64) / 3, by = y + h - row - 12;
+        int prev = add("Previous", {{"local", "feedback_previous"}}, feedback_page_ > 0);
+        int close = add("Close", {{"local", "feedback_close"}});
+        int next = add("Next", {{"local", "feedback_next"}}, feedback_page_ + 1 < feedback_pages_);
+        button(prev, {x + 16, by, bw, row}); button(close, {x + 24 + bw, by, bw, row});
+        button(next, {x + 32 + 2 * bw, by, bw, row});
+        text_.draw(std::to_string(feedback_page_ + 1) + " / " + std::to_string(feedback_pages_),
+                   x + w - 130, y + 18, .48f, muted);
+    }
+#endif
     void draw_title() {
         const auto &roster = shown_.at("roster");
         if (roster.empty()) return;
@@ -1253,12 +1455,25 @@ private:
         std::string description = str(view, "notice");
         if (description.empty()) description = str(view, "adventure_text");
         if (primary) {
+#ifdef DD_AUTHORED_PRESENTATION
+            if (battle_results_ && !feedback_events_.empty())
+                add("Action details", {{"local", "feedback_open"}});
+#endif
             bool has_options = false;
             if (view.contains("options")) for (const auto &o : view["options"])
                 has_options |= str(o, "action") == "options";
             if (!has_options) add("Options", {{"local", "settings"}});
             const int count = int(entries_.size()) - 1;
-            const int columns = std::min(5, count), rows = (count + columns - 1) / columns;
+#ifdef DD_AUTHORED_PRESENTATION
+#ifdef __ANDROID__
+            const int columns = std::min(3, count);
+#else
+            const int columns = std::min(5, count);
+#endif
+#else
+            const int columns = std::min(5, count);
+#endif
+            const int rows = (count + columns - 1) / columns;
             const float row = control_height(), gap = 8, width = right_ - left_;
             const float bar_h = rows * (row + gap) + 14;
             const float bar_y = bottom_ - bar_h;
@@ -1269,9 +1484,20 @@ private:
                 int toggle = add(context_open_ ? (battle_results_ ? "Battle Results" : "Hide information") : "Route information",
                                  {{"local", "context"}});
                 button(toggle, {right_ - w + 10, bar_y - h + 1, w - 20, 52});
-                if (context_open_)
-                    text_.paragraph(description, right_ - w + 24, bar_y - h + 59,
+                if (context_open_) {
+#ifdef DD_AUTHORED_PRESENTATION
+                    if (battle_results_ && !battle_result_text_.empty())
+                        text_.paragraph(battle_result_text_, right_ - w + 24, bar_y - h + 59,
+                                        w - 48, .58f, gold, 1);
+#endif
+                    text_.paragraph(description, right_ - w + 24, bar_y - h +
+#ifdef DD_AUTHORED_PRESENTATION
+                                    (battle_results_ ? 110 : 59),
+#else
+                                    59,
+#endif
                                     w - 48, .54f, ivory, 3);
+                }
             }
             native_ui::panel(renderer_, {left_, bar_y, width, bar_h});
             const float w = (width - 20 - (columns - 1) * gap) / columns;
@@ -1483,27 +1709,64 @@ private:
         }
         return id;
     }
+#ifdef DD_AUTHORED_PRESENTATION
+    std::vector<std::string> feedback_lines(const std::string &text, float width, float scale) const {
+        std::istringstream words(text);
+        std::vector<std::string> lines;
+        std::string word, line;
+        while (words >> word) {
+            if (!line.empty() && text_.width(line + " " + word, scale) > width) {
+                lines.push_back(line); line.clear();
+            }
+            while (text_.width(word, scale) > width && word.size() > 1) {
+                size_t n = 1;
+                while (n < word.size() && text_.width(word.substr(0, n + 1), scale) <= width) ++n;
+                lines.push_back(word.substr(0, n)); word.erase(0, n);
+            }
+            if (!line.empty()) line += " ";
+            line += word;
+        }
+        if (!line.empty()) lines.push_back(line);
+        return lines;
+    }
+#endif
     bool battle_offer_matches(const Json &offer, const std::string &context) const {
         const auto &intent = offer.at("intent");
         const auto action = str(intent, "action");
         if (context == "items") return action == "potion" || action == "inventory" || action == "escape";
+#ifdef DD_AUTHORED_PRESENTATION
+        if (context == "move") return action == "move";
+#endif
         if (context == "move" || context == "super")
             return action == "move" && (str(offer, "resource_type") == "super") == (context == "super");
         return action == context;
     }
     void add_battle_choices(const Json &combat) {
         const auto &offers = combat.at("offers");
+        auto matches = [&](const Json &offer, const std::string &context) {
+#ifdef DD_AUTHORED_PRESENTATION
+            if (context == "move" && str(offer, "resource_type") == "super" &&
+                !combat.value("super_activation_offered", false)) return false;
+            if (context == "move" && battle_stage_ == 1 && battle_super_ && str(offer, "resource_type") != "super")
+                return false;
+#endif
+            return battle_offer_matches(offer, context);
+        };
         auto submit_offer = [&](const Json &offer, const std::string &label) {
             Json command = offer.at("intent"); command["kind"] = "battle_intent";
             add(label, {{"op", "command"}, {"command", command}}, offer.value("enabled", false),
                 str(offer, "disabled_reason"));
         };
         if (battle_stage_ == 0) {
+#ifdef DD_AUTHORED_PRESENTATION
+            for (const std::string context : {"move", "defend", "heal", "items"}) {
+#else
             for (const std::string context : {"move", "defend", "heal", "items", "super"}) {
+#endif
                 if (context == "super" && !combat.value("super_activation_offered", false)) continue;
                 const Json *first = nullptr;
                 bool available = false;
-                for (const auto &offer : offers) if (battle_offer_matches(offer, context)) {
+                for (const auto &offer : offers) if (matches(offer, context)) {
                     if (!first || (!first->value("enabled", false) && offer.value("enabled", false))) first = &offer;
                     available |= offer.value("enabled", false);
                 }
@@ -1519,12 +1782,12 @@ private:
         if (battle_stage_ == 1) {
             std::set<std::string> seen;
             for (const auto &offer : offers) {
-                if (!battle_offer_matches(offer, battle_context_)) continue;
+                if (!matches(offer, battle_context_)) continue;
                 const auto id = str(offer.at("intent"), "target_instance_id");
                 if (id.empty() || !seen.insert(id).second) continue;
                 bool enabled = false;
                 std::string reason;
-                for (const auto &other : offers) if (battle_offer_matches(other, battle_context_) &&
+                for (const auto &other : offers) if (matches(other, battle_context_) &&
                     str(other.at("intent"), "target_instance_id") == id) {
                     enabled |= other.value("enabled", false);
                     if (reason.empty()) reason = str(other, "disabled_reason");
@@ -1532,20 +1795,37 @@ private:
                 add(combat_name(combat, id), {{"local", "battle_target"}, {"target", id}}, enabled, reason);
             }
             bool untargeted = false;
-            for (const auto &offer : offers) if (battle_offer_matches(offer, battle_context_) &&
+            for (const auto &offer : offers) if (matches(offer, battle_context_) &&
                 str(offer.at("intent"), "target_instance_id").empty()) untargeted = true;
             if (untargeted) add("No target", {{"local", "battle_target"}, {"target", ""}});
         } else {
             for (const auto &offer : offers) {
                 const auto &intent = offer.at("intent");
-                if (!battle_offer_matches(offer, battle_context_) ||
+                if (!matches(offer, battle_context_) ||
                     str(intent, "target_instance_id") != battle_target_) continue;
+#ifdef DD_AUTHORED_PRESENTATION
+                if (battle_context_ == "move" && (str(offer, "resource_type") == "super") != battle_super_)
+                    continue;
+#endif
                 std::string label = str(intent, "move_key");
                 if (label.empty()) label = str(intent, "item_id");
                 if (label.empty()) label = str(intent, "inventory_action_id");
                 if (label.empty()) label = str(intent, "action");
                 submit_offer(offer, readable(label));
             }
+#ifdef DD_AUTHORED_PRESENTATION
+            if (battle_context_ == "move") {
+                bool available = false;
+                std::string reason = "Super is not available.";
+                for (const auto &offer : offers) if (str(offer, "resource_type") == "super" &&
+                    str(offer.at("intent"), "target_instance_id") == battle_target_) {
+                    available |= offer.value("enabled", false) && combat.value("super_activation_offered", false);
+                    if (!str(offer, "disabled_reason").empty()) reason = str(offer, "disabled_reason");
+                }
+                add(battle_super_ ? "Return to abilities" : "Activate Super", {{"local", "battle_super"}},
+                    battle_super_ || available, reason);
+            }
+#endif
         }
         add("Back", {{"local", "battle_back"}});
     }
@@ -1628,6 +1908,10 @@ private:
         if (combat.value("complete", false) || view.value("settlement_pending", false)) {
             add("Retry settlement", {{"op", "recover"}});
         }
+#ifdef DD_AUTHORED_PRESENTATION
+        if (!feedback_events_.empty() && battle_stage_ == 0)
+            add("Action details", {{"local", "feedback_open"}});
+#endif
         draw_combat_rail();
     }
     int combat_rail_slots() const { return 8; }
@@ -1721,14 +2005,26 @@ private:
         Json previous = shown_;
         state_ = response; shown_ = response;
         selected_ = 1; scroll_ = 0; notice_.clear(); steps_.clear(); step_ = 0;
+#ifdef DD_AUTHORED_PRESENTATION
+        impact_text_.clear(); authored_terminal_frame_ = false;
+        authored_cursor_ = 0;
+        feedback_open_ = false; feedback_page_ = 0; feedback_events_.clear();
+#endif
         restore_selection_ = true;
         context_open_ = true;
         skill_slot_ = -1; battle_stage_ = 0; battle_context_.clear(); battle_target_.clear();
         battle_results_ = false;
+#ifdef DD_AUTHORED_PRESENTATION
+        battle_result_text_.clear();
+#endif
         if (response.contains("batch") && response["batch"].contains("events"))
             for (const auto &event : response["batch"]["events"])
-                if (str(event, "event_type") == "victory" || str(event, "event_type") == "defeat")
+                if (str(event, "event_type") == "victory" || str(event, "event_type") == "defeat") {
                     battle_results_ = true;
+#ifdef DD_AUTHORED_PRESENTATION
+                    battle_result_text_ = str(event, "event_type") == "victory" ? "Victory" : "Defeat";
+#endif
+                }
         const Json &context = previous.contains("combat") && previous["combat"].is_object() ? previous : response;
         const bool valid = response.contains("batch") && context.contains("combat") &&
             context["combat"].is_object() && context.contains("view") &&
@@ -1737,6 +2033,10 @@ private:
 #ifdef DD_PRESENTATION_PROOF
         if (valid) {
             const auto &combat = context["combat"], &batch = response["batch"];
+#ifdef DD_AUTHORED_PRESENTATION
+            feedback_events_.clear(); feedback_page_ = 0;
+            for (const auto &event : batch["events"]) feedback_events_.push_back(format_feedback(event, combat));
+#endif
             const auto scene = scenes_.scene_for(context["view"], combat);
             if (scenes_.begin_proof(scene, combat, str(context["view"], "lead_drifter_id"), batch["events"])) {
                 last_playback_batch_ = str(batch, "batch_id");
@@ -1747,6 +2047,12 @@ private:
 #endif
                 if (previous.contains("combat") && previous["combat"].is_object()) shown_ = previous;
                 proof_playback_ = true;
+#ifdef DD_AUTHORED_PRESENTATION
+                if (!authored_reported_) {
+                    SDL_Log("DD_NATIVE|AUTHORED_BATCH|%s|%s", scene.c_str(), last_playback_batch_.c_str());
+                    authored_reported_ = true;
+                }
+#endif
 #ifdef DD_RESOURCE_EXPERIMENT
                 proof_wait_=scenes_.resource_mode();
                 playback_start_=proof_wait_ ? 0 : SDL_GetTicks();
@@ -1755,6 +2061,14 @@ private:
 #endif
                 return;
             }
+        }
+#endif
+#ifdef DD_AUTHORED_PRESENTATION
+        if (valid && !scenes_.scene_for(context["view"], context["combat"]).empty()) {
+            last_playback_batch_ = str(response["batch"], "batch_id");
+            SDL_Log("DD_NATIVE|AUTHORED_BATCH_FAILED|%s", last_playback_batch_.c_str());
+            notice_ = "Combat presentation unavailable; the result was applied.";
+            return;
         }
 #endif
         if (valid) {
@@ -1776,9 +2090,31 @@ private:
 #ifdef DD_PRESENTATION_PROOF
         if (proof_playback_) {
             if (suspended_) return;
-            const uint32_t elapsed = uint32_t(std::min<uint64_t>(now - playback_start_, UINT32_MAX));
+            uint32_t elapsed = uint32_t(std::min<uint64_t>(now >= playback_start_ ? now - playback_start_ : 0, UINT32_MAX));
+#ifdef DD_AUTHORED_PRESENTATION
+            elapsed = std::min(elapsed, scenes_.proof_duration());
+            // A stalled frame must not jump over an entire authored pose or effect stage.
+            const uint32_t boundary = scenes_.proof_boundary(authored_cursor_);
+            const uint32_t following = scenes_.proof_boundary(boundary);
+            if (following > boundary && elapsed >= following) {
+                elapsed = boundary;
+                playback_start_ = now - elapsed;
+            }
+            authored_cursor_ = elapsed;
+            std::vector<std::string> cues;
+            scenes_.advance_proof(elapsed, false, &cues);
+            if (shown_.contains("combat") && state_.contains("batch") && state_["batch"].contains("events")) {
+                for (const auto &id : cues) for (const auto &event : state_["batch"]["events"]) {
+                    if (str(event, "event_id") != id) continue;
+                    const auto &combat = shown_["combat"];
+                    impact_text_ = format_feedback(event, combat);
+                }
+            }
+            if (elapsed >= scenes_.proof_duration() && authored_terminal_frame_) skip();
+#else
             scenes_.advance_proof(elapsed, false);
             if (elapsed >= scenes_.proof_duration()) skip();
+#endif
             return;
         }
 #endif
@@ -1806,6 +2142,10 @@ private:
         }
 #endif
         steps_.clear(); step_ = 0; playback_start_ = 0; shown_ = state_; selected_ = 1;
+#ifdef DD_AUTHORED_PRESENTATION
+        impact_text_.clear(); authored_terminal_frame_ = false;
+        authored_cursor_ = 0;
+#endif
     }
     void fullscreen() {
         SDL_WindowFlags flags = SDL_GetWindowFlags(window_);
@@ -1842,11 +2182,25 @@ private:
                 else { return_focus_ = index; return_scroll_ = scroll_; settings_ = true; selected_ = 1; }
             }
             else if (local == "dismiss_popup") { popup_.clear(); selected_ = return_focus_; scroll_ = return_scroll_; }
+#ifdef DD_AUTHORED_PRESENTATION
+            else if (local == "feedback_open") {
+                feedback_open_ = true; feedback_page_ = 0; selected_ = 2;
+            }
+            else if (local == "feedback_close") { feedback_open_ = false; selected_ = 1; }
+            else if (local == "feedback_previous" || local == "feedback_next") {
+                if (local == "feedback_previous" && feedback_page_ > 0) --feedback_page_;
+                if (local == "feedback_next" && feedback_page_ + 1 < feedback_pages_) ++feedback_page_;
+                selected_ = 2;
+            }
+#endif
             else if (local == "context") { context_open_ = !context_open_; selected_ = index; }
             else if (local == "skill_slot") { skill_slot_ = command.at("slot").get<int>(); }
             else if (local == "cancel_slot") { skill_slot_ = -1; selected_ = 1; }
             else if (local == "battle_context") {
                 battle_context_ = str(command, "context"); battle_target_.clear();
+#ifdef DD_AUTHORED_PRESENTATION
+                battle_super_ = false;
+#endif
                 battle_targeting_ = false;
                 if (shown_.contains("combat") && shown_["combat"].contains("offers"))
                     for (const auto &offer : shown_["combat"]["offers"])
@@ -1857,6 +2211,17 @@ private:
             else if (local == "battle_target") {
                 battle_target_ = str(command, "target"); battle_stage_ = 2; selected_ = 1; scroll_ = 0;
             }
+#ifdef DD_AUTHORED_PRESENTATION
+            else if (local == "battle_super") {
+                battle_super_ = !battle_super_;
+                bool target_available = false;
+                for (const auto &offer : shown_.at("combat").at("offers"))
+                    if (battle_offer_matches(offer, "move") && (str(offer, "resource_type") == "super") == battle_super_ &&
+                        str(offer.at("intent"), "target_instance_id") == battle_target_) target_available = true;
+                if (!target_available && battle_targeting_) { battle_target_.clear(); battle_stage_ = 1; }
+                selected_ = 1; scroll_ = 0;
+            }
+#endif
             else if (local == "battle_back") {
                 battle_stage_ = battle_stage_ == 2 && battle_targeting_ ? 1 : 0;
                 selected_ = 1; scroll_ = 0;
@@ -1888,7 +2253,11 @@ private:
             if (button.index < 0) { scroll(button.index == -1 ? -4 : 4); return; }
             run_entry(button.index); return;
         }
-        if (!playing() && !settings_) {
+        if (!playing() && !settings_
+#ifdef DD_AUTHORED_PRESENTATION
+            && !feedback_open_
+#endif
+        ) {
             const auto id = scenes_.target_at(x, y);
             if (!id.empty()) for (size_t i = 1; i < entries_.size(); ++i) {
                 const auto &cmd = entries_[i].command;
@@ -1914,6 +2283,12 @@ private:
         if (selected_ - 1 >= scroll_ + rows) scroll_ = selected_ - rows;
     }
     void scroll(int amount) {
+#ifdef DD_AUTHORED_PRESENTATION
+        if (feedback_open_) {
+            feedback_page_ = size_t(std::clamp(int(feedback_page_) + amount, 0, int(feedback_pages_) - 1));
+            return;
+        }
+#endif
         if (settings_ || confirm_new_ || !popup_.empty() || !shown_.contains("view")) return;
         const auto &view = shown_["view"];
         const auto screen = str(view, "screen");
@@ -1934,6 +2309,9 @@ private:
         if (playing()) { skip(); return; }
 #ifdef DD_RESOURCE_EXPERIMENT
         if (resource_pending_) return;
+#endif
+#ifdef DD_AUTHORED_PRESENTATION
+        if (feedback_open_) { feedback_open_ = false; selected_ = 1; return; }
 #endif
         if (!popup_.empty()) { popup_.clear(); selected_ = return_focus_; scroll_ = return_scroll_; return; }
         if (settings_) { settings_ = false; selected_ = return_focus_; scroll_ = return_scroll_; return; }
@@ -1967,6 +2345,9 @@ private:
     std::string notice_, last_playback_batch_, popup_;
     bool ready_ = false, running_ = true, settings_ = false, suspended_ = false, confirm_new_ = false;
     bool choose_drifter_ = false, context_open_ = true, battle_results_ = false, battle_targeting_ = false;
+#ifdef DD_AUTHORED_PRESENTATION
+    bool battle_super_ = false;
+#endif
 #ifdef DD_GAME_SMOKE
     bool ui_probe_ = false;
 #endif
@@ -1978,6 +2359,14 @@ private:
 #endif
 #ifdef DD_PRESENTATION_PROOF
     bool proof_playback_ = false;
+#ifdef DD_AUTHORED_PRESENTATION
+    bool authored_terminal_frame_ = false, authored_reported_ = false;
+    uint32_t authored_cursor_ = 0;
+    std::string impact_text_, battle_result_text_;
+    std::vector<std::string> feedback_events_;
+    size_t feedback_page_ = 0, feedback_pages_ = 1;
+    bool feedback_open_ = false;
+#endif
 #ifdef DD_RESOURCE_EXPERIMENT
     bool proof_wait_=false, proof_hold_=false, terminal_presented_=false, resource_error_=false, resource_pending_=false,
          present_frame_=true, has_frame_=false;

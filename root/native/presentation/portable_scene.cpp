@@ -10,7 +10,39 @@ PortableScene::~PortableScene() {
     if (bundle_) dd_release_bundle(bundle_);
 }
 
-bool PortableScene::load(const std::string &path) {
+namespace {
+bool matches_catalog(const std::string &bytes, const nlohmann::json &catalog) {
+    const auto bundle = nlohmann::json::parse(bytes);
+    if (bundle.value("scope", "") != "approach" ||
+        bundle.value("catalog_sha256", "").size() != 64 ||
+        bundle.at("catalog_sha256") != catalog.at("catalog_sha256")) return false;
+    if (bundle.value("projection_sha256", "").size() != 64 ||
+        bundle.at("projection_sha256") != catalog.at("projection_sha256") ||
+        bundle.at("formations") != catalog.at("formations") ||
+        bundle.at("boss_formation") != catalog.at("boss_formation")) return false;
+    for (const char *key : {"actors", "actions", "scenes"})
+        if (!bundle.contains(key) || !catalog.contains(key) || bundle.at(key) != catalog.at(key)) return false;
+    if (!bundle.contains("footprints") || bundle.at("footprints") != catalog.at("movementFootprints")) return false;
+    const auto &clips = bundle.at("clips"), &expected = catalog.at("clips");
+    if (clips.size() != expected.size()) return false;
+    for (auto it = expected.begin(); it != expected.end(); ++it) {
+        if (!clips.contains(it.key())) return false;
+        const auto &clip = clips.at(it.key()), &source = it.value();
+        for (const char *field : {"cell", "pivot", "columns"})
+            if (clip.at(field) != source.at(field)) return false;
+        nlohmann::json ends = nlohmann::json::array();
+        uint64_t elapsed = 0;
+        for (const auto &duration : source.at("times")) {
+            elapsed += duration.get<uint64_t>();
+            ends.push_back(elapsed);
+        }
+        if (clip.at("ends") != ends) return false;
+    }
+    return true;
+}
+}
+
+bool PortableScene::load(const std::string &path, const Json *catalog) {
 #ifdef DD_PRESENTATION_TRACE
     p6::Span load("bundle.load");
 #endif
@@ -25,10 +57,12 @@ bool PortableScene::load(const std::string &path) {
         }
         {
             p6::Span parse("bundle.parse", "bundle.json", bytes.size());
+            if (catalog && !matches_catalog(bytes, *catalog)) return false;
             bundle_ = dd_load(bytes.data(), bytes.size());
         }
 #else
         const std::string bytes((std::istreambuf_iterator<char>(file)), {});
+        if (catalog && !matches_catalog(bytes, *catalog)) return false;
         bundle_ = dd_load(bytes.data(), bytes.size());
 #endif
         return bundle_ != nullptr;

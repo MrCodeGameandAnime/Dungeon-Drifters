@@ -7,6 +7,7 @@
 #include <iostream>
 #include <memory>
 #include <map>
+#include <set>
 #include <stdexcept>
 
 using dd::Json;
@@ -73,6 +74,45 @@ void dependency_checks(const DD_Plan *plan) {
     for (uint32_t t=0;t<=dd_duration(plan);++t) sample(t);
     sample(UINT32_MAX);
 }
+void stalled_motion_checks(const DD_Plan *plan, const char *id) {
+    std::array<DD_Picture,128> pictures{};
+    std::set<int> positions;
+    uint32_t cursor=0, need=0;
+    while (cursor<dd_duration(plan)) {
+        const uint32_t next=dd_next_boundary(plan,cursor), following=dd_next_boundary(plan,next);
+        check(next>cursor,"stalled clock did not advance");
+        // A large wall-clock jump must present each intervening boundary.
+        cursor=following>next ? next : dd_duration(plan);
+        int n=dd_sample(plan,cursor,cursor,pictures.data(),pictures.size(),&need);
+        check(n>=0,"stalled sample");
+        for (int i=0;i<n;++i) if (std::string(dd_name(plan,pictures[i].id))==id)
+            positions.insert(int(std::round(pictures[i].x)));
+    }
+    check(positions.size()>=3 && *positions.rbegin()-*positions.begin()>50,"travel skipped under stalled clock");
+}
+void stalled_frame_checks(const DD_Plan *plan, const DD_Bundle *bundle, const char *id) {
+    std::array<DD_Picture,128> pictures{};
+    uint32_t need=0, previous_clip=UINT32_MAX, previous_frame=UINT32_MAX;
+    unsigned transitions=0;
+    for (uint32_t t=0;t<=dd_duration(plan);++t) {
+        int n=dd_sample(plan,t,t,pictures.data(),pictures.size(),&need);
+        check(n>=0,"frame transition sample");
+        uint32_t clip=UINT32_MAX, frame=UINT32_MAX;
+        for (int i=0;i<n;++i) if (std::string(dd_name(plan,pictures[i].id))==id) {
+            clip=pictures[i].clip; frame=pictures[i].frame; break;
+        }
+        if (clip!=UINT32_MAX && clip==previous_clip && frame!=previous_frame) {
+            const std::string name=dd_clip_name(bundle,clip);
+            const bool movement=name.find("-approach")!=std::string::npos || name.find("-retreat")!=std::string::npos;
+            if (movement || std::string(id)=="effect0") {
+                check(dd_next_boundary(plan,t-1)==t,"authored frame skipped during stalled playback: "+name);
+                ++transitions;
+            }
+        }
+        previous_clip=clip; previous_frame=frame;
+    }
+    check(transitions>=3,"missing authored frame transition coverage");
+}
 void negative_controls(const DD_Plan *p, const DD_Bundle *b, const Json &data, const Json &expected, uint32_t ms) {
     std::array<DD_Picture,128> good; uint32_t need=0;
     int n=dd_sample(p,ms,ms,good.data(),good.size(),&need);
@@ -100,6 +140,14 @@ void cursor_checks(const DD_Bundle *bundle, const Json &request) {
     multiple.erase("event"); multiple["events"]={first,second};
     std::unique_ptr<DD_Plan,decltype(&dd_release_plan)> p(open(multiple),dd_release_plan);
     dependency_checks(p.get());
+    uint32_t boundary=0, boundaries=0;
+    while (boundary<dd_duration(p.get())) {
+        const uint32_t next=dd_next_boundary(p.get(),boundary);
+        check(next>boundary && next<=dd_duration(p.get()),"non-progressing presentation boundary");
+        boundary=next;
+        check(++boundaries<100000,"unbounded presentation boundaries");
+    }
+    check(boundaries>2 && dd_next_boundary(p.get(),boundary)==boundary,"terminal boundary");
     uint32_t need=0; std::array<DD_Cue,4> out;
     check(dd_advance(p.get(),UINT32_MAX,0,out.data(),1,&need)==DD_CAPACITY && need==2,"short cue buffer");
     check(dd_advance(p.get(),UINT32_MAX,0,out.data(),out.size(),&need)==2,"ordered cues");
@@ -368,6 +416,12 @@ int main(int argc, char **argv) {
             std::unique_ptr<DD_Plan,decltype(&dd_release_plan)> p(dd_prepare(b.get(),encoded.data(),encoded.size()),dd_release_plan);
             check(bool(p),name+": "+dd_error());
             dependency_checks(p.get());
+            if (name=="catalog-branoc_starting_crestgrave_reaping-hit") {
+                stalled_motion_checks(p.get(),"hero"); stalled_frame_checks(p.get(),b.get(),"hero");
+            }
+            if (name=="catalog-zhaivra_starting_mournpoint_verdict-hit") {
+                stalled_motion_checks(p.get(),"effect0"); stalled_frame_checks(p.get(),b.get(),"effect0");
+            }
             for (const auto &s:c.at("samples")) {
                 uint32_t time=s.at("time");
                 compare(p.get(),b.get(),data,time,s.at("pictures"),name+" @"+std::to_string(time)); ++samples;

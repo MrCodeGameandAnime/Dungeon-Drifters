@@ -7,10 +7,13 @@ param(
     [switch]$GenerateOnly,
     [switch]$Release,
     [switch]$PresentationProof,
+    [switch]$AuthoredPresentation,
     [switch]$ResourceExperiment
 )
 
 $ErrorActionPreference = "Stop"
+if ($ResourceExperiment -and !$PresentationProof) { throw "ResourceExperiment requires PresentationProof" }
+if ($AuthoredPresentation -and $PresentationProof) { throw "Choose authored presentation or the historical proof" }
 $native = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $ndk = Join-Path $Sdk "ndk/27.0.12077973/toolchains/llvm/prebuilt/windows-x86_64/bin"
 $make = Join-Path $native "out/tools/msys-make/usr/bin/make.exe"
@@ -41,6 +44,7 @@ $task = if ($Release) { ":app:assembleRelease" } else { ":app:assembleDebug" }
 $args = @("-p", $project, $task)
 if ($Data) { $args += "-PddGameData=$((Resolve-Path $Data).Path)" }
 if ($PresentationProof) { $args += '-PddPresentationProof=true' }
+if ($AuthoredPresentation) { $args += '-PddAuthoredPresentation=true' }
 if ($ResourceExperiment) {
     if (!$PresentationProof) { throw 'ResourceExperiment requires PresentationProof' }
     $args += '-PddResourceExperiment=true'

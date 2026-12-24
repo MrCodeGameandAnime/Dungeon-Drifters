@@ -8,9 +8,13 @@ def gameData = project.findProperty('ddGameData') ? file(project.property('ddGam
     new File(nativeRoot, 'out/game-data-v1')
 def assetStage = layout.buildDirectory.dir('generated/dd-assets')
 def presentationProof = project.hasProperty('ddPresentationProof') && project.property('ddPresentationProof') == 'true'
+def authoredPresentation = project.hasProperty('ddAuthoredPresentation') && project.property('ddAuthoredPresentation') == 'true'
 def resourceExperiment = project.hasProperty('ddResourceExperiment') && project.property('ddResourceExperiment') == 'true'
-if (presentationProof) {
-    layout.buildDirectory.set(new File(nativeRoot, 'out/android-presentation-proof/app'))
+if (authoredPresentation && (presentationProof || resourceExperiment)) {
+    throw new GradleException('Authored presentation is independent of the proof and resource experiment')
+}
+if (presentationProof || authoredPresentation) {
+    layout.buildDirectory.set(new File(nativeRoot, authoredPresentation ? 'out/android-authored-presentation/app' : 'out/android-presentation-proof/app'))
     assetStage = layout.buildDirectory.dir('generated/dd-assets')
 }
 
@@ -20,7 +24,8 @@ android {
     buildToolsVersion '35.0.0'
     ndkVersion '27.0.12077973'
     defaultConfig {
-        applicationId(presentationProof ? 'org.dungeondrifters.nativegame.proof' : 'org.dungeondrifters.nativegame')
+        applicationId(authoredPresentation ? 'org.dungeondrifters.nativegame.authored' :
+            presentationProof ? 'org.dungeondrifters.nativegame.proof' : 'org.dungeondrifters.nativegame')
         minSdk 26
         targetSdk 35
         versionCode 1
@@ -30,6 +35,7 @@ android {
             cmake {
                 arguments '-DDD_BUILD_GAME=ON', '-DANDROID_STL=c++_static',
                           '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON',
+                          "-DDD_AUTHORED_PRESENTATION=${authoredPresentation ? 'ON' : 'OFF'}",
                           "-DDD_PRESENTATION_PROOF=${presentationProof ? 'ON' : 'OFF'}",
                           "-DDD_RESOURCE_EXPERIMENT=${resourceExperiment ? 'ON' : 'OFF'}",
                           "-DMICROPYTHON_SOURCE=${nativeRoot}/out/vendor/micropython"
@@ -40,7 +46,8 @@ android {
     externalNativeBuild {
         cmake {
             path new File(nativeRoot, 'CMakeLists.txt'); version '3.22.1'
-            if (presentationProof) buildStagingDirectory new File(nativeRoot, 'out/android-presentation-proof/cxx')
+            if (presentationProof || authoredPresentation) buildStagingDirectory new File(nativeRoot,
+                authoredPresentation ? 'out/android-authored-presentation/cxx' : 'out/android-presentation-proof/cxx')
         }
     }
     sourceSets.main {

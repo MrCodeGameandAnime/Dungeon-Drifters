@@ -11,6 +11,7 @@ CONFIGURATIONS = {
     "original": ("OFF", "OFF"),
     "shared": ("ON", "OFF"),
     "deadline": ("ON", "ON"),
+    "authored": ("OFF", "OFF"),
 }
 
 
@@ -69,7 +70,9 @@ def check_configuration(variant, values):
 
     actual = tuple(cmake_boolean(values.get(key)) for key in
                    ("DD_PRESENTATION_PROOF", "DD_RESOURCE_EXPERIMENT"))
-    if values.get("CMAKE_BUILD_TYPE") != "Release" or actual != expected:
+    authored = cmake_boolean(values.get("DD_AUTHORED_PRESENTATION") or "OFF")
+    if (values.get("CMAKE_BUILD_TYPE") != "Release" or actual != expected or
+            authored != ("ON" if variant == "authored" else "OFF")):
         raise ValueError("build cache does not match the requested Release variant")
 
 
@@ -87,7 +90,7 @@ def collect(variant, source_sha, cache, built_exe, packaged_exe):
             "executable_sha256": binary, "manifest_sha256": digest(manifest),
             "cache_sha256": digest(cache), "data_file_count": count,
             "configuration": {key: values.get(key) for key in (
-                "CMAKE_BUILD_TYPE", "CMAKE_HOME_DIRECTORY", "DD_PRESENTATION_PROOF",
+                "CMAKE_BUILD_TYPE", "CMAKE_HOME_DIRECTORY", "DD_AUTHORED_PRESENTATION", "DD_PRESENTATION_PROOF",
                 "DD_RESOURCE_EXPERIMENT")}}
 
 
@@ -119,6 +122,13 @@ def verify_runtime(variant, log):
             raise ValueError("effective deadline policy markers are missing")
     elif "DD_R4|RESOURCE_MODE|" in log:
         raise ValueError("unexpected experimental resource policy")
+    if variant == "authored":
+        if ("DD_NATIVE|PRESENTATION|authored|resource=off" not in log or
+                "DD_NATIVE|AUTHORED_BATCH|" not in log or "DD_NATIVE|AUTHORED_BATCH_FAILED|" in log or
+                "DD_NATIVE|AUTHORED_DRAW_FAILED" in log):
+            raise ValueError("authored presentation was not exercised successfully")
+    elif "DD_NATIVE|PRESENTATION|authored|" in log:
+        raise ValueError("unexpected authored presentation")
 
 
 def main():

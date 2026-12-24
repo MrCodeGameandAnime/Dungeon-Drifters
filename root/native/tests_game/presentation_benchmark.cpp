@@ -491,10 +491,19 @@ int main(int argc, char **argv) {
     if (!reference.contains("inputs") || reference["inputs"].empty()) return 2;
     const Json *case_ = nullptr;
     for (const auto &input : reference.at("inputs")) if (input.at("name") == case_name) case_ = &input;
-    if (!case_ || (case_name != "branoc" && case_name != "zhaivra" && case_name != "woodland-rest")) return 2;
+    const bool catalog_case = case_name.rfind("catalog-", 0) == 0;
+    if (!case_ || (!catalog_case && case_name != "branoc" && case_name != "zhaivra" && case_name != "woodland-rest")) return 2;
     const bool rest = case_name == "woodland-rest";
     if (action_timing && (rest || mode != "proof")) return 2;
-    const std::string scene_id = rest ? "woodland-rest" : "woodland-road";
+    std::string scene_id = rest ? "woodland-rest" : "woodland-road";
+    if (catalog_case) {
+        std::ifstream catalog_file(data + "/art/catalog.json", std::ios::binary);
+        Json catalog;
+        try {
+            catalog_file >> catalog;
+            scene_id = catalog.at("battleScenes").at(case_->at("node")).get<std::string>();
+        } catch (const Json::exception &) { return 2; }
+    }
     // An empty roster is the Rest fixture; a null combat otherwise creates a
     // preview actor named after the scene, which is not a valid archetype.
     const Json combat = Json{{"combatants", rest ? Json::array() : case_->at("combatants")}};

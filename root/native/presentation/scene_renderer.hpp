@@ -38,7 +38,8 @@ public:
 #ifdef DD_PRESENTATION_PROOF
     bool begin_proof(const std::string &scene, const Json &combat, const std::string &preview, const Json &events);
     uint32_t proof_duration() const;
-    void advance_proof(uint32_t ms, bool silent);
+    uint32_t proof_boundary(uint32_t ms) const;
+    void advance_proof(uint32_t ms, bool silent, std::vector<std::string> *events = nullptr);
     void end_proof();
 #ifdef DD_RESOURCE_EXPERIMENT
     bool resource_mode() const { return bool(delivery_); }

@@ -82,6 +82,7 @@ struct DD_Bundle {
     std::map<std::string,Action> actions;
     std::map<std::string,Scene> scenes;
     std::map<std::string,std::map<int,std::vector<Point>>> formations;
+    std::vector<Point> boss_formation;
 
     int clip(const Json &v) const {
         if (v.is_null()) return -1;
@@ -190,6 +191,10 @@ void read_bundle(DD_Bundle &b, const Json &j) {
             for (const auto &p:group.value()) b.formations[it.key()][count].push_back(point(p));
         }
     }
+    if (j.contains("boss_formation")) {
+        require(j.at("boss_formation").is_array() && j.at("boss_formation").size()==4,"invalid boss formation");
+        for (const auto &p:j.at("boss_formation")) b.boss_formation.push_back(point(p));
+    }
 }
 int actor_index(const DD_Plan &p, const Json &id) {
     if (id.is_null()) return -1;
@@ -208,6 +213,8 @@ uint32_t checked_time(double n) {
 }
 void prepare_actors(DD_Plan &p, const Json &members) {
     require(members.is_array() && members.size()<=8, "invalid roster");
+    bool boss=false;
+    for (const auto &m:members) if (m.at("content_id")=="goblin_lord") boss=true;
     std::set<std::string> ids;
     for (const std::string side:{"drifter","enemy"}) {
         size_t count=0;
@@ -221,7 +228,9 @@ void prepare_actors(DD_Plan &p, const Json &members) {
             require(!a.id.empty() && ids.insert(a.id).second, "duplicate combatant instance");
             auto spec=p.bundle->actors.find(a.content); require(spec!=p.bundle->actors.end(), "unknown actor");
             a.footprint=spec->second.footprint;
-            a.anchor=m.contains("anchor") ? point(m.at("anchor")) : p.bundle->formations.at(side).at(int(count)).at(slot);
+            a.anchor=m.contains("anchor") ? point(m.at("anchor")) :
+                (boss && side=="enemy" && !p.bundle->boss_formation.empty() ? p.bundle->boss_formation.at(slot) :
+                 p.bundle->formations.at(side).at(int(count)).at(slot));
             ++slot; p.actor_names.push_back(p.intern(a.id)); p.actors.push_back(std::move(a));
         }
     }
@@ -442,6 +451,75 @@ const char *dd_name(const DD_Plan *p, uint32_t i) {
     return p && i<p->names.size() ? p->names[i].c_str() : nullptr;
 }
 uint32_t dd_duration(const DD_Plan *p) { return p ? p->duration : 0; }
+uint32_t dd_next_boundary(const DD_Plan *p, uint32_t ms) {
+    if (!p || p->cancelled || ms>=p->duration) return p ? p->duration : 0;
+    for (const auto &beat:p->beats) {
+        if (ms>=beat.end) continue;
+        uint32_t next=beat.end;
+        auto mark=[&](double t) {
+            if (t>ms && t<next) next=uint32_t(std::ceil(t));
+        };
+        auto frames=[&](int clip, double start) {
+            if (clip>=0) for (uint32_t end:p->bundle->clips[size_t(clip)].ends) mark(start+end);
+        };
+        auto motion=[&](double start, double length) {
+            if (length<=0) return;
+            mark(start); mark(start+length);
+            // Sample continuous travel often enough that a stalled frame cannot teleport.
+            const double step=50;
+            const double offset=std::max(0.0, double(ms)-start);
+            const double next_time=start+(std::floor(offset/step)+1)*step;
+            if (next_time<start+length) mark(next_time);
+        };
+        auto movement=[&](const MoveTime &m, double start) {
+            if (m.clip<0 || !m.total) return;
+            const auto &ends=p->bundle->clips[size_t(m.clip)].ends;
+            for (uint32_t end:ends) {
+                if (end<=m.entry) mark(start+end);
+                else if (end<=m.entry+m.stride) {
+                    // The stride repeats until travel finishes, then the exit frames resume.
+                    for (double t=m.entry+(end-m.entry); t<m.entry+m.travel; t+=m.stride)
+                        mark(start+t);
+                } else mark(start+end+m.travel-m.stride);
+            }
+            motion(start+m.entry,m.travel);
+        };
+        auto looping_frames=[&](int clip, double start, double length) {
+            if (clip<0) return;
+            const auto &c=p->bundle->clips[size_t(clip)];
+            if (!c.duration()) return;
+            for (double cycle=0; cycle<length; cycle+=c.duration())
+                for (uint32_t end:c.ends) if (cycle+end<length) mark(start+cycle+end);
+        };
+        mark(beat.start); mark(beat.cue);
+        if (beat.terminal) {
+            for (int clip:beat.terminal_poses) frames(clip,beat.start);
+        } else {
+            const Action *a=action_for(beat);
+            double lead=beat.start+beat.approach.total;
+            mark(beat.start+beat.approach.entry);
+            mark(beat.start+beat.approach.entry+beat.approach.travel);
+            movement(beat.approach,beat.start);
+            mark(lead); mark(double(beat.cue)+p->bundle->duration(beat.hit));
+            if (a) {
+                double action_end=lead+p->bundle->duration(a->clip);
+                frames(a->clip,lead); mark(action_end);
+                mark(action_end+beat.retreat.entry);
+                mark(action_end+beat.retreat.entry+beat.retreat.travel);
+                movement(beat.retreat,action_end);
+                for (const auto &layer:a->layers) {
+                    double start=lead+layer.offset;
+                    mark(start);
+                    if (layer.flight) { motion(start,layer.flight); looping_frames(layer.clip,start,layer.flight); }
+                    else frames(layer.clip,start);
+                }
+            }
+            frames(beat.hit,beat.cue);
+        }
+        return next;
+    }
+    return p->duration;
+}
 int32_t dd_clip_uses(const DD_Plan *p, DD_ClipUse *output, uint32_t capacity, uint32_t *required) {
     if (!p || !required) return DD_INVALID;
     if (p->cancelled) return DD_CANCELLED;

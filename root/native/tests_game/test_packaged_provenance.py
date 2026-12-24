@@ -71,6 +71,20 @@ class PackagedProvenanceTests(unittest.TestCase):
             with self.subTest(failure=failure), self.assertRaises(ValueError):
                 verify_runtime("deadline", markers + "\nDD_R4|" + failure + "|")
 
+    def test_authored_product_requires_distinct_configuration_and_live_batch(self):
+        values = {"CMAKE_BUILD_TYPE": "Release", "DD_PRESENTATION_PROOF": "OFF",
+                  "DD_RESOURCE_EXPERIMENT": "OFF", "DD_AUTHORED_PRESENTATION": "ON"}
+        check_configuration("authored", values)
+        with self.assertRaises(ValueError):
+            check_configuration("original", values)
+        with self.assertRaises(ValueError):
+            check_configuration("authored", dict(values, DD_AUTHORED_PRESENTATION="OFF"))
+        marker = "DD_NATIVE|PRESENTATION|authored|resource=off\nDD_NATIVE|AUTHORED_BATCH|woodland-road|1"
+        verify_runtime("authored", marker)
+        for log in ("", marker.split("\n")[0], marker + "\nDD_NATIVE|AUTHORED_DRAW_FAILED"):
+            with self.subTest(log=log), self.assertRaises(ValueError):
+                verify_runtime("authored", log)
+
 
 if __name__ == "__main__":
     unittest.main()

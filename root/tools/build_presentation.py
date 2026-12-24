@@ -31,6 +31,50 @@ def encode(value):
                        ensure_ascii=True, allow_nan=False) + "\n").encode("ascii")
 
 
+def catalog_digest():
+    return digest((ROOT / "web/play/woodland/catalog.json").read_bytes())
+
+
+def projection_digest():
+    return digest((ROOT / "web/play/woodland/projection.mjs").read_bytes())
+
+
+def scene_digest():
+    return digest((ROOT / "web/play/woodland/scene.mjs").read_bytes())
+
+
+def resolved_catalog_digest():
+    return digest(encode(load_catalog()[0]))
+
+
+def validate_product_bundle(bundle, catalog):
+    if (bundle.get("scope") != "approach" or bundle.get("catalog_sha256") != catalog_digest() or
+            bundle.get("scene_sha256") != scene_digest() or
+            bundle.get("resolved_catalog_sha256") != resolved_catalog_digest() or
+            catalog.get("catalog_sha256") != bundle.get("catalog_sha256") or
+            bundle.get("projection_sha256") != projection_digest() or
+            bundle.get("formations") != load_formations() or bundle.get("formations") != catalog.get("formations") or
+            bundle.get("boss_formation") != load_boss_formation() or
+            bundle.get("boss_formation") != catalog.get("boss_formation") or
+            catalog.get("projection_sha256") != projection_digest() or
+            any(bundle.get(key) != catalog.get(key) for key in ("actors", "actions", "scenes")) or
+            bundle.get("footprints") != catalog.get("movementFootprints") or
+            set(bundle.get("clips", {})) != set(catalog.get("clips", {}))):
+        raise ValueError("Incomplete or mismatched authored Approach bundle")
+    for key, source in catalog["clips"].items():
+        clip = bundle["clips"][key]
+        ends, elapsed = [], 0
+        for duration in source["times"]:
+            elapsed += duration
+            ends.append(elapsed)
+        if any(clip.get(field) != source[field] for field in ("cell", "pivot", "columns")) or clip.get("ends") != ends:
+            raise ValueError("Mismatched authored clip: " + key)
+    unsigned = dict(bundle)
+    expected = unsigned.pop("digest", None)
+    if digest(encode(unsigned)) != expected:
+        raise ValueError("Authored Approach bundle digest mismatch")
+
+
 def load_catalog():
     path = ROOT / "web/play/woodland/catalog.json"
     catalog = json.loads(path.read_text(encoding="utf-8"))
@@ -42,6 +86,13 @@ def load_catalog():
 @lru_cache(maxsize=1)
 def load_formations():
     result = subprocess.run(["node", str(ROOT / "presentation/extract_formations.mjs")],
+                            check=True, capture_output=True, text=True, encoding="utf-8")
+    return json.loads(result.stdout)
+
+
+@lru_cache(maxsize=1)
+def load_boss_formation():
+    result = subprocess.run(["node", str(ROOT / "presentation/extract_formations.mjs"), "--boss"],
                             check=True, capture_output=True, text=True, encoding="utf-8")
     return json.loads(result.stdout)
 
@@ -196,6 +247,14 @@ def compile_bundle(catalog, authored_clips, asset_root, *, scene_ids=SCENES, act
     bundle = {"schema": 1, "canvas": [1920, 1080], "clips": clips, "actors": actors,
               "actions": actions, "scenes": scenes, "footprints": footprints,
               "formations": formations, "indices": indices}
+    if "goblin_lord" in actors:
+        boss = load_boss_formation()
+        if len(boss) != 4:
+            raise ValueError("Incomplete boss formation")
+        for slot in boss:
+            pair(slot, "boss formation")
+        bundle["boss_formation"] = boss
+        source_map["boss_formation"] = "web/play/woodland/projection.mjs#actorLayout"
     bundle["digest"] = digest(encode(bundle))
     return bundle, {"browser": browser_map, "native": native_map}, source_map
 
@@ -211,6 +270,11 @@ def main():
         "scene_ids": tuple(key for key in catalog["scenes"] if key != "hub-portal"),
         "actor_ids": tuple(catalog["actors"]), "action_ids": tuple(catalog["actions"])}
     bundle, maps, sources = compile_bundle(catalog, authored_clips, ROOT / "res", **scope)
+    if args.scope == "approach":
+        bundle.update(scope="approach", catalog_sha256=catalog_digest(), projection_sha256=projection_digest(),
+                      scene_sha256=scene_digest(), resolved_catalog_sha256=resolved_catalog_digest())
+        bundle.pop("digest")
+        bundle["digest"] = digest(encode(bundle))
     args.output.mkdir(parents=True, exist_ok=False)
     (args.output / "bundle.json").write_bytes(encode(bundle))
     for target, mapping in maps.items():

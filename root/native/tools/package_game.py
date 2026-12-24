@@ -15,6 +15,7 @@ from package import build_package
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 from build_browser_site import _resolve_environment_scenes
+from build_presentation import catalog_digest, load_boss_formation, load_formations, projection_digest, validate_product_bundle
 
 
 def png_size(path):
@@ -41,10 +42,12 @@ def approach_catalog():
         keys.add(action["clip"])
         keys.update(layer["clip"] for layer in action.get("layers", ()))
     catalog["clips"] = {key: catalog["clips"][key] for key in sorted(keys)}
+    catalog.update(formations=load_formations(), boss_formation=load_boss_formation(),
+                   catalog_sha256=catalog_digest(), projection_sha256=projection_digest())
     return catalog
 
 
-def stage(output, ffmpeg, proof=None):
+def stage(output, ffmpeg, proof=None, authored=False):
     output = output.resolve()
     if output.exists():
         raise ValueError("output must not exist; choose a new build directory")
@@ -78,6 +81,8 @@ def stage(output, ffmpeg, proof=None):
     if proof:
         bundle = json.loads((proof / "bundle.json").read_text("utf-8"))
         assets = json.loads((proof / "assets.native.json").read_text("utf-8"))
+        if authored:
+            validate_product_bundle(bundle, catalog)
         if bundle.get("schema") != 1 or set(bundle["clips"]) != set(assets):
             raise ValueError("Invalid presentation proof package")
         for key, asset in assets.items():
@@ -123,9 +128,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--ffmpeg", default="ffmpeg")
-    parser.add_argument("--presentation-proof", type=Path, help="Include the opt-in portable proof bundle")
+    presentation = parser.add_mutually_exclusive_group()
+    presentation.add_argument("--presentation-proof", type=Path, help="Include the opt-in portable proof bundle")
+    presentation.add_argument("--authored-presentation", type=Path, help="Include the authored product presentation bundle")
     args = parser.parse_args()
-    stage(args.output, args.ffmpeg, args.presentation_proof)
+    stage(args.output, args.ffmpeg, args.authored_presentation or args.presentation_proof,
+          authored=bool(args.authored_presentation))
 
 
 if __name__ == "__main__":

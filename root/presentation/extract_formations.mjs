@@ -11,4 +11,11 @@ for (const side of ["drifter", "enemy"]) {
     formations[side][count] = actorLayout({combatants}).map(actor => actor.anchor);
   }
 }
-console.log(JSON.stringify(formations));
+if (process.argv.includes("--boss")) {
+  const combatants = Array.from({length:4}, (_, i) => ({
+    instance_id:String(i), content_id:i === 0 ? "goblin_lord" : "goblin", side:"enemy",
+  }));
+  console.log(JSON.stringify(actorLayout({combatants}).map(actor => actor.anchor)));
+} else {
+  console.log(JSON.stringify(formations));
+}

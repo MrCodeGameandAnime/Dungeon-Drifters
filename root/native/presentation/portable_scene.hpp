@@ -12,13 +12,14 @@ class PortableScene {
 public:
     using Json = nlohmann::json;
     ~PortableScene();
-    bool load(const std::string &path);
+    bool load(const std::string &path, const Json *catalog = nullptr);
     bool idle(const std::string &scene, const Json &combat, const std::string &preview);
     bool begin(const std::string &scene, const Json &combat, const std::string &preview, const Json &events);
     void stop();
     bool playing() const { return playing_; }
     uint64_t generation() const { return generation_; }
     uint32_t duration() const;
+    uint32_t next_boundary(uint32_t ms) const { return dd_next_boundary(plan_, ms); }
     int sample(uint32_t scene_ms, uint32_t beat_ms);
     int advance(uint32_t beat_ms, bool silent);
     const char *cue_name(size_t index) const { return dd_name(plan_,cues_.at(index).event); }
