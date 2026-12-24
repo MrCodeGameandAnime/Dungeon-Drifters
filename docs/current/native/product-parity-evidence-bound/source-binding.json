@@ -1,0 +1,13 @@
+{
+  "native_source_sha": "6e78b1060ee55cf6ecfb8708d85421258cde838c",
+  "native_source_tree": "3b16b62281fbb5dea1191b96e89a853762b083aa",
+  "capture_report_sha256": "1711a9bd046c5bcb589a45b2ec063d34b66aa715c9f21ee94b08cb6e15f02fc8",
+  "browser_reference_revision": "f2d836c4e388c4bd89488e9b2fde5c98e9d46b39",
+  "browser_manifest_sha256": "8fcfe16a8a5fd98db67df939ab88dd6e3d17351e7f5e9f293be99b19e15e1ce1",
+  "data_manifest_sha256": "c489588837f7dcbdd9fd0cc40e7f88b127f28e55ae7cc5cc309a24ef6553fe32",
+  "bundle_sha256": "ff3f60d02b3cbe9b059b6e67e49ec7b05aa27e36194259a8fc37c80f247ee799",
+  "native_executable_sha256": "85255178ae925c94f2336e5be9e7c8cde938227e3214085149d995f219b750cf",
+  "product_executable_sha256": "5a5bbd2b3b41ec27f1379daf126f031fde906e391002561f426412877ae14225",
+  "build_cache_sha256": "38d8ed6bbcdd4bb6aabf1af423754a84a068cc49101d46f64a11eba94461ffef",
+  "scope": "Runtime source equality checked at binding; artifact hashes are not a hermetic build attestation."
+}

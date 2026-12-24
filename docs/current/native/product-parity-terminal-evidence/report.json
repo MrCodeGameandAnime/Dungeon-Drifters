@@ -1,0 +1,91 @@
+{
+  "browser_manifest_sha256": "ed233e29afe625e646cb97090321a43c6bba9a8cb95e837f0bfe79fa714ad96b",
+  "browser_source_hashes": {
+    "scene": "88969a9ff559f3356b8d43fc69e8f04c36c8f5f85ac5b2251c5213ae09c428d3",
+    "projection": "e5028b38ae43af8c11ea75af2114a060f5ae7bf16794dd4867f6f890de6b5d1c",
+    "catalog": "1fb754c2e0e9f6e42d9e7658a706a7e868905c4e13bfa17001384cd17d19d263"
+  },
+  "source_revision": "f2d836c4e388c4bd89488e9b2fde5c98e9d46b39",
+  "browser_catalog_module_sha256": "8ff98ca94296b61a43bd3d5dfa930eaad3cffbd2e38a74d70f6519c5cbb7cd19",
+  "inputs_sha256": "ee4cc71f4599fc84f905562619a4ec839a70f8692de6d292d8c2077185c8d538",
+  "data_manifest_sha256": "c489588837f7dcbdd9fd0cc40e7f88b127f28e55ae7cc5cc309a24ef6553fe32",
+  "bundle_sha256": "ff3f60d02b3cbe9b059b6e67e49ec7b05aa27e36194259a8fc37c80f247ee799",
+  "native_executable_sha256": "85255178ae925c94f2336e5be9e7c8cde938227e3214085149d995f219b750cf",
+  "product_executable_sha256": "5a5bbd2b3b41ec27f1379daf126f031fde906e391002561f426412877ae14225",
+  "build_cache_sha256": "38d8ed6bbcdd4bb6aabf1af423754a84a068cc49101d46f64a11eba94461ffef",
+  "disposition": "captures only; visual acceptance requires review",
+  "cases": [
+    {
+      "name": "catalog-mixed-victory",
+      "scene": "lord-battlefield",
+      "frames": [
+        {
+          "ms": 0,
+          "browser_sha256": "58645392030431b26a9d7df9cf21f2a2c9f72a3c0a7d36cfc31d5968fde9291b",
+          "native_sha256": "cc4bb6caa1a31e6effb94271e197e639f0d2f569317711eb56187260a53876e6",
+          "mean_absolute_rgb": [
+            3.107540027006173,
+            2.5388585069444445,
+            1.974847125771605
+          ]
+        },
+        {
+          "ms": 100,
+          "browser_sha256": "c69e0c3259214d4ef94507087cd77870cb40005e925534af9d7ce821c16224dc",
+          "native_sha256": "4b906f579fc62203f83544f9272343207a9f343efde92bafd80b55ce46d61a50",
+          "mean_absolute_rgb": [
+            3.1324440586419753,
+            2.5624879436728394,
+            2.002608989197531
+          ]
+        },
+        {
+          "ms": 1780,
+          "browser_sha256": "6575bdbf973c9ed8eccb7cdfcf54a73d3ee622d2dc450819583a0d0f494a4e79",
+          "native_sha256": "438217fe461d79551d68aa9140b6a7a3b97ff9279b4edd70eabf080875c7dad4",
+          "mean_absolute_rgb": [
+            2.72204475308642,
+            2.2409770447530866,
+            1.7558772183641975
+          ]
+        }
+      ]
+    },
+    {
+      "name": "catalog-mixed-defeat",
+      "scene": "lord-battlefield",
+      "frames": [
+        {
+          "ms": 0,
+          "browser_sha256": "f59ea2894510f8219804cc79af1d636db68db596964c3dd2e5bc2a44ee88902a",
+          "native_sha256": "587ba14ddb1dc4a7b8da9d4d5c5e3338530d49adf172cca3ca247f6e4218c9ff",
+          "mean_absolute_rgb": [
+            3.2558849344135803,
+            2.6842168209876545,
+            2.069052372685185
+          ]
+        },
+        {
+          "ms": 100,
+          "browser_sha256": "b2101d7f6ccd626bf4d0136a4a12b73a663b08ef03f9d88458474e57ff225212",
+          "native_sha256": "58c88057117c237ea9e9152f3dd4342eefd1344975b2b33a3f44f36263e43957",
+          "mean_absolute_rgb": [
+            3.1816367669753087,
+            2.619155574845679,
+            2.0221387924382714
+          ]
+        },
+        {
+          "ms": 2179,
+          "browser_sha256": "0de7086fdf6b842f7782598cf0a2413b0278330352ff5942801e40e2d8833aac",
+          "native_sha256": "6f777a17ee1be931defa172889fc2f7df09371bb0aebb5325f68545fbdd34047",
+          "mean_absolute_rgb": [
+            3.0381992669753086,
+            2.501112075617284,
+            1.9470201581790123
+          ]
+        }
+      ]
+    }
+  ]
+}

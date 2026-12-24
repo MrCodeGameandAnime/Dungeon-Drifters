@@ -1,0 +1,409 @@
+{
+  "browser_manifest_sha256": "8fcfe16a8a5fd98db67df939ab88dd6e3d17351e7f5e9f293be99b19e15e1ce1",
+  "browser_source_hashes": {
+    "scene": "88969a9ff559f3356b8d43fc69e8f04c36c8f5f85ac5b2251c5213ae09c428d3",
+    "projection": "e5028b38ae43af8c11ea75af2114a060f5ae7bf16794dd4867f6f890de6b5d1c",
+    "catalog": "1fb754c2e0e9f6e42d9e7658a706a7e868905c4e13bfa17001384cd17d19d263"
+  },
+  "source_revision": "f2d836c4e388c4bd89488e9b2fde5c98e9d46b39",
+  "browser_catalog_module_sha256": "8ff98ca94296b61a43bd3d5dfa930eaad3cffbd2e38a74d70f6519c5cbb7cd19",
+  "inputs_sha256": "cb96146e2dd7978b30057bf770ab45cdb28b97feb32d6c50022fa40b5c944140",
+  "data_manifest_sha256": "c489588837f7dcbdd9fd0cc40e7f88b127f28e55ae7cc5cc309a24ef6553fe32",
+  "bundle_sha256": "ff3f60d02b3cbe9b059b6e67e49ec7b05aa27e36194259a8fc37c80f247ee799",
+  "native_executable_sha256": "85255178ae925c94f2336e5be9e7c8cde938227e3214085149d995f219b750cf",
+  "product_executable_sha256": "5a5bbd2b3b41ec27f1379daf126f031fde906e391002561f426412877ae14225",
+  "build_cache_sha256": "38d8ed6bbcdd4bb6aabf1af423754a84a068cc49101d46f64a11eba94461ffef",
+  "disposition": "captures only; visual acceptance requires review",
+  "cases": [
+    {
+      "name": "catalog-branoc_starting_crestgrave_reaping-hit",
+      "scene": "woodland-road",
+      "frames": [
+        {
+          "ms": 0,
+          "browser_sha256": "c23215060894f6aa617eff06342b65029d1863de40cdfb06f718beffea456f44",
+          "native_sha256": "e6354d14ea87a70861496ac4c80e7535defde08e39863c9745818bcad31d9fc7",
+          "mean_absolute_rgb": [
+            1.5334375,
+            1.2191116898148149,
+            0.983404224537037
+          ]
+        },
+        {
+          "ms": 540,
+          "browser_sha256": "4517a162a017fd43f0cfeae9259c9b50517a317d0a4537bbb327cc52537de3ca",
+          "native_sha256": "080215a04b76989ba06930a31e9d7786132b4fd14fd9df392efc27d30521be3d",
+          "mean_absolute_rgb": [
+            1.4847101658950617,
+            1.1633241705246913,
+            0.9359510030864198
+          ]
+        },
+        {
+          "ms": 1500,
+          "browser_sha256": "7cfda8e98192fb0f455479e7363fc4a44535ab2e2f4bb8bf451c520a3b21e679",
+          "native_sha256": "3566bf8db9de82a7d32cd78beb4d149df6f6eeb3122e5430e12216fb7fcb10d2",
+          "mean_absolute_rgb": [
+            1.5925858410493827,
+            1.267557388117284,
+            1.0233969907407408
+          ]
+        },
+        {
+          "ms": 1539,
+          "browser_sha256": "7cfda8e98192fb0f455479e7363fc4a44535ab2e2f4bb8bf451c520a3b21e679",
+          "native_sha256": "3566bf8db9de82a7d32cd78beb4d149df6f6eeb3122e5430e12216fb7fcb10d2",
+          "mean_absolute_rgb": [
+            1.5925858410493827,
+            1.267557388117284,
+            1.0233969907407408
+          ]
+        },
+        {
+          "ms": 1540,
+          "browser_sha256": "b31b5817d4aa3ba86057c048959c8ad7b8209a3117dc0fbf8b7f53a744063082",
+          "native_sha256": "7c9c0187ee38b5093d20f01828920411f4b9c9d4cf4fc0d748eea820e452c746",
+          "mean_absolute_rgb": [
+            1.5601456404320988,
+            1.2845780285493826,
+            1.0500660686728396
+          ]
+        },
+        {
+          "ms": 1640,
+          "browser_sha256": "3703a6551a12b96ec9569ffd6da72443773f647937bc34eb8819727250f5d32f",
+          "native_sha256": "134aaa1b81ec4d0c43fcd901094e178d28735714cfb27d4b9c43b3bb0e3f4e62",
+          "mean_absolute_rgb": [
+            1.5432489390432098,
+            1.2728983410493828,
+            1.047404513888889
+          ]
+        },
+        {
+          "ms": 2999,
+          "browser_sha256": "0dcdcc9471d7f1d8d998b024274fa5661eb07500dfa97b36390bd032b21b5d75",
+          "native_sha256": "7bac34d818a305a7552d193a3f2f1050f97accb5f8525d865f0d6d4b1b647d11",
+          "mean_absolute_rgb": [
+            1.5591020447530863,
+            1.2415306712962964,
+            1.002505787037037
+          ]
+        }
+      ]
+    },
+    {
+      "name": "catalog-branoc_starting_crestgrave_reaping-miss",
+      "scene": "woodland-road",
+      "frames": [
+        {
+          "ms": 0,
+          "browser_sha256": "c23215060894f6aa617eff06342b65029d1863de40cdfb06f718beffea456f44",
+          "native_sha256": "e6354d14ea87a70861496ac4c80e7535defde08e39863c9745818bcad31d9fc7",
+          "mean_absolute_rgb": [
+            1.5334375,
+            1.2191116898148149,
+            0.983404224537037
+          ]
+        },
+        {
+          "ms": 540,
+          "browser_sha256": "4517a162a017fd43f0cfeae9259c9b50517a317d0a4537bbb327cc52537de3ca",
+          "native_sha256": "080215a04b76989ba06930a31e9d7786132b4fd14fd9df392efc27d30521be3d",
+          "mean_absolute_rgb": [
+            1.4847101658950617,
+            1.1633241705246913,
+            0.9359510030864198
+          ]
+        },
+        {
+          "ms": 1500,
+          "browser_sha256": "7cfda8e98192fb0f455479e7363fc4a44535ab2e2f4bb8bf451c520a3b21e679",
+          "native_sha256": "3566bf8db9de82a7d32cd78beb4d149df6f6eeb3122e5430e12216fb7fcb10d2",
+          "mean_absolute_rgb": [
+            1.5925858410493827,
+            1.267557388117284,
+            1.0233969907407408
+          ]
+        },
+        {
+          "ms": 1539,
+          "browser_sha256": "7cfda8e98192fb0f455479e7363fc4a44535ab2e2f4bb8bf451c520a3b21e679",
+          "native_sha256": "3566bf8db9de82a7d32cd78beb4d149df6f6eeb3122e5430e12216fb7fcb10d2",
+          "mean_absolute_rgb": [
+            1.5925858410493827,
+            1.267557388117284,
+            1.0233969907407408
+          ]
+        },
+        {
+          "ms": 1540,
+          "browser_sha256": "71a6266e04e119a5ffd3f51f4e96f68e857b0d513e8c2fd3ce16d28524aa30b2",
+          "native_sha256": "a2177319c36238de44eed8b0432e738e5d9adf87c9c5ee2bd5492ef665fa62b0",
+          "mean_absolute_rgb": [
+            1.625201099537037,
+            1.2970934606481481,
+            1.0529335455246913
+          ]
+        },
+        {
+          "ms": 1640,
+          "browser_sha256": "f7a5967ef0d1e6ab08381e829943bb350caedc750fd0845b0a89e3856530d0f7",
+          "native_sha256": "2a59a38fbb1462fea2e145704ddd049ba0ce5f786154cb99d301bb3cec5976e4",
+          "mean_absolute_rgb": [
+            1.6273234953703704,
+            1.2988445216049382,
+            1.0592317708333334
+          ]
+        },
+        {
+          "ms": 2999,
+          "browser_sha256": "0dcdcc9471d7f1d8d998b024274fa5661eb07500dfa97b36390bd032b21b5d75",
+          "native_sha256": "7bac34d818a305a7552d193a3f2f1050f97accb5f8525d865f0d6d4b1b647d11",
+          "mean_absolute_rgb": [
+            1.5591020447530863,
+            1.2415306712962964,
+            1.002505787037037
+          ]
+        }
+      ]
+    },
+    {
+      "name": "catalog-zhaivra_starting_mournpoint_verdict-hit",
+      "scene": "woodland-road",
+      "frames": [
+        {
+          "ms": 0,
+          "browser_sha256": "189be5f2861167aa672289ca18b78a482f45fd4d2833bfd4acef1e31962dad4b",
+          "native_sha256": "a4b00be344a710ba93070f03bbbdc590e69c6d034334cd0706efca1dd76529c1",
+          "mean_absolute_rgb": [
+            1.5273934220679013,
+            1.1878886959876542,
+            0.9562080439814815
+          ]
+        },
+        {
+          "ms": 480,
+          "browser_sha256": "3139c5e27cde545c45bb5308bc596e0b298fe0d59c5977ea0d94448e49212658",
+          "native_sha256": "3da2a4df0f8abba838f6dd07cfd95f8493dfaa2fd50707c8ed258211fab49ce8",
+          "mean_absolute_rgb": [
+            1.5056409143518519,
+            1.1682392939814814,
+            0.9307359182098766
+          ]
+        },
+        {
+          "ms": 560,
+          "browser_sha256": "f5293b8ef8c6587e1e7f3825cf2fa91dcc81180622e2c82cee78fdee3aec1cb9",
+          "native_sha256": "4f5156ddeb15f458dd971f1800e598be726208fd64c4c16aad9af339a0eb4f37",
+          "mean_absolute_rgb": [
+            1.5210455246913581,
+            1.181639660493827,
+            0.9428597608024691
+          ]
+        },
+        {
+          "ms": 730,
+          "browser_sha256": "956e2c1b06cbac2e5aa0a841df4fea2a1f2efceca847ce2d7417ba2dbb20fb92",
+          "native_sha256": "3d45ebe87a6cb6b8355c75779a54e8aa865f52af6cf052acdde95ac574e2fb34",
+          "mean_absolute_rgb": [
+            1.5141420717592593,
+            1.1708391203703703,
+            0.935318287037037
+          ]
+        },
+        {
+          "ms": 899,
+          "browser_sha256": "cc2666763b2ac845015b45f06eb56d0445d196f511ec3849a9bcd8707175e51f",
+          "native_sha256": "f9a3a30013d4bbb2c09c67fd596d969d5c5630e9eba589b337f0ae8cc06c0aa6",
+          "mean_absolute_rgb": [
+            1.5538112461419753,
+            1.2108994020061727,
+            0.9757494212962963
+          ]
+        },
+        {
+          "ms": 900,
+          "browser_sha256": "92e1863231556eb70a217880ea78e1aa54ede416971d1791d77348649caf10ff",
+          "native_sha256": "d0e1f1eb2ebc0479ab323151fe9224e3627b61841f8345dbf2708abcee6992ee",
+          "mean_absolute_rgb": [
+            1.4837109375,
+            1.1959018132716048,
+            0.9697400655864198
+          ]
+        },
+        {
+          "ms": 1000,
+          "browser_sha256": "1a5a65da9bc38b2ee8f5987c0dc77a68081be0e6a17d1cf8f67c25ed14044079",
+          "native_sha256": "307e4021422105ed23dbdfd6db68c4633b5742bdf5482a69e3068f050c23b506",
+          "mean_absolute_rgb": [
+            1.4648369984567902,
+            1.1826229745370371,
+            0.9609037422839506
+          ]
+        },
+        {
+          "ms": 1299,
+          "browser_sha256": "c7671340c25734703e344a39d342cc6333df1a588ae69ce97dac0f05c1f92932",
+          "native_sha256": "cdd4f74d7e2e9de5e0a4337c6180e804dc2941478f67d2eb9ed69a81e002444f",
+          "mean_absolute_rgb": [
+            1.5273307291666667,
+            1.187842399691358,
+            0.9561810378086419
+          ]
+        }
+      ]
+    },
+    {
+      "name": "catalog-azhvielle_starting_mournglass_bloom-hit",
+      "scene": "woodland-road",
+      "frames": [
+        {
+          "ms": 0,
+          "browser_sha256": "ea7b9f8903b48ef5c7c80c4aca2225bd63a7b85769aa91ce26f31e5562f46f8f",
+          "native_sha256": "d8be0aa389ae82bd7a71cb5618f1e69eac06f093ea4e5247b39bd0cb4142684e",
+          "mean_absolute_rgb": [
+            1.7942158564814814,
+            1.4345167824074074,
+            1.1376847029320987
+          ]
+        },
+        {
+          "ms": 635,
+          "browser_sha256": "67713af621195150d280bdf47a6f1955b6675745f3394f37c3a9534d96d4ea88",
+          "native_sha256": "daeae79cc94856d3cbb8dd65ef44913b96b222b691349ecbf7bb9f906b49b39c",
+          "mean_absolute_rgb": [
+            1.6837972608024692,
+            1.341029610339506,
+            1.0594246720679013
+          ]
+        },
+        {
+          "ms": 899,
+          "browser_sha256": "0cfb60157d46dc67931feac9ad18774562a579fe593cfbc63cea57c453bdbdea",
+          "native_sha256": "cdac1ff0854479a9e43a4b91834dc25652c1196b9d6e50251dd07ee61e30c197",
+          "mean_absolute_rgb": [
+            1.6881172839506173,
+            1.3429185956790124,
+            1.0621368634259258
+          ]
+        },
+        {
+          "ms": 900,
+          "browser_sha256": "ad92fea0712fa831c82e3e72346c938c19b5bc2e48ca4358372cbb38437ae83a",
+          "native_sha256": "4d13c11d2ce2df74d3727a02d09946d5e1bb214012b719f47f4755595d5f7b6c",
+          "mean_absolute_rgb": [
+            1.6492390046296297,
+            1.3559862075617284,
+            1.0825289351851852
+          ]
+        },
+        {
+          "ms": 1000,
+          "browser_sha256": "adc1263c921eb327718860358d8ee30ff20902f6cb55b39d4f03a76368a747d7",
+          "native_sha256": "3536bd1b924d4da07a8f85d471b8f0290f0dd37b138f916635d4fed711a7f6a9",
+          "mean_absolute_rgb": [
+            1.6178592785493826,
+            1.3315287422839506,
+            1.064573688271605
+          ]
+        },
+        {
+          "ms": 1299,
+          "browser_sha256": "6aa19101d9dfc7b93bb1471ca10fed91f0b421955923f0dacf565acdc9eabc65",
+          "native_sha256": "f2d02351148523b9a79a2fdf05c2e33cc49d034ff55bb8c615cc8de943d50077",
+          "mean_absolute_rgb": [
+            1.794119888117284,
+            1.4344401041666666,
+            1.1376350308641976
+          ]
+        }
+      ]
+    },
+    {
+      "name": "catalog-enemy_goblin_lord_move_black_banner_flame-hit",
+      "scene": "lord-battlefield",
+      "frames": [
+        {
+          "ms": 0,
+          "browser_sha256": "ec409b8969d374addeaba13ec6bfa3dae4751ba5e3cb6ac0ec1434736ca77308",
+          "native_sha256": "72798cd5d17200017ef99015362dc69715d211f37e3f7243f4ef499d733b0576",
+          "mean_absolute_rgb": [
+            1.735090663580247,
+            1.3959264081790124,
+            1.1175959683641976
+          ]
+        },
+        {
+          "ms": 785,
+          "browser_sha256": "81bef4ad5cfa915c43d386c694279b955708cef97d8978d7053866af8bc2fdb8",
+          "native_sha256": "5bd85f056d743c90a944223d348b85da8cfbc9399ff11652b14821f8dd1aea2c",
+          "mean_absolute_rgb": [
+            1.4653486689814814,
+            1.2200622106481482,
+            0.9728891782407407
+          ]
+        },
+        {
+          "ms": 1099,
+          "browser_sha256": "686d1b0bad362a9b05f1807ac359d68f3303f30e30a4272324a30a672ff96c93",
+          "native_sha256": "e234f9b8475bedef423fb2fa969a17e34f86a1423711f9c91829dcd2299aa148",
+          "mean_absolute_rgb": [
+            1.481817611882716,
+            1.2294193672839506,
+            0.9789564043209876
+          ]
+        },
+        {
+          "ms": 1100,
+          "browser_sha256": "075be296fc5b0103bfc33879454c0ab692844952f4d7a16a3de9017f3489bb39",
+          "native_sha256": "8d0d6a721ccafe9249dad51410bb0364a21861bae1fe0727b4df8dd556df333f",
+          "mean_absolute_rgb": [
+            1.310929301697531,
+            1.090374710648148,
+            0.8558116319444444
+          ]
+        },
+        {
+          "ms": 1200,
+          "browser_sha256": "fda948cf3984167db95fae5994beca05e13868a9362bb6e7112364a002c35ee3",
+          "native_sha256": "76b9303a99508bc86e1d2cb0af201b8c15731585624313c27f7552d4f8efeab5",
+          "mean_absolute_rgb": [
+            1.4042139274691359,
+            1.0830758101851852,
+            0.8465485146604939
+          ]
+        },
+        {
+          "ms": 1420,
+          "browser_sha256": "1370538860ee859f1ffee8afc0944d470d462a79bd9dd0dc4f735d5819b90080",
+          "native_sha256": "5dbe6d0552787d7064583773e0d5a500729f66008c1fd5fdf2f6311232f8305f",
+          "mean_absolute_rgb": [
+            1.6183415316358025,
+            1.2403674768518518,
+            0.9702290702160494
+          ]
+        },
+        {
+          "ms": 1569,
+          "browser_sha256": "23237ad46e6c55a2eb4eba88c89b8673391da40f27cafa6db7b8c146756b4a79",
+          "native_sha256": "bde6e8647c8065dbd0b7db18513e6483b58d67d8cebc440be4304a90a788d9a1",
+          "mean_absolute_rgb": [
+            1.764586226851852,
+            1.3941300154320988,
+            1.114038387345679
+          ]
+        },
+        {
+          "ms": 1739,
+          "browser_sha256": "8c638f2f7f3ddb35a757ba6b3eee8f4e1097055f733f7e50dcb9b4b7fd88a5ef",
+          "native_sha256": "7dc76752434a07fa6386640722c096ea974eea0d5a9d0ab16c6ca9fad5206466",
+          "mean_absolute_rgb": [
+            1.7347029320987655,
+            1.3956722608024692,
+            1.119610339506173
+          ]
+        }
+      ]
+    }
+  ]
+}
