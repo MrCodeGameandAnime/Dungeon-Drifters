@@ -693,7 +693,7 @@ bool SceneRenderer::draw(const std::string &scene, const Json &combat, const std
             for (size_t i = 0; i < members.size() && i < positions.size(); ++i) {
                 const auto &m = members[i];
                 actors.push_back({m.at("instance_id"), m.at("content_id"), side,
-                                  {positions[i].first * .62f + 25, positions[i].second}, m.at("alive")});
+                                  positions[i], m.at("alive")});
             }
         }
     } else if (!preview.empty()) {
@@ -738,10 +738,10 @@ bool SceneRenderer::draw(const std::string &scene, const Json &combat, const std
         if (combat.is_object() && catalog_.at("clips").contains(clip)) {
             const auto &spec = catalog_.at("clips").at(clip);
             const auto cell = point(spec.at("cell")), pivot = point(spec.at("pivot"));
-            // Reserve the right-hand action panel without clipping wide attack frames.
-            scale = std::min(scale, 1260.0f / cell.first);
+            // Keep wide attack frames within the full-width scene.
+            scale = std::min(scale, 1896.0f / cell.first);
             const float left = 12 + pivot.first * scale;
-            const float right = 1290 - (cell.first - pivot.first) * scale;
+            const float right = 1908 - (cell.first - pivot.first) * scale;
             anchor.x = std::clamp(anchor.x, left, std::max(left, right));
         }
         if (combat.is_object() && actor.alive) {

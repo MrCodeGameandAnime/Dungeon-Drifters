@@ -757,11 +757,15 @@ public:
         };
         bool ok = smoke_draw() && capture("battle-commands");
         int choice = ok ? find("battle_context", "move", "context") : -1;
-        if (choice > 0) { run_entry(choice); ok = smoke_draw() && capture("battle-targets"); }
+        if (choice > 0) { run_entry(choice); ok = smoke_draw() && smoke_draw() && capture("battle-targets"); }
         else ok = false;
         choice = ok ? find("battle_target", "", nullptr) : -1;
-        if (choice > 0) { run_entry(choice); ok = smoke_draw() && capture("battle-moves"); }
+        if (choice > 0) { run_entry(choice); ok = smoke_draw() && smoke_draw() && capture("battle-moves"); }
         else ok = false;
+#ifndef DD_PRESENTATION_PROOF
+        // The solo enemy uses the same full-scene anchor as the web projection.
+        ok = ok && !battle_target_.empty() && scenes_.target_at(1340, 729) == battle_target_;
+#endif
         bool offered = false;
         if (ok) for (size_t i = 1; i < entries_.size(); ++i) {
             const auto &command = entries_[i].command;
