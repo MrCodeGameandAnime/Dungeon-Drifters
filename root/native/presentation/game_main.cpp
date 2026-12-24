@@ -793,6 +793,67 @@ public:
         return saved;
     }
 
+#ifdef DD_AUTHORED_PRESENTATION
+    bool check_navigation_ui(const std::string &captures, const std::string &starter,
+                             const std::string &screen) {
+        auto find_action = [&](const std::string &action) {
+            for (size_t i = 1; i < entries_.size(); ++i) {
+                const auto &entry = entries_[i].command;
+                if (entry.contains("command") && str(entry["command"], "kind") == "overworld_action" &&
+                    str(entry["command"], "action") == action) return int(i);
+            }
+            return -1;
+        };
+        auto click_entry = [&](int index) {
+            for (const auto &button : buttons_) if (button.index == index) {
+                const auto rect = button.rect;
+                click(rect.x + rect.w / 2, rect.y + rect.h / 2);
+                return true;
+            }
+            return false;
+        };
+        auto escape = [&]() {
+            SDL_Event key{}; key.type = SDL_EVENT_KEY_DOWN; key.key.key = SDLK_ESCAPE;
+            event(key);
+        };
+        auto at_screen = [&](const std::string &expected) {
+            return shown_.contains("view") && str(shown_["view"], "screen") == expected;
+        };
+        auto capture = [&](const std::string &name) {
+            return capture_ui(captures.empty() ? "" : captures + "/" + starter + "-" + screen + "-" + name + ".png");
+        };
+        if (!smoke_draw()) return false;
+        for (const std::string action : {"map", "character", "items"}) {
+            const int index = find_action(action);
+            if (index < 1 || !entries_[index].enabled || !click_entry(index) ||
+                !smoke_draw() || !at_screen(action) || !capture(action)) return false;
+            if (action == "map") {
+                const int inspect = find_action("inspect");
+                if (inspect < 1) return false;
+                if (entries_[inspect].enabled) {
+                    if (!click_entry(inspect) || !smoke_draw() || !at_screen("map_inspect") ||
+                        !capture("map-inspect")) return false;
+                    escape();
+                    if (!smoke_draw() || !at_screen("map")) return false;
+                } else {
+                    if (!click_entry(inspect) || !smoke_draw() || popup_.empty()) return false;
+                    escape();
+                    if (!smoke_draw() || !popup_.empty() || !at_screen("map")) return false;
+                }
+            }
+            escape();
+            if (!smoke_draw() || !at_screen(screen)) return false;
+        }
+        const int focus = selected_, offset = scroll_;
+        escape();
+        if (!smoke_draw() || !settings_) return false;
+        escape();
+        if (!smoke_draw() || settings_ || selected_ != focus || scroll_ != offset) return false;
+        SDL_Log("DD_NATIVE|NAVIGATION_UI|PASS|%s|map,inspect,character,items,focus", screen.c_str());
+        return true;
+    }
+#endif
+
     bool check_battle_ui(const std::string &captures, const std::string &starter) {
         const Json original_state = state_, original_shown = shown_;
         const int selected = selected_, scroll = scroll_;
@@ -976,6 +1037,9 @@ public:
         std::string last_node, growth_node, battle_id, attempt_node;
         int growth_stage = 0, points_spent = 0, frost_casts = 0, attempts = 0;
         bool lifecycle_checked = false, list_checked = false;
+#ifdef DD_AUTHORED_PRESENTATION
+        bool main_navigation_checked = false, hub_navigation_checked = false;
+#endif
 #ifdef DD_PRESENTATION_PROOF
         bool proof_checked = false;
 #endif
@@ -1055,6 +1119,17 @@ public:
                 const auto &view = shown_.at("view");
                 std::string screen = str(view, "screen");
                 std::string node = str(view, "route_node_id");
+#ifdef DD_AUTHORED_PRESENTATION
+                if ((screen == "main" && !main_navigation_checked) ||
+                    (screen == "hub" && !hub_navigation_checked)) {
+                    if (!check_navigation_ui(captures, starter, screen)) {
+                        SDL_Log("DD_NATIVE|NAVIGATION_UI|FAIL|%s", screen.c_str()); return false;
+                    }
+                    if (screen == "main") main_navigation_checked = true;
+                    else hub_navigation_checked = true;
+                    continue;
+                }
+#endif
                 if (screen == "hub") {
 #ifdef DD_RESOURCE_EXPERIMENT
                     const std::string final_view=shown_.dump();
@@ -1451,9 +1526,16 @@ private:
     void draw_overworld(const Json &view) {
         std::string screen = str(view, "screen");
         bool primary = screen == "main" || screen == "rest" || screen == "hub";
+#ifdef DD_AUTHORED_PRESENTATION
+        const bool parchment_map = screen == "map";
+#else
+        const bool parchment_map = false;
+#endif
         if (!primary) {
-            native_ui::panel(renderer_, {left_, top_ + 72, right_ - left_, bottom_ - top_ - 72});
-            draw_details(view, screen);
+            if (!parchment_map) {
+                native_ui::panel(renderer_, {left_, top_ + 72, right_ - left_, bottom_ - top_ - 72});
+                draw_details(view, screen);
+            }
             add_screen_choices(view, screen);
         }
         if (view.contains("contextual_route_option") && view["contextual_route_option"].is_object()) {
@@ -1464,6 +1546,12 @@ private:
         if (view.contains("options")) for (const auto &o : view["options"])
             add(str(o, "label"), overworld_command(str(o, "action")), o.value("enabled", false),
                 readable(str(o, "disabled_reason")));
+#ifdef DD_AUTHORED_PRESENTATION
+        if (parchment_map) {
+            draw_parchment_map(view);
+            return;
+        }
+#endif
         std::string description = str(view, "notice");
         if (description.empty()) description = str(view, "adventure_text");
         if (primary) {
@@ -1531,6 +1619,50 @@ private:
         return 70;
 #endif
     }
+#ifdef DD_AUTHORED_PRESENTATION
+    void draw_parchment_map(const Json &view) {
+        const float width = right_ - left_, row = control_height(), gap = 8;
+        static const Json empty_nodes = Json::array();
+        const auto &nodes = view.contains("route_map") && view["route_map"].is_object()
+            && view["route_map"].contains("nodes") ? view["route_map"]["nodes"] : empty_nodes;
+        const auto visible = std::count_if(nodes.begin(), nodes.end(), [](const Json &node) {
+            return str(node, "state") == "current" || str(node, "state") == "completed";
+        });
+        const float w = std::clamp((100 + float(visible) * 44) * 1672 / 941, width * .43f, width * .68f);
+        const float h = std::min(w * 941 / 1672, bottom_ - top_ - row - 32);
+        const float x = right_ - w - width * .06f, button_y = bottom_ - row - 8;
+        const float y = button_y - h - 10;
+        if (!artwork_.draw("map", {x, y, w, h}, true)) fill(renderer_, {x, y, w, h}, {217, 174, 110, 255});
+        const SDL_Color ink = native_ui::parchment_ink;
+        text_.draw("Route Map", x + 35, y + 14, .95f, ink);
+        fill(renderer_, {x + 35, y + 67, w - 70, 2}, ink);
+        if (!visible) text_.draw("Route information is unavailable.", x + 45, y + 90, .52f, ink);
+        const float spacing = std::min(52.0f, (h - 90) / float(std::max(1, int(visible))));
+        float line_y = y + 80 + std::max(0.0f, (h - 90 - spacing * float(visible)) / 2);
+        for (const auto &node : nodes) {
+            const auto state = str(node, "state");
+            if (state != "current" && state != "completed") continue;
+            SDL_SetRenderDrawColor(renderer_, ink.r, ink.g, ink.b, ink.a);
+            const float cx = x + 58, cy = line_y + 17, radius = state == "current" ? 11.0f : 7.0f;
+            for (int i = 0; i < 24; ++i) {
+                const float a = float(i) * 6.2831853f / 24, b = float(i + 1) * 6.2831853f / 24;
+                SDL_RenderLine(renderer_, cx + radius * std::cos(a), cy + radius * std::sin(a),
+                               cx + radius * std::cos(b), cy + radius * std::sin(b));
+            }
+            if (state == "current") {
+                SDL_RenderLine(renderer_, cx - 4, cy - 4, cx + 4, cy + 4);
+                SDL_RenderLine(renderer_, cx - 4, cy + 4, cx + 4, cy - 4);
+            }
+            text_.draw(str(node, "display_label"), x + 85, line_y - 3, .68f, ink);
+            line_y += spacing;
+        }
+        const int count = int(entries_.size()) - 1;
+        if (count > 0) {
+            const float button_w = (w - gap * (count - 1)) / count;
+            for (int i = 0; i < count; ++i) button(i + 1, {x + i * (button_w + gap), button_y, button_w, row});
+        }
+    }
+#endif
     void add_screen_choices(const Json &view, const std::string &screen) {
         const char *section = screen == "character" ? "character" : screen == "skills" ? "skills" : nullptr;
         if (section && view.contains(section) && view[section].is_object()) {
