@@ -1527,7 +1527,7 @@ private:
         std::string screen = str(view, "screen");
         bool primary = screen == "main" || screen == "rest" || screen == "hub";
 #ifdef DD_AUTHORED_PRESENTATION
-        const bool parchment_map = screen == "map";
+        const bool parchment_map = screen == "map" || screen == "map_inspect";
 #else
         const bool parchment_map = false;
 #endif
@@ -1622,6 +1622,7 @@ private:
 #ifdef DD_AUTHORED_PRESENTATION
     void draw_parchment_map(const Json &view) {
         const float width = right_ - left_, row = control_height(), gap = 8;
+        const bool inspecting = str(view, "screen") == "map_inspect";
         static const Json empty_nodes = Json::array();
         const auto &nodes = view.contains("route_map") && view["route_map"].is_object()
             && view["route_map"].contains("nodes") ? view["route_map"]["nodes"] : empty_nodes;
@@ -1634,27 +1635,43 @@ private:
         const float y = button_y - h - 10;
         if (!artwork_.draw("map", {x, y, w, h}, true)) fill(renderer_, {x, y, w, h}, {217, 174, 110, 255});
         const SDL_Color ink = native_ui::parchment_ink;
-        text_.draw("Route Map", x + 35, y + 14, .95f, ink);
+        text_.draw(inspecting ? "Encounter Inspection" : "Route Map", x + 35, y + 14, .95f, ink);
         fill(renderer_, {x + 35, y + 67, w - 70, 2}, ink);
-        if (!visible) text_.draw("Route information is unavailable.", x + 45, y + 90, .52f, ink);
-        const float spacing = std::min(52.0f, (h - 90) / float(std::max(1, int(visible))));
-        float line_y = y + 80 + std::max(0.0f, (h - 90 - spacing * float(visible)) / 2);
-        for (const auto &node : nodes) {
-            const auto state = str(node, "state");
-            if (state != "current" && state != "completed") continue;
-            SDL_SetRenderDrawColor(renderer_, ink.r, ink.g, ink.b, ink.a);
-            const float cx = x + 58, cy = line_y + 17, radius = state == "current" ? 11.0f : 7.0f;
-            for (int i = 0; i < 24; ++i) {
-                const float a = float(i) * 6.2831853f / 24, b = float(i + 1) * 6.2831853f / 24;
-                SDL_RenderLine(renderer_, cx + radius * std::cos(a), cy + radius * std::sin(a),
-                               cx + radius * std::cos(b), cy + radius * std::sin(b));
+        if (inspecting) {
+            if (view.contains("encounter_inspection") && view["encounter_inspection"].is_object()) {
+                const auto &encounter = view["encounter_inspection"];
+                text_.draw(str(encounter, "encounter_label"), x + 45, y + 88, .75f, ink);
+                text_.draw(encounter.value("boss", false) ? "Boss encounter" : "Encounter", x + 45, y + 133, .55f, ink);
+                if (encounter.contains("composition")) {
+                    float enemy_y = y + 180;
+                    for (const auto &enemy : encounter["composition"]) {
+                        if (!enemy.is_string() || enemy_y + 35 > y + h - 20) break;
+                        text_.draw(enemy.get<std::string>(), x + 65, enemy_y, .55f, ink);
+                        enemy_y += 36;
+                    }
+                }
+            } else text_.draw("No upcoming encounter", x + 45, y + 90, .62f, ink);
+        } else {
+            if (!visible) text_.draw("Route information is unavailable.", x + 45, y + 90, .52f, ink);
+            const float spacing = std::min(52.0f, (h - 90) / float(std::max(1, int(visible))));
+            float line_y = y + 80 + std::max(0.0f, (h - 90 - spacing * float(visible)) / 2);
+            for (const auto &node : nodes) {
+                const auto state = str(node, "state");
+                if (state != "current" && state != "completed") continue;
+                SDL_SetRenderDrawColor(renderer_, ink.r, ink.g, ink.b, ink.a);
+                const float cx = x + 58, cy = line_y + 17, radius = state == "current" ? 11.0f : 7.0f;
+                for (int i = 0; i < 24; ++i) {
+                    const float a = float(i) * 6.2831853f / 24, b = float(i + 1) * 6.2831853f / 24;
+                    SDL_RenderLine(renderer_, cx + radius * std::cos(a), cy + radius * std::sin(a),
+                                   cx + radius * std::cos(b), cy + radius * std::sin(b));
+                }
+                if (state == "current") {
+                    SDL_RenderLine(renderer_, cx - 4, cy - 4, cx + 4, cy + 4);
+                    SDL_RenderLine(renderer_, cx - 4, cy + 4, cx + 4, cy - 4);
+                }
+                text_.draw(str(node, "display_label"), x + 85, line_y - 3, .68f, ink);
+                line_y += spacing;
             }
-            if (state == "current") {
-                SDL_RenderLine(renderer_, cx - 4, cy - 4, cx + 4, cy + 4);
-                SDL_RenderLine(renderer_, cx - 4, cy + 4, cx + 4, cy - 4);
-            }
-            text_.draw(str(node, "display_label"), x + 85, line_y - 3, .68f, ink);
-            line_y += spacing;
         }
         const int count = int(entries_.size()) - 1;
         if (count > 0) {
