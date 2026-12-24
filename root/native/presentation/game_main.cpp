@@ -728,6 +728,53 @@ public:
         return count == 4;
     }
 
+    bool capture_ui(const std::string &path) {
+        if (path.empty()) return true;
+        SDL_Surface *surface = SDL_RenderReadPixels(renderer_, nullptr);
+        const bool saved = surface && SDL_SavePNG(surface, path.c_str());
+        if (surface) SDL_DestroySurface(surface);
+        return saved;
+    }
+
+    bool check_battle_ui(const std::string &captures, const std::string &starter) {
+        const Json original_state = state_, original_shown = shown_;
+        const int selected = selected_, scroll = scroll_;
+        const int stage = battle_stage_;
+        const auto context = battle_context_, target = battle_target_;
+        const bool targeting = battle_targeting_;
+        ui_probe_ = true;
+        battle_stage_ = 0; battle_context_.clear(); battle_target_.clear(); selected_ = 1; scroll_ = 0;
+        auto capture = [&](const char *name) {
+            return capture_ui(captures.empty() ? "" : captures + "/" + starter + "-" + name + ".png");
+        };
+        auto find = [&](const char *local, const char *value, const char *field) {
+            for (size_t i = 1; i < entries_.size(); ++i) {
+                const auto &command = entries_[i].command;
+                if (entries_[i].enabled && str(command, "local") == local &&
+                    (!field || str(command, field) == value)) return int(i);
+            }
+            return -1;
+        };
+        bool ok = smoke_draw() && capture("battle-commands");
+        int choice = ok ? find("battle_context", "move", "context") : -1;
+        if (choice > 0) { run_entry(choice); ok = smoke_draw() && capture("battle-targets"); }
+        else ok = false;
+        choice = ok ? find("battle_target", "", nullptr) : -1;
+        if (choice > 0) { run_entry(choice); ok = smoke_draw() && capture("battle-moves"); }
+        else ok = false;
+        bool offered = false;
+        if (ok) for (size_t i = 1; i < entries_.size(); ++i) {
+            const auto &command = entries_[i].command;
+            if (command.contains("command") && str(command["command"], "kind") == "battle_intent" &&
+                str(command["command"], "target_instance_id") == battle_target_) offered = true;
+        }
+        ok = ok && offered && state_ == original_state && shown_ == original_shown;
+        ui_probe_ = false;
+        battle_stage_ = stage; battle_context_ = context; battle_target_ = target;
+        battle_targeting_ = targeting; selected_ = selected; scroll_ = scroll;
+        return ok && smoke_draw();
+    }
+
     bool check_suspended_playback() {
         const Json state = state_, shown = shown_;
         const size_t step = step_, count = steps_.size();
@@ -895,6 +942,10 @@ public:
                 bool battle = shown_.contains("combat") && shown_.at("combat").is_object();
                 if (battle) {
                     if (!list_checked) {
+                        if (!check_battle_ui(captures, starter)) {
+                            SDL_Log("DD_NATIVE|BATTLE_UI|FAIL"); return false;
+                        }
+                        SDL_Log("DD_NATIVE|BATTLE_UI|PASS|commands,targets,moves,no-dispatch");
                         if (!check_list_layout()) {
                             SDL_Log("DD_NATIVE|ACTION_LIST_LAYOUT|FAIL"); return false;
                         }
@@ -1551,7 +1602,7 @@ private:
         }
 #ifdef DD_GAME_SMOKE
         // Legacy qualification probes select complete intents directly.
-        if (combat.contains("offers")) for (const auto &offer : combat["offers"]) {
+        if (!ui_probe_ && combat.contains("offers")) for (const auto &offer : combat["offers"]) {
             const auto &intent = offer.at("intent");
             std::string label = readable(str(intent, "move_key"));
             if (label.empty()) label = readable(str(intent, "action"));
@@ -1565,9 +1616,11 @@ private:
             add(label, {{"op", "command"}, {"command", command}}, offer.value("enabled", false),
                 str(offer, "disabled_reason"));
         }
-#else
-        if (!combat.value("complete", false) && combat.contains("offers")) add_battle_choices(combat);
 #endif
+#ifdef DD_GAME_SMOKE
+        if (ui_probe_ || !combat.contains("offers"))
+#endif
+        if (!combat.value("complete", false) && combat.contains("offers")) add_battle_choices(combat);
         if (combat.value("complete", false) || view.value("settlement_pending", false)) {
             add("Retry settlement", {{"op", "recover"}});
         }
@@ -1910,6 +1963,9 @@ private:
     std::string notice_, last_playback_batch_, popup_;
     bool ready_ = false, running_ = true, settings_ = false, suspended_ = false, confirm_new_ = false;
     bool choose_drifter_ = false, context_open_ = true, battle_results_ = false, battle_targeting_ = false;
+#ifdef DD_GAME_SMOKE
+    bool ui_probe_ = false;
+#endif
     int skill_slot_ = -1, battle_stage_ = 0;
     std::string battle_context_, battle_target_;
     bool app_background_ = false, focus_lost_ = false;
