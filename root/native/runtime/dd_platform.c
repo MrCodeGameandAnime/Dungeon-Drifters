@@ -11,6 +11,8 @@
 #include <io.h>
 #include <sys/stat.h>
 #else
+#include <fcntl.h>
+#include <sys/file.h>
 #include <unistd.h>
 #endif
 
@@ -40,6 +42,50 @@ static wchar_t *wide_path(const char *path) {
     return result;
 }
 #endif
+
+/* Keep a separate lock file open across atomic replacements of the save file. */
+#ifdef _WIN32
+static HANDLE dd_profile_lock = INVALID_HANDLE_VALUE;
+#else
+static int dd_profile_lock = -1;
+#endif
+
+int dd_storage_acquire_profile_lock(const char *directory) {
+    char path[sizeof(dd_profile_path)];
+    if (!directory || !*directory) return 0;
+    int length = snprintf(path, sizeof(path), "%s/.native-profile.lock", directory);
+    if (length < 0 || (size_t)length >= sizeof(path)) return 0;
+#ifdef _WIN32
+    if (dd_profile_lock != INVALID_HANDLE_VALUE) return 0;
+    wchar_t *wide = wide_path(path);
+    if (!wide) return 0;
+    dd_profile_lock = CreateFileW(wide, GENERIC_READ | GENERIC_WRITE, 0, NULL,
+                                  OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    free(wide);
+    return dd_profile_lock != INVALID_HANDLE_VALUE;
+#else
+    if (dd_profile_lock >= 0) return 0;
+    int fd = open(path, O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+    if (fd < 0) return 0;
+    if (flock(fd, LOCK_EX | LOCK_NB) != 0) { close(fd); return 0; }
+    dd_profile_lock = fd;
+    return 1;
+#endif
+}
+
+void dd_storage_release_profile_lock(void) {
+#ifdef _WIN32
+    if (dd_profile_lock != INVALID_HANDLE_VALUE) {
+        CloseHandle(dd_profile_lock);
+        dd_profile_lock = INVALID_HANDLE_VALUE;
+    }
+#else
+    if (dd_profile_lock >= 0) {
+        close(dd_profile_lock);
+        dd_profile_lock = -1;
+    }
+#endif
+}
 
 static mp_obj_t dd_read_profile(void) {
     if (!*dd_profile_path) mp_raise_OSError(MP_EIO);

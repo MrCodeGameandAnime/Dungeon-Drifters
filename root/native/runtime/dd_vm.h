@@ -11,6 +11,9 @@ extern "C" {
 int dd_vm_open(const char *package_root, void *stack_top, size_t heap_bytes);
 /* Configure the host-owned profile file before opening a game VM. */
 int dd_storage_set_path(const char *path);
+/* Hold exclusive ownership of the native profile directory for the game session. */
+int dd_storage_acquire_profile_lock(const char *directory);
+void dd_storage_release_profile_lock(void);
 int dd_vm_exec(const char *source);
 int dd_vm_collect(void);
 typedef struct {

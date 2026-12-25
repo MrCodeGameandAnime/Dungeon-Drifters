@@ -6,11 +6,61 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import time
 import unittest
 
 
 @unittest.skipUnless(os.environ.get("DD_NATIVE_PRODUCT_TEST_EXE"), "authored native executable not supplied")
 class ProductRuntimeTests(unittest.TestCase):
+    def test_profile_directory_is_exclusive_until_the_game_exits(self):
+        exe = Path(os.environ["DD_NATIVE_PRODUCT_TEST_EXE"]).resolve()
+        data = Path(os.environ.get("DD_NATIVE_PRODUCT_TEST_DATA", exe.parent / "game-data")).resolve()
+        if not (data / "native-product.json").is_file():
+            self.skipTest("matching authored game data not supplied")
+        env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", SDL_RENDER_DRIVER="software")
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            profile, other = root / "profile", root / "other"
+            profile.mkdir()
+            other.mkdir()
+            save = profile / "profile.json"
+            save.write_bytes(b"existing profile must not be replaced")
+            log = root / "first.log"
+            base = [str(exe), "--data", str(data)]
+            with log.open("wb") as output:
+                first = subprocess.Popen([*base, "--profile-dir", str(profile)], env=env,
+                                         stdout=output, stderr=subprocess.STDOUT)
+                try:
+                    deadline = time.monotonic() + 30
+                    while time.monotonic() < deadline and first.poll() is None:
+                        if b"DD_NATIVE|PRESENTATION|authored|resource=off" in log.read_bytes():
+                            break
+                        time.sleep(.05)
+                    else:
+                        self.fail("first game did not reach authored presentation: " + log.read_text(errors="replace"))
+                    blocked = subprocess.run([*base, "--profile-dir", str(profile), "--capture", str(root / "blocked.png")],
+                                             env=env, capture_output=True, timeout=30)
+                    self.assertNotEqual(blocked.returncode, 0)
+                    self.assertIn(b"DD_NATIVE|PROFILE|UNAVAILABLE", blocked.stdout + blocked.stderr)
+                    self.assertFalse((root / "blocked.png").exists())
+                    self.assertEqual(save.read_bytes(), b"existing profile must not be replaced")
+                    independent = subprocess.run([*base, "--profile-dir", str(other), "--capture", str(root / "other.png")],
+                                                 env=env, capture_output=True, timeout=30)
+                    self.assertEqual(independent.returncode, 0, independent.stdout + independent.stderr)
+                    self.assertTrue((root / "other.png").is_file())
+                finally:
+                    first.terminate()
+                    try:
+                        first.wait(timeout=10)
+                    except subprocess.TimeoutExpired:
+                        first.kill()
+                        first.wait()
+            reopened = subprocess.run([*base, "--profile-dir", str(profile), "--capture", str(root / "reopened.png")],
+                                      env=env, capture_output=True, timeout=30)
+            self.assertEqual(reopened.returncode, 0, reopened.stdout + reopened.stderr)
+            self.assertTrue((root / "reopened.png").is_file())
+            self.assertEqual(save.read_bytes(), b"existing profile must not be replaced")
+
     def test_missing_and_mismatched_product_resources_are_rejected(self):
         exe = Path(os.environ["DD_NATIVE_PRODUCT_TEST_EXE"]).resolve()
         with tempfile.TemporaryDirectory() as temporary:

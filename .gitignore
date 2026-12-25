@@ -75,3 +75,6 @@ root/unused.profiles/profiles/
 
 # Local 404 CLI state and logs
 /.404/
+
+# Native development preview binaries are distributed as release assets, not Git objects.
+/root/output/android/*.apk

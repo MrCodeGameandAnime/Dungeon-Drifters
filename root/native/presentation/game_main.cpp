@@ -2736,6 +2736,15 @@ int main(int argc, char **argv) {
     if (profile_directory.empty() || !dd_storage_set_path(profile_path(profile_directory, 1).c_str())) {
         SDL_Log("Could not configure the game save location."); SDL_Quit(); return 1;
     }
+    if (!dd_storage_acquire_profile_lock(profile_directory.c_str())) {
+        SDL_Log("DD_NATIVE|PROFILE|UNAVAILABLE");
+        const char *driver = SDL_GetCurrentVideoDriver();
+        if (driver && std::string(driver) != "dummy")
+            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Dungeon Drifters",
+                "The save folder is unavailable or in use by another Dungeon Drifters window. "
+                "Close the other window and try again.", nullptr);
+        SDL_Quit(); return 1;
+    }
     if (data.empty()) {
 #ifdef __ANDROID__
         const char *base = SDL_GetAndroidInternalStoragePath();
@@ -2752,7 +2761,11 @@ int main(int argc, char **argv) {
     if (fullscreen) flags |= SDL_WINDOW_FULLSCREEN;
     SDL_Window *window = SDL_CreateWindow("Dungeon Drifters", 1280, 720, flags);
     SDL_Renderer *renderer = window ? SDL_CreateRenderer(window, nullptr) : nullptr;
-    if (!renderer) { SDL_Log("SDL renderer: %s", SDL_GetError()); if (window) SDL_DestroyWindow(window); SDL_Quit(); return 1; }
+    if (!renderer) {
+        SDL_Log("SDL renderer: %s", SDL_GetError());
+        if (window) SDL_DestroyWindow(window);
+        dd_storage_release_profile_lock(); SDL_Quit(); return 1;
+    }
     SDL_SetRenderLogicalPresentation(renderer, 1920, 1080, SDL_LOGICAL_PRESENTATION_LETTERBOX);
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
     SDL_SetRenderVSync(renderer, 1);
@@ -2806,6 +2819,7 @@ int main(int argc, char **argv) {
         }
 #endif
     }
-    SDL_DestroyRenderer(renderer); SDL_DestroyWindow(window); SDL_Quit();
+    SDL_DestroyRenderer(renderer); SDL_DestroyWindow(window);
+    dd_storage_release_profile_lock(); SDL_Quit();
     return result;
 }
