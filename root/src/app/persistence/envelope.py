@@ -243,7 +243,7 @@ def parse_profile_envelope(encoded):
         )
     except ProfileEnvelopeValidationError:
         raise
-    except (UnicodeDecodeError, json.JSONDecodeError, TypeError, ValueError) as error:
+    except (TypeError, ValueError) as error:
         raise ProfileEnvelopeValidationError("profile envelope is not valid UTF-8 JSON") from error
     return validate_profile_envelope(document)
 
@@ -364,7 +364,7 @@ def parse_conflict_snapshot(encoded):
         )
     except ProfileEnvelopeValidationError:
         raise
-    except (UnicodeDecodeError, json.JSONDecodeError, TypeError, ValueError) as error:
+    except (TypeError, ValueError) as error:
         raise ProfileEnvelopeValidationError("conflict snapshot is not valid UTF-8 JSON") from error
     return validate_conflict_snapshot(document)
 

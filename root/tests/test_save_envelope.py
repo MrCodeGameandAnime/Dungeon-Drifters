@@ -13,6 +13,7 @@ from app.persistence.envelope import (
     SyncState,
     build_profile_envelope,
     canonical_json_bytes,
+    parse_conflict_snapshot,
     parse_profile_envelope,
     profile_envelope_to_document,
     serialize_profile_envelope,
@@ -29,6 +30,13 @@ PROFILE_ID = UUID("00000000-0000-4000-8000-000000000001")
 SAVE_ID = UUID("00000000-0000-4000-8000-000000000002")
 ACCOUNT_ID = UUID("00000000-0000-4000-8000-000000000004")
 SAVED_AT = datetime(2026, 10, 12, 12, 0, tzinfo=timezone.utc)
+
+
+@pytest.mark.parametrize("encoded", [b"{", b"not json", b"\xff"])
+@pytest.mark.parametrize("parse", [parse_profile_envelope, parse_conflict_snapshot])
+def test_malformed_envelopes_report_validation_errors(parse, encoded):
+    with pytest.raises(ProfileEnvelopeValidationError):
+        parse(encoded)
 
 
 def _payload():

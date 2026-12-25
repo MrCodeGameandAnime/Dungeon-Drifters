@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -24,7 +25,17 @@ class ProductRuntimeTests(unittest.TestCase):
             profile.mkdir()
             other.mkdir()
             save = profile / "profile.json"
-            save.write_bytes(b"existing profile must not be replaced")
+            sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+            try:
+                from app.game.new_game import create_new_game
+                from app.persistence.envelope import build_profile_envelope, serialize_profile_envelope
+                from app.persistence.save_document import build_save_document
+
+                encoded = serialize_profile_envelope(build_profile_envelope(
+                    build_save_document(create_new_game("branoc"))))
+            finally:
+                sys.path.pop(0)
+            save.write_bytes(encoded)
             log = root / "first.log"
             base = [str(exe), "--data", str(data)]
             with log.open("wb") as output:
@@ -43,7 +54,7 @@ class ProductRuntimeTests(unittest.TestCase):
                     self.assertNotEqual(blocked.returncode, 0)
                     self.assertIn(b"DD_NATIVE|PROFILE|UNAVAILABLE", blocked.stdout + blocked.stderr)
                     self.assertFalse((root / "blocked.png").exists())
-                    self.assertEqual(save.read_bytes(), b"existing profile must not be replaced")
+                    self.assertEqual(save.read_bytes(), encoded)
                     independent = subprocess.run([*base, "--profile-dir", str(other), "--capture", str(root / "other.png")],
                                                  env=env, capture_output=True, timeout=30)
                     self.assertEqual(independent.returncode, 0, independent.stdout + independent.stderr)
@@ -59,7 +70,12 @@ class ProductRuntimeTests(unittest.TestCase):
                                       env=env, capture_output=True, timeout=30)
             self.assertEqual(reopened.returncode, 0, reopened.stdout + reopened.stderr)
             self.assertTrue((root / "reopened.png").is_file())
-            self.assertEqual(save.read_bytes(), b"existing profile must not be replaced")
+            self.assertEqual(save.read_bytes(), encoded)
+            save.write_bytes(b"{")
+            invalid = subprocess.run([*base, "--profile-dir", str(profile), "--capture", str(root / "invalid.png")],
+                                     env=env, capture_output=True, timeout=30)
+            self.assertEqual(invalid.returncode, 0, invalid.stdout + invalid.stderr)
+            self.assertEqual(save.read_bytes(), b"{")
 
     def test_missing_and_mismatched_product_resources_are_rejected(self):
         exe = Path(os.environ["DD_NATIVE_PRODUCT_TEST_EXE"]).resolve()
