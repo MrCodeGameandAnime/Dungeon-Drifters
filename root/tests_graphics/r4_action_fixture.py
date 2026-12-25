@@ -11,7 +11,7 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests")]
 from app.content.catalog import get_encounter_spec
 
 
-def profiles(encounters):
+def profiles(encounters, drifter_id="branoc"):
     from app.game.new_game import create_new_game
     from app.persistence.envelope import build_profile_envelope, serialize_profile_envelope
     from app.persistence.save_document import build_save_document
@@ -20,7 +20,7 @@ def profiles(encounters):
     profile_id = UUID("d4d4d4d4-0000-4000-8000-000000000001")
     result = {}
     for node in encounters:
-        game = advance_surface_to(create_new_game("branoc"), node)
+        game = advance_surface_to(create_new_game(drifter_id), node)
         envelope = build_profile_envelope(
             build_save_document(game), profile_id=profile_id,
             client_save_id=UUID("d4380000-0000-4000-9000-000000000001"),

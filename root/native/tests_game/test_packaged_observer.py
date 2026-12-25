@@ -4,14 +4,16 @@ import sys
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 try:
     from PIL import Image
 except ImportError:
     Image = None
 
-from packaged_observer import Desktop, difference, region_box, response_candidate, validate_scenario, visible_scene
-from packaged_scenarios import stable_profile
+from packaged_observer import (Desktop, difference, input_baseline, region_box, response_candidate,
+                                validate_scenario, visible_scene)
+from packaged_scenarios import scenario_for, stable_profile
 
 
 class PackagedObserverTests(unittest.TestCase):
@@ -30,6 +32,68 @@ class PackagedObserverTests(unittest.TestCase):
         self.assertTrue(desktop.has_focus(10, 42))
         self.assertFalse(desktop.has_focus(11, 42))
         self.assertFalse(desktop.has_focus(10, 43))
+
+    def test_click_settles_cursor_before_timing_and_sending_input(self):
+        calls = []
+        desktop = Desktop.__new__(Desktop)
+        desktop.has_focus = lambda hwnd, pid: True
+        desktop.rect = lambda hwnd: (0, 0, 1000, 600)
+
+        def send_input(*args):
+            calls.append("send")
+            return 2
+
+        def get_cursor(point):
+            point._obj.x, point._obj.y = 200, 300
+            return True
+
+        desktop.u = SimpleNamespace(
+            SetCursorPos=lambda x, y: calls.append((x, y)) or True,
+            GetCursorPos=get_cursor,
+            WindowFromPoint=lambda point: 10, GetAncestor=lambda hwnd, flag: hwnd,
+            SendInput=send_input)
+        with patch("packaged_observer.time.sleep", side_effect=lambda seconds: calls.append(seconds)), \
+                patch("packaged_observer.time.perf_counter_ns", return_value=123):
+            desktop.prepare(10, 42, {"click": [.2, .5]})
+            self.assertEqual(desktop.send(10, 42, {"click": [.2, .5]}), 123)
+        self.assertEqual(calls, [(200, 300), .1, "send"])
+
+    @unittest.skipIf(Image is None, "Pillow is required for image observer tests")
+    def test_hover_is_in_baseline_not_a_successful_click(self):
+        calls = []
+        hover = Image.new("RGB", (20, 20), "white")
+        desktop = SimpleNamespace(
+            prepare=lambda *args: calls.append("prepare"),
+            capture=lambda *args: (calls.append("capture"), hover))
+        with patch("packaged_observer.time.sleep"):
+            baseline = input_baseline(desktop, 10, 42, {"click": [.2, .5]})
+        self.assertEqual(calls, ["prepare", "capture", "capture", "capture"])
+        self.assertIsNone(response_candidate(baseline, [((0, 1), hover), ((2, 3), hover)],
+                                             [0, 0, 1, 1], 3)["sample_index"])
+
+    def test_authored_scenario_uses_product_navigation(self):
+        actions = scenario_for("goblin-lord", "authored")["actions"]
+        self.assertEqual(actions[0]["click"], [.82, .277])
+        self.assertEqual(actions[1]["click"], [.105, .934])
+        self.assertEqual([action["name"] for action in actions[2:]],
+                         ["attack-context", "select-target", "select-ability"])
+        self.assertIn("key", scenario_for("goblin-lord", "shared")["actions"][1])
+
+    def test_named_mournglass_scenario_selects_the_spell(self):
+        spec = scenario_for("goblin-lord", "authored", "mournglass-bloom")
+        self.assertEqual(spec["name"], "goblin-lord-mournglass-bloom")
+        self.assertEqual(spec["actions"][-1]["name"], "mournglass-bloom")
+        self.assertEqual(spec["actions"][-1]["click"], [.61, .861])
+        for encounter, variant in (("warrior-pair", "authored"), ("goblin-lord", "shared")):
+            with self.assertRaises(ValueError):
+                scenario_for(encounter, variant, "mournglass-bloom")
+
+    def test_named_layered_and_projectile_scenarios(self):
+        for move, point in (("gloamweight-sepulcher", [.36, .861]),
+                            ("mournpoint-verdict", [.13, .861])):
+            spec = scenario_for("goblin-lord", "authored", move)
+            self.assertEqual(spec["actions"][-1]["name"], move)
+            self.assertEqual(spec["actions"][-1]["click"], point)
 
     def test_idle_guard_does_not_accept_active_or_unknown_desktops(self):
         desktop = Desktop.__new__(Desktop)

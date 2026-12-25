@@ -177,6 +177,7 @@ class Desktop:
         self.u.GetClientRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
         self.u.ClientToScreen.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.POINT)]
         self.u.SetCursorPos.argtypes = [ctypes.c_int, ctypes.c_int]
+        self.u.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
         self.u.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
         self.u.OpenInputDesktop.restype = wintypes.HANDLE
         self.u.CloseDesktop.argtypes = [wintypes.HANDLE]
@@ -292,6 +293,21 @@ class Desktop:
             self.grabber.close()
             self.grabber = None
 
+    def prepare(self, hwnd, pid, action):
+        if not self.has_focus(hwnd, pid):
+            raise RuntimeError("game lost foreground; no input sent")
+        if "click" not in action:
+            return
+        left, top, right, bottom = self.rect(hwnd)
+        x, y = action["click"]
+        point = wintypes.POINT(left + int((right - left) * x), top + int((bottom - top) * y))
+        if not self.u.SetCursorPos(point.x, point.y):
+            raise RuntimeError("could not position cursor")
+        # Allow the game to process hover before the observation baseline.
+        time.sleep(.1)
+        if self.u.GetAncestor(self.u.WindowFromPoint(point), 2) != hwnd or not self.has_focus(hwnd, pid):
+            raise RuntimeError("click point is not on the foreground game")
+
     def send(self, hwnd, pid, action):
         if not self.has_focus(hwnd, pid):
             raise RuntimeError("game lost foreground; no input sent")
@@ -327,16 +343,29 @@ class Desktop:
             left, top, right, bottom = self.rect(hwnd)
             x, y = action["click"]
             point = wintypes.POINT(left + int((right - left) * x), top + int((bottom - top) * y))
-            if not self.u.SetCursorPos(point.x, point.y):
-                raise RuntimeError("could not position cursor")
+            current = wintypes.POINT()
+            if not self.u.GetCursorPos(ctypes.byref(current)) or (current.x, current.y) != (point.x, point.y):
+                raise RuntimeError("cursor moved after the observation baseline")
             if self.u.GetAncestor(self.u.WindowFromPoint(point), 2) != hwnd or not self.has_focus(hwnd, pid):
                 raise RuntimeError("click point is not on the foreground game")
             for i, flag in enumerate((0x0002, 0x0004)):
                 events[i].type = 0
                 events[i].value.mouse = Mouse(0, 0, 0, flag, 0, 0)
         self.u.SendInput.argtypes = [wintypes.UINT, ctypes.POINTER(Input), ctypes.c_int]
+        dispatch = time.perf_counter_ns()
         if self.u.SendInput(2, events, ctypes.sizeof(Input)) != 2:
             raise RuntimeError("input delivery failed")
+        return dispatch
+
+
+def input_baseline(desktop, hwnd, pid, action):
+    desktop.prepare(hwnd, pid, action)
+    baseline = []
+    for _ in range(3):
+        _, image = desktop.capture(hwnd, pid)
+        baseline.append(image)
+        time.sleep(.02)
+    return baseline
 
 
 class Counters(ctypes.Structure):
@@ -469,13 +498,8 @@ def run(args):
         unverified_action = None
         for number, action in enumerate(spec.get("actions", [])):
             time.sleep(action.get("wait_ms", 500) / 1000)
-            baseline = []
-            for _ in range(3):
-                _, image = desktop.capture(hwnd, process.pid)
-                baseline.append(image)
-                time.sleep(.02)
-            dispatch = time.perf_counter_ns()
-            desktop.send(hwnd, process.pid, action)
+            baseline = input_baseline(desktop, hwnd, process.pid, action)
+            dispatch = desktop.send(hwnd, process.pid, action)
             end = dispatch + int(action.get("duration_ms", 1200) * 1e6)
             frames = []
             samples = []
