@@ -3,14 +3,16 @@
 import argparse
 import hashlib
 import json
+import os
 import shutil
 import struct
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from package import build_package
-from product_contract import authored_identity, verify_data
+from product_contract import authored_identity, portable_ui_requested, stage_ui_fonts, verify_data
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -48,7 +50,7 @@ def approach_catalog():
     return catalog
 
 
-def stage(output, ffmpeg, proof=None, authored=False):
+def stage(output, ffmpeg, proof=None, authored=False, portable_ui=False):
     if authored and not proof:
         raise ValueError("Authored presentation requires a compiled Approach bundle")
     output = output.resolve()
@@ -107,6 +109,8 @@ def stage(output, ffmpeg, proof=None, authored=False):
     ui_assets = json.loads((ROOT / "native/presentation/ui_assets.json").read_text("utf-8"))
     for name, source in ui_assets.items():
         shutil.copyfile(ROOT / source, ui / (name + ".png"))
+    if portable_ui:
+        stage_ui_fonts(output / "ui")
     licenses = output / "licenses"
     licenses.mkdir()
     shutil.copyfile(vendor / "SDL3-3.4.22/LICENSE.txt", licenses / "SDL3.txt")
@@ -127,21 +131,55 @@ def stage(output, ffmpeg, proof=None, authored=False):
     (output / "game-manifest.json").write_text(
         json.dumps(manifest, indent=2, sort_keys=True) + "\n", "utf-8"
     )
-    if authored:
-        verify_data(output, "authored")
+    if authored or portable_ui:
+        verify_data(output, "authored" if authored else "proof" if proof else "legacy", portable_ui)
     print("DD_NATIVE|GAME_PACKAGE|", len(manifest), "files")
+
+
+def refresh_ui(data):
+    data = data.resolve()
+    mode = ("authored" if (data / "native-product.json").is_file() else
+            "proof" if (data / "presentation-proof").is_dir() else "legacy")
+    verify_data(data, mode, portable_ui=True, require_current_ui=False)
+    manifest = json.loads((data / "game-manifest.json").read_text("utf-8"))
+    with tempfile.TemporaryDirectory(prefix="dd-ui-refresh-", dir=data.parent) as temp:
+        staged = Path(temp) / "ui"
+        stage_ui_fonts(staged)
+        for source in sorted(path for path in staged.rglob("*") if path.is_file()):
+            name = "ui/" + source.relative_to(staged).as_posix()
+            os.replace(source, data / name)
+            manifest[name] = hashlib.sha256((data / name).read_bytes()).hexdigest()
+        if mode == "authored":
+            product = Path(temp) / "native-product.json"
+            product.write_text(json.dumps(authored_identity(data), indent=2, sort_keys=True) + "\n", "utf-8")
+            os.replace(product, data / product.name)
+            manifest[product.name] = hashlib.sha256((data / product.name).read_bytes()).hexdigest()
+        updated = Path(temp) / "game-manifest.json"
+        updated.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", "utf-8")
+        os.replace(updated, data / updated.name)
+    verify_data(data, mode, portable_ui=True)
+    print("DD_NATIVE|UI_REFRESH|PASS|" + str(data))
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output", required=True, type=Path)
+    destination = parser.add_mutually_exclusive_group(required=True)
+    destination.add_argument("--output", type=Path)
+    destination.add_argument("--refresh-portable-ui", type=Path, help="Refresh UI data in an opt-in package")
     parser.add_argument("--ffmpeg", default="ffmpeg")
     presentation = parser.add_mutually_exclusive_group()
     presentation.add_argument("--presentation-proof", type=Path, help="Include the opt-in portable proof bundle")
     presentation.add_argument("--authored-presentation", type=Path, help="Include the authored product presentation bundle")
+    parser.add_argument("--portable-ui", action="store_true", default=portable_ui_requested(),
+                        help="Include the opt-in shared UI fonts and identity")
     args = parser.parse_args()
+    if args.refresh_portable_ui:
+        if args.authored_presentation or args.presentation_proof:
+            parser.error("--refresh-portable-ui cannot change the presentation bundle")
+        refresh_ui(args.refresh_portable_ui)
+        return
     stage(args.output, args.ffmpeg, args.authored_presentation or args.presentation_proof,
-          authored=bool(args.authored_presentation))
+          authored=bool(args.authored_presentation), portable_ui=args.portable_ui)
 
 
 if __name__ == "__main__":

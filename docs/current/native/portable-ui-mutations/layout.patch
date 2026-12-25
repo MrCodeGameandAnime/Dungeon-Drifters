@@ -1,0 +1,12 @@
+diff --git a/root/presentation/ui/dd_ui.cpp b/root/presentation/ui/dd_ui.cpp
+--- a/root/presentation/ui/dd_ui.cpp
++++ b/root/presentation/ui/dd_ui.cpp
+@@ -20,7 +20,7 @@
+ 
+ // U1 change-propagation witnesses. These are the production-intended values.
+ constexpr const char* kContextBorder = "#746247FF";
+-constexpr double kRailInsetExtra = 0;
++constexpr double kRailInsetExtra = 12;
+ constexpr bool kOptionsLeading = false;
+ constexpr bool kShowNoticeOnly = true;
+ constexpr bool kDisclosureInitiallyExpanded = true;

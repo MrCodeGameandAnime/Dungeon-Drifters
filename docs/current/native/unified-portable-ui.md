@@ -1,0 +1,216 @@
+# Unified portable UI
+
+## Scope and authority
+
+U0 and U1 establish a shared overworld UI proof on `native-experiments` from
+`ee2d14171117c38add1139fecd6e45ce31d74e36`. This is not a migration of the
+remaining screens or a release qualification. The accepted native checkpoint,
+its artifacts, and production defaults remain unchanged.
+
+Python owns gameplay eligibility, commands, effects and persistence. The scene
+evaluator continues to own world and actor composition and choreography. The
+portable UI owns the rail, context, geometry, interaction, focus and command
+binding. Painters execute ordered primitives and normalize physical input; they
+do not decide the product layout. Legacy destinations remain in their existing
+clients. Classic is not replaced.
+
+## Reference
+
+The approved graphical reference is the deployed
+[Play interface](https://mrcodegameandanime.github.io/Dungeon-Drifters/play/?graphics=approach),
+Pages source `805fbc7dc910a38330e40c08347d1bf7258c529a`. The deployed overworld
+renderer and Woodland stylesheet are unchanged between that source and the
+accepted native baseline. The reference is a new Branoc campaign at the first
+Dungeon Approach overworld stop. The Map offer must be enabled; the Map action
+opens the real Python-backed parchment view and closing it returns to the rail.
+
+The [reference captures](portable-ui-reference/) and `reference.json` record
+1280 x 720 and 800 x 450 at scale 1, en-US and reduced motion. The capture
+script is `root/tests_graphics/portable_ui_reference.mjs`. It records computed
+styles, measured boxes, focus and the Map round trip from the deployed page.
+Chromium 153.0.8010.12 on Windows resolved the control and disclosure text to
+Georgia Bold and the contextual copy to Segoe UI. The system fonts are not
+redistributed. Shared font assets and any metric differences are
+identified separately in the implementation evidence.
+
+The portable proof uses OFL-licensed Gelasio Bold for control text and Noto
+Sans for copy, with matching generated metrics and glyph atlases on both
+targets. Shared copy uses a 0.945 optical size factor to match the reference
+system-ui line widths; line height and button typography remain unchanged.
+The reference sentence's wrap is checked at both viewport sizes. The fonts
+are not pixel-identical to the Windows reference faces. Font
+sources, licenses, coverage and generated file hashes are recorded under
+`root/presentation/ui/fonts/`; unrepresented glyphs are counted in the frame
+instead of being silently treated as a visual match.
+
+To reproduce the reference capture with the graphics test dependencies and
+Playwright Chromium installed, run from `root/tests_graphics`:
+
+```text
+node portable_ui_reference.mjs <output-directory> 805fbc7dc910a38330e40c08347d1bf7258c529a
+```
+
+Source definitions are `root/web/play/woodland/woodland.css` (command panel and
+context rules), `root/web/play/js/pyd4_overworld_renderer.js` (context reset and
+command composition) and `root/web/play/js/pyd4.js` (Map submission and return).
+The capture is not a claim that the current deployment will remain at that SHA.
+
+## Contracts
+
+The UI input contains the existing Python view plus the host viewport, scale
+and safe insets. The shared evaluator projects the ordered offers into command
+IDs, labels, availability and semantic payloads. It also supplies the local
+Options binding when appropriate. Hosts translate emitted payloads to their
+existing Python or settings operations; they do not classify screen actions
+or infer availability from labels. Presentation-local state holds disclosure
+and focus.
+The UI receives normalized pointer, direction, focus, activation and back
+events. A command is emitted once per activation; the host submits the original
+payload and refreshes the authoritative view. UI reads do not dispatch commands.
+
+The frame contains ordered drawing primitives, semantic interaction nodes and
+the corresponding bindings.
+Both painters consume the same logical geometry, colors, text baselines and
+node identities. The browser mirrors the nodes into accessible controls over
+the transparent Canvas; SDL maps normalized input and executes the same drawing
+commands. Host capabilities and physical scaling are inputs, not separate screen
+definitions. Only the shared UI implementation defines composition and focus
+order. Artifact and ABI identities are checked before the opt-in path is used.
+
+## Qualification boundary
+
+The proof requires real Map dispatch and return, matched browser/SDL states,
+five independent shared-source changes with unchanged painters, and explicit
+WASM execution rather than silent fallback. Record exact build identities,
+source diffs, interaction traces, visual evidence and bounded sanity checks.
+U2 through U6, final NP7, production default changes and engine extraction remain
+outside this proof.
+
+## Ownership and execution
+
+`root/presentation/ui/dd_ui.cpp` is the single overworld screen definition.
+It projects the Python view, evaluates layout and visibility, produces ordered
+draws and semantic nodes, and owns focus, hit testing and disclosure state.
+The public C ABI is in `root/presentation/ui/dd_ui.h`; the reusable layout and
+text primitives are in `root/presentation/ui/core.hpp` and `font_layout.hpp`.
+The scene evaluator is separate. `root/web/play/woodland/portable_ui.mjs` and
+`root/native/presentation/portable_ui_sdl.cpp` execute the shared output;
+the browser surface mirrors its nodes to accessible controls. Platform hosts
+normalize input and dispatch the resulting payload, not labels. The Map and
+return operations use the existing Python-backed clients.
+
+The opt-in browser proof is `?portable_ui=1` on a built site. The native
+proof uses `DD_PORTABLE_UI=ON`; Android can opt in with the `ddPortableUi`
+Gradle property. Ordinary builds retain their existing defaults. The artifact
+contract rejects mismatched source, ABI, font and binary identities rather than
+silently treating an independent screen as the shared proof.
+
+## Reproducible witnesses
+
+The [shared-source patches](portable-ui-mutations/) each change only the shared
+definition. `root/tests_graphics/run_portable_ui_witnesses.ps1` applies one
+patch at a time, rebuilds both hosts, runs their actual input paths and restores
+the baseline in a `finally` block. It requires a configured native Release
+build, the pinned Emscripten SDK, a staged native data directory and an opt-in
+built browser site. The guarded mutation script rejects an unknown source
+identity; do not run it in a worktree with other edits to the shared definition.
+
+`root/tests_graphics/portable_ui_compare.mjs` compares the evaluated drawing
+primitives and semantic geometry, focus order, dispatch and return for each
+witness. The [witness evidence](portable-ui-proof/) includes source and build
+identities, compact interaction traces, drawing output, timing summaries and
+paired captures. Captures for changes are cropped to the affected UI; the
+baseline captures include the scene. Timing is a bounded 64-sample host sanity
+check, not release performance qualification or a cross-platform benchmark.
+
+At 125% Windows scaling the 800 x 450 capture has a 450.4 logical-pixel
+height after physical-pixel rounding. The live browser is also tested at
+800 x 450; a separate WASM evaluation uses the exact SDL logical viewport for
+the strict drawing and node comparison. This avoids masking geometry errors
+with a broad tolerance.
+
+## U1 qualification record
+
+The restored shared UI identity is
+`2fc1783bdae87f9bed0691f8f24ba0dd0de3c7b005a4e7fafb8609f01ad60ef7`.
+The verified WASM SHA-256 is
+`c0a2f8faa39637ce25b36ddd8ddc9fee2c27adfd95fc260c36912ce93baac9b1`;
+the Windows Release executable SHA-256 is
+`17868f67e1e3ef799cafda80eb0516afb2ebe65c56f2e65820858f6c431bc09e`.
+The implementation revision is the Git commit containing this record.
+The [witness summary](portable-ui-proof/witness-summary.json) records the
+per-variant identities, drawing and interaction traces, and artifact hashes.
+The [image hashes](portable-ui-proof/image-hashes.json) cover the paired captures.
+
+- All six baseline/variant cross-host comparisons passed. The five patches
+  modify only `dd_ui.cpp`; the guarded runner checks the painter and host hashes
+  before every apply and restore. Each variant rebuilt both real hosts.
+- Baseline browser and SDL used the same ordered primitives and semantic nodes
+  at 1280 x 720. The 800 x 450 live views had matching semantics; exact logical
+  viewport replay through WASM matched the SDL drawing output. The actual
+  800px captures also share the same focused Options control. Maximum control
+  geometry difference from the reference was 0 and 0.015625 logical pixels,
+  respectively. The inset witness moved controls by 11.984375 pixels after
+  1/64-pixel layout quantization.
+- Both hosts opened and returned from the real Map, retained focus, dispatched
+  Options once, and exercised disclosure. The visibility witness also used an
+  isolated notice-only view. The browser checked pointer cancellation and
+  keyboard order, and verified the loaded WASM bytes and shared identity.
+- A Canvas pixel check sampled 510 pixels across adjacent translucent bands:
+  alpha remained 220 throughout at fractional scale. The painter snaps only
+  square fill edges to physical pixels to prevent seams; hit geometry remains
+  in shared logical coordinates.
+- `dd-ui-check` passed its CTest contract; the browser bridge/painter suite
+  passed 10 tests, including rejection of a changed WASM artifact and cleanup
+  of late-decoded atlases after a failed load. The hosted
+  `Portable UI Contracts` job runs these focused
+  checks, while the five interactive witnesses remain an explicit proof run.
+- Focused existing browser/CLI/native packaging regressions passed 30 tests;
+  the two environment-gated native runtime tests also passed with the proof
+  executable supplied. They were skipped in the first run, not counted twice.
+- The bounded 64-sample Windows sanity run measured update median/p95 of
+  2.49/3.41 ms and SDL paint submission of 0.21/0.48 ms. Chromium measured
+  4.00/6.80 ms and 0.60/1.40 ms respectively. These are host-specific UI
+  submission measurements, not GPU, startup, endurance or final NP7 results.
+- The opt-in Android debug APK built for arm64-v8a and x86_64. Gradle verified
+  its packaged font hashes and native UI identities against the same shared
+  identity. APK SHA-256:
+  `e71a8627843d0f8dd8cc65a8e5a4460d3f552a163c708858ecbd8d863635dced`.
+  No physical-device or Android interaction qualification is claimed.
+
+## Independent review
+
+The final U1 review passed. The review verified single-source composition,
+layout, bindings and interaction, actual WASM execution, unchanged painters
+across the five mutations, and Python gameplay authority. It identified and
+verified corrections for late atlas cleanup and mismatched 800px capture
+focus. No blocking findings remain. The review did not constitute director
+acceptance or authorize U2.
+
+## Running the proof
+
+Build the WASM UI with `root/tools/build_presentation_wasm.py --ui-only` and
+the pinned Emscripten SDK, then build the site with
+`root/tools/build_browser_site.py --portable-ui <wasm-package>`. Open the site
+with `?portable_ui=1`; without it the existing presentation remains the
+default. The native proof requires `DD_BUILD_GAME=ON`,
+`DD_AUTHORED_PRESENTATION=ON`, and `DD_PORTABLE_UI=ON` with the existing native
+dependencies and separately staged game data. The Android opt-in additionally
+requires `ddPortableUi=true`, `ddAuthoredPresentation=true`, `ddGameData`,
+`ddPortableUiBuildRoot` and `ddPortableUiPython` Gradle properties. Its debug
+application ID is isolated from the ordinary game.
+
+`root/tests_graphics/package_portable_ui_proof.ps1` packages the verified
+Windows executable and browser site into a new directory. The Windows launcher
+uses a profile inside that directory. The browser launcher serves the site on
+`127.0.0.1:18765` with a local pinned Pyodide runtime; Node.js is required.
+The browser uses that localhost origin's storage. Do not use the proof package
+as a production release.
+
+U1 covers the Surface overworld rail and context, including Rest. Other screens
+retain their existing implementations and supported fallback paths. Full
+campaign UI migration, mobile interaction qualification, final performance
+qualification and engine extraction remain outside this gate. The licensed
+fonts approximate the approved system faces; rasterization is not pixel-identical
+to the online reference. U2 requires director acceptance of the independent
+U1 review.

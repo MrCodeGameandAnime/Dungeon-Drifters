@@ -9,6 +9,7 @@
   const preview = params.get("graphics");
   const woodlandEnabled = preview === null || preview === "woodland" || preview === "approach";
   const overworldPrototype = woodlandEnabled && params.get("overworld") !== "classic";
+  const portableEnabled = overworldPrototype && params.get("portable_ui") === "1";
   const presentationLink = document.getElementById("presentation-link");
   const presentationUrl = new URL(window.location.href);
   if (woodlandEnabled) {
@@ -28,7 +29,69 @@
   let classicUntilExit = false;
   let woodlandModule;
   let selectionBackdrop;
+  let portableOwned = false;
+  let portableHud = null;
+  let portableLoad = null;
+  let portableGeneration = 0;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function portableScope(view) {
+    return portableEnabled && (view?.screen === "main" || view?.screen === "rest") &&
+      view.route_id === "surface" && Boolean(view.route_node_id && view.lead_drifter_id);
+  }
+
+  function setPortableOwner(owned) {
+    if (portableOwned === owned) return;
+    portableOwned = owned;
+    if (!owned) {
+      portableHud?.unmount();
+      $("portable-ui-error")?.remove();
+    }
+    overworldRenderer.setPortableHud(owned);
+  }
+
+  function portableError(error) {
+    if (!portableOwned) return;
+    let message = $("portable-ui-error");
+    if (!message) {
+      message = document.createElement("p");
+      message.id = "portable-ui-error";
+      message.className = "portable-ui-error";
+      message.setAttribute("role", "alert");
+      $("route-panel").append(message);
+    }
+    message.textContent = `Portable UI unavailable: ${error.message || error}`;
+  }
+
+  async function showPortableHud(view) {
+    try {
+      if (!portableLoad) {
+        const generation = portableGeneration;
+        portableLoad = import("../woodland/portable_ui_surface.mjs")
+          .then(module => module.createPortableHud({onCommand: send, onOptions: openBrowserOptions, onError: portableError}))
+          .then(hud => {
+            if (generation !== portableGeneration) { hud.dispose(); return null; }
+            portableHud = hud;
+            return hud;
+          });
+      }
+      const hud = await portableLoad;
+      if (!hud || state !== view || !portableOwned || !$("overworld-screen").hasAttribute("data-woodland-main")) return;
+      $("portable-ui-error")?.remove();
+      hud.mount($("route-panel"), view);
+      placeBrowserSettings(view);
+    } catch (error) {
+      if (state === view) portableError(error);
+    }
+  }
+
+  function disposePortableHud() {
+    setPortableOwner(false);
+    portableGeneration++;
+    portableHud?.dispose();
+    portableHud = null;
+    portableLoad = null;
+  }
 
   function setWoodlandPreparing(preparing) {
     $("app").toggleAttribute("data-woodland-preparing", preparing);
@@ -112,6 +175,7 @@
   }
 
   function clearExploration() {
+    portableHud?.unmount();
     exploration?.scene.dispose();
     exploration = null;
     $("overworld-screen").removeAttribute("data-woodland-main");
@@ -147,6 +211,11 @@
 
         if (!projection) {
           clearExploration();
+          if (portableOwned && state === view) {
+            setPortableOwner(false);
+            placeBrowserSettings(view);
+            overworldRenderer.renderOverworld(view);
+          }
           return;
         }
 
@@ -177,14 +246,21 @@
           };
 
           screen.toggleAttribute("data-woodland-main", graphicalScreen);
-          overworldRenderer.setWoodlandHud(graphicalScreen ? view : null);
+          if (portableOwned && graphicalScreen) {
+            overworldRenderer.setWoodlandHud(null);
+            void showPortableHud(view);
+          } else overworldRenderer.setWoodlandHud(graphicalScreen ? view : null);
 
-        } else clearExploration();
+        } else {
+          clearExploration();
+          if (portableOwned) portableError(Error("The overworld scene could not load"));
+        }
 
       } catch (error) {
         if (state !== view) return;
 
         clearExploration();
+        if (portableOwned) portableError(error);
         console.warn("Woodland exploration artwork could not load", error);
       }
     }
@@ -296,7 +372,7 @@
       ? document.querySelector(".selection-heading")
       : document.querySelector(".header-actions");
     if (trigger.parentElement !== triggerHost) triggerHost.append(trigger);
-    trigger.hidden = inOptions || Boolean(offersOptions);
+    trigger.hidden = inOptions || Boolean(offersOptions) || (portableOwned && view?.screen === "rest");
   }
 
   async function refreshSelectionBackdrop() {
@@ -398,6 +474,7 @@
   function render() {
     if (!state) return;
     const battle = Boolean(state.interaction_phase);
+    setPortableOwner(!battle && portableScope(state));
     const location = state.route_id && state.route_node_id && state.lead_drifter_id;
     const mountedLocation = exploration?.location;
     const sameLocation = $("overworld-screen").hasAttribute("data-woodland-main") &&
@@ -405,6 +482,13 @@
       mountedLocation.route_id === state.route_id &&
       mountedLocation.route_node_id === state.route_node_id &&
       mountedLocation.lead_drifter_id === state.lead_drifter_id;
+    if (portableHud?.mounted) {
+      if (!portableOwned || !sameLocation) portableHud.unmount();
+      else {
+        try { portableHud.mount($("route-panel"), state); }
+        catch (error) { portableError(error); }
+      }
+    }
     // Mount the scene at its destination size while keeping the unfinished overworld out of view.
     setWoodlandPreparing(
       !battle && overworldPrototype &&
@@ -460,6 +544,7 @@
         overworldRenderer.markBattleResults(null);
         finishWoodlandHandoff();
         clearExploration();
+        disposePortableHud();
       }
       state = nextState;
     },
@@ -512,6 +597,7 @@
       clearWoodland();
       clearRouteScene();
       clearExploration();
+      disposePortableHud();
       overworldRenderer.markBattleResults(null);
       startup.returnToTitle();
       return;
@@ -689,12 +775,15 @@
   let mapView = null;
   let mapRequestInFlight = false;
   let mapTrigger;
+  let mapUsesPortable = false;
   let pausedMapControls = [];
 
   async function toggleParchmentMap() {
     if (mapRequestInFlight || options.open) return;
     const action = mapView ? "back" : "map";
-    if (!offered(mapView ?? state, action)?.enabled) return;
+    const offer = offered(mapView ?? state, action) ??
+      (!mapView && state?.contextual_route_option?.action === action ? state.contextual_route_option : null);
+    if (!offer?.enabled) return;
     mapRequestInFlight = true;
     closeMapButton.setAttribute("aria-disabled", "true");
     try {
@@ -703,14 +792,19 @@
         if (action === "back") return;
         mapView = view;
         const commands = $("overworld-options");
-        mapTrigger = Array.from(commands.querySelectorAll("button[data-command]"))
-          .find(button => button.dataset.command === JSON.stringify({kind:"overworld_action", action:"map"}));
-        pausedMapControls = [...$("route-actions").querySelectorAll("button"), ...commands.querySelectorAll("button"),
-          $("open-options"), $("woodland-context-toggle")].filter(control => control !== mapTrigger && !control.inert);
-        for (const control of pausedMapControls) control.inert = true;
-        mapTrigger?.setAttribute("aria-expanded", "true");
+        mapUsesPortable = portableOwned && portableHud?.mounted;
+        if (mapUsesPortable) {
+          portableHud.suspend(true);
+        } else {
+          mapTrigger = Array.from(commands.querySelectorAll("button[data-command]"))
+            .find(button => button.dataset.command === JSON.stringify({kind:"overworld_action", action:"map"}));
+          pausedMapControls = [...$("route-actions").querySelectorAll("button"), ...commands.querySelectorAll("button"),
+            $("open-options"), $("woodland-context-toggle")].filter(control => control !== mapTrigger && !control.inert);
+          for (const control of pausedMapControls) control.inert = true;
+          mapTrigger?.setAttribute("aria-expanded", "true");
+        }
         overworldRenderer.renderParchmentMap(view);
-        commands.append(parchmentMap);
+        (mapUsesPortable ? $("route-panel") : commands).append(parchmentMap);
         $("overworld-screen").setAttribute("data-parchment-map-open", "");
         parchmentMap.hidden = false;
         const trail = $("parchment-map-nodes");
@@ -724,6 +818,8 @@
         for (const control of pausedMapControls) control.inert = false;
         pausedMapControls = [];
         mapView = null;
+        if (mapUsesPortable) portableHud?.suspend(false);
+        mapUsesPortable = false;
         mapTrigger?.setAttribute("aria-expanded", "false");
         if (view.screen === state?.screen) {
           mapTrigger?.focus({preventScroll: true});

@@ -42,6 +42,7 @@
   let woodlandHudMounted = false;
   let woodlandContextKey;
   let battleResultsCopy;
+  let portableHudOwned = false;
 
   function element(tag, className, content) {
     const node = document.createElement(tag);
@@ -100,6 +101,20 @@
       $("woodland-context-copy").scrollTop = 0;
     }
     panel.hidden = !view.adventure_text?.trim() && !view.notice?.trim();
+  }
+
+  function setPortableHud(owned) {
+    if (portableHudOwned === owned) return;
+    portableHudOwned = owned;
+    if (owned) {
+      setWoodlandHud(null);
+      clear($("route-actions"));
+      clear($("overworld-options"));
+      $("route-actions").hidden = true;
+      $("overworld-options").hidden = true;
+      $("notice").hidden = true;
+    }
+    $("adventure-text").hidden = owned;
   }
 
   function updatePreviewScope(screen) {
@@ -366,9 +381,11 @@
     hubBalance.hidden = !showHubBalance;
     hubBalance.textContent = showHubBalance ? `Shared gold: ${view.shared_gold}` : "";
 
-    $("route-actions").hidden = characterMenuActive;
-    $("overworld-options").hidden = characterMenuActive;
-    renderOptions(
+    const portable = portableHudOwned && (mainScreen || view.screen === "rest");
+    $("route-actions").hidden = characterMenuActive || portable;
+    $("overworld-options").hidden = characterMenuActive || portable;
+    $("adventure-text").hidden = portable;
+    if (!portable) renderOptions(
       $("route-actions"),
       characterMenuActive || !view.contextual_route_option ? [] : [view.contextual_route_option],
       (option) => ({ kind: "overworld_action", action: option.action }),
@@ -383,7 +400,7 @@
     routeScreens.renderRegions(view);
     routeScreens.renderOutingRewards(view);
     routeScreens.renderMapScreens(view);
-    renderOptions(
+    if (!portable) renderOptions(
       $("overworld-options"),
       view.options,
       (option) => ({ kind: "overworld_action", action: option.action }),
@@ -405,7 +422,7 @@
       }
     }
     const notice = $("notice");
-    notice.hidden = !view.notice;
+    notice.hidden = portable || !view.notice;
     notice.textContent = view.notice || "";
   }
 
@@ -465,7 +482,7 @@
     if (overworldPrototype) finishPreview(view, previousScreen, previousFocus, previousItem);
     placeSubmenuOptions();
   }
-    return { renderOverworld, setWoodlandHud, markBattleResults, renderParchmentMap: routeScreens.renderParchmentMap };
+    return { renderOverworld, setWoodlandHud, setPortableHud, markBattleResults, renderParchmentMap: routeScreens.renderParchmentMap };
   };
 
   window.DDOverworldRendererFactory = createOverworldRenderer;

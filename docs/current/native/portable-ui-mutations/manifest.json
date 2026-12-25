@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "source": "root/presentation/ui/dd_ui.cpp",
+  "baseline": "6c50dbb9c1351a6c2c99ad3d2a9173af894176830aafbd633aa6920da53731ab",
+  "backendHashes": {
+    "root/native/presentation/portable_ui_sdl.cpp": "592ef7ae6b1bf669fd3c8838ed46390d17ff5650a591655d9f969d8d68429db5",
+    "root/native/presentation/portable_ui_sdl.hpp": "0153bf9cf3fd5c9c15742d25fb26163ed25dc5a9d0964cfaf1bfea83b3a183a4",
+    "root/native/presentation/game_main.cpp": "42e9ab017b53e2a288878da8b767f7a4f400efa65408aa345a48d13bb8ffef54",
+    "root/web/play/woodland/portable_ui.mjs": "ff61d5f2132dd7f6a125132abd0cd6b123dee9bdb8553c356cf68323d5b433f5",
+    "root/web/play/woodland/portable_ui_surface.mjs": "504e98d5330ade59365d429a1aec65c843f7a2291bc57a0c2d0cc5a3fc677bb1",
+    "root/web/play/woodland/woodland.css": "4bcc7006b932b9b9b11ac8a4013e533c07b9eb3d11f42e56b2d57d857d8a7b49",
+    "root/web/play/js/pyd4.js": "1cda5ee5197a6a74c23f72d3c0b2f2bf420639e61d8cdfad3aee69e287c1b8ec",
+    "root/web/play/js/pyd4_overworld_renderer.js": "ac44926960cd7711a74fbcb4bb250aa0bec6ffab61966e856770e4d64f02a52e"
+  },
+  "records": {
+    "style": {
+      "patch": "aebcc0b5e2c4ed2e0d2fd9899b1fd959a408418096246bb2693c5c76c981323d",
+      "source": "1f5a6117ae6ba5460782026bf2e608af033340f5d65b7043c5d449662a2c07cb"
+    },
+    "layout": {
+      "patch": "4bfc32eb67b5db5404552d4ded2fbeada01023a7c6c5aeafe95fee5a3e1bce72",
+      "source": "dfd0ab066f7c9660771d5c158cfe99ef02dc35317297c6f829f5a2745dc1d9c1"
+    },
+    "composition": {
+      "patch": "a05fac65138aff11d5f4d565d23a91d02e33ccdb4bcc6fb94c003f7445a8850f",
+      "source": "a97757eef24c30f4ba50a8faed7579a22665b8018d26fe6aa830e8b7c6e2d7b1"
+    },
+    "visibility": {
+      "patch": "655c29876b0b435762c5b2269c8003977f60928b6110fd7f6c04cbf43f5fbcb2",
+      "source": "3237e0cdfa05e19c352aa26858b885ab1c4594d50eafe79ccd40c13c95a530c3"
+    },
+    "disclosure": {
+      "patch": "3cd7e1a92c60c44e20520b0e9e662d99d61b3fc656a199b92f979c1b390921bb",
+      "source": "2237362559448b2fd2baa84be706e0d5e6a7242458a4dd96829f826651dc152e"
+    }
+  }
+}

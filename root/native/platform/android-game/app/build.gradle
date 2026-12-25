@@ -2,7 +2,7 @@ plugins {
     id 'com.android.application'
 }
 
-def nativeRoot = rootProject.file('../..')
+def nativeRoot = rootProject.file('../..').canonicalFile
 def sdlRoot = new File(nativeRoot, 'out/vendor/SDL3-3.4.22')
 def gameData = project.findProperty('ddGameData') ? file(project.property('ddGameData')) :
     new File(nativeRoot, 'out/game-data-v1')
@@ -10,10 +10,39 @@ def assetStage = layout.buildDirectory.dir('generated/dd-assets')
 def presentationProof = project.hasProperty('ddPresentationProof') && project.property('ddPresentationProof') == 'true'
 def authoredPresentation = project.hasProperty('ddAuthoredPresentation') && project.property('ddAuthoredPresentation') == 'true'
 def resourceExperiment = project.hasProperty('ddResourceExperiment') && project.property('ddResourceExperiment') == 'true'
+def portableSetting = providers.gradleProperty('ddPortableUi').orElse('false').get()
+if (!(portableSetting in ['true', 'false'])) {
+    throw new GradleException('ddPortableUi must be true or false')
+}
+def portableUi = portableSetting == 'true'
+def portableRoot
+def portablePython
 if (authoredPresentation && (presentationProof || resourceExperiment)) {
     throw new GradleException('Authored presentation is independent of the proof and resource experiment')
 }
-if (presentationProof || authoredPresentation) {
+if (portableUi) {
+    if (!authoredPresentation || !project.hasProperty('ddGameData') ||
+        !project.hasProperty('ddPortableUiBuildRoot') || !project.hasProperty('ddPortableUiPython')) {
+        throw new GradleException('Portable UI requires authored data, ddPortableUiBuildRoot and ddPortableUiPython')
+    }
+    def requested = new File(project.property('ddPortableUiBuildRoot'))
+    portableRoot = requested.canonicalFile
+    portablePython = new File(project.property('ddPortableUiPython')).canonicalFile
+    def sourceParent = nativeRoot.parentFile
+    def repoParent = sourceParent.parentFile
+    def sourceRoot = (new File(repoParent, '.git').exists() ? repoParent : sourceParent).canonicalFile.toPath()
+    def allowedRoot = new File(nativeRoot, 'out/android-portable-ui').canonicalFile.toPath()
+    def dataRoot = gameData.canonicalFile.toPath()
+    def outputRoot = portableRoot.toPath()
+    if (!requested.isAbsolute() || !portablePython.isFile() || outputRoot.startsWith(dataRoot) ||
+        dataRoot.startsWith(outputRoot) || sourceRoot.startsWith(outputRoot) ||
+        (outputRoot.startsWith(sourceRoot) && !outputRoot.startsWith(allowedRoot))) {
+        throw new GradleException('Choose a separate absolute portable UI build root and a valid Python executable')
+    }
+    rootProject.layout.buildDirectory.set(new File(portableRoot, 'root'))
+    layout.buildDirectory.set(new File(portableRoot, 'app'))
+    assetStage = layout.buildDirectory.dir('generated/dd-assets')
+} else if (presentationProof || authoredPresentation) {
     layout.buildDirectory.set(new File(nativeRoot, authoredPresentation ? 'out/android-authored-presentation/app' : 'out/android-presentation-proof/app'))
     assetStage = layout.buildDirectory.dir('generated/dd-assets')
 }
@@ -24,7 +53,8 @@ android {
     buildToolsVersion '35.0.0'
     ndkVersion '27.0.12077973'
     defaultConfig {
-        applicationId(authoredPresentation ? 'org.dungeondrifters.nativegame.authored' :
+        applicationId(portableUi ? 'org.dungeondrifters.nativegame.portableui' :
+            authoredPresentation ? 'org.dungeondrifters.nativegame.authored' :
             presentationProof ? 'org.dungeondrifters.nativegame.proof' : 'org.dungeondrifters.nativegame')
         minSdk 26
         targetSdk 35
@@ -38,7 +68,9 @@ android {
                           "-DDD_AUTHORED_PRESENTATION=${authoredPresentation ? 'ON' : 'OFF'}",
                           "-DDD_PRESENTATION_PROOF=${presentationProof ? 'ON' : 'OFF'}",
                           "-DDD_RESOURCE_EXPERIMENT=${resourceExperiment ? 'ON' : 'OFF'}",
+                          "-DDD_PORTABLE_UI=${portableUi ? 'ON' : 'OFF'}",
                           "-DMICROPYTHON_SOURCE=${nativeRoot}/out/vendor/micropython"
+                if (portableUi) arguments "-DPython3_EXECUTABLE=${portablePython.path.replace('\\', '/')}"
                 targets 'main'
             }
         }
@@ -46,7 +78,8 @@ android {
     externalNativeBuild {
         cmake {
             path new File(nativeRoot, 'CMakeLists.txt'); version '3.22.1'
-            if (presentationProof || authoredPresentation) buildStagingDirectory new File(nativeRoot,
+            if (portableUi) buildStagingDirectory new File(portableRoot, 'cxx')
+            else if (presentationProof || authoredPresentation) buildStagingDirectory new File(nativeRoot,
                 authoredPresentation ? 'out/android-authored-presentation/cxx' : 'out/android-presentation-proof/cxx')
         }
     }
@@ -70,6 +103,9 @@ tasks.register('stageGameAssets', Sync) {
         }
         def identity = new File(gameData, 'native-product.json')
         def proof = new File(gameData, 'presentation-proof')
+        if (!portableUi && new File(gameData, 'ui').exists()) {
+            throw new GradleException('Portable UI data requires ddPortableUi=true')
+        }
         if (authoredPresentation) {
             if (!identity.isFile() || !proof.isDirectory()) {
                 throw new GradleException('Authored build requires authored game data')
@@ -89,3 +125,55 @@ tasks.register('stageGameAssets', Sync) {
     }
 }
 tasks.named('preBuild').configure { dependsOn 'stageGameAssets' }
+
+if (portableUi) {
+    androidComponents {
+        beforeVariants(selector().withBuildType('release')) { variant -> variant.enable = false }
+    }
+
+    def validateData = tasks.register('validatePortableUiData', Exec) {
+        commandLine portablePython, '-B', new File(nativeRoot, 'tools/product_contract.py'),
+            '--data', gameData, '--expect', 'authored', '--portable-ui'
+    }
+    tasks.named('stageGameAssets').configure { dependsOn validateData }
+
+    def verifyApk = tasks.register('verifyPortableUiApk') {
+        dependsOn 'assembleDebug'
+        onlyIf { tasks.named('assembleDebug').get().state.failure == null }
+        doLast {
+            def apks = fileTree(layout.buildDirectory.dir('outputs/apk/debug')).matching { include '*.apk' }.files
+            if (apks.size() != 1) throw new GradleException('Expected one portable UI debug APK')
+            def expected = new File(gameData, 'ui/identity.json').bytes
+            def ui = new groovy.json.JsonSlurper().parse(expected)
+            if (ui.abi != 1 || !(ui.identity_sha256 ==~ /[a-f0-9]{64}/)) {
+                throw new GradleException('Unsupported portable UI identity')
+            }
+            def hash = { byte[] bytes -> java.security.MessageDigest.getInstance('SHA-256')
+                .digest(bytes).encodeHex().toString() }
+            new java.util.zip.ZipFile(apks.first()).withCloseable { zip ->
+                def read = { String name ->
+                    def entry = zip.getEntry(name)
+                    if (entry == null) throw new GradleException('Missing APK entry: ' + name)
+                    zip.getInputStream(entry).withCloseable { it.bytes }
+                }
+                def prefix = 'assets/dd-game/ui/'
+                if (hash(read(prefix + 'identity.json')) != hash(expected)) {
+                    throw new GradleException('Packaged portable UI identity mismatch')
+                }
+                ui.fonts.each { name, digest ->
+                    if (hash(read(prefix + 'fonts/' + name)) != digest) {
+                        throw new GradleException('Packaged portable UI font mismatch: ' + name)
+                    }
+                }
+                ['arm64-v8a', 'x86_64'].each { abi ->
+                    def binary = new String(read('lib/' + abi + '/libmain.so'), java.nio.charset.StandardCharsets.ISO_8859_1)
+                    if (!binary.contains(ui.identity_sha256)) {
+                        throw new GradleException('Packaged portable UI binary identity mismatch: ' + abi)
+                    }
+                }
+            }
+            logger.lifecycle('DD_UI|ANDROID_APK|PASS|' + ui.identity_sha256 + '|' + apks.first())
+        }
+    }
+    tasks.matching { it.name == 'assembleDebug' }.configureEach { finalizedBy verifyApk }
+}

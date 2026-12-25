@@ -553,6 +553,50 @@ button.graphical-options-button::before {
 [data-parchment-map-open]:not([data-woodland-main]) #overworld-options { position: relative; }
 [data-parchment-map-open] .woodland-context { visibility: hidden; }
 
+/* Host plumbing only. All control geometry and paint come from the shared frame. */
+.portable-ui-surface {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+           env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  box-sizing: border-box;
+  touch-action: none;
+}
+.portable-ui-canvas, .portable-ui-proxies {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.portable-ui-proxy {
+  position: absolute;
+  opacity: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  box-sizing: border-box;
+  transform: none;
+  pointer-events: auto;
+}
+#route-panel > .portable-ui-surface ~ .parchment-map {
+  z-index: 3;
+  inset: auto 0 calc(100% - var(--portable-ui-anchor-top, 100%) + .55rem) auto;
+}
+.portable-ui-error {
+  position: absolute;
+  z-index: 4;
+  inset: auto 0 0;
+  margin: 0;
+  padding: .5rem;
+  color: #fff;
+  background: #681e17;
+}
+
 .parchment-map {
   position: absolute;
   z-index: 1;

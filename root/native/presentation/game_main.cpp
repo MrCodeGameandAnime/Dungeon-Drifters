@@ -4,6 +4,9 @@
 #include "game_client.hpp"
 #include "legacy_playback.hpp"
 #include "native_ui.hpp"
+#ifdef DD_PORTABLE_UI
+#include "portable_ui_sdl.hpp"
+#endif
 #include "scene_renderer.hpp"
 #include "text_renderer.hpp"
 #include "ui_focus.hpp"
@@ -12,6 +15,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <map>
 #include <set>
 #include <sstream>
 #include <string>
@@ -99,7 +103,11 @@ class Game {
 public:
     Game(SDL_Window *window, SDL_Renderer *renderer, const std::string &data,
          const std::string &profile_directory, void *stack)
-        : window_(window), renderer_(renderer), scenes_(renderer, data + "/art"), text_(renderer), artwork_(renderer, data),
+        : window_(window), renderer_(renderer), scenes_(renderer, data + "/art"), text_(renderer),
+#ifdef DD_PORTABLE_UI
+          portable_ui_(window, renderer, data + "/ui/fonts"),
+#endif
+          artwork_(renderer, data),
           profile_directory_(profile_directory), font_path_(data + "/art/NotoSans-Regular.ttf") {
         ready_ = scenes_.load() && text_.load(font_path_) &&
             client_.open(data + "/python", stack);
@@ -139,9 +147,19 @@ public:
         if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) {
             stop(); return;
         }
-        if (event.type == SDL_EVENT_WILL_ENTER_BACKGROUND) { app_background_ = true; update_suspension(); return; }
+        if (event.type == SDL_EVENT_WILL_ENTER_BACKGROUND) {
+#ifdef DD_PORTABLE_UI
+            cancel_portable_pointer();
+#endif
+            app_background_ = true; update_suspension(); return;
+        }
         if (event.type == SDL_EVENT_DID_ENTER_FOREGROUND) { app_background_ = false; update_suspension(); return; }
-        if (event.type == SDL_EVENT_WINDOW_FOCUS_LOST) { focus_lost_ = true; update_suspension(); return; }
+        if (event.type == SDL_EVENT_WINDOW_FOCUS_LOST) {
+#ifdef DD_PORTABLE_UI
+            cancel_portable_pointer();
+#endif
+            focus_lost_ = true; update_suspension(); return;
+        }
         if (event.type == SDL_EVENT_WINDOW_FOCUS_GAINED) { focus_lost_ = false; update_suspension(); return; }
         if (event.type == SDL_EVENT_RENDER_DEVICE_RESET) {
 #ifdef DD_RESOURCE_EXPERIMENT
@@ -149,9 +167,24 @@ public:
 #endif
             scenes_.reset(); artwork_.reset();
             if (!text_.load(font_path_)) notice_ = "Interface font could not be restored.";
+#ifdef DD_PORTABLE_UI
+            if (!portable_ui_.reset_device()) SDL_Log("Shared UI reset: %s", portable_ui_.error().c_str());
+#endif
             return;
         }
         if (suspended_) return;
+#ifdef DD_PORTABLE_UI
+        if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT &&
+            event.button.which != SDL_TOUCH_MOUSEID) ui_swallow_mouse_up_ = false;
+        if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_LEFT &&
+            event.button.which != SDL_TOUCH_MOUSEID && ui_swallow_mouse_up_) return;
+        if (event.type == SDL_EVENT_FINGER_DOWN && event.tfinger.touchID != SDL_MOUSE_TOUCHID)
+            ui_swallow_touch_up_ = false;
+        if ((event.type == SDL_EVENT_FINGER_UP || event.type == SDL_EVENT_FINGER_CANCELED) &&
+            event.tfinger.touchID != SDL_MOUSE_TOUCHID && ui_swallow_touch_up_) return;
+        sync_portable_ui();
+        if (handle_portable_event(event)) return;
+#endif
         if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat) {
             switch (event.key.key) {
             case SDLK_UP: move(-1); break;
@@ -282,6 +315,7 @@ public:
                     const auto clock=SDL_GetTicks();
                     if (!resource_wait_started_) {
                         resource_wait_started_=clock;
+
 #ifdef DD_GAME_SMOKE
                         resource_wait_counter_=SDL_GetPerformanceCounter();
                         resource_wait_playing_=proof_playback_ && !proof_wait_ && !proof_hold_;
@@ -381,14 +415,24 @@ public:
         if (combat.is_object()) heading = str(view, "encounter_label");
         if (heading.empty()) heading = str(view, "screen");
         if (heading.empty()) heading = "Dungeon Drifters";
-        if (!title) {
+        bool show_heading = !title;
+#ifdef DD_PORTABLE_UI
+        show_heading = show_heading && !portable_route();
+#endif
+        if (show_heading) {
             native_ui::panel(renderer_, {left_, top_, std::min(720.0f, text_.width(heading, .67f) + 54), 58});
             text_.draw(heading, left_ + 18, top_ + 5, .67f, gold);
         }
         if (!ready_) { text_.paragraph(notice_, left_ + 20, top_ + 90, 1200, .72f, ivory, 4); return; }
         if (title) draw_title();
         else if (combat.is_object()) draw_combat(view, combat);
+#ifdef DD_PORTABLE_UI
+        else if (portable_route()) draw_portable_overworld(view);
+#endif
         else draw_overworld(view);
+#ifdef DD_PORTABLE_UI
+        sync_portable_ui();
+#endif
 #ifdef DD_AUTHORED_PRESENTATION
         if (proof_playback_ && !impact_text_.empty()) {
             const float width = std::min(850.0f, right_ - left_);
@@ -684,6 +728,219 @@ public:
 #else
     bool smoke_draw(uint64_t time=0) { draw(time); return true; }
 #endif
+#if defined(DD_GAME_SMOKE) && defined(DD_PORTABLE_UI)
+    bool portable_ui_proof(const std::string &directory) {
+        if (directory.empty() || !SDL_CreateDirectory(directory.c_str())) {
+            SDL_Log("DD_UI_PROOF|FAIL|output directory: %s", SDL_GetError());
+            return false;
+        }
+        request({{"op", "start"}, {"drifter_id", "branoc"}});
+        if (!portable_route()) return false;
+        const auto identity = portable_ui_.build_identity();
+        if (identity.size() != 64) {
+            SDL_Log("DD_UI_PROOF|FAIL|missing shared build identity");
+            return false;
+        }
+        auto save_json = [&](const char *name, const Json &value) {
+            const auto encoded = value.dump(2);
+            const auto path = directory + "/" + name;
+            return SDL_SaveFile(path.c_str(), encoded.data(), encoded.size());
+        };
+        sync_portable_ui();
+        if (!save_json("native-ui-view.json", shown_.at("view")) ||
+            !save_json("native-ui-snapshot.json", ui_snapshot_)) return false;
+        Json trace = Json::array();
+        auto record = [&](const char *step, int w, int h) {
+            const auto &frame = portable_ui_.frame();
+            Json row = {{"step", step}, {"width", w}, {"height", h},
+                {"screen", str(shown_.at("view"), "screen")},
+                {"dispatch_count", ui_dispatch_count_}, {"last_command", ui_last_command_}};
+            if (portable_ui_.mounted() && frame.is_object()) {
+                row["focus"] = frame.value("focus", std::string());
+                row["nodes"] = frame["nodes"];
+                row["missing_glyphs"] = frame.value("missing_glyphs", 0);
+                row["snapshot"] = portable_ui_.input();
+                Json draw = Json::array();
+                for (const auto &primitive : frame["draw"]) {
+                    Json compact = Json::object();
+                    for (const char *key : {"type", "rect", "color", "radius", "width",
+                                            "x", "y", "size", "font", "weight", "text", "atlas"})
+                        if (primitive.contains(key)) compact[key] = primitive[key];
+                    draw.push_back(std::move(compact));
+                }
+                row["draw"] = std::move(draw);
+            }
+            trace.push_back(std::move(row));
+        };
+        auto capture = [&](const char *step, int w, int h) {
+            SDL_Surface *source = SDL_RenderReadPixels(renderer_, nullptr);
+            if (!source) return false;
+            SDL_Surface *scaled = nullptr;
+            SDL_Surface *output = source;
+            if (source->w != w || source->h != h) {
+                scaled = SDL_CreateSurface(w, h, SDL_PIXELFORMAT_RGBA32);
+                if (!scaled || !SDL_BlitSurfaceScaled(source, nullptr, scaled, nullptr, SDL_SCALEMODE_LINEAR)) {
+                    if (scaled) SDL_DestroySurface(scaled);
+                    SDL_DestroySurface(source);
+                    return false;
+                }
+                output = scaled;
+            }
+            const auto path = directory + "/native-" + std::to_string(w) + "x" +
+                std::to_string(h) + "-" + step + ".png";
+            const bool ok = SDL_SavePNG(output, path.c_str());
+            if (scaled) SDL_DestroySurface(scaled);
+            SDL_DestroySurface(source);
+            return ok;
+        };
+        auto find_node = [&](const std::string &id, const char *role, SDL_FRect &box, bool &expanded) {
+            if (!portable_ui_.mounted() || !portable_ui_.frame().is_object()) return false;
+            for (const auto &node : portable_ui_.frame().at("nodes")) {
+                if ((!id.empty() && str(node, "id") != id) ||
+                    (role && str(node, "role") != role) || !node.value("enabled", false) ||
+                    !node.contains("rect") || !node["rect"].is_array() || node["rect"].size() != 4) continue;
+                const auto &r = node["rect"];
+                box = {r[0].get<float>(), r[1].get<float>(), r[2].get<float>(), r[3].get<float>()};
+                expanded = node.value("expanded", false);
+                return true;
+            }
+            return false;
+        };
+        auto click_node = [&](const SDL_FRect &box, int w, int h) {
+            const auto unit = portable_ui_.window_point(1, 1);
+            if (unit.x <= 0 || unit.y <= 0) return false;
+            SDL_Event down{};
+            down.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+            down.button.button = SDL_BUTTON_LEFT;
+            down.button.x = (box.x + box.w / 2) / unit.x;
+            down.button.y = (box.y + box.h / 2) / unit.y;
+            SDL_Event up = down;
+            up.type = SDL_EVENT_MOUSE_BUTTON_UP;
+            event(down);
+            record("pointer_down", w, h);
+            trace.back()["input"] = {{"type", "pointer_down"}, {"window_x", down.button.x},
+                                     {"window_y", down.button.y}};
+            event(up);
+            record("pointer_up", w, h);
+            trace.back()["input"] = {{"type", "pointer_up"}, {"window_x", up.button.x},
+                                     {"window_y", up.button.y}};
+            return true;
+        };
+        for (const auto &size : {std::array<int, 2>{1280, 720}, std::array<int, 2>{800, 450}}) {
+            const int w = size[0], h = size[1];
+            const auto unit = portable_ui_.window_point(1, 1);
+            if (unit.x <= 0 || unit.y <= 0 ||
+                !SDL_SetWindowSize(window_, int(std::lround(w / unit.x)), int(std::lround(h / unit.y)))) return false;
+            SDL_SyncWindow(window_);
+            SDL_PumpEvents();
+            int ww = 0, wh = 0;
+            SDL_GetWindowSize(window_, &ww, &wh);
+            const auto actual = portable_ui_.window_point(float(ww), float(wh));
+            if (std::abs(actual.x - w) > 1.5f || std::abs(actual.y - h) > 1.5f || !smoke_draw()) {
+                SDL_Log("DD_UI_PROOF|FAIL|viewport %.1fx%.1f", actual.x, actual.y);
+                return false;
+            }
+            record("baseline", w, h);
+            if (!capture("baseline", w, h)) return false;
+            SDL_Event tab{};
+            tab.type = SDL_EVENT_KEY_DOWN; tab.key.key = SDLK_TAB;
+            event(tab);
+            if (!smoke_draw()) return false;
+            record("tab", w, h);
+            trace.back()["input"] = {{"type", "next"}, {"physical", "Tab"}};
+            if (!capture("tab", w, h)) return false;
+
+            SDL_FRect box{};
+            bool expanded = false, after = false;
+            if (!find_node("", "disclosure", box, expanded) || !click_node(box, w, h) || !smoke_draw() ||
+                !find_node("", "disclosure", box, after) || after == expanded) return false;
+            record("disclosure", w, h);
+            if (!capture("disclosure", w, h) || !click_node(box, w, h) || !smoke_draw()) return false;
+
+            // Only the presentation snapshot is changed for these visual witnesses.
+            // The real Map request below always uses the original Python offer.
+            const Json original = ui_snapshot_;
+            Json variant = original;
+            variant["view"]["route_node_id"] = "u1-proof-notice-only";
+            variant["view"]["adventure_text"] = "";
+            variant["view"]["notice"] = "A notice-only context for the U1 visibility witness.";
+            if (!portable_ui_.update(variant) || !smoke_draw()) return false;
+            record("notice-only", w, h);
+            if (!capture("notice-only", w, h)) return false;
+            variant = original;
+            if (variant["view"].contains("options") && variant["view"]["options"].is_array() &&
+                !variant["view"]["options"].empty())
+                variant["view"]["options"][0]["label"] =
+                    "A deliberately long command label for responsive wrapping";
+            if (!portable_ui_.update(variant) || !smoke_draw()) return false;
+            record("long-label", w, h);
+            if (!capture("long-label", w, h) || !portable_ui_.update(original) || !smoke_draw()) return false;
+
+            std::string map_id;
+            for (const auto &binding : ui_bindings_)
+                if (binding.second.enabled && str(binding.second.command, "op") == "command" &&
+                    binding.second.command.contains("command") &&
+                    str(binding.second.command["command"], "action") == "map") map_id = binding.first;
+            const auto count = ui_dispatch_count_;
+            if (map_id.empty() || !find_node(map_id, nullptr, box, expanded) || !click_node(box, w, h) ||
+                ui_dispatch_count_ != count + 1 || str(shown_.at("view"), "screen") != "map" ||
+                !smoke_draw()) return false;
+            record("map", w, h);
+            if (!capture("map", w, h)) return false;
+            SDL_Event back{};
+            back.type = SDL_EVENT_KEY_DOWN; back.key.key = SDLK_ESCAPE;
+            event(back);
+            if (str(shown_.at("view"), "screen") != "main" || !smoke_draw() ||
+                str(portable_ui_.frame(), "focus") != map_id) return false;
+            record("returned", w, h);
+            trace.back()["input"] = {{"type", "back"}, {"physical", "Escape"}};
+            if (!capture("returned", w, h)) return false;
+
+            std::string options_id;
+            for (const auto &binding : ui_bindings_)
+                if (binding.second.enabled && str(binding.second.command, "op") == "command" &&
+                    binding.second.command.contains("command") &&
+                    str(binding.second.command["command"], "action") == "options") options_id = binding.first;
+            const auto options_count = ui_dispatch_count_;
+            if (options_id.empty() || !find_node(options_id, nullptr, box, expanded) || !click_node(box, w, h) ||
+                ui_dispatch_count_ != options_count + 1 || str(shown_.at("view"), "screen") != "options" ||
+                !smoke_draw()) return false;
+            record("options", w, h);
+            event(back);
+            if (str(shown_.at("view"), "screen") != "main" || !smoke_draw() ||
+                str(portable_ui_.frame(), "focus") != options_id) return false;
+            record("options-returned", w, h);
+        }
+        // Bounded UI-only sanity sample; no gameplay requests or scene traversal.
+        std::vector<double> update_ms, paint_ms;
+        const Json original = ui_snapshot_;
+        for (int i = 0; i < 64; ++i) {
+            Json sample = original;
+            sample["view"]["notice"] = i % 2 ? "" : "UI timing sample";
+            const auto begin = SDL_GetTicksNS();
+            if (!portable_ui_.update(sample)) return false;
+            const auto updated = SDL_GetTicksNS();
+            if (!portable_ui_.paint() || !SDL_FlushRenderer(renderer_)) return false;
+            const auto painted = SDL_GetTicksNS();
+            update_ms.push_back(double(updated - begin) / 1000000.0);
+            paint_ms.push_back(double(painted - updated) / 1000000.0);
+        }
+        if (!portable_ui_.update(original)) return false;
+        auto timing = [](std::vector<double> values) {
+            std::sort(values.begin(), values.end());
+            return Json{{"count", values.size()}, {"median_ms", values[values.size() / 2]},
+                {"p95_ms", values[(values.size() * 95 - 1) / 100]}, {"max_ms", values.back()}};
+        };
+        if (!save_json("native-ui-performance.json",
+                Json{{"update", timing(update_ms)}, {"paint_submission", timing(paint_ms)}})) return false;
+        const auto path = directory + "/native-ui-trace.json";
+        const bool ok = save_json("native-ui-trace.json",
+            Json{{"abi", 1}, {"identity_sha256", identity}, {"steps", std::move(trace)}});
+        SDL_Log("DD_UI_PROOF|%s|%s", ok ? "PASS" : "FAIL", path.c_str());
+        return ok;
+    }
+#endif
+
 #ifdef DD_PRESENTATION_PROOF
     bool controller_complete() const { return controller_buttons_ && proof_terminal_ && controller_hub_; }
     bool check_proof_playback() {
@@ -1170,6 +1427,12 @@ public:
 #ifdef DD_AUTHORED_PRESENTATION
                 if ((screen == "main" && !main_navigation_checked) ||
                     (screen == "hub" && !hub_navigation_checked)) {
+#ifdef DD_PORTABLE_UI
+                    if (screen == "main") {
+                        main_navigation_checked = true;
+                        continue;
+                    }
+#endif
                     if (!check_navigation_ui(captures, starter, screen)) {
                         SDL_Log("DD_NATIVE|NAVIGATION_UI|FAIL|%s", screen.c_str()); return false;
                     }
@@ -1380,6 +1643,189 @@ public:
     ~Game() { for (auto *pad : pads_) SDL_CloseGamepad(pad); }
 
 private:
+#ifdef DD_PORTABLE_UI
+    bool portable_route() const {
+        if (!ready_ || playing() || !shown_.contains("view") ||
+            (shown_.contains("combat") && shown_["combat"].is_object())) return false;
+        const auto &view = shown_["view"];
+        const auto screen = str(view, "screen");
+        return (screen == "main" || screen == "rest") && str(view, "route_id") == "surface" &&
+            !str(view, "route_node_id").empty() && !str(view, "lead_drifter_id").empty();
+    }
+    void cancel_portable_pointer() {
+        if (portable_ui_.mounted()) portable_ui_.event("pointer_cancel");
+        if (ui_mouse_down_) ui_swallow_mouse_up_ = true;
+        if (ui_touch_active_) ui_swallow_touch_up_ = true;
+        if (ui_mouse_captured_) SDL_CaptureMouse(false);
+        ui_mouse_captured_ = ui_mouse_down_ = false;
+        ui_touch_active_ = false;
+    }
+    void sync_portable_ui() {
+        if (!portable_route()) {
+            if (portable_ui_.mounted()) {
+                cancel_portable_pointer();
+                portable_ui_.unmount();
+            }
+            ui_view_ = Json();
+            ui_bindings_.clear();
+            ui_error_reported_ = false;
+            return;
+        }
+        const auto &view = shown_.at("view");
+        if (portable_ui_.mounted() && ui_view_ == view && ui_battle_results_ == battle_results_) return;
+        ui_bindings_.clear();
+        ui_snapshot_ = {{"screen", "overworld"}, {"view", view}};
+        if (!portable_ui_.update(ui_snapshot_)) {
+            portable_ui_.unmount();
+            ui_view_ = Json();
+            if (!ui_error_reported_) SDL_Log("Shared UI: %s", portable_ui_.error().c_str());
+            ui_error_reported_ = true;
+            return;
+        }
+        // The shared evaluator owns binding identities and classification. The
+        // host only translates its semantic command to the existing Python bridge.
+        for (const auto &binding : portable_ui_.frame().at("bindings")) {
+            const auto &semantic = binding.at("command");
+            Json command = str(binding, "kind") == "options" && semantic.is_null()
+                ? Json{{"local", "settings"}}
+                : overworld_command(str(semantic, "action"));
+            ui_bindings_.emplace(str(binding, "id"), Entry{str(binding, "label"), command,
+                binding.value("enabled", false), str(binding, "reason")});
+        }
+        ui_view_ = view;
+        ui_battle_results_ = battle_results_;
+        ui_error_reported_ = false;
+    }
+    void draw_portable_overworld(const Json &) {
+        sync_portable_ui();
+        if (!portable_ui_.paint()) {
+            if (!ui_error_reported_) {
+                SDL_Log("Shared UI: %s", portable_ui_.error().c_str());
+                ui_error_reported_ = true;
+            }
+            text_.draw("Shared interface unavailable. Check the UI assets.", left_ + 16, top_ + 70, .6f, ivory);
+        }
+#ifdef DD_GAME_SMOKE
+        // The journey runner scores commands, but activation still goes through
+        // the shared focus/activation reducer.
+        ui_smoke_ids_.clear();
+        if (ui_view_.is_object() && portable_ui_.mounted()) {
+            for (const auto &node : portable_ui_.frame().at("nodes")) {
+                const auto id = str(node, "id");
+                auto it = ui_bindings_.find(id);
+                if (it == ui_bindings_.end()) continue;
+                ui_smoke_ids_.push_back(id);
+                add(it->second.label, it->second.command, it->second.enabled, it->second.reason);
+            }
+        }
+#endif
+    }
+    void dispatch_portable(const std::string &id) {
+        if (id.empty() || !portable_route() || settings_ || confirm_new_ || !popup_.empty()) return;
+        const auto it = ui_bindings_.find(id);
+        if (it == ui_bindings_.end() || !it->second.enabled) return;
+        const Json command = it->second.command;
+#ifdef DD_GAME_SMOKE
+        ++ui_dispatch_count_;
+        ui_last_command_ = command;
+#endif
+        cancel_portable_pointer();
+        portable_ui_.unmount();
+        if (str(command, "local") == "settings") {
+            return_focus_ = selected_; return_scroll_ = scroll_;
+            settings_ = true; selected_ = 1;
+        } else {
+            request(command);
+        }
+    }
+    void portable_event(const char *type, SDL_FPoint point = {0, 0}) {
+        const auto id = portable_ui_.event(type, point.x, point.y);
+        if (!id.empty()) dispatch_portable(id);
+    }
+    bool handle_portable_event(const SDL_Event &e) {
+        if (!portable_route() || settings_ || confirm_new_ || !popup_.empty()
+#ifdef DD_AUTHORED_PRESENTATION
+            || feedback_open_
+#endif
+        ) return false;
+        if (e.type == SDL_EVENT_KEY_DOWN) {
+            if (e.key.repeat) return true;
+            switch (e.key.key) {
+            case SDLK_TAB: portable_event((e.key.mod & SDL_KMOD_SHIFT) ? "previous" : "next"); return true;
+            case SDLK_UP: portable_event("up"); return true;
+            case SDLK_DOWN: portable_event("down"); return true;
+            case SDLK_LEFT: portable_event("left"); return true;
+            case SDLK_RIGHT: portable_event("right"); return true;
+            case SDLK_RETURN: case SDLK_SPACE: portable_event("activate"); return true;
+            case SDLK_ESCAPE: case SDLK_BACKSPACE: case SDLK_AC_BACK: portable_event("back"); return true;
+            case SDLK_F11: fullscreen(); return true;
+            default: return false;
+            }
+        }
+        if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
+#if defined(DD_GAME_SMOKE) && defined(DD_PRESENTATION_PROOF)
+            if (!ui_test_input_) {
+                ++controller_buttons_;
+                SDL_Log("DD_PRESENTATION|SDL_CONTROLLER_INPUT|%d", int(e.gbutton.button));
+            }
+#endif
+            switch (e.gbutton.button) {
+            case SDL_GAMEPAD_BUTTON_DPAD_UP: portable_event("up"); return true;
+            case SDL_GAMEPAD_BUTTON_DPAD_DOWN: portable_event("down"); return true;
+            case SDL_GAMEPAD_BUTTON_DPAD_LEFT: portable_event("left"); return true;
+            case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: portable_event("right"); return true;
+            case SDL_GAMEPAD_BUTTON_SOUTH: portable_event("activate"); return true;
+            case SDL_GAMEPAD_BUTTON_EAST: portable_event("back"); return true;
+            default: return false;
+            }
+        }
+        if (e.type == SDL_EVENT_MOUSE_MOTION) {
+            if (e.motion.which != SDL_TOUCH_MOUSEID)
+                portable_event("pointer_move", portable_ui_.window_point(e.motion.x, e.motion.y));
+            return true;
+        }
+        if ((e.type == SDL_EVENT_MOUSE_BUTTON_DOWN || e.type == SDL_EVENT_MOUSE_BUTTON_UP) &&
+            e.button.button == SDL_BUTTON_LEFT) {
+            if (e.button.which == SDL_TOUCH_MOUSEID || ui_touch_active_) return true;
+            const auto point = portable_ui_.window_point(e.button.x, e.button.y);
+            if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
+                ui_mouse_down_ = true;
+                ui_mouse_captured_ = SDL_CaptureMouse(true);
+                portable_event("pointer_down", point);
+            } else {
+                ui_mouse_down_ = false;
+                ui_swallow_mouse_up_ = true;
+                if (ui_mouse_captured_) SDL_CaptureMouse(false);
+                ui_mouse_captured_ = false;
+                portable_event("pointer_up", point);
+            }
+            return true;
+        }
+        if (e.type == SDL_EVENT_FINGER_DOWN && e.tfinger.touchID != SDL_MOUSE_TOUCHID) {
+            if (!ui_touch_active_) {
+                ui_touch_active_ = true; ui_finger_ = e.tfinger.fingerID;
+                portable_event("pointer_down", portable_ui_.touch_point(e.tfinger.x, e.tfinger.y));
+            }
+            return true;
+        }
+        if ((e.type == SDL_EVENT_FINGER_MOTION || e.type == SDL_EVENT_FINGER_UP ||
+             e.type == SDL_EVENT_FINGER_CANCELED) && e.tfinger.touchID != SDL_MOUSE_TOUCHID) {
+            if (ui_touch_active_ && ui_finger_ == e.tfinger.fingerID) {
+                const auto point = portable_ui_.touch_point(e.tfinger.x, e.tfinger.y);
+                if (e.type != SDL_EVENT_FINGER_MOTION) ui_swallow_touch_up_ = true;
+                if (e.type == SDL_EVENT_FINGER_CANCELED) portable_event("pointer_cancel");
+                else portable_event(e.type == SDL_EVENT_FINGER_UP ? "pointer_up" : "pointer_move", point);
+                if (e.type != SDL_EVENT_FINGER_MOTION) ui_touch_active_ = false;
+            }
+            return true;
+        }
+        if (e.type == SDL_EVENT_WINDOW_MOUSE_LEAVE) {
+            cancel_portable_pointer(); return true;
+        }
+        if (e.type == SDL_EVENT_MOUSE_WHEEL) return true;
+        return false;
+    }
+#endif
     void safe_bounds() {
         SDL_Rect safe;
         if (SDL_GetWindowSafeArea(window_, &safe)) {
@@ -2595,6 +3041,15 @@ private:
 #ifdef DD_RESOURCE_EXPERIMENT
         if (resource_pending_) return;
 #endif
+#if defined(DD_PORTABLE_UI) && defined(DD_GAME_SMOKE)
+        if (portable_route() && !settings_ && !confirm_new_ && popup_.empty()) {
+            if (selected_ > 0 && size_t(selected_) <= ui_smoke_ids_.size()) {
+                portable_ui_.event("focus", 0, 0, ui_smoke_ids_[selected_ - 1].c_str());
+                portable_event("activate");
+            }
+            return;
+        }
+#endif
         run_entry(selected_);
     }
     void back() {
@@ -2625,6 +3080,20 @@ private:
     SDL_Renderer *renderer_;
     SceneRenderer scenes_;
     TextRenderer text_;
+#ifdef DD_PORTABLE_UI
+    PortableUiSdl portable_ui_;
+    Json ui_view_, ui_snapshot_;
+    std::map<std::string, Entry> ui_bindings_;
+    bool ui_battle_results_ = false, ui_error_reported_ = false;
+    bool ui_mouse_captured_ = false, ui_mouse_down_ = false, ui_touch_active_ = false;
+    bool ui_swallow_mouse_up_ = false, ui_swallow_touch_up_ = false;
+    SDL_FingerID ui_finger_ = 0;
+#ifdef DD_GAME_SMOKE
+    std::vector<std::string> ui_smoke_ids_;
+    uint64_t ui_dispatch_count_ = 0;
+    Json ui_last_command_;
+#endif
+#endif
     native_ui::Artwork artwork_;
     GameClient client_;
     AudioLoop audio_;
@@ -2697,6 +3166,9 @@ int main(int argc, char **argv) {
 #ifdef DD_GAME_SMOKE
     std::string smoke_starter;
     std::string smoke_captures;
+#ifdef DD_PORTABLE_UI
+    std::string ui_proof_directory;
+#endif
 #ifdef DD_RESOURCE_EXPERIMENT
     std::string resource_starter;
     std::string pacing_starter;
@@ -2714,6 +3186,9 @@ int main(int argc, char **argv) {
 #ifdef DD_GAME_SMOKE
         else if (arg == "--journey" && i + 1 < argc) smoke_starter = argv[++i];
         else if (arg == "--capture-dir" && i + 1 < argc) smoke_captures = argv[++i];
+#ifdef DD_PORTABLE_UI
+        else if (arg == "--ui-proof" && i + 1 < argc) ui_proof_directory = argv[++i];
+#endif
 #ifdef DD_RESOURCE_EXPERIMENT
         else if (arg == "--r4-probe" && i + 1 < argc) resource_starter = argv[++i];
         else if (arg == "--r4-pacing" && i + 1 < argc) pacing_starter = argv[++i];
@@ -2785,6 +3260,12 @@ int main(int argc, char **argv) {
         }
 #endif
 #ifdef DD_GAME_SMOKE
+#ifdef DD_PORTABLE_UI
+        if (!result && !ui_proof_directory.empty()) {
+            result = game.portable_ui_proof(ui_proof_directory) ? 0 : 1;
+            game.stop();
+        }
+#endif
         if (!result && !smoke_starter.empty()) {
             result = game.journey(smoke_starter, smoke_captures) ? 0 : 1;
             game.stop();

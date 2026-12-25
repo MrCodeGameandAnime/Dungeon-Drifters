@@ -17,6 +17,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  portable-ui:
+    name: Portable UI Contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - name: Test Canvas painter and interaction contracts
+        run: node --test root/web/play/woodland/portable_ui.test.mjs
+      - name: Build and test the shared UI contract
+        run: |
+          mkdir -p "$RUNNER_TEMP/dd-ui-vendor"
+          curl --fail --location --retry 3 https://raw.githubusercontent.com/nlohmann/json/55f93686c01528224f448c19128836e7df245f72/single_include/nlohmann/json.hpp -o "$RUNNER_TEMP/dd-ui-vendor/json.hpp"
+          cmake -S root/presentation -B "$RUNNER_TEMP/dd-ui-build" -DDD_PORTABLE_UI=ON -DBUILD_TESTING=ON "-DDD_JSON_INCLUDE_DIR=$RUNNER_TEMP/dd-ui-vendor"
+          cmake --build "$RUNNER_TEMP/dd-ui-build" --target dd-ui-check --parallel 2
+          ctest --test-dir "$RUNNER_TEMP/dd-ui-build" -R '^portable_ui$' --output-on-failure
+
   resource-pipeline:
     name: Resource Pipeline
     runs-on: ubuntu-latest

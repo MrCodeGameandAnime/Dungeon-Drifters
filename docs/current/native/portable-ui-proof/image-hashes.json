@@ -1,0 +1,82 @@
+[
+  {
+    "file": "baseline-browser-1280.png",
+    "sha256": "dc6096a62047802580b8550387a9e45f2bcdf27c6822bcc50209957715729034"
+  },
+  {
+    "file": "baseline-browser-800.png",
+    "sha256": "e3e166aeb4dafb59ef5a5a9f6ec2aa8d4dc199c040ab558d0764c052361d3dfe"
+  },
+  {
+    "file": "baseline-browser-notice.png",
+    "sha256": "bbefc18147f6bde7487bc4b82aa6644d944a50d0ac02c51f5abd4d4c5d6bfa0a"
+  },
+  {
+    "file": "baseline-native-1280.png",
+    "sha256": "044db545f59428de8f31719795e700ce0ab1a29a1c6eac86bf6260273d8fe822"
+  },
+  {
+    "file": "baseline-native-800.png",
+    "sha256": "41fdb4b4d7dd76c2d56e4d9f1a32b4af5b97565bf06327d6320a50993d927aa5"
+  },
+  {
+    "file": "baseline-native-notice.png",
+    "sha256": "11438581d50240a8c3c40a785711d37ca4ea02697c77d58ce8a212a725258e44"
+  },
+  {
+    "file": "composition-browser.png",
+    "sha256": "f46895e506bd6994510d76c3484057a27b24d39b4518d532a111593a7bb1343c"
+  },
+  {
+    "file": "composition-native.png",
+    "sha256": "5ea06d7fab2707342dff30a110362b29fcae73d59e21f7837fde38209a49d891"
+  },
+  {
+    "file": "disclosure-browser-toggled.png",
+    "sha256": "d811c6ebf453e6b6e5872cd6fda99a1092a4e2401b3eecea6c1ee1bab4037d9a"
+  },
+  {
+    "file": "disclosure-browser.png",
+    "sha256": "de1765cac3313d753fe6277731bce7c05edf4fc1583e7f8af0e1063c880e1af7"
+  },
+  {
+    "file": "disclosure-native-toggled.png",
+    "sha256": "5f63a9ba4b1e259c04e77144478b2a42cadc8d74c27362820ccf69cf30896871"
+  },
+  {
+    "file": "disclosure-native.png",
+    "sha256": "bfcda0e2d956ddee517f29adb30100256508cad8d78239b95c8c14e2373176c4"
+  },
+  {
+    "file": "layout-browser.png",
+    "sha256": "50109fd2fcd2abdebf019f7e95e3f916d5b5c16d3e915ebcd872e30946384267"
+  },
+  {
+    "file": "layout-native.png",
+    "sha256": "74ad31d88a629e889e50a052a36160eb283276d72af7f3d2ff0629d15a1f8b41"
+  },
+  {
+    "file": "style-browser.png",
+    "sha256": "74837f18d2c5a1d1e811957d40cc42e2682ce998e78036b8a280f75799621254"
+  },
+  {
+    "file": "style-native.png",
+    "sha256": "106a3bf01c208d833bbc87ee8b20fb4be255e9385347f8679a59290dba76c9a3"
+  },
+  {
+    "file": "visibility-browser-notice.png",
+    "sha256": "679f8764d5642bd3648f9cb712b4a14eaab90c3102c71ecc3399e68dcab9a8d9"
+  },
+  {
+    "file": "visibility-browser.png",
+    "sha256": "6e4f5547778e81d0315f44575bfa0c7c19a515f2c7b664accd7ec09b824fc9c8"
+  },
+  {
+    "file": "visibility-native-notice.png",
+    "sha256": "d5974111132b89f20d3e521eaf07fcd6a880c63258b81ee506b15986afd96981"
+  },
+  {
+    "file": "visibility-native.png",
+    "sha256": "5f63a9ba4b1e259c04e77144478b2a42cadc8d74c27362820ccf69cf30896871"
+  }
+]

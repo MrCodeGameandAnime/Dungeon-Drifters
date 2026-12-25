@@ -1,0 +1,3499 @@
+{
+  "schema": 1,
+  "url": "https://mrcodegameandanime.github.io/Dungeon-Drifters/play/?graphics=approach",
+  "pagesSource": "805fbc7dc910a38330e40c08347d1bf7258c529a",
+  "browser": "153.0.8010.12",
+  "scale": 1,
+  "locale": "en-US",
+  "reducedMotion": "reduce",
+  "results": [
+    {
+      "viewport": [
+        1280,
+        720
+      ],
+      "fonts": {
+        "#overworld-options button": [
+          {
+            "familyName": "Georgia",
+            "postScriptName": "Georgia-Bold",
+            "isCustomFont": false,
+            "glyphCount": 9
+          }
+        ],
+        "#woodland-context-toggle": [
+          {
+            "familyName": "Georgia",
+            "postScriptName": "Georgia-Bold",
+            "isCustomFont": false,
+            "glyphCount": 1
+          }
+        ],
+        "#woodland-context-copy .adventure-text": [
+          {
+            "familyName": "Segoe UI",
+            "postScriptName": "SegoeUI",
+            "isCustomFont": false,
+            "glyphCount": 62
+          }
+        ]
+      },
+      "baseline": {
+        "active": {
+          "tag": "BODY",
+          "id": "",
+          "label": null
+        },
+        "elements": {
+          "#woodland-overworld-bar": [
+            {
+              "tag": "DIV",
+              "text": "Enter BattleCharacterItemsMapOptions",
+              "rect": [
+                115.203125,
+                649.609375,
+                1049.59375,
+                57.59375
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(184, 150, 96) rgb(116, 98, 71) rgb(116, 98, 71)",
+                "borderWidth": "3px 1px 1px",
+                "borderRadius": "0px",
+                "padding": "4.8px",
+                "gap": "4.8px",
+                "opacity": "1",
+                "display": "flex",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#route-actions": [
+            {
+              "tag": "DIV",
+              "text": "Enter Battle",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "8.8px",
+                "opacity": "1",
+                "display": "contents",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#overworld-options": [
+            {
+              "tag": "DIV",
+              "text": "CharacterItemsMapOptions",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(49, 81, 72) rgb(255, 240, 205) rgb(255, 240, 205)",
+                "borderWidth": "1px 0px 0px",
+                "borderRadius": "0px",
+                "padding": "12px 0px 0px",
+                "gap": "8.8px",
+                "opacity": "1",
+                "display": "contents",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#woodland-context": [
+            {
+              "tag": "DETAILS",
+              "text": "The road through Ketlyv begins at the edge of the Goblin horde.",
+              "rect": [
+                748.8125,
+                538.03125,
+                416,
+                102.78125
+              ],
+              "style": {
+                "fontFamily": "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+                "fontSize": "16px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": true
+            }
+          ],
+          "#woodland-context-toggle": [
+            {
+              "tag": "SUMMARY",
+              "text": "",
+              "rect": [
+                1119.8125,
+                539.03125,
+                44,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "700",
+                "lineHeight": "18.24px",
+                "color": "rgb(219, 185, 123)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(219, 185, 123)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "9.6px 12px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "list-item",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#woodland-context-copy": [
+            {
+              "tag": "DIV",
+              "text": "The road through Ketlyv begins at the edge of the Goblin horde.",
+              "rect": [
+                749.8125,
+                583.03125,
+                414,
+                56.78125
+              ],
+              "style": {
+                "fontFamily": "system-ui, sans-serif",
+                "fontSize": "15.2px",
+                "fontWeight": "400",
+                "lineHeight": "21.28px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "0px 12px 11.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#adventure-text": [
+            {
+              "tag": "P",
+              "text": "The road through Ketlyv begins at the edge of the Goblin horde.",
+              "rect": [
+                761.8125,
+                583.03125,
+                390,
+                45.59375
+              ],
+              "style": {
+                "fontFamily": "system-ui, sans-serif",
+                "fontSize": "15.2px",
+                "fontWeight": "400",
+                "lineHeight": "22.8px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#notice": [
+            {
+              "tag": "P",
+              "text": "",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "system-ui, sans-serif",
+                "fontSize": "15.2px",
+                "fontWeight": "400",
+                "lineHeight": "22.8px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205) rgb(255, 240, 205) rgb(255, 240, 205) rgb(245, 189, 92)",
+                "borderWidth": "0px 0px 0px 3px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "none",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#woodland-overworld-bar button": [
+            {
+              "tag": "BUTTON",
+              "text": "Enter Battle",
+              "rect": [
+                121,
+                657.40625,
+                243.703125,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "700",
+                "lineHeight": "17.48px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Character",
+              "rect": [
+                369.5,
+                657.40625,
+                243.703125,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "700",
+                "lineHeight": "17.48px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Items",
+              "rect": [
+                618,
+                657.40625,
+                243.703125,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "700",
+                "lineHeight": "17.48px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Map",
+              "rect": [
+                866.5,
+                657.40625,
+                243.703125,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "700",
+                "lineHeight": "17.48px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Options",
+              "rect": [
+                1115,
+                657.40625,
+                44,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "700",
+                "lineHeight": "17.48px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "flex",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#open-options": [
+            {
+              "tag": "BUTTON",
+              "text": "",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "700",
+                "lineHeight": "17.48px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 8px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "none",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ]
+        }
+      },
+      "focused": {
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "label": "Map"
+        },
+        "elements": {
+          "#woodland-overworld-bar": [
+            {
+              "tag": "DIV",
+              "text": "Enter BattleCharacterItemsMapOptions",
+              "rect": [
+                115.203125,
+                649.609375,
+                1049.59375,
+                57.59375
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(184, 150, 96) rgb(116, 98, 71) rgb(116, 98, 71)",
+                "borderWidth": "3px 1px 1px",
+                "borderRadius": "0px",
+                "padding": "4.8px",
+                "gap": "4.8px",
+                "opacity": "1",
+                "display": "flex",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#route-actions": [
+            {
+              "tag": "DIV",
+              "text": "Enter Battle",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "8.8px",
+                "opacity": "1",
+                "display": "contents",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#overworld-options": [
+            {
+              "tag": "DIV",
+              "text": "CharacterItemsMapOptions",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(49, 81, 72) rgb(255, 240, 205) rgb(255, 240, 205)",
+                "borderWidth": "1px 0px 0px",
+                "borderRadius": "0px",
+                "padding": "12px 0px 0px",
+                "gap": "8.8px",
+                "opacity": "1",
+                "display": "contents",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#woodland-context": [
+            {
+              "tag": "DETAILS",
+              "text": "The road through Ketlyv begins at the edge of the Goblin horde.",
+              "rect": [
+                748.8125,
+                538.03125,
+                416,
+                102.78125
+              ],
+              "style": {
+                "fontFamily": "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+                "fontSize": "16px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": true
+            }
+          ],
+          "#woodland-context-toggle": [
+            {
+              "tag": "SUMMARY",
+              "text": "",
+              "rect": [
+                1119.8125,
+                539.03125,
+                44,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "700",
+                "lineHeight": "18.24px",
+                "color": "rgb(219, 185, 123)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(219, 185, 123)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "9.6px 12px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "list-item",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#woodland-context-copy": [
+            {
+              "tag": "DIV",
+              "text": "The road through Ketlyv begins at the edge of the Goblin horde.",
+              "rect": [
+                749.8125,
+                583.03125,
+                414,
+                56.78125
+              ],
+              "style": {
+                "fontFamily": "system-ui, sans-serif",
+                "fontSize": "15.2px",
+                "fontWeight": "400",
+                "lineHeight": "21.28px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "0px 12px 11.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#adventure-text": [
+            {
+              "tag": "P",
+              "text": "The road through Ketlyv begins at the edge of the Goblin horde.",
+              "rect": [
+                761.8125,
+                583.03125,
+                390,
+                45.59375
+              ],
+              "style": {
+                "fontFamily": "system-ui, sans-serif",
+                "fontSize": "15.2px",
+                "fontWeight": "400",
+                "lineHeight": "22.8px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#notice": [
+            {
+              "tag": "P",
+              "text": "",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "system-ui, sans-serif",
+                "fontSize": "15.2px",
+                "fontWeight": "400",
+                "lineHeight": "22.8px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205) rgb(255, 240, 205) rgb(255, 240, 205) rgb(245, 189, 92)",
+                "borderWidth": "0px 0px 0px 3px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "none",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#woodland-overworld-bar button": [
+            {
+              "tag": "BUTTON",
+              "text": "Enter Battle",
+              "rect": [
+                121,
+                657.40625,
+                243.703125,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "700",
+                "lineHeight": "17.48px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Character",
+              "rect": [
+                369.5,
+                657.40625,
+                243.703125,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "700",
+                "lineHeight": "17.48px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Items",
+              "rect": [
+                618,
+                657.40625,
+                243.703125,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "700",
+                "lineHeight": "17.48px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Map",
+              "rect": [
+                866.5,
+                657.40625,
+                243.703125,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "700",
+                "lineHeight": "17.48px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Options",
+              "rect": [
+                1115,
+                657.40625,
+                44,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "700",
+                "lineHeight": "17.48px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "flex",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#open-options": [
+            {
+              "tag": "BUTTON",
+              "text": "",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "700",
+                "lineHeight": "17.48px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 8px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "none",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ]
+        }
+      },
+      "mapView": {
+        "active": {
+          "tag": "BUTTON",
+          "id": "close-parchment-map",
+          "label": "Close Map"
+        },
+        "elements": {
+          "#woodland-overworld-bar": [
+            {
+              "tag": "DIV",
+              "text": "Enter BattleCharacterItemsMapOptions\n            \n              Route Map\n              ×\n            \n            ⚔︎Goblin Ambush",
+              "rect": [
+                115.203125,
+                649.609375,
+                1049.59375,
+                57.59375
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(184, 150, 96) rgb(116, 98, 71) rgb(116, 98, 71)",
+                "borderWidth": "3px 1px 1px",
+                "borderRadius": "0px",
+                "padding": "4.8px",
+                "gap": "4.8px",
+                "opacity": "1",
+                "display": "flex",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#route-actions": [
+            {
+              "tag": "DIV",
+              "text": "Enter Battle",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "8.8px",
+                "opacity": "1",
+                "display": "contents",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#overworld-options": [
+            {
+              "tag": "DIV",
+              "text": "CharacterItemsMapOptions\n            \n              Route Map\n              ×\n            \n            ⚔︎Goblin Ambush",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(49, 81, 72) rgb(255, 240, 205) rgb(255, 240, 205)",
+                "borderWidth": "1px 0px 0px",
+                "borderRadius": "0px",
+                "padding": "12px 0px 0px",
+                "gap": "8.8px",
+                "opacity": "1",
+                "display": "contents",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#woodland-context": [
+            {
+              "tag": "DETAILS",
+              "text": "The road through Ketlyv begins at the edge of the Goblin horde.",
+              "rect": [
+                748.8125,
+                538.03125,
+                416,
+                102.78125
+              ],
+              "style": {
+                "fontFamily": "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+                "fontSize": "16px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "hidden"
+              },
+              "disabled": false,
+              "open": true
+            }
+          ],
+          "#woodland-context-toggle": [
+            {
+              "tag": "SUMMARY",
+              "text": "",
+              "rect": [
+                1119.8125,
+                539.03125,
+                44,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "700",
+                "lineHeight": "18.24px",
+                "color": "rgb(219, 185, 123)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(219, 185, 123)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "9.6px 12px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "list-item",
+                "visibility": "hidden"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#woodland-context-copy": [
+            {
+              "tag": "DIV",
+              "text": "The road through Ketlyv begins at the edge of the Goblin horde.",
+              "rect": [
+                749.8125,
+                583.03125,
+                414,
+                56.78125
+              ],
+              "style": {
+                "fontFamily": "system-ui, sans-serif",
+                "fontSize": "15.2px",
+                "fontWeight": "400",
+                "lineHeight": "21.28px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "0px 12px 11.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "hidden"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#adventure-text": [
+            {
+              "tag": "P",
+              "text": "The road through Ketlyv begins at the edge of the Goblin horde.",
+              "rect": [
+                761.8125,
+                583.03125,
+                390,
+                45.59375
+              ],
+              "style": {
+                "fontFamily": "system-ui, sans-serif",
+                "fontSize": "15.2px",
+                "fontWeight": "400",
+                "lineHeight": "22.8px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "hidden"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#notice": [
+            {
+              "tag": "P",
+              "text": "",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "system-ui, sans-serif",
+                "fontSize": "15.2px",
+                "fontWeight": "400",
+                "lineHeight": "22.8px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205) rgb(255, 240, 205) rgb(255, 240, 205) rgb(245, 189, 92)",
+                "borderWidth": "0px 0px 0px 3px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "none",
+                "visibility": "hidden"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#woodland-overworld-bar button": [
+            {
+              "tag": "BUTTON",
+              "text": "Enter Battle",
+              "rect": [
+                121,
+                657.40625,
+                243.703125,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "700",
+                "lineHeight": "17.48px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Character",
+              "rect": [
+                369.5,
+                657.40625,
+                243.703125,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "700",
+                "lineHeight": "17.48px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Items",
+              "rect": [
+                618,
+                657.40625,
+                243.703125,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "700",
+                "lineHeight": "17.48px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Map",
+              "rect": [
+                866.5,
+                657.40625,
+                243.703125,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "700",
+                "lineHeight": "17.48px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Options",
+              "rect": [
+                1115,
+                657.40625,
+                44,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "700",
+                "lineHeight": "17.48px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "flex",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "×",
+              "rect": [
+                1095.203125,
+                370.9189758300781,
+                44,
+                43.999969482421875
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "24.8px",
+                "fontWeight": "700",
+                "lineHeight": "24.8px",
+                "color": "rgb(51, 32, 14)",
+                "backgroundColor": "rgba(58, 50, 31, 0.114)",
+                "borderColor": "rgba(219, 185, 123, 0.114)",
+                "borderWidth": "1px",
+                "borderRadius": "3.2px",
+                "padding": "0px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "grid",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#open-options": [
+            {
+              "tag": "BUTTON",
+              "text": "",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "700",
+                "lineHeight": "17.48px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 8px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "none",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ]
+        }
+      },
+      "returned": {
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "label": "Map"
+        },
+        "elements": {
+          "#woodland-overworld-bar": [
+            {
+              "tag": "DIV",
+              "text": "Enter BattleCharacterItemsMapOptions",
+              "rect": [
+                115.203125,
+                649.609375,
+                1049.59375,
+                57.59375
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(184, 150, 96) rgb(116, 98, 71) rgb(116, 98, 71)",
+                "borderWidth": "3px 1px 1px",
+                "borderRadius": "0px",
+                "padding": "4.8px",
+                "gap": "4.8px",
+                "opacity": "1",
+                "display": "flex",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#route-actions": [
+            {
+              "tag": "DIV",
+              "text": "Enter Battle",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "8.8px",
+                "opacity": "1",
+                "display": "contents",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#overworld-options": [
+            {
+              "tag": "DIV",
+              "text": "CharacterItemsMapOptions",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(49, 81, 72) rgb(255, 240, 205) rgb(255, 240, 205)",
+                "borderWidth": "1px 0px 0px",
+                "borderRadius": "0px",
+                "padding": "12px 0px 0px",
+                "gap": "8.8px",
+                "opacity": "1",
+                "display": "contents",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#woodland-context": [
+            {
+              "tag": "DETAILS",
+              "text": "The road through Ketlyv begins at the edge of the Goblin horde.",
+              "rect": [
+                748.8125,
+                538.03125,
+                416,
+                102.78125
+              ],
+              "style": {
+                "fontFamily": "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+                "fontSize": "16px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": true
+            }
+          ],
+          "#woodland-context-toggle": [
+            {
+              "tag": "SUMMARY",
+              "text": "",
+              "rect": [
+                1119.8125,
+                539.03125,
+                44,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "700",
+                "lineHeight": "18.24px",
+                "color": "rgb(219, 185, 123)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(219, 185, 123)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "9.6px 12px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "list-item",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#woodland-context-copy": [
+            {
+              "tag": "DIV",
+              "text": "The road through Ketlyv begins at the edge of the Goblin horde.",
+              "rect": [
+                749.8125,
+                583.03125,
+                414,
+                56.78125
+              ],
+              "style": {
+                "fontFamily": "system-ui, sans-serif",
+                "fontSize": "15.2px",
+                "fontWeight": "400",
+                "lineHeight": "21.28px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "0px 12px 11.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#adventure-text": [
+            {
+              "tag": "P",
+              "text": "The road through Ketlyv begins at the edge of the Goblin horde.",
+              "rect": [
+                761.8125,
+                583.03125,
+                390,
+                45.59375
+              ],
+              "style": {
+                "fontFamily": "system-ui, sans-serif",
+                "fontSize": "15.2px",
+                "fontWeight": "400",
+                "lineHeight": "22.8px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#notice": [
+            {
+              "tag": "P",
+              "text": "",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "system-ui, sans-serif",
+                "fontSize": "15.2px",
+                "fontWeight": "400",
+                "lineHeight": "22.8px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205) rgb(255, 240, 205) rgb(255, 240, 205) rgb(245, 189, 92)",
+                "borderWidth": "0px 0px 0px 3px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "none",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#woodland-overworld-bar button": [
+            {
+              "tag": "BUTTON",
+              "text": "Enter Battle",
+              "rect": [
+                121,
+                657.40625,
+                243.703125,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "700",
+                "lineHeight": "17.48px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Character",
+              "rect": [
+                369.5,
+                657.40625,
+                243.703125,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "700",
+                "lineHeight": "17.48px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Items",
+              "rect": [
+                618,
+                657.40625,
+                243.703125,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "700",
+                "lineHeight": "17.48px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Map",
+              "rect": [
+                866.5,
+                656.8305053710938,
+                243.703125,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "700",
+                "lineHeight": "17.48px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(56, 49, 34)",
+                "borderColor": "rgb(175, 148, 101)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Options",
+              "rect": [
+                1115,
+                657.40625,
+                44,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "700",
+                "lineHeight": "17.48px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "flex",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#open-options": [
+            {
+              "tag": "BUTTON",
+              "text": "",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "15.2px",
+                "fontWeight": "700",
+                "lineHeight": "17.48px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 8px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "none",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "viewport": [
+        800,
+        450
+      ],
+      "fonts": {
+        "#overworld-options button": [
+          {
+            "familyName": "Georgia",
+            "postScriptName": "Georgia-Bold",
+            "isCustomFont": false,
+            "glyphCount": 9
+          }
+        ],
+        "#woodland-context-toggle": [
+          {
+            "familyName": "Georgia",
+            "postScriptName": "Georgia-Bold",
+            "isCustomFont": false,
+            "glyphCount": 1
+          }
+        ],
+        "#woodland-context-copy .adventure-text": [
+          {
+            "familyName": "Segoe UI",
+            "postScriptName": "SegoeUI",
+            "isCustomFont": false,
+            "glyphCount": 62
+          }
+        ]
+      },
+      "baseline": {
+        "active": {
+          "tag": "BODY",
+          "id": "",
+          "label": null
+        },
+        "elements": {
+          "#woodland-overworld-bar": [
+            {
+              "tag": "DIV",
+              "text": "Enter BattleCharacterItemsMapOptions",
+              "rect": [
+                8,
+                384.40625,
+                784,
+                57.59375
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(184, 150, 96) rgb(116, 98, 71) rgb(116, 98, 71)",
+                "borderWidth": "3px 1px 1px",
+                "borderRadius": "0px",
+                "padding": "4.8px",
+                "gap": "4.8px",
+                "opacity": "1",
+                "display": "flex",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#route-actions": [
+            {
+              "tag": "DIV",
+              "text": "Enter Battle",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "8.8px",
+                "opacity": "1",
+                "display": "contents",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#overworld-options": [
+            {
+              "tag": "DIV",
+              "text": "CharacterItemsMapOptions",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(49, 81, 72) rgb(255, 240, 205) rgb(255, 240, 205)",
+                "borderWidth": "1px 0px 0px",
+                "borderRadius": "0px",
+                "padding": "12px 0px 0px",
+                "gap": "8.8px",
+                "opacity": "1",
+                "display": "contents",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#woodland-context": [
+            {
+              "tag": "DETAILS",
+              "text": "The road through Ketlyv begins at the edge of the Goblin horde.",
+              "rect": [
+                464,
+                281.203125,
+                328,
+                94.40625
+              ],
+              "style": {
+                "fontFamily": "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+                "fontSize": "16px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": true
+            }
+          ],
+          "#woodland-context-toggle": [
+            {
+              "tag": "SUMMARY",
+              "text": "",
+              "rect": [
+                747,
+                282.203125,
+                44,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "700",
+                "lineHeight": "14.88px",
+                "color": "rgb(219, 185, 123)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(219, 185, 123)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "9.6px 12px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "list-item",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#woodland-context-copy": [
+            {
+              "tag": "DIV",
+              "text": "The road through Ketlyv begins at the edge of the Goblin horde.",
+              "rect": [
+                465,
+                326.203125,
+                326,
+                48.40625
+              ],
+              "style": {
+                "fontFamily": "system-ui, sans-serif",
+                "fontSize": "12.4px",
+                "fontWeight": "400",
+                "lineHeight": "17.36px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "0px 12px 11.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#adventure-text": [
+            {
+              "tag": "P",
+              "text": "The road through Ketlyv begins at the edge of the Goblin horde.",
+              "rect": [
+                477,
+                326.203125,
+                302,
+                37.21875
+              ],
+              "style": {
+                "fontFamily": "system-ui, sans-serif",
+                "fontSize": "12.4px",
+                "fontWeight": "400",
+                "lineHeight": "18.6px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#notice": [
+            {
+              "tag": "P",
+              "text": "",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "system-ui, sans-serif",
+                "fontSize": "12.4px",
+                "fontWeight": "400",
+                "lineHeight": "18.6px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205) rgb(255, 240, 205) rgb(255, 240, 205) rgb(245, 189, 92)",
+                "borderWidth": "0px 0px 0px 3px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "none",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#woodland-overworld-bar button": [
+            {
+              "tag": "BUTTON",
+              "text": "Enter Battle",
+              "rect": [
+                13.796875,
+                392.203125,
+                177.296875,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "700",
+                "lineHeight": "14.26px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Character",
+              "rect": [
+                195.890625,
+                392.203125,
+                177.3125,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "700",
+                "lineHeight": "14.26px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Items",
+              "rect": [
+                378,
+                392.203125,
+                177.296875,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "700",
+                "lineHeight": "14.26px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Map",
+              "rect": [
+                560.09375,
+                392.203125,
+                177.3125,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "700",
+                "lineHeight": "14.26px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Options",
+              "rect": [
+                742.203125,
+                392.203125,
+                44,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "700",
+                "lineHeight": "14.26px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "flex",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#open-options": [
+            {
+              "tag": "BUTTON",
+              "text": "",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "700",
+                "lineHeight": "14.26px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 8px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "none",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ]
+        }
+      },
+      "focused": {
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "label": "Map"
+        },
+        "elements": {
+          "#woodland-overworld-bar": [
+            {
+              "tag": "DIV",
+              "text": "Enter BattleCharacterItemsMapOptions",
+              "rect": [
+                8,
+                384.40625,
+                784,
+                57.59375
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(184, 150, 96) rgb(116, 98, 71) rgb(116, 98, 71)",
+                "borderWidth": "3px 1px 1px",
+                "borderRadius": "0px",
+                "padding": "4.8px",
+                "gap": "4.8px",
+                "opacity": "1",
+                "display": "flex",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#route-actions": [
+            {
+              "tag": "DIV",
+              "text": "Enter Battle",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "8.8px",
+                "opacity": "1",
+                "display": "contents",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#overworld-options": [
+            {
+              "tag": "DIV",
+              "text": "CharacterItemsMapOptions",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(49, 81, 72) rgb(255, 240, 205) rgb(255, 240, 205)",
+                "borderWidth": "1px 0px 0px",
+                "borderRadius": "0px",
+                "padding": "12px 0px 0px",
+                "gap": "8.8px",
+                "opacity": "1",
+                "display": "contents",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#woodland-context": [
+            {
+              "tag": "DETAILS",
+              "text": "The road through Ketlyv begins at the edge of the Goblin horde.",
+              "rect": [
+                464,
+                281.203125,
+                328,
+                94.40625
+              ],
+              "style": {
+                "fontFamily": "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+                "fontSize": "16px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": true
+            }
+          ],
+          "#woodland-context-toggle": [
+            {
+              "tag": "SUMMARY",
+              "text": "",
+              "rect": [
+                747,
+                282.203125,
+                44,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "700",
+                "lineHeight": "14.88px",
+                "color": "rgb(219, 185, 123)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(219, 185, 123)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "9.6px 12px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "list-item",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#woodland-context-copy": [
+            {
+              "tag": "DIV",
+              "text": "The road through Ketlyv begins at the edge of the Goblin horde.",
+              "rect": [
+                465,
+                326.203125,
+                326,
+                48.40625
+              ],
+              "style": {
+                "fontFamily": "system-ui, sans-serif",
+                "fontSize": "12.4px",
+                "fontWeight": "400",
+                "lineHeight": "17.36px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "0px 12px 11.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#adventure-text": [
+            {
+              "tag": "P",
+              "text": "The road through Ketlyv begins at the edge of the Goblin horde.",
+              "rect": [
+                477,
+                326.203125,
+                302,
+                37.21875
+              ],
+              "style": {
+                "fontFamily": "system-ui, sans-serif",
+                "fontSize": "12.4px",
+                "fontWeight": "400",
+                "lineHeight": "18.6px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#notice": [
+            {
+              "tag": "P",
+              "text": "",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "system-ui, sans-serif",
+                "fontSize": "12.4px",
+                "fontWeight": "400",
+                "lineHeight": "18.6px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205) rgb(255, 240, 205) rgb(255, 240, 205) rgb(245, 189, 92)",
+                "borderWidth": "0px 0px 0px 3px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "none",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#woodland-overworld-bar button": [
+            {
+              "tag": "BUTTON",
+              "text": "Enter Battle",
+              "rect": [
+                13.796875,
+                392.203125,
+                177.296875,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "700",
+                "lineHeight": "14.26px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Character",
+              "rect": [
+                195.890625,
+                392.203125,
+                177.3125,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "700",
+                "lineHeight": "14.26px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Items",
+              "rect": [
+                378,
+                392.203125,
+                177.296875,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "700",
+                "lineHeight": "14.26px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Map",
+              "rect": [
+                560.09375,
+                392.203125,
+                177.3125,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "700",
+                "lineHeight": "14.26px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Options",
+              "rect": [
+                742.203125,
+                392.203125,
+                44,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "700",
+                "lineHeight": "14.26px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "flex",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#open-options": [
+            {
+              "tag": "BUTTON",
+              "text": "",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "700",
+                "lineHeight": "14.26px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 8px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "none",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ]
+        }
+      },
+      "mapView": {
+        "active": {
+          "tag": "BUTTON",
+          "id": "close-parchment-map",
+          "label": "Close Map"
+        },
+        "elements": {
+          "#woodland-overworld-bar": [
+            {
+              "tag": "DIV",
+              "text": "Enter BattleCharacterItemsMapOptions\n            \n              Route Map\n              ×\n            \n            ⚔︎Goblin Ambush",
+              "rect": [
+                8,
+                384.40625,
+                784,
+                57.59375
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(184, 150, 96) rgb(116, 98, 71) rgb(116, 98, 71)",
+                "borderWidth": "3px 1px 1px",
+                "borderRadius": "0px",
+                "padding": "4.8px",
+                "gap": "4.8px",
+                "opacity": "1",
+                "display": "flex",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#route-actions": [
+            {
+              "tag": "DIV",
+              "text": "Enter Battle",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "8.8px",
+                "opacity": "1",
+                "display": "contents",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#overworld-options": [
+            {
+              "tag": "DIV",
+              "text": "CharacterItemsMapOptions\n            \n              Route Map\n              ×\n            \n            ⚔︎Goblin Ambush",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(49, 81, 72) rgb(255, 240, 205) rgb(255, 240, 205)",
+                "borderWidth": "1px 0px 0px",
+                "borderRadius": "0px",
+                "padding": "12px 0px 0px",
+                "gap": "8.8px",
+                "opacity": "1",
+                "display": "contents",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#woodland-context": [
+            {
+              "tag": "DETAILS",
+              "text": "The road through Ketlyv begins at the edge of the Goblin horde.",
+              "rect": [
+                464,
+                281.203125,
+                328,
+                94.40625
+              ],
+              "style": {
+                "fontFamily": "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+                "fontSize": "16px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "hidden"
+              },
+              "disabled": false,
+              "open": true
+            }
+          ],
+          "#woodland-context-toggle": [
+            {
+              "tag": "SUMMARY",
+              "text": "",
+              "rect": [
+                747,
+                282.203125,
+                44,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "700",
+                "lineHeight": "14.88px",
+                "color": "rgb(219, 185, 123)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(219, 185, 123)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "9.6px 12px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "list-item",
+                "visibility": "hidden"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#woodland-context-copy": [
+            {
+              "tag": "DIV",
+              "text": "The road through Ketlyv begins at the edge of the Goblin horde.",
+              "rect": [
+                465,
+                326.203125,
+                326,
+                48.40625
+              ],
+              "style": {
+                "fontFamily": "system-ui, sans-serif",
+                "fontSize": "12.4px",
+                "fontWeight": "400",
+                "lineHeight": "17.36px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "0px 12px 11.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "hidden"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#adventure-text": [
+            {
+              "tag": "P",
+              "text": "The road through Ketlyv begins at the edge of the Goblin horde.",
+              "rect": [
+                477,
+                326.203125,
+                302,
+                37.21875
+              ],
+              "style": {
+                "fontFamily": "system-ui, sans-serif",
+                "fontSize": "12.4px",
+                "fontWeight": "400",
+                "lineHeight": "18.6px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "hidden"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#notice": [
+            {
+              "tag": "P",
+              "text": "",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "system-ui, sans-serif",
+                "fontSize": "12.4px",
+                "fontWeight": "400",
+                "lineHeight": "18.6px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205) rgb(255, 240, 205) rgb(255, 240, 205) rgb(245, 189, 92)",
+                "borderWidth": "0px 0px 0px 3px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "none",
+                "visibility": "hidden"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#woodland-overworld-bar button": [
+            {
+              "tag": "BUTTON",
+              "text": "Enter Battle",
+              "rect": [
+                13.796875,
+                392.203125,
+                177.296875,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "700",
+                "lineHeight": "14.26px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Character",
+              "rect": [
+                195.890625,
+                392.203125,
+                177.3125,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "700",
+                "lineHeight": "14.26px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Items",
+              "rect": [
+                378,
+                392.203125,
+                177.296875,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "700",
+                "lineHeight": "14.26px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Map",
+              "rect": [
+                560.09375,
+                392.203125,
+                177.3125,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "700",
+                "lineHeight": "14.26px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Options",
+              "rect": [
+                742.203125,
+                392.203125,
+                44,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "700",
+                "lineHeight": "14.26px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "flex",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "×",
+              "rect": [
+                732,
+                168.953125,
+                44,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "24.8px",
+                "fontWeight": "700",
+                "lineHeight": "24.8px",
+                "color": "rgb(51, 32, 14)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgba(0, 0, 0, 0)",
+                "borderWidth": "1px",
+                "borderRadius": "3.2px",
+                "padding": "0px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "grid",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#open-options": [
+            {
+              "tag": "BUTTON",
+              "text": "",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "700",
+                "lineHeight": "14.26px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 8px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "none",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ]
+        }
+      },
+      "returned": {
+        "active": {
+          "tag": "BUTTON",
+          "id": "",
+          "label": "Map"
+        },
+        "elements": {
+          "#woodland-overworld-bar": [
+            {
+              "tag": "DIV",
+              "text": "Enter BattleCharacterItemsMapOptions",
+              "rect": [
+                8,
+                384.40625,
+                784,
+                57.59375
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(184, 150, 96) rgb(116, 98, 71) rgb(116, 98, 71)",
+                "borderWidth": "3px 1px 1px",
+                "borderRadius": "0px",
+                "padding": "4.8px",
+                "gap": "4.8px",
+                "opacity": "1",
+                "display": "flex",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#route-actions": [
+            {
+              "tag": "DIV",
+              "text": "Enter Battle",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "8.8px",
+                "opacity": "1",
+                "display": "contents",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#overworld-options": [
+            {
+              "tag": "DIV",
+              "text": "CharacterItemsMapOptions",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(49, 81, 72) rgb(255, 240, 205) rgb(255, 240, 205)",
+                "borderWidth": "1px 0px 0px",
+                "borderRadius": "0px",
+                "padding": "12px 0px 0px",
+                "gap": "8.8px",
+                "opacity": "1",
+                "display": "contents",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#woodland-context": [
+            {
+              "tag": "DETAILS",
+              "text": "The road through Ketlyv begins at the edge of the Goblin horde.",
+              "rect": [
+                464,
+                281.203125,
+                328,
+                94.40625
+              ],
+              "style": {
+                "fontFamily": "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+                "fontSize": "16px",
+                "fontWeight": "400",
+                "lineHeight": "normal",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": true
+            }
+          ],
+          "#woodland-context-toggle": [
+            {
+              "tag": "SUMMARY",
+              "text": "",
+              "rect": [
+                747,
+                282.203125,
+                44,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "700",
+                "lineHeight": "14.88px",
+                "color": "rgb(219, 185, 123)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(219, 185, 123)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "9.6px 12px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "list-item",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#woodland-context-copy": [
+            {
+              "tag": "DIV",
+              "text": "The road through Ketlyv begins at the edge of the Goblin horde.",
+              "rect": [
+                465,
+                326.203125,
+                326,
+                48.40625
+              ],
+              "style": {
+                "fontFamily": "system-ui, sans-serif",
+                "fontSize": "12.4px",
+                "fontWeight": "400",
+                "lineHeight": "17.36px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "0px 12px 11.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#adventure-text": [
+            {
+              "tag": "P",
+              "text": "The road through Ketlyv begins at the edge of the Goblin horde.",
+              "rect": [
+                477,
+                326.203125,
+                302,
+                37.21875
+              ],
+              "style": {
+                "fontFamily": "system-ui, sans-serif",
+                "fontSize": "12.4px",
+                "fontWeight": "400",
+                "lineHeight": "18.6px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205)",
+                "borderWidth": "0px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#notice": [
+            {
+              "tag": "P",
+              "text": "",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "system-ui, sans-serif",
+                "fontSize": "12.4px",
+                "fontWeight": "400",
+                "lineHeight": "18.6px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgba(0, 0, 0, 0)",
+                "borderColor": "rgb(255, 240, 205) rgb(255, 240, 205) rgb(255, 240, 205) rgb(245, 189, 92)",
+                "borderWidth": "0px 0px 0px 3px",
+                "borderRadius": "0px",
+                "padding": "0px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "none",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#woodland-overworld-bar button": [
+            {
+              "tag": "BUTTON",
+              "text": "Enter Battle",
+              "rect": [
+                13.796875,
+                392.203125,
+                177.296875,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "700",
+                "lineHeight": "14.26px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Character",
+              "rect": [
+                195.890625,
+                392.203125,
+                177.3125,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "700",
+                "lineHeight": "14.26px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Items",
+              "rect": [
+                378,
+                392.203125,
+                177.296875,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "700",
+                "lineHeight": "14.26px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Map",
+              "rect": [
+                560.09375,
+                391.203125,
+                177.3125,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "700",
+                "lineHeight": "14.26px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(58, 50, 31)",
+                "borderColor": "rgb(219, 185, 123)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "block",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            },
+            {
+              "tag": "BUTTON",
+              "text": "Options",
+              "rect": [
+                742.203125,
+                392.203125,
+                44,
+                44
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "700",
+                "lineHeight": "14.26px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 7.2px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "flex",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ],
+          "#open-options": [
+            {
+              "tag": "BUTTON",
+              "text": "",
+              "rect": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "style": {
+                "fontFamily": "Georgia, \"Times New Roman\", serif",
+                "fontSize": "12.4px",
+                "fontWeight": "700",
+                "lineHeight": "14.26px",
+                "color": "rgb(255, 240, 205)",
+                "backgroundColor": "rgb(53, 48, 39)",
+                "borderColor": "rgb(116, 98, 71)",
+                "borderWidth": "1px",
+                "borderRadius": "3.84px",
+                "padding": "4px 8px",
+                "gap": "normal",
+                "opacity": "1",
+                "display": "none",
+                "visibility": "visible"
+              },
+              "disabled": false,
+              "open": null
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

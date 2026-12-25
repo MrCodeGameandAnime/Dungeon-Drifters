@@ -1,0 +1,5811 @@
+{
+  "schema": 1,
+  "result": "PASS",
+  "restoredNative": {
+    "sha256": "17868f67e1e3ef799cafda80eb0516afb2ebe65c56f2e65820858f6c431bc09e",
+    "bytes": 4592640
+  },
+  "witnesses": [
+    {
+      "label": "baseline",
+      "sharedIdentity": "2fc1783bdae87f9bed0691f8f24ba0dd0de3c7b005a4e7fafb8609f01ad60ef7",
+      "wasmSha256": "c0a2f8faa39637ce25b36ddd8ddc9fee2c27adfd95fc260c36912ce93baac9b1",
+      "nativeTraceSha256": "e262a1e2ddefce187214545baded499127ba32fccfbd8e162c7977e79ea770ff",
+      "browserTraceSha256": "21f41ba459307151062b3acc0ad42a6cf6a26a66fc770b42b87645b66a1dcc55",
+      "drawSha256": "810dc7435bdec56cf6d0beeb571afd960a83b66de0a4d270e7f6270d4fec847d",
+      "draw": [
+        {
+          "color": "#25231ADC",
+          "radius": 0,
+          "rect": [
+            748.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#24221ADC",
+          "radius": 0,
+          "rect": [
+            774.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#232219DC",
+          "radius": 0,
+          "rect": [
+            800.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#222119DC",
+          "radius": 0,
+          "rect": [
+            826.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#212119DC",
+          "radius": 0,
+          "rect": [
+            852.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#202019DC",
+          "radius": 0,
+          "rect": [
+            878.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1F2018DC",
+          "radius": 0,
+          "rect": [
+            904.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1E1F18DC",
+          "radius": 0,
+          "rect": [
+            930.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1E1F18DC",
+          "radius": 0,
+          "rect": [
+            956.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1D1E18DC",
+          "radius": 0,
+          "rect": [
+            982.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1C1E17DC",
+          "radius": 0,
+          "rect": [
+            1008.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1B1D17DC",
+          "radius": 0,
+          "rect": [
+            1034.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1A1D17DC",
+          "radius": 0,
+          "rect": [
+            1060.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#191C17DC",
+          "radius": 0,
+          "rect": [
+            1086.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#181C16DC",
+          "radius": 0,
+          "rect": [
+            1112.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#171B16DC",
+          "radius": 0,
+          "rect": [
+            1138.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 0,
+          "rect": [
+            748.8125,
+            538.03125,
+            416,
+            102.78125
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1131.8125,
+            557.53125,
+            10,
+            1.4
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1132.8125,
+            558.93125,
+            8,
+            1.4
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1133.8125,
+            560.33125,
+            6,
+            1.4
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1134.8125,
+            561.73125,
+            4,
+            1.4
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1135.8125,
+            563.13125,
+            2,
+            1.4
+          ],
+          "type": "fill"
+        },
+        {
+          "atlas": "noto_sans_regular.png",
+          "color": "#FFF0CDFF",
+          "font": "sans",
+          "rect": [
+            761.8125,
+            583.03125,
+            390,
+            45.59375
+          ],
+          "size": 14.363999999999999,
+          "text": "The road through Ketlyv begins at the edge of the Goblin horde.",
+          "type": "text",
+          "weight": 400,
+          "x": 761.8125,
+          "y": 600.0029195
+        },
+        {
+          "color": "#25231ADC",
+          "radius": 0,
+          "rect": [
+            115.203125,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#24221ADC",
+          "radius": 0,
+          "rect": [
+            180.796875,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#232219DC",
+          "radius": 0,
+          "rect": [
+            246.390625,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#222119DC",
+          "radius": 0,
+          "rect": [
+            312,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#212119DC",
+          "radius": 0,
+          "rect": [
+            377.59375,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#202019DC",
+          "radius": 0,
+          "rect": [
+            443.1875,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1F2018DC",
+          "radius": 0,
+          "rect": [
+            508.796875,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1E1F18DC",
+          "radius": 0,
+          "rect": [
+            574.390625,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1E1F18DC",
+          "radius": 0,
+          "rect": [
+            640,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1D1E18DC",
+          "radius": 0,
+          "rect": [
+            705.59375,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1C1E17DC",
+          "radius": 0,
+          "rect": [
+            771.1875,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1B1D17DC",
+          "radius": 0,
+          "rect": [
+            836.796875,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1A1D17DC",
+          "radius": 0,
+          "rect": [
+            902.390625,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#191C17DC",
+          "radius": 0,
+          "rect": [
+            967.984375,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#181C16DC",
+          "radius": 0,
+          "rect": [
+            1033.59375,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#171B16DC",
+          "radius": 0,
+          "rect": [
+            1099.1875,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 0,
+          "rect": [
+            115.203125,
+            649.609375,
+            1049.59375,
+            57.59375
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "color": "#B89660FF",
+          "radius": 0,
+          "rect": [
+            115.203125,
+            649.609375,
+            1049.59375,
+            3
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            121,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            121,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "atlas": "gelasio_bold.png",
+          "color": "#FFF0CDFF",
+          "font": "serif",
+          "rect": [
+            128.2,
+            670.671875,
+            229.303125,
+            17.46875
+          ],
+          "size": 15.2,
+          "text": "Enter Battle",
+          "type": "text",
+          "weight": 700,
+          "x": 128.2,
+          "y": 683.859375
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            369.5,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            369.5,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "atlas": "gelasio_bold.png",
+          "color": "#FFF0CDFF",
+          "font": "serif",
+          "rect": [
+            376.7,
+            670.671875,
+            229.303125,
+            17.46875
+          ],
+          "size": 15.2,
+          "text": "Character",
+          "type": "text",
+          "weight": 700,
+          "x": 376.7,
+          "y": 683.859375
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            618,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            618,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "atlas": "gelasio_bold.png",
+          "color": "#FFF0CDFF",
+          "font": "serif",
+          "rect": [
+            625.2,
+            670.671875,
+            229.303125,
+            17.46875
+          ],
+          "size": 15.2,
+          "text": "Items",
+          "type": "text",
+          "weight": 700,
+          "x": 625.2,
+          "y": 683.859375
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            866.5,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            866.5,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "atlas": "gelasio_bold.png",
+          "color": "#FFF0CDFF",
+          "font": "serif",
+          "rect": [
+            873.7,
+            670.671875,
+            229.303125,
+            17.46875
+          ],
+          "size": 15.2,
+          "text": "Map",
+          "type": "text",
+          "weight": 700,
+          "x": 873.7,
+          "y": 683.859375
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            1115,
+            657.40625,
+            44,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            1115,
+            657.40625,
+            44,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "color": "#FFF0CDFF",
+          "radius": 0,
+          "rect": [
+            1129,
+            674.40625,
+            16,
+            2
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#FFF0CDFF",
+          "radius": 0,
+          "rect": [
+            1129,
+            678.40625,
+            16,
+            2
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#FFF0CDFF",
+          "radius": 0,
+          "rect": [
+            1129,
+            682.40625,
+            16,
+            2
+          ],
+          "type": "fill"
+        }
+      ],
+      "nodes": [
+        {
+          "enabled": true,
+          "id": "context:enter_encounter",
+          "label": "Enter Battle",
+          "rect": [
+            121,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "enabled": true,
+          "id": "option:character",
+          "label": "Character",
+          "rect": [
+            369.5,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "enabled": true,
+          "id": "option:items",
+          "label": "Items",
+          "rect": [
+            618,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "enabled": true,
+          "id": "option:map",
+          "label": "Map",
+          "rect": [
+            866.5,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "enabled": true,
+          "id": "option:options",
+          "label": "Options",
+          "rect": [
+            1115,
+            657.40625,
+            44,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "description": "The road through Ketlyv begins at the edge of the Goblin horde.",
+          "enabled": true,
+          "expanded": true,
+          "id": "@context",
+          "label": "Route information",
+          "rect": [
+            1119.8125,
+            539.03125,
+            44,
+            44
+          ],
+          "role": "disclosure"
+        }
+      ],
+      "focusOrder": [
+        "context:enter_encounter",
+        "option:character",
+        "option:items",
+        "option:map",
+        "option:options",
+        "@context"
+      ],
+      "nativeInteraction": [
+        {
+          "step": "baseline",
+          "screen": "main",
+          "focus": "",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "tab",
+          "screen": "main",
+          "focus": "context:enter_encounter",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_down",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_up",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "disclosure",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_down",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_up",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "notice-only",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "long-label",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_down",
+          "screen": "main",
+          "focus": "option:map",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_up",
+          "screen": "map",
+          "dispatch_count": 1,
+          "last_command": {
+            "command": {
+              "action": "map",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "map",
+          "screen": "map",
+          "dispatch_count": 1,
+          "last_command": {
+            "command": {
+              "action": "map",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "returned",
+          "screen": "main",
+          "focus": "option:map",
+          "dispatch_count": 1,
+          "last_command": {
+            "command": {
+              "action": "map",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "pointer_down",
+          "screen": "main",
+          "focus": "option:options",
+          "dispatch_count": 1,
+          "last_command": {
+            "command": {
+              "action": "map",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "pointer_up",
+          "screen": "options",
+          "dispatch_count": 2,
+          "last_command": {
+            "command": {
+              "action": "options",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "options",
+          "screen": "options",
+          "dispatch_count": 2,
+          "last_command": {
+            "command": {
+              "action": "options",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "options-returned",
+          "screen": "main",
+          "focus": "option:options",
+          "dispatch_count": 2,
+          "last_command": {
+            "command": {
+              "action": "options",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        }
+      ],
+      "browserSubmissions": [
+        {
+          "kind": "overworld_action",
+          "action": "map"
+        },
+        {
+          "kind": "overworld_action",
+          "action": "back"
+        },
+        {
+          "kind": "overworld_action",
+          "action": "options"
+        },
+        {
+          "kind": "overworld_action",
+          "action": "back"
+        },
+        {
+          "action": "character",
+          "kind": "overworld_action"
+        },
+        {
+          "kind": "overworld_action",
+          "action": "back"
+        }
+      ],
+      "browserPerformance": {
+        "update": {
+          "count": 64,
+          "median_ms": 4,
+          "p95_ms": 6.799999952316284,
+          "max_ms": 7.699999928474426
+        },
+        "paint_submission": {
+          "count": 64,
+          "median_ms": 0.6000000238418579,
+          "p95_ms": 1.399999976158142,
+          "max_ms": 23.399999976158142
+        }
+      },
+      "runtimeIdentity": {
+        "pyodide.js": "3141b814715a72e59b51b1b18b9ceae5bf19f7c852417e431bb0a34feadf825c",
+        "pyodide.asm.mjs": "f7cdc8ece80678ceb712f8e65ebe6d3a83203a180c399865f49612a051693635",
+        "pyodide.asm.wasm": "cc36e3cab04fdfc9a63ff13eb52eae2b911bf46c025cc7b281f394bd3de1d5e6",
+        "python_stdlib.zip": "fa1957e5777068fc4f7437f96d860ae2fbe9c19732ba06c84e004ec16dd7dd7a"
+      },
+      "noticeDisclosure": true,
+      "disclosureInitiallyExpanded": true,
+      "disclosureAfterActivation": false,
+      "referenceMaxGeometryError": 0,
+      "matchedLogicalViewport": [
+        800,
+        450.3999938964844,
+        1.25
+      ],
+      "smallViewportReferenceMaxError": 0.015625,
+      "nativePerformance": {
+        "paint_submission": {
+          "count": 64,
+          "max_ms": 0.6729,
+          "median_ms": 0.2148,
+          "p95_ms": 0.4849
+        },
+        "update": {
+          "count": 64,
+          "max_ms": 3.7083,
+          "median_ms": 2.4931,
+          "p95_ms": 3.405
+        }
+      }
+    },
+    {
+      "label": "style",
+      "sharedIdentity": "0807a86835474e6d69b2d9c9c29dfd89d2b3fcc96bfbe725fe71cd35f4a64012",
+      "wasmSha256": "5cacb65906faa8543763d36fc6232c86ebe7e434bc4a717b87947a379d1390f8",
+      "nativeTraceSha256": "eea8d36963ad0022ebd521b1f5045355afcb4ef0bc54070562c2048babf14bbd",
+      "browserTraceSha256": "49dba7eca7734668dec798d1480a2d6b9bb5f0fb4da11ca3c3232d3ac3061581",
+      "drawSha256": "e62d9a72dd1b55121653aef3287d668015a7b99a04c65e760c8b2baa1a7af52f",
+      "draw": [
+        {
+          "color": "#25231ADC",
+          "radius": 0,
+          "rect": [
+            748.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#24221ADC",
+          "radius": 0,
+          "rect": [
+            774.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#232219DC",
+          "radius": 0,
+          "rect": [
+            800.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#222119DC",
+          "radius": 0,
+          "rect": [
+            826.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#212119DC",
+          "radius": 0,
+          "rect": [
+            852.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#202019DC",
+          "radius": 0,
+          "rect": [
+            878.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1F2018DC",
+          "radius": 0,
+          "rect": [
+            904.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1E1F18DC",
+          "radius": 0,
+          "rect": [
+            930.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1E1F18DC",
+          "radius": 0,
+          "rect": [
+            956.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1D1E18DC",
+          "radius": 0,
+          "rect": [
+            982.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1C1E17DC",
+          "radius": 0,
+          "rect": [
+            1008.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1B1D17DC",
+          "radius": 0,
+          "rect": [
+            1034.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1A1D17DC",
+          "radius": 0,
+          "rect": [
+            1060.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#191C17DC",
+          "radius": 0,
+          "rect": [
+            1086.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#181C16DC",
+          "radius": 0,
+          "rect": [
+            1112.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#171B16DC",
+          "radius": 0,
+          "rect": [
+            1138.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#D48457B0",
+          "radius": 0,
+          "rect": [
+            748.8125,
+            538.03125,
+            416,
+            102.78125
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1131.8125,
+            557.53125,
+            10,
+            1.4
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1132.8125,
+            558.93125,
+            8,
+            1.4
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1133.8125,
+            560.33125,
+            6,
+            1.4
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1134.8125,
+            561.73125,
+            4,
+            1.4
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1135.8125,
+            563.13125,
+            2,
+            1.4
+          ],
+          "type": "fill"
+        },
+        {
+          "atlas": "noto_sans_regular.png",
+          "color": "#FFF0CDFF",
+          "font": "sans",
+          "rect": [
+            761.8125,
+            583.03125,
+            390,
+            45.59375
+          ],
+          "size": 14.363999999999999,
+          "text": "The road through Ketlyv begins at the edge of the Goblin horde.",
+          "type": "text",
+          "weight": 400,
+          "x": 761.8125,
+          "y": 600.0029195
+        },
+        {
+          "color": "#25231ADC",
+          "radius": 0,
+          "rect": [
+            115.203125,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#24221ADC",
+          "radius": 0,
+          "rect": [
+            180.796875,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#232219DC",
+          "radius": 0,
+          "rect": [
+            246.390625,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#222119DC",
+          "radius": 0,
+          "rect": [
+            312,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#212119DC",
+          "radius": 0,
+          "rect": [
+            377.59375,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#202019DC",
+          "radius": 0,
+          "rect": [
+            443.1875,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1F2018DC",
+          "radius": 0,
+          "rect": [
+            508.796875,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1E1F18DC",
+          "radius": 0,
+          "rect": [
+            574.390625,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1E1F18DC",
+          "radius": 0,
+          "rect": [
+            640,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1D1E18DC",
+          "radius": 0,
+          "rect": [
+            705.59375,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1C1E17DC",
+          "radius": 0,
+          "rect": [
+            771.1875,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1B1D17DC",
+          "radius": 0,
+          "rect": [
+            836.796875,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1A1D17DC",
+          "radius": 0,
+          "rect": [
+            902.390625,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#191C17DC",
+          "radius": 0,
+          "rect": [
+            967.984375,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#181C16DC",
+          "radius": 0,
+          "rect": [
+            1033.59375,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#171B16DC",
+          "radius": 0,
+          "rect": [
+            1099.1875,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 0,
+          "rect": [
+            115.203125,
+            649.609375,
+            1049.59375,
+            57.59375
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "color": "#B89660FF",
+          "radius": 0,
+          "rect": [
+            115.203125,
+            649.609375,
+            1049.59375,
+            3
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            121,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            121,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "atlas": "gelasio_bold.png",
+          "color": "#FFF0CDFF",
+          "font": "serif",
+          "rect": [
+            128.2,
+            670.671875,
+            229.303125,
+            17.46875
+          ],
+          "size": 15.2,
+          "text": "Enter Battle",
+          "type": "text",
+          "weight": 700,
+          "x": 128.2,
+          "y": 683.859375
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            369.5,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            369.5,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "atlas": "gelasio_bold.png",
+          "color": "#FFF0CDFF",
+          "font": "serif",
+          "rect": [
+            376.7,
+            670.671875,
+            229.303125,
+            17.46875
+          ],
+          "size": 15.2,
+          "text": "Character",
+          "type": "text",
+          "weight": 700,
+          "x": 376.7,
+          "y": 683.859375
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            618,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            618,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "atlas": "gelasio_bold.png",
+          "color": "#FFF0CDFF",
+          "font": "serif",
+          "rect": [
+            625.2,
+            670.671875,
+            229.303125,
+            17.46875
+          ],
+          "size": 15.2,
+          "text": "Items",
+          "type": "text",
+          "weight": 700,
+          "x": 625.2,
+          "y": 683.859375
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            866.5,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            866.5,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "atlas": "gelasio_bold.png",
+          "color": "#FFF0CDFF",
+          "font": "serif",
+          "rect": [
+            873.7,
+            670.671875,
+            229.303125,
+            17.46875
+          ],
+          "size": 15.2,
+          "text": "Map",
+          "type": "text",
+          "weight": 700,
+          "x": 873.7,
+          "y": 683.859375
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            1115,
+            657.40625,
+            44,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            1115,
+            657.40625,
+            44,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "color": "#FFF0CDFF",
+          "radius": 0,
+          "rect": [
+            1129,
+            674.40625,
+            16,
+            2
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#FFF0CDFF",
+          "radius": 0,
+          "rect": [
+            1129,
+            678.40625,
+            16,
+            2
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#FFF0CDFF",
+          "radius": 0,
+          "rect": [
+            1129,
+            682.40625,
+            16,
+            2
+          ],
+          "type": "fill"
+        }
+      ],
+      "nodes": [
+        {
+          "enabled": true,
+          "id": "context:enter_encounter",
+          "label": "Enter Battle",
+          "rect": [
+            121,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "enabled": true,
+          "id": "option:character",
+          "label": "Character",
+          "rect": [
+            369.5,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "enabled": true,
+          "id": "option:items",
+          "label": "Items",
+          "rect": [
+            618,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "enabled": true,
+          "id": "option:map",
+          "label": "Map",
+          "rect": [
+            866.5,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "enabled": true,
+          "id": "option:options",
+          "label": "Options",
+          "rect": [
+            1115,
+            657.40625,
+            44,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "description": "The road through Ketlyv begins at the edge of the Goblin horde.",
+          "enabled": true,
+          "expanded": true,
+          "id": "@context",
+          "label": "Route information",
+          "rect": [
+            1119.8125,
+            539.03125,
+            44,
+            44
+          ],
+          "role": "disclosure"
+        }
+      ],
+      "focusOrder": [
+        "context:enter_encounter",
+        "option:character",
+        "option:items",
+        "option:map",
+        "option:options",
+        "@context"
+      ],
+      "nativeInteraction": [
+        {
+          "step": "baseline",
+          "screen": "main",
+          "focus": "",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "tab",
+          "screen": "main",
+          "focus": "context:enter_encounter",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_down",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_up",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "disclosure",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_down",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_up",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "notice-only",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "long-label",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_down",
+          "screen": "main",
+          "focus": "option:map",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_up",
+          "screen": "map",
+          "dispatch_count": 1,
+          "last_command": {
+            "command": {
+              "action": "map",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "map",
+          "screen": "map",
+          "dispatch_count": 1,
+          "last_command": {
+            "command": {
+              "action": "map",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "returned",
+          "screen": "main",
+          "focus": "option:map",
+          "dispatch_count": 1,
+          "last_command": {
+            "command": {
+              "action": "map",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "pointer_down",
+          "screen": "main",
+          "focus": "option:options",
+          "dispatch_count": 1,
+          "last_command": {
+            "command": {
+              "action": "map",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "pointer_up",
+          "screen": "options",
+          "dispatch_count": 2,
+          "last_command": {
+            "command": {
+              "action": "options",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "options",
+          "screen": "options",
+          "dispatch_count": 2,
+          "last_command": {
+            "command": {
+              "action": "options",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "options-returned",
+          "screen": "main",
+          "focus": "option:options",
+          "dispatch_count": 2,
+          "last_command": {
+            "command": {
+              "action": "options",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        }
+      ],
+      "browserSubmissions": [
+        {
+          "kind": "overworld_action",
+          "action": "map"
+        },
+        {
+          "kind": "overworld_action",
+          "action": "back"
+        },
+        {
+          "kind": "overworld_action",
+          "action": "options"
+        },
+        {
+          "kind": "overworld_action",
+          "action": "back"
+        },
+        {
+          "action": "character",
+          "kind": "overworld_action"
+        },
+        {
+          "kind": "overworld_action",
+          "action": "back"
+        }
+      ],
+      "runtimeIdentity": {
+        "pyodide.js": "3141b814715a72e59b51b1b18b9ceae5bf19f7c852417e431bb0a34feadf825c",
+        "pyodide.asm.mjs": "f7cdc8ece80678ceb712f8e65ebe6d3a83203a180c399865f49612a051693635",
+        "pyodide.asm.wasm": "cc36e3cab04fdfc9a63ff13eb52eae2b911bf46c025cc7b281f394bd3de1d5e6",
+        "python_stdlib.zip": "fa1957e5777068fc4f7437f96d860ae2fbe9c19732ba06c84e004ec16dd7dd7a"
+      },
+      "noticeDisclosure": true,
+      "disclosureInitiallyExpanded": true,
+      "disclosureAfterActivation": false,
+      "referenceMaxGeometryError": 0
+    },
+    {
+      "label": "layout",
+      "sharedIdentity": "7f475ca18a1407a2d78d6f56007bc3808fbd67285cd2f45c01c5d19200941ab5",
+      "wasmSha256": "b94baa1fe4afaa53195bdea5d91c11394859afac0caa487562f5ce08b20fd7ce",
+      "nativeTraceSha256": "f8c6dbe07c3968a114a55788342867b017796413aa0eed923ba2c39ca4f9e592",
+      "browserTraceSha256": "6544b0ca31d1fcd9bbbef723e17f51ce767378259751338bbabc1acfff899267",
+      "drawSha256": "884b4d2740bebfd49213ec4e8ffd9b543a1f174a3610a47c2b0360e4c4fae61d",
+      "draw": [
+        {
+          "color": "#25231ADC",
+          "radius": 0,
+          "rect": [
+            748.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#24221ADC",
+          "radius": 0,
+          "rect": [
+            774.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#232219DC",
+          "radius": 0,
+          "rect": [
+            800.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#222119DC",
+          "radius": 0,
+          "rect": [
+            826.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#212119DC",
+          "radius": 0,
+          "rect": [
+            852.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#202019DC",
+          "radius": 0,
+          "rect": [
+            878.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1F2018DC",
+          "radius": 0,
+          "rect": [
+            904.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1E1F18DC",
+          "radius": 0,
+          "rect": [
+            930.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1E1F18DC",
+          "radius": 0,
+          "rect": [
+            956.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1D1E18DC",
+          "radius": 0,
+          "rect": [
+            982.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1C1E17DC",
+          "radius": 0,
+          "rect": [
+            1008.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1B1D17DC",
+          "radius": 0,
+          "rect": [
+            1034.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1A1D17DC",
+          "radius": 0,
+          "rect": [
+            1060.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#191C17DC",
+          "radius": 0,
+          "rect": [
+            1086.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#181C16DC",
+          "radius": 0,
+          "rect": [
+            1112.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#171B16DC",
+          "radius": 0,
+          "rect": [
+            1138.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 0,
+          "rect": [
+            748.8125,
+            538.03125,
+            416,
+            102.78125
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1131.8125,
+            557.53125,
+            10,
+            1.4
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1132.8125,
+            558.93125,
+            8,
+            1.4
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1133.8125,
+            560.33125,
+            6,
+            1.4
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1134.8125,
+            561.73125,
+            4,
+            1.4
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1135.8125,
+            563.13125,
+            2,
+            1.4
+          ],
+          "type": "fill"
+        },
+        {
+          "atlas": "noto_sans_regular.png",
+          "color": "#FFF0CDFF",
+          "font": "sans",
+          "rect": [
+            761.8125,
+            583.03125,
+            390,
+            45.59375
+          ],
+          "size": 14.363999999999999,
+          "text": "The road through Ketlyv begins at the edge of the Goblin horde.",
+          "type": "text",
+          "weight": 400,
+          "x": 761.8125,
+          "y": 600.0029195
+        },
+        {
+          "color": "#25231ADC",
+          "radius": 0,
+          "rect": [
+            127.1875,
+            649.609375,
+            64.09375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#24221ADC",
+          "radius": 0,
+          "rect": [
+            191.28125,
+            649.609375,
+            64.109375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#232219DC",
+          "radius": 0,
+          "rect": [
+            255.390625,
+            649.609375,
+            64.09375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#222119DC",
+          "radius": 0,
+          "rect": [
+            319.484375,
+            649.609375,
+            64.109375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#212119DC",
+          "radius": 0,
+          "rect": [
+            383.59375,
+            649.609375,
+            64.09375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#202019DC",
+          "radius": 0,
+          "rect": [
+            447.6875,
+            649.609375,
+            64.109375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1F2018DC",
+          "radius": 0,
+          "rect": [
+            511.796875,
+            649.609375,
+            64.09375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1E1F18DC",
+          "radius": 0,
+          "rect": [
+            575.890625,
+            649.609375,
+            64.109375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1E1F18DC",
+          "radius": 0,
+          "rect": [
+            640,
+            649.609375,
+            64.09375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1D1E18DC",
+          "radius": 0,
+          "rect": [
+            704.09375,
+            649.609375,
+            64.109375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1C1E17DC",
+          "radius": 0,
+          "rect": [
+            768.203125,
+            649.609375,
+            64.09375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1B1D17DC",
+          "radius": 0,
+          "rect": [
+            832.296875,
+            649.609375,
+            64.109375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1A1D17DC",
+          "radius": 0,
+          "rect": [
+            896.40625,
+            649.609375,
+            64.09375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#191C17DC",
+          "radius": 0,
+          "rect": [
+            960.5,
+            649.609375,
+            64.109375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#181C16DC",
+          "radius": 0,
+          "rect": [
+            1024.609375,
+            649.609375,
+            64.09375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#171B16DC",
+          "radius": 0,
+          "rect": [
+            1088.703125,
+            649.609375,
+            64.109375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 0,
+          "rect": [
+            127.1875,
+            649.609375,
+            1025.625,
+            57.59375
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "color": "#B89660FF",
+          "radius": 0,
+          "rect": [
+            127.1875,
+            649.609375,
+            1025.625,
+            3
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            132.984375,
+            657.40625,
+            237.7109375,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            132.984375,
+            657.40625,
+            237.7109375,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "atlas": "gelasio_bold.png",
+          "color": "#FFF0CDFF",
+          "font": "serif",
+          "rect": [
+            140.184375,
+            670.671875,
+            223.3109375,
+            17.46875
+          ],
+          "size": 15.2,
+          "text": "Enter Battle",
+          "type": "text",
+          "weight": 700,
+          "x": 140.184375,
+          "y": 683.859375
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            375.4921875,
+            657.40625,
+            237.7109375,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            375.4921875,
+            657.40625,
+            237.7109375,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "atlas": "gelasio_bold.png",
+          "color": "#FFF0CDFF",
+          "font": "serif",
+          "rect": [
+            382.6921875,
+            670.671875,
+            223.3109375,
+            17.46875
+          ],
+          "size": 15.2,
+          "text": "Character",
+          "type": "text",
+          "weight": 700,
+          "x": 382.6921875,
+          "y": 683.859375
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            618,
+            657.40625,
+            237.7109375,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            618,
+            657.40625,
+            237.7109375,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "atlas": "gelasio_bold.png",
+          "color": "#FFF0CDFF",
+          "font": "serif",
+          "rect": [
+            625.2,
+            670.671875,
+            223.3109375,
+            17.46875
+          ],
+          "size": 15.2,
+          "text": "Items",
+          "type": "text",
+          "weight": 700,
+          "x": 625.2,
+          "y": 683.859375
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            860.5078125,
+            657.40625,
+            237.7109375,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            860.5078125,
+            657.40625,
+            237.7109375,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "atlas": "gelasio_bold.png",
+          "color": "#FFF0CDFF",
+          "font": "serif",
+          "rect": [
+            867.7078125,
+            670.671875,
+            223.3109375,
+            17.46875
+          ],
+          "size": 15.2,
+          "text": "Map",
+          "type": "text",
+          "weight": 700,
+          "x": 867.7078125,
+          "y": 683.859375
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            1103.015625,
+            657.40625,
+            44,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            1103.015625,
+            657.40625,
+            44,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "color": "#FFF0CDFF",
+          "radius": 0,
+          "rect": [
+            1117.015625,
+            674.40625,
+            16,
+            2
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#FFF0CDFF",
+          "radius": 0,
+          "rect": [
+            1117.015625,
+            678.40625,
+            16,
+            2
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#FFF0CDFF",
+          "radius": 0,
+          "rect": [
+            1117.015625,
+            682.40625,
+            16,
+            2
+          ],
+          "type": "fill"
+        }
+      ],
+      "nodes": [
+        {
+          "enabled": true,
+          "id": "context:enter_encounter",
+          "label": "Enter Battle",
+          "rect": [
+            132.984375,
+            657.40625,
+            237.7109375,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "enabled": true,
+          "id": "option:character",
+          "label": "Character",
+          "rect": [
+            375.4921875,
+            657.40625,
+            237.7109375,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "enabled": true,
+          "id": "option:items",
+          "label": "Items",
+          "rect": [
+            618,
+            657.40625,
+            237.7109375,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "enabled": true,
+          "id": "option:map",
+          "label": "Map",
+          "rect": [
+            860.5078125,
+            657.40625,
+            237.7109375,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "enabled": true,
+          "id": "option:options",
+          "label": "Options",
+          "rect": [
+            1103.015625,
+            657.40625,
+            44,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "description": "The road through Ketlyv begins at the edge of the Goblin horde.",
+          "enabled": true,
+          "expanded": true,
+          "id": "@context",
+          "label": "Route information",
+          "rect": [
+            1119.8125,
+            539.03125,
+            44,
+            44
+          ],
+          "role": "disclosure"
+        }
+      ],
+      "focusOrder": [
+        "context:enter_encounter",
+        "option:character",
+        "option:items",
+        "option:map",
+        "option:options",
+        "@context"
+      ],
+      "nativeInteraction": [
+        {
+          "step": "baseline",
+          "screen": "main",
+          "focus": "",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "tab",
+          "screen": "main",
+          "focus": "context:enter_encounter",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_down",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_up",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "disclosure",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_down",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_up",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "notice-only",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "long-label",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_down",
+          "screen": "main",
+          "focus": "option:map",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_up",
+          "screen": "map",
+          "dispatch_count": 1,
+          "last_command": {
+            "command": {
+              "action": "map",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "map",
+          "screen": "map",
+          "dispatch_count": 1,
+          "last_command": {
+            "command": {
+              "action": "map",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "returned",
+          "screen": "main",
+          "focus": "option:map",
+          "dispatch_count": 1,
+          "last_command": {
+            "command": {
+              "action": "map",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "pointer_down",
+          "screen": "main",
+          "focus": "option:options",
+          "dispatch_count": 1,
+          "last_command": {
+            "command": {
+              "action": "map",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "pointer_up",
+          "screen": "options",
+          "dispatch_count": 2,
+          "last_command": {
+            "command": {
+              "action": "options",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "options",
+          "screen": "options",
+          "dispatch_count": 2,
+          "last_command": {
+            "command": {
+              "action": "options",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "options-returned",
+          "screen": "main",
+          "focus": "option:options",
+          "dispatch_count": 2,
+          "last_command": {
+            "command": {
+              "action": "options",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        }
+      ],
+      "browserSubmissions": [
+        {
+          "kind": "overworld_action",
+          "action": "map"
+        },
+        {
+          "kind": "overworld_action",
+          "action": "back"
+        },
+        {
+          "kind": "overworld_action",
+          "action": "options"
+        },
+        {
+          "kind": "overworld_action",
+          "action": "back"
+        },
+        {
+          "action": "character",
+          "kind": "overworld_action"
+        },
+        {
+          "kind": "overworld_action",
+          "action": "back"
+        }
+      ],
+      "runtimeIdentity": {
+        "pyodide.js": "3141b814715a72e59b51b1b18b9ceae5bf19f7c852417e431bb0a34feadf825c",
+        "pyodide.asm.mjs": "f7cdc8ece80678ceb712f8e65ebe6d3a83203a180c399865f49612a051693635",
+        "pyodide.asm.wasm": "cc36e3cab04fdfc9a63ff13eb52eae2b911bf46c025cc7b281f394bd3de1d5e6",
+        "python_stdlib.zip": "fa1957e5777068fc4f7437f96d860ae2fbe9c19732ba06c84e004ec16dd7dd7a"
+      },
+      "noticeDisclosure": true,
+      "disclosureInitiallyExpanded": true,
+      "disclosureAfterActivation": false,
+      "referenceMaxGeometryError": 11.984375,
+      "insetDelta": 11.984375
+    },
+    {
+      "label": "composition",
+      "sharedIdentity": "318d4b6896bb80a4ba080457b58a34b13ead07664202003c298f22ab691b5ae3",
+      "wasmSha256": "04a2d5530edc8f4ef00d5e83855ba1b24cca352f7896ec93d242d4fd3dacb689",
+      "nativeTraceSha256": "05883f7043e1ac34b215b11c31df042c577efefbb0c4395392180b9903299550",
+      "browserTraceSha256": "5c7ebb95d5696a153aaec93f5d08cde78c6f93aa1f1b22c308d28537114074ef",
+      "drawSha256": "499416dbea73fb2919dd4a43469371baccf371aa11bbd449f3948adbb651d8d1",
+      "draw": [
+        {
+          "color": "#25231ADC",
+          "radius": 0,
+          "rect": [
+            748.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#24221ADC",
+          "radius": 0,
+          "rect": [
+            774.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#232219DC",
+          "radius": 0,
+          "rect": [
+            800.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#222119DC",
+          "radius": 0,
+          "rect": [
+            826.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#212119DC",
+          "radius": 0,
+          "rect": [
+            852.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#202019DC",
+          "radius": 0,
+          "rect": [
+            878.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1F2018DC",
+          "radius": 0,
+          "rect": [
+            904.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1E1F18DC",
+          "radius": 0,
+          "rect": [
+            930.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1E1F18DC",
+          "radius": 0,
+          "rect": [
+            956.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1D1E18DC",
+          "radius": 0,
+          "rect": [
+            982.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1C1E17DC",
+          "radius": 0,
+          "rect": [
+            1008.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1B1D17DC",
+          "radius": 0,
+          "rect": [
+            1034.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1A1D17DC",
+          "radius": 0,
+          "rect": [
+            1060.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#191C17DC",
+          "radius": 0,
+          "rect": [
+            1086.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#181C16DC",
+          "radius": 0,
+          "rect": [
+            1112.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#171B16DC",
+          "radius": 0,
+          "rect": [
+            1138.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 0,
+          "rect": [
+            748.8125,
+            538.03125,
+            416,
+            102.78125
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1131.8125,
+            557.53125,
+            10,
+            1.4
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1132.8125,
+            558.93125,
+            8,
+            1.4
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1133.8125,
+            560.33125,
+            6,
+            1.4
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1134.8125,
+            561.73125,
+            4,
+            1.4
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1135.8125,
+            563.13125,
+            2,
+            1.4
+          ],
+          "type": "fill"
+        },
+        {
+          "atlas": "noto_sans_regular.png",
+          "color": "#FFF0CDFF",
+          "font": "sans",
+          "rect": [
+            761.8125,
+            583.03125,
+            390,
+            45.59375
+          ],
+          "size": 14.363999999999999,
+          "text": "The road through Ketlyv begins at the edge of the Goblin horde.",
+          "type": "text",
+          "weight": 400,
+          "x": 761.8125,
+          "y": 600.0029195
+        },
+        {
+          "color": "#25231ADC",
+          "radius": 0,
+          "rect": [
+            115.203125,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#24221ADC",
+          "radius": 0,
+          "rect": [
+            180.796875,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#232219DC",
+          "radius": 0,
+          "rect": [
+            246.390625,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#222119DC",
+          "radius": 0,
+          "rect": [
+            312,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#212119DC",
+          "radius": 0,
+          "rect": [
+            377.59375,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#202019DC",
+          "radius": 0,
+          "rect": [
+            443.1875,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1F2018DC",
+          "radius": 0,
+          "rect": [
+            508.796875,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1E1F18DC",
+          "radius": 0,
+          "rect": [
+            574.390625,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1E1F18DC",
+          "radius": 0,
+          "rect": [
+            640,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1D1E18DC",
+          "radius": 0,
+          "rect": [
+            705.59375,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1C1E17DC",
+          "radius": 0,
+          "rect": [
+            771.1875,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1B1D17DC",
+          "radius": 0,
+          "rect": [
+            836.796875,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1A1D17DC",
+          "radius": 0,
+          "rect": [
+            902.390625,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#191C17DC",
+          "radius": 0,
+          "rect": [
+            967.984375,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#181C16DC",
+          "radius": 0,
+          "rect": [
+            1033.59375,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#171B16DC",
+          "radius": 0,
+          "rect": [
+            1099.1875,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 0,
+          "rect": [
+            115.203125,
+            649.609375,
+            1049.59375,
+            57.59375
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "color": "#B89660FF",
+          "radius": 0,
+          "rect": [
+            115.203125,
+            649.609375,
+            1049.59375,
+            3
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            121,
+            657.40625,
+            44,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            121,
+            657.40625,
+            44,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "color": "#FFF0CDFF",
+          "radius": 0,
+          "rect": [
+            135,
+            674.40625,
+            16,
+            2
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#FFF0CDFF",
+          "radius": 0,
+          "rect": [
+            135,
+            678.40625,
+            16,
+            2
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#FFF0CDFF",
+          "radius": 0,
+          "rect": [
+            135,
+            682.40625,
+            16,
+            2
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            169.796875,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            169.796875,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "atlas": "gelasio_bold.png",
+          "color": "#FFF0CDFF",
+          "font": "serif",
+          "rect": [
+            176.996875,
+            670.671875,
+            229.303125,
+            17.46875
+          ],
+          "size": 15.2,
+          "text": "Enter Battle",
+          "type": "text",
+          "weight": 700,
+          "x": 176.996875,
+          "y": 683.859375
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            418.296875,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            418.296875,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "atlas": "gelasio_bold.png",
+          "color": "#FFF0CDFF",
+          "font": "serif",
+          "rect": [
+            425.496875,
+            670.671875,
+            229.303125,
+            17.46875
+          ],
+          "size": 15.2,
+          "text": "Character",
+          "type": "text",
+          "weight": 700,
+          "x": 425.496875,
+          "y": 683.859375
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            666.796875,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            666.796875,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "atlas": "gelasio_bold.png",
+          "color": "#FFF0CDFF",
+          "font": "serif",
+          "rect": [
+            673.996875,
+            670.671875,
+            229.303125,
+            17.46875
+          ],
+          "size": 15.2,
+          "text": "Items",
+          "type": "text",
+          "weight": 700,
+          "x": 673.996875,
+          "y": 683.859375
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            915.296875,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            915.296875,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "atlas": "gelasio_bold.png",
+          "color": "#FFF0CDFF",
+          "font": "serif",
+          "rect": [
+            922.496875,
+            670.671875,
+            229.303125,
+            17.46875
+          ],
+          "size": 15.2,
+          "text": "Map",
+          "type": "text",
+          "weight": 700,
+          "x": 922.496875,
+          "y": 683.859375
+        }
+      ],
+      "nodes": [
+        {
+          "enabled": true,
+          "id": "option:options",
+          "label": "Options",
+          "rect": [
+            121,
+            657.40625,
+            44,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "enabled": true,
+          "id": "context:enter_encounter",
+          "label": "Enter Battle",
+          "rect": [
+            169.796875,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "enabled": true,
+          "id": "option:character",
+          "label": "Character",
+          "rect": [
+            418.296875,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "enabled": true,
+          "id": "option:items",
+          "label": "Items",
+          "rect": [
+            666.796875,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "enabled": true,
+          "id": "option:map",
+          "label": "Map",
+          "rect": [
+            915.296875,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "description": "The road through Ketlyv begins at the edge of the Goblin horde.",
+          "enabled": true,
+          "expanded": true,
+          "id": "@context",
+          "label": "Route information",
+          "rect": [
+            1119.8125,
+            539.03125,
+            44,
+            44
+          ],
+          "role": "disclosure"
+        }
+      ],
+      "focusOrder": [
+        "option:options",
+        "context:enter_encounter",
+        "option:character",
+        "option:items",
+        "option:map",
+        "@context"
+      ],
+      "nativeInteraction": [
+        {
+          "step": "baseline",
+          "screen": "main",
+          "focus": "",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "tab",
+          "screen": "main",
+          "focus": "option:options",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_down",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_up",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "disclosure",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_down",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_up",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "notice-only",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "long-label",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_down",
+          "screen": "main",
+          "focus": "option:map",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_up",
+          "screen": "map",
+          "dispatch_count": 1,
+          "last_command": {
+            "command": {
+              "action": "map",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "map",
+          "screen": "map",
+          "dispatch_count": 1,
+          "last_command": {
+            "command": {
+              "action": "map",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "returned",
+          "screen": "main",
+          "focus": "option:map",
+          "dispatch_count": 1,
+          "last_command": {
+            "command": {
+              "action": "map",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "pointer_down",
+          "screen": "main",
+          "focus": "option:options",
+          "dispatch_count": 1,
+          "last_command": {
+            "command": {
+              "action": "map",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "pointer_up",
+          "screen": "options",
+          "dispatch_count": 2,
+          "last_command": {
+            "command": {
+              "action": "options",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "options",
+          "screen": "options",
+          "dispatch_count": 2,
+          "last_command": {
+            "command": {
+              "action": "options",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "options-returned",
+          "screen": "main",
+          "focus": "option:options",
+          "dispatch_count": 2,
+          "last_command": {
+            "command": {
+              "action": "options",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        }
+      ],
+      "browserSubmissions": [
+        {
+          "kind": "overworld_action",
+          "action": "map"
+        },
+        {
+          "kind": "overworld_action",
+          "action": "back"
+        },
+        {
+          "kind": "overworld_action",
+          "action": "options"
+        },
+        {
+          "kind": "overworld_action",
+          "action": "back"
+        },
+        {
+          "action": "character",
+          "kind": "overworld_action"
+        },
+        {
+          "kind": "overworld_action",
+          "action": "back"
+        }
+      ],
+      "runtimeIdentity": {
+        "pyodide.js": "3141b814715a72e59b51b1b18b9ceae5bf19f7c852417e431bb0a34feadf825c",
+        "pyodide.asm.mjs": "f7cdc8ece80678ceb712f8e65ebe6d3a83203a180c399865f49612a051693635",
+        "pyodide.asm.wasm": "cc36e3cab04fdfc9a63ff13eb52eae2b911bf46c025cc7b281f394bd3de1d5e6",
+        "python_stdlib.zip": "fa1957e5777068fc4f7437f96d860ae2fbe9c19732ba06c84e004ec16dd7dd7a"
+      },
+      "noticeDisclosure": true,
+      "disclosureInitiallyExpanded": true,
+      "disclosureAfterActivation": false,
+      "referenceMaxGeometryError": 994
+    },
+    {
+      "label": "visibility",
+      "sharedIdentity": "b258e2580893c00eef508ac1ba8338708d8edac5ebf830c42d8935792dec2586",
+      "wasmSha256": "1e13a8e3d6526050b0f4639ebcb2c882417ed7ae21408a35b759c738802e2423",
+      "nativeTraceSha256": "edff2f954e12815f69dd790fd15ccede6d56ff1059a153f742079a8bf245bb43",
+      "browserTraceSha256": "e01f94d3484087dfb4dafd57b23c8beda1cfe182d55480804ffa693d3339d18c",
+      "drawSha256": "810dc7435bdec56cf6d0beeb571afd960a83b66de0a4d270e7f6270d4fec847d",
+      "draw": [
+        {
+          "color": "#25231ADC",
+          "radius": 0,
+          "rect": [
+            748.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#24221ADC",
+          "radius": 0,
+          "rect": [
+            774.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#232219DC",
+          "radius": 0,
+          "rect": [
+            800.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#222119DC",
+          "radius": 0,
+          "rect": [
+            826.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#212119DC",
+          "radius": 0,
+          "rect": [
+            852.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#202019DC",
+          "radius": 0,
+          "rect": [
+            878.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1F2018DC",
+          "radius": 0,
+          "rect": [
+            904.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1E1F18DC",
+          "radius": 0,
+          "rect": [
+            930.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1E1F18DC",
+          "radius": 0,
+          "rect": [
+            956.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1D1E18DC",
+          "radius": 0,
+          "rect": [
+            982.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1C1E17DC",
+          "radius": 0,
+          "rect": [
+            1008.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1B1D17DC",
+          "radius": 0,
+          "rect": [
+            1034.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1A1D17DC",
+          "radius": 0,
+          "rect": [
+            1060.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#191C17DC",
+          "radius": 0,
+          "rect": [
+            1086.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#181C16DC",
+          "radius": 0,
+          "rect": [
+            1112.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#171B16DC",
+          "radius": 0,
+          "rect": [
+            1138.8125,
+            538.03125,
+            26,
+            102.78125
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 0,
+          "rect": [
+            748.8125,
+            538.03125,
+            416,
+            102.78125
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1131.8125,
+            557.53125,
+            10,
+            1.4
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1132.8125,
+            558.93125,
+            8,
+            1.4
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1133.8125,
+            560.33125,
+            6,
+            1.4
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1134.8125,
+            561.73125,
+            4,
+            1.4
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1135.8125,
+            563.13125,
+            2,
+            1.4
+          ],
+          "type": "fill"
+        },
+        {
+          "atlas": "noto_sans_regular.png",
+          "color": "#FFF0CDFF",
+          "font": "sans",
+          "rect": [
+            761.8125,
+            583.03125,
+            390,
+            45.59375
+          ],
+          "size": 14.363999999999999,
+          "text": "The road through Ketlyv begins at the edge of the Goblin horde.",
+          "type": "text",
+          "weight": 400,
+          "x": 761.8125,
+          "y": 600.0029195
+        },
+        {
+          "color": "#25231ADC",
+          "radius": 0,
+          "rect": [
+            115.203125,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#24221ADC",
+          "radius": 0,
+          "rect": [
+            180.796875,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#232219DC",
+          "radius": 0,
+          "rect": [
+            246.390625,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#222119DC",
+          "radius": 0,
+          "rect": [
+            312,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#212119DC",
+          "radius": 0,
+          "rect": [
+            377.59375,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#202019DC",
+          "radius": 0,
+          "rect": [
+            443.1875,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1F2018DC",
+          "radius": 0,
+          "rect": [
+            508.796875,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1E1F18DC",
+          "radius": 0,
+          "rect": [
+            574.390625,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1E1F18DC",
+          "radius": 0,
+          "rect": [
+            640,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1D1E18DC",
+          "radius": 0,
+          "rect": [
+            705.59375,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1C1E17DC",
+          "radius": 0,
+          "rect": [
+            771.1875,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1B1D17DC",
+          "radius": 0,
+          "rect": [
+            836.796875,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1A1D17DC",
+          "radius": 0,
+          "rect": [
+            902.390625,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#191C17DC",
+          "radius": 0,
+          "rect": [
+            967.984375,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#181C16DC",
+          "radius": 0,
+          "rect": [
+            1033.59375,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#171B16DC",
+          "radius": 0,
+          "rect": [
+            1099.1875,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 0,
+          "rect": [
+            115.203125,
+            649.609375,
+            1049.59375,
+            57.59375
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "color": "#B89660FF",
+          "radius": 0,
+          "rect": [
+            115.203125,
+            649.609375,
+            1049.59375,
+            3
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            121,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            121,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "atlas": "gelasio_bold.png",
+          "color": "#FFF0CDFF",
+          "font": "serif",
+          "rect": [
+            128.2,
+            670.671875,
+            229.303125,
+            17.46875
+          ],
+          "size": 15.2,
+          "text": "Enter Battle",
+          "type": "text",
+          "weight": 700,
+          "x": 128.2,
+          "y": 683.859375
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            369.5,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            369.5,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "atlas": "gelasio_bold.png",
+          "color": "#FFF0CDFF",
+          "font": "serif",
+          "rect": [
+            376.7,
+            670.671875,
+            229.303125,
+            17.46875
+          ],
+          "size": 15.2,
+          "text": "Character",
+          "type": "text",
+          "weight": 700,
+          "x": 376.7,
+          "y": 683.859375
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            618,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            618,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "atlas": "gelasio_bold.png",
+          "color": "#FFF0CDFF",
+          "font": "serif",
+          "rect": [
+            625.2,
+            670.671875,
+            229.303125,
+            17.46875
+          ],
+          "size": 15.2,
+          "text": "Items",
+          "type": "text",
+          "weight": 700,
+          "x": 625.2,
+          "y": 683.859375
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            866.5,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            866.5,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "atlas": "gelasio_bold.png",
+          "color": "#FFF0CDFF",
+          "font": "serif",
+          "rect": [
+            873.7,
+            670.671875,
+            229.303125,
+            17.46875
+          ],
+          "size": 15.2,
+          "text": "Map",
+          "type": "text",
+          "weight": 700,
+          "x": 873.7,
+          "y": 683.859375
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            1115,
+            657.40625,
+            44,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            1115,
+            657.40625,
+            44,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "color": "#FFF0CDFF",
+          "radius": 0,
+          "rect": [
+            1129,
+            674.40625,
+            16,
+            2
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#FFF0CDFF",
+          "radius": 0,
+          "rect": [
+            1129,
+            678.40625,
+            16,
+            2
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#FFF0CDFF",
+          "radius": 0,
+          "rect": [
+            1129,
+            682.40625,
+            16,
+            2
+          ],
+          "type": "fill"
+        }
+      ],
+      "nodes": [
+        {
+          "enabled": true,
+          "id": "context:enter_encounter",
+          "label": "Enter Battle",
+          "rect": [
+            121,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "enabled": true,
+          "id": "option:character",
+          "label": "Character",
+          "rect": [
+            369.5,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "enabled": true,
+          "id": "option:items",
+          "label": "Items",
+          "rect": [
+            618,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "enabled": true,
+          "id": "option:map",
+          "label": "Map",
+          "rect": [
+            866.5,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "enabled": true,
+          "id": "option:options",
+          "label": "Options",
+          "rect": [
+            1115,
+            657.40625,
+            44,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "description": "The road through Ketlyv begins at the edge of the Goblin horde.",
+          "enabled": true,
+          "expanded": true,
+          "id": "@context",
+          "label": "Route information",
+          "rect": [
+            1119.8125,
+            539.03125,
+            44,
+            44
+          ],
+          "role": "disclosure"
+        }
+      ],
+      "focusOrder": [
+        "context:enter_encounter",
+        "option:character",
+        "option:items",
+        "option:map",
+        "option:options",
+        "@context"
+      ],
+      "nativeInteraction": [
+        {
+          "step": "baseline",
+          "screen": "main",
+          "focus": "",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "tab",
+          "screen": "main",
+          "focus": "context:enter_encounter",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_down",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_up",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "disclosure",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_down",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_up",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "notice-only",
+          "screen": "main",
+          "focus": "context:enter_encounter",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "long-label",
+          "screen": "main",
+          "focus": "context:enter_encounter",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_down",
+          "screen": "main",
+          "focus": "option:map",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_up",
+          "screen": "map",
+          "dispatch_count": 1,
+          "last_command": {
+            "command": {
+              "action": "map",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "map",
+          "screen": "map",
+          "dispatch_count": 1,
+          "last_command": {
+            "command": {
+              "action": "map",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "returned",
+          "screen": "main",
+          "focus": "option:map",
+          "dispatch_count": 1,
+          "last_command": {
+            "command": {
+              "action": "map",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "pointer_down",
+          "screen": "main",
+          "focus": "option:options",
+          "dispatch_count": 1,
+          "last_command": {
+            "command": {
+              "action": "map",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "pointer_up",
+          "screen": "options",
+          "dispatch_count": 2,
+          "last_command": {
+            "command": {
+              "action": "options",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "options",
+          "screen": "options",
+          "dispatch_count": 2,
+          "last_command": {
+            "command": {
+              "action": "options",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "options-returned",
+          "screen": "main",
+          "focus": "option:options",
+          "dispatch_count": 2,
+          "last_command": {
+            "command": {
+              "action": "options",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        }
+      ],
+      "browserSubmissions": [
+        {
+          "kind": "overworld_action",
+          "action": "map"
+        },
+        {
+          "kind": "overworld_action",
+          "action": "back"
+        },
+        {
+          "kind": "overworld_action",
+          "action": "options"
+        },
+        {
+          "kind": "overworld_action",
+          "action": "back"
+        },
+        {
+          "action": "character",
+          "kind": "overworld_action"
+        },
+        {
+          "kind": "overworld_action",
+          "action": "back"
+        }
+      ],
+      "runtimeIdentity": {
+        "pyodide.js": "3141b814715a72e59b51b1b18b9ceae5bf19f7c852417e431bb0a34feadf825c",
+        "pyodide.asm.mjs": "f7cdc8ece80678ceb712f8e65ebe6d3a83203a180c399865f49612a051693635",
+        "pyodide.asm.wasm": "cc36e3cab04fdfc9a63ff13eb52eae2b911bf46c025cc7b281f394bd3de1d5e6",
+        "python_stdlib.zip": "fa1957e5777068fc4f7437f96d860ae2fbe9c19732ba06c84e004ec16dd7dd7a"
+      },
+      "noticeDisclosure": false,
+      "disclosureInitiallyExpanded": true,
+      "disclosureAfterActivation": false,
+      "referenceMaxGeometryError": 0
+    },
+    {
+      "label": "disclosure",
+      "sharedIdentity": "b44ea16c8ffcd484ce46122e12b544b72598c8999deaff431dcb85d4e1d250f8",
+      "wasmSha256": "bbf98337163625935f0664ae0c12729d306aa85f99e9881f1fa90f3176be5652",
+      "nativeTraceSha256": "08033702abfa364bac1f5177c32dae65ced39683ee6e0aa890b39a0476c63136",
+      "browserTraceSha256": "18ac1a235d413e0a41129c0f63c38d77974542771864c7b8f10f10605f20dc47",
+      "drawSha256": "f0559cdc346b398cecece9ec43ae361eb349a52434aa5062967a2362f5c1672d",
+      "draw": [
+        {
+          "color": "#25231ADC",
+          "radius": 0,
+          "rect": [
+            1118.8125,
+            594.8125,
+            2.875,
+            46
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#24221ADC",
+          "radius": 0,
+          "rect": [
+            1121.6875,
+            594.8125,
+            2.875,
+            46
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#232219DC",
+          "radius": 0,
+          "rect": [
+            1124.5625,
+            594.8125,
+            2.875,
+            46
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#222119DC",
+          "radius": 0,
+          "rect": [
+            1127.4375,
+            594.8125,
+            2.875,
+            46
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#212119DC",
+          "radius": 0,
+          "rect": [
+            1130.3125,
+            594.8125,
+            2.875,
+            46
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#202019DC",
+          "radius": 0,
+          "rect": [
+            1133.1875,
+            594.8125,
+            2.875,
+            46
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1F2018DC",
+          "radius": 0,
+          "rect": [
+            1136.0625,
+            594.8125,
+            2.875,
+            46
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1E1F18DC",
+          "radius": 0,
+          "rect": [
+            1138.9375,
+            594.8125,
+            2.875,
+            46
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1E1F18DC",
+          "radius": 0,
+          "rect": [
+            1141.8125,
+            594.8125,
+            2.875,
+            46
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1D1E18DC",
+          "radius": 0,
+          "rect": [
+            1144.6875,
+            594.8125,
+            2.875,
+            46
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1C1E17DC",
+          "radius": 0,
+          "rect": [
+            1147.5625,
+            594.8125,
+            2.875,
+            46
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1B1D17DC",
+          "radius": 0,
+          "rect": [
+            1150.4375,
+            594.8125,
+            2.875,
+            46
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1A1D17DC",
+          "radius": 0,
+          "rect": [
+            1153.3125,
+            594.8125,
+            2.875,
+            46
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#191C17DC",
+          "radius": 0,
+          "rect": [
+            1156.1875,
+            594.8125,
+            2.875,
+            46
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#181C16DC",
+          "radius": 0,
+          "rect": [
+            1159.0625,
+            594.8125,
+            2.875,
+            46
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#171B16DC",
+          "radius": 0,
+          "rect": [
+            1161.9375,
+            594.8125,
+            2.875,
+            46
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 0,
+          "rect": [
+            1118.8125,
+            594.8125,
+            46,
+            46
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1131.8125,
+            612.8125,
+            1.4,
+            10
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1133.2125,
+            613.8125,
+            1.4,
+            8
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1134.6125,
+            614.8125,
+            1.4,
+            6
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1136.0125,
+            615.8125,
+            1.4,
+            4
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#DBB97BFF",
+          "radius": 0,
+          "rect": [
+            1137.4125,
+            616.8125,
+            1.4,
+            2
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#25231ADC",
+          "radius": 0,
+          "rect": [
+            115.203125,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#24221ADC",
+          "radius": 0,
+          "rect": [
+            180.796875,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#232219DC",
+          "radius": 0,
+          "rect": [
+            246.390625,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#222119DC",
+          "radius": 0,
+          "rect": [
+            312,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#212119DC",
+          "radius": 0,
+          "rect": [
+            377.59375,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#202019DC",
+          "radius": 0,
+          "rect": [
+            443.1875,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1F2018DC",
+          "radius": 0,
+          "rect": [
+            508.796875,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1E1F18DC",
+          "radius": 0,
+          "rect": [
+            574.390625,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1E1F18DC",
+          "radius": 0,
+          "rect": [
+            640,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1D1E18DC",
+          "radius": 0,
+          "rect": [
+            705.59375,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1C1E17DC",
+          "radius": 0,
+          "rect": [
+            771.1875,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1B1D17DC",
+          "radius": 0,
+          "rect": [
+            836.796875,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#1A1D17DC",
+          "radius": 0,
+          "rect": [
+            902.390625,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#191C17DC",
+          "radius": 0,
+          "rect": [
+            967.984375,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#181C16DC",
+          "radius": 0,
+          "rect": [
+            1033.59375,
+            649.609375,
+            65.59375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#171B16DC",
+          "radius": 0,
+          "rect": [
+            1099.1875,
+            649.609375,
+            65.609375,
+            57.59375
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 0,
+          "rect": [
+            115.203125,
+            649.609375,
+            1049.59375,
+            57.59375
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "color": "#B89660FF",
+          "radius": 0,
+          "rect": [
+            115.203125,
+            649.609375,
+            1049.59375,
+            3
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            121,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            121,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "atlas": "gelasio_bold.png",
+          "color": "#FFF0CDFF",
+          "font": "serif",
+          "rect": [
+            128.2,
+            670.671875,
+            229.303125,
+            17.46875
+          ],
+          "size": 15.2,
+          "text": "Enter Battle",
+          "type": "text",
+          "weight": 700,
+          "x": 128.2,
+          "y": 683.859375
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            369.5,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            369.5,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "atlas": "gelasio_bold.png",
+          "color": "#FFF0CDFF",
+          "font": "serif",
+          "rect": [
+            376.7,
+            670.671875,
+            229.303125,
+            17.46875
+          ],
+          "size": 15.2,
+          "text": "Character",
+          "type": "text",
+          "weight": 700,
+          "x": 376.7,
+          "y": 683.859375
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            618,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            618,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "atlas": "gelasio_bold.png",
+          "color": "#FFF0CDFF",
+          "font": "serif",
+          "rect": [
+            625.2,
+            670.671875,
+            229.303125,
+            17.46875
+          ],
+          "size": 15.2,
+          "text": "Items",
+          "type": "text",
+          "weight": 700,
+          "x": 625.2,
+          "y": 683.859375
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            866.5,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            866.5,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "atlas": "gelasio_bold.png",
+          "color": "#FFF0CDFF",
+          "font": "serif",
+          "rect": [
+            873.7,
+            670.671875,
+            229.303125,
+            17.46875
+          ],
+          "size": 15.2,
+          "text": "Map",
+          "type": "text",
+          "weight": 700,
+          "x": 873.7,
+          "y": 683.859375
+        },
+        {
+          "color": "#353027FF",
+          "radius": 3.84,
+          "rect": [
+            1115,
+            657.40625,
+            44,
+            44
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#746247FF",
+          "radius": 3.84,
+          "rect": [
+            1115,
+            657.40625,
+            44,
+            44
+          ],
+          "type": "stroke",
+          "width": 1
+        },
+        {
+          "color": "#FFF0CDFF",
+          "radius": 0,
+          "rect": [
+            1129,
+            674.40625,
+            16,
+            2
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#FFF0CDFF",
+          "radius": 0,
+          "rect": [
+            1129,
+            678.40625,
+            16,
+            2
+          ],
+          "type": "fill"
+        },
+        {
+          "color": "#FFF0CDFF",
+          "radius": 0,
+          "rect": [
+            1129,
+            682.40625,
+            16,
+            2
+          ],
+          "type": "fill"
+        }
+      ],
+      "nodes": [
+        {
+          "enabled": true,
+          "id": "context:enter_encounter",
+          "label": "Enter Battle",
+          "rect": [
+            121,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "enabled": true,
+          "id": "option:character",
+          "label": "Character",
+          "rect": [
+            369.5,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "enabled": true,
+          "id": "option:items",
+          "label": "Items",
+          "rect": [
+            618,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "enabled": true,
+          "id": "option:map",
+          "label": "Map",
+          "rect": [
+            866.5,
+            657.40625,
+            243.703125,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "enabled": true,
+          "id": "option:options",
+          "label": "Options",
+          "rect": [
+            1115,
+            657.40625,
+            44,
+            44
+          ],
+          "role": "button"
+        },
+        {
+          "enabled": true,
+          "expanded": false,
+          "id": "@context",
+          "label": "Route information",
+          "rect": [
+            1119.8125,
+            595.8125,
+            44,
+            44
+          ],
+          "role": "disclosure"
+        }
+      ],
+      "focusOrder": [
+        "context:enter_encounter",
+        "option:character",
+        "option:items",
+        "option:map",
+        "option:options",
+        "@context"
+      ],
+      "nativeInteraction": [
+        {
+          "step": "baseline",
+          "screen": "main",
+          "focus": "",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "tab",
+          "screen": "main",
+          "focus": "context:enter_encounter",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_down",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_up",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "disclosure",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_down",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_up",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "notice-only",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "long-label",
+          "screen": "main",
+          "focus": "@context",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_down",
+          "screen": "main",
+          "focus": "option:map",
+          "dispatch_count": 0,
+          "last_command": null
+        },
+        {
+          "step": "pointer_up",
+          "screen": "map",
+          "dispatch_count": 1,
+          "last_command": {
+            "command": {
+              "action": "map",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "map",
+          "screen": "map",
+          "dispatch_count": 1,
+          "last_command": {
+            "command": {
+              "action": "map",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "returned",
+          "screen": "main",
+          "focus": "option:map",
+          "dispatch_count": 1,
+          "last_command": {
+            "command": {
+              "action": "map",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "pointer_down",
+          "screen": "main",
+          "focus": "option:options",
+          "dispatch_count": 1,
+          "last_command": {
+            "command": {
+              "action": "map",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "pointer_up",
+          "screen": "options",
+          "dispatch_count": 2,
+          "last_command": {
+            "command": {
+              "action": "options",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "options",
+          "screen": "options",
+          "dispatch_count": 2,
+          "last_command": {
+            "command": {
+              "action": "options",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        },
+        {
+          "step": "options-returned",
+          "screen": "main",
+          "focus": "option:options",
+          "dispatch_count": 2,
+          "last_command": {
+            "command": {
+              "action": "options",
+              "kind": "overworld_action"
+            },
+            "op": "command"
+          }
+        }
+      ],
+      "browserSubmissions": [
+        {
+          "kind": "overworld_action",
+          "action": "map"
+        },
+        {
+          "kind": "overworld_action",
+          "action": "back"
+        },
+        {
+          "kind": "overworld_action",
+          "action": "options"
+        },
+        {
+          "kind": "overworld_action",
+          "action": "back"
+        },
+        {
+          "action": "character",
+          "kind": "overworld_action"
+        },
+        {
+          "kind": "overworld_action",
+          "action": "back"
+        }
+      ],
+      "runtimeIdentity": {
+        "pyodide.js": "3141b814715a72e59b51b1b18b9ceae5bf19f7c852417e431bb0a34feadf825c",
+        "pyodide.asm.mjs": "f7cdc8ece80678ceb712f8e65ebe6d3a83203a180c399865f49612a051693635",
+        "pyodide.asm.wasm": "cc36e3cab04fdfc9a63ff13eb52eae2b911bf46c025cc7b281f394bd3de1d5e6",
+        "python_stdlib.zip": "fa1957e5777068fc4f7437f96d860ae2fbe9c19732ba06c84e004ec16dd7dd7a"
+      },
+      "noticeDisclosure": true,
+      "disclosureInitiallyExpanded": false,
+      "disclosureAfterActivation": true,
+      "referenceMaxGeometryError": 0
+    }
+  ]
+}

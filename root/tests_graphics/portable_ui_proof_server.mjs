@@ -1,0 +1,67 @@
+import {createHash} from "node:crypto";
+import {createReadStream} from "node:fs";
+import {readFile, stat} from "node:fs/promises";
+import {createServer} from "node:http";
+import path from "node:path";
+
+const types = {".html":"text/html", ".js":"text/javascript", ".mjs":"text/javascript",
+  ".css":"text/css", ".json":"application/json", ".wasm":"application/wasm",
+  ".png":"image/png", ".webp":"image/webp", ".m4a":"audio/mp4", ".zip":"application/zip",
+  ".py":"text/plain"};
+const digest = bytes => createHash("sha256").update(bytes).digest("hex");
+const pinned = {
+  "pyodide.js":"3141b814715a72e59b51b1b18b9ceae5bf19f7c852417e431bb0a34feadf825c",
+  "pyodide.asm.mjs":"f7cdc8ece80678ceb712f8e65ebe6d3a83203a180c399865f49612a051693635",
+  "pyodide.asm.wasm":"cc36e3cab04fdfc9a63ff13eb52eae2b911bf46c025cc7b281f394bd3de1d5e6",
+  "python_stdlib.zip":"fa1957e5777068fc4f7437f96d860ae2fbe9c19732ba06c84e004ec16dd7dd7a",
+};
+
+export async function startProofServer(directory) {
+  const root = path.resolve(directory);
+  const pkg = JSON.parse(await readFile(path.join(root, "package/package.json"), "utf8"));
+  if (pkg.version !== "314.0.7") throw Error("Proof requires the pinned Pyodide 314.0.7 package");
+  const runtimeIdentity = {};
+  for (const name of Object.keys(pinned)) {
+    runtimeIdentity[name] = digest(await readFile(path.join(root, "package", name)));
+    if (runtimeIdentity[name] !== pinned[name]) throw Error(`Unexpected pinned Pyodide resource: ${name}`);
+  }
+  const html = await readFile(path.join(root, "index.html"), "utf8");
+  const runtime = await readFile(path.join(root, "js/pyd4_runtime.js"), "utf8");
+  const cdn = "https://cdn.jsdelivr.net/pyodide/v314.0.7/full/";
+  const index = "https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/";
+  if (!html.includes(cdn) || !runtime.includes(index)) throw Error("Unexpected Pyodide URLs");
+  const hook = `
+;(() => {
+  const factory = window.DDPythonRuntimeFactory;
+  window.__portableUiSubmissions = [];
+  window.DDPythonRuntimeFactory = () => {
+    const runtime = factory();
+    const submit = runtime.submit.bind(runtime);
+    runtime.submit = (payload, ...args) => {
+      window.__portableUiSubmissions.push(structuredClone(payload));
+      return submit(payload, ...args);
+    };
+    return runtime;
+  };
+})();`;
+  const server = createServer(async (request, response) => {
+    try {
+      const pathname = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
+      const relative = pathname === "/" ? "index.html" : pathname.slice(1);
+      const filename = path.resolve(root, relative);
+      if (!filename.startsWith(root + path.sep)) throw Error("Invalid path");
+      const type = types[path.extname(filename)] || "application/octet-stream";
+      response.setHeader("Content-Type", type);
+      response.setHeader("Cache-Control", "no-store");
+      if (relative === "index.html") return response.end(html.replace(cdn, "/package/"));
+      if (relative === "js/pyd4_runtime.js") return response.end(runtime.replace(index, "/package/") + hook);
+      if (!(await stat(filename)).isFile()) throw Error("Not a file");
+      createReadStream(filename).on("error", () => response.destroy()).pipe(response);
+    } catch {
+      response.writeHead(404).end();
+    }
+  });
+  await new Promise((resolve, reject) => server.once("error", reject).listen(0, "127.0.0.1", resolve));
+  return {url:`http://127.0.0.1:${server.address().port}/?portable_ui=1`, runtimeIdentity,
+    close:() => new Promise(resolve => server.close(resolve))};
+}

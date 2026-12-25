@@ -1,0 +1,343 @@
+#include "../dd_ui.h"
+#include "../font_layout.hpp"
+#include "json.hpp"
+
+#include <cmath>
+#include <cstdlib>
+#include <iostream>
+#include <string>
+
+using Json = nlohmann::json;
+
+#define CHECK(condition) do { \
+    if (!(condition)) { \
+        std::cerr << __FILE__ << ":" << __LINE__ << ": " #condition "\n"; \
+        std::exit(1); \
+    } \
+} while (false)
+
+static Json snapshot(double width = 1280, double height = 720) {
+    Json commands = Json::array();
+    for (const auto& item : {
+            std::pair<const char*, const char*>{"options", "Options"},
+            {"enter", "Enter Battle"}, {"character", "Character"},
+            {"items", "Items"}, {"map", "Map"}}) {
+        commands.push_back({{"id", item.first}, {"label", item.second},
+            {"enabled", true}, {"reason", ""},
+            {"kind", std::string(item.first) == "options" ? "options" : "action"},
+            {"command", {{"kind", "overworld_action"}, {"action", item.first}}}});
+    }
+    return {{"screen", "overworld"}, {"width", width}, {"height", height},
+        {"scale", 1}, {"insets", {0, 0, 0, 0}}, {"context_key", "route-1"},
+        {"text", "The road through Ketlyv begins beyond the old gate and follows the river."},
+        {"notice", ""}, {"commands", commands}};
+}
+
+static void update(DD_UI* ui, const Json& value) {
+    CHECK(dd_ui_update(ui, value.dump().c_str()) == 1);
+}
+
+static Json frame(DD_UI* ui) {
+    return Json::parse(dd_ui_frame(ui));
+}
+
+static int event(DD_UI* ui, const Json& value) {
+    return dd_ui_event(ui, value.dump().c_str());
+}
+
+static const Json& node(const Json& frame, const std::string& id) {
+    for (const auto& item : frame.at("nodes"))
+        if (item.at("id") == id) return item;
+    std::cerr << "Missing node: " << id << "\n";
+    std::exit(1);
+}
+
+static const Json& binding(const Json& frame, const std::string& id) {
+    for (const auto& item : frame.at("bindings"))
+        if (item.at("id") == id) return item;
+    std::cerr << "Missing binding: " << id << "\n";
+    std::exit(1);
+}
+
+static bool near(double a, double b) { return std::abs(a - b) < 0.04; }
+
+static void check_rect(const Json& rect, double x, double y, double w, double h) {
+    CHECK(rect.size() == 4);
+    CHECK(near(rect[0].get<double>(), x));
+    CHECK(near(rect[1].get<double>(), y));
+    CHECK(near(rect[2].get<double>(), w));
+    CHECK(near(rect[3].get<double>(), h));
+}
+
+static Json pointer(const char* type, const Json& rect) {
+    return {{"type", type}, {"x", rect[0].get<double>() + rect[2].get<double>() / 2},
+        {"y", rect[1].get<double>() + rect[3].get<double>() / 2}};
+}
+
+static void check_reference_copy() {
+    DD_UI* ui = dd_ui_create();
+    CHECK(ui);
+    const std::string prefix = "The road through Ketlyv begins at the edge of the";
+    for (const int width : {1280, 800}) {
+        Json input = snapshot(width, width == 1280 ? 720 : 450);
+        input["text"] = prefix + " Goblin horde.";
+        update(ui, input);
+        const Json f = frame(ui);
+        bool found = false;
+        for (const auto& op : f.at("draw")) {
+            if (op.at("type") != "text" || op.at("font") != "sans") continue;
+            found = true;
+            const float size = op.at("size").get<float>();
+            const float available = op.at("rect")[2].get<float>();
+            const dd::ui::font::TextStyle style{size, size * 1.5f, available};
+            const auto& face = dd_ui_core::font_face(dd_ui_core::Face::Sans, 400);
+            CHECK(dd::ui::font::measure_text(face, prefix, style).lines == 1);
+            CHECK(dd::ui::font::measure_text(face, prefix + " Goblin", style).lines ==
+                  (width == 1280 ? 1 : 2));
+            CHECK(dd::ui::font::measure_text(face, prefix + " Goblin horde.", style).lines == 2);
+        }
+        CHECK(found);
+    }
+    dd_ui_destroy(ui);
+}
+
+static void check_raw_view() {
+    DD_UI* raw_ui = dd_ui_create();
+    DD_UI* proof_ui = dd_ui_create();
+    CHECK(raw_ui && proof_ui);
+    const Json viewport = {{"screen", "overworld"}, {"width", 1280}, {"height", 720},
+                           {"scale", 1}, {"insets", {0, 0, 0, 0}}};
+    const Json context = {{"action", "enter_encounter"}, {"label", "Enter encounter"},
+                          {"enabled", true}};
+    const Json map = {{"action", "map"}, {"label", "Map"}, {"enabled", true}};
+    const Json options = {{"action", "options"}, {"label", "Options"}, {"enabled", false},
+                          {"disabled_reason", "Unavailable"}};
+    Json raw = viewport;
+    raw["view"] = {{"screen", "main"}, {"route_node_id", "route-1"},
+        {"adventure_text", "A route description."}, {"notice", "A notice."},
+        {"contextual_route_option", context}, {"options", Json::array({map, options})}};
+    Json proof = viewport;
+    proof["context_key"] = Json::array({"route-1", "A route description.", "A notice."}).dump();
+    proof["text"] = "A route description.";
+    proof["notice"] = "A notice.";
+    proof["commands"] = Json::array({
+        {{"id", "context:enter_encounter"}, {"label", "Enter Battle"}, {"enabled", true},
+         {"reason", ""}, {"kind", "action"},
+         {"command", {{"kind", "overworld_action"}, {"action", "enter_encounter"}}}},
+        {{"id", "option:map"}, {"label", "Map"}, {"enabled", true}, {"reason", ""},
+         {"kind", "action"}, {"command", {{"kind", "overworld_action"}, {"action", "map"}}}},
+        {{"id", "option:options"}, {"label", "Options"}, {"enabled", false},
+         {"reason", "Unavailable"}, {"kind", "options"},
+         {"command", {{"kind", "overworld_action"}, {"action", "options"}}}}
+    });
+    update(raw_ui, raw);
+    update(proof_ui, proof);
+    const Json first = frame(raw_ui);
+    CHECK(first == frame(proof_ui));
+    CHECK(binding(first, "context:enter_encounter").at("label") == "Enter Battle");
+    CHECK(binding(first, "option:map").at("command").at("action") == "map");
+    CHECK(binding(first, "option:options").at("enabled") == false);
+    CHECK(binding(first, "option:options").at("reason") == "Unavailable");
+    CHECK(event(raw_ui, {{"type", "activate"}, {"id", "option:map"}}) == 1);
+    CHECK(frame(raw_ui).at("command") == "option:map");
+
+    // Unrelated Python fields do not alter the UI snapshot or its focus.
+    raw["view"]["inventory"] = {{"unrelated", 12}};
+    update(raw_ui, raw);
+    CHECK(frame(raw_ui).at("focus") == "option:map");
+    const Json map_rect = node(frame(raw_ui), "option:map").at("rect");
+    event(raw_ui, pointer("pointer_down", map_rect));
+    raw["view"]["options"][0]["enabled"] = false;
+    update(raw_ui, raw);
+    CHECK(event(raw_ui, pointer("pointer_up", map_rect)) == 0);
+
+    // Rest keeps the disabled game offer and adds the local settings binding.
+    raw["view"]["screen"] = "rest";
+    update(raw_ui, raw);
+    Json rest = frame(raw_ui);
+    CHECK(binding(rest, "option:options").at("enabled") == false);
+    CHECK(binding(rest, "local:options").at("kind") == "options");
+    CHECK(binding(rest, "local:options").at("command").is_null());
+    CHECK(event(raw_ui, {{"type", "activate"}, {"id", "local:options"}}) == 1);
+    CHECK(frame(raw_ui).at("command") == "local:options");
+    raw["view"]["options"][1]["enabled"] = true;
+    update(raw_ui, raw);
+    rest = frame(raw_ui);
+    CHECK(rest.at("bindings").size() == 3);
+    CHECK(binding(rest, "option:options").at("enabled") == true);
+
+    // Normalized proof payloads remain opaque, including non-game values.
+    proof["commands"][1]["command"] = {{"proof", {1, 2, 3}}};
+    update(proof_ui, proof);
+    CHECK(binding(frame(proof_ui), "option:map").at("command") == proof["commands"][1]["command"]);
+    raw["view"]["options"].push_back(map);
+    CHECK(dd_ui_update(raw_ui, raw.dump().c_str()) == 0);
+    CHECK(frame(raw_ui).at("active") == false && frame(raw_ui).at("bindings").empty());
+    raw["view"]["options"] = Json::object();
+    CHECK(dd_ui_update(raw_ui, raw.dump().c_str()) == 0);
+    dd_ui_destroy(raw_ui);
+    dd_ui_destroy(proof_ui);
+}
+
+int main() {
+    check_reference_copy();
+    check_raw_view();
+    DD_UI* ui = dd_ui_create();
+    CHECK(ui);
+    CHECK(frame(ui).at("active") == false);
+    CHECK(dd_ui_frame(nullptr) == nullptr);
+    dd_ui_destroy(nullptr);
+
+    Json input = snapshot();
+    update(ui, input);
+    Json f = frame(ui);
+    CHECK(f.at("abi") == 1 && f.at("active") == true);
+    CHECK(f.at("focus") == "");
+    CHECK(f.at("nodes").size() == 6);
+    CHECK(f.at("nodes")[0].at("id") == "enter");
+    CHECK(f.at("nodes")[4].at("id") == "options");
+    CHECK(f.at("nodes")[5].at("id") == "@context");
+    check_rect(node(f, "enter").at("rect"), 121, 657.40625, 243.703125, 44);
+    check_rect(node(f, "options").at("rect"), 1115, 657.40625, 44, 44);
+    bool serif = false, sans = false, panel = false;
+    for (const auto& op : f.at("draw")) {
+        if (op.at("type") == "text") {
+            CHECK(op.contains("atlas") && op.contains("glyphs"));
+            if (op.at("font") == "serif") serif = true;
+            if (op.at("font") == "sans") sans = true;
+            for (const auto& glyph : op.at("glyphs")) {
+                CHECK(glyph.at("src").size() == 4);
+                CHECK(glyph.at("rect").size() == 4);
+            }
+        }
+        if (op.at("type") == "stroke" && op.at("rect").size() == 4 &&
+            near(op.at("rect")[2].get<double>(), 416)) {
+            check_rect(op.at("rect"), 748.8125, 538.03125, 416, 102.78125);
+            panel = true;
+        }
+    }
+    CHECK(serif && sans && panel);
+    CHECK(f.at("missing_glyphs") == 0);
+
+    // Density must not change logical geometry.
+    const Json original_nodes = f.at("nodes");
+    input["scale"] = 2;
+    update(ui, input);
+    CHECK(frame(ui).at("nodes") == original_nodes);
+    input = snapshot(800, 450);
+    update(ui, input);
+    f = frame(ui);
+    check_rect(node(f, "enter").at("rect"), 13.796875, 392.203125, 177.296875, 44);
+
+    // Restore the reference size with safe areas, then exercise disabled focus.
+    input = snapshot();
+    input["insets"] = {150, 20, 0, 30};
+    input["commands"][2]["enabled"] = false;
+    input["commands"][2]["reason"] = "Unavailable";
+    update(ui, input);
+    f = frame(ui);
+    CHECK(node(f, "character").at("enabled") == false);
+    CHECK(node(f, "character").at("description") == "Unavailable");
+    CHECK(node(f, "enter").at("rect")[0].get<double>() >= 150);
+    CHECK(event(ui, {{"type", "next"}}) == 0);
+    CHECK(frame(ui).at("focus") == "enter");
+    event(ui, {{"type", "next"}});
+    CHECK(frame(ui).at("focus") == "items");
+    event(ui, {{"type", "previous"}});
+    CHECK(frame(ui).at("focus") == "enter");
+    event(ui, {{"type", "previous"}});
+    CHECK(frame(ui).at("focus") == "@context");
+    event(ui, {{"type", "down"}});
+    CHECK(frame(ui).at("focus") != "@context");
+
+    // A press must end on the same enabled target, and can emit only once.
+    f = frame(ui);
+    Json map = node(f, "map").at("rect");
+    Json disabled = node(f, "character").at("rect");
+    CHECK(event(ui, pointer("pointer_down", disabled)) == 0);
+    CHECK(event(ui, pointer("pointer_up", disabled)) == 0);
+    CHECK(event(ui, pointer("pointer_down", map)) == 0);
+    CHECK(event(ui, pointer("pointer_up", disabled)) == 0);
+    CHECK(event(ui, pointer("pointer_down", map)) == 0);
+    CHECK(event(ui, pointer("pointer_up", map)) == 1);
+    CHECK(frame(ui).at("command") == "map");
+    CHECK(event(ui, {{"type", "activate"}, {"id", "map"}}) == 0);
+    CHECK(event(ui, pointer("pointer_up", map)) == 0);
+    CHECK(event(ui, {{"type", "activate"}}) == 0);
+
+    // Leaving and returning preserves the focused command by ID.
+    update(ui, {{"screen", "map"}});
+    CHECK(frame(ui).at("active") == false);
+    update(ui, input);
+    CHECK(frame(ui).at("focus") == "map");
+    CHECK(event(ui, {{"type", "activate"}}) == 1);
+    CHECK(frame(ui).at("command") == "map");
+
+    // Disclosure is local to content identity, not reset by a repeated snapshot.
+    update(ui, input);
+    event(ui, {{"type", "activate"}, {"id", "@context"}});
+    CHECK(node(frame(ui), "@context").at("expanded") == false);
+    update(ui, input);
+    CHECK(node(frame(ui), "@context").at("expanded") == false);
+    const Json disclosure = node(frame(ui), "@context").at("rect");
+    CHECK(event(ui, pointer("pointer_down", disclosure)) == 0);
+    CHECK(event(ui, pointer("pointer_up", disclosure)) == 0);
+    CHECK(node(frame(ui), "@context").at("expanded") == true);
+    CHECK(event(ui, {{"type", "activate"}, {"id", "@context"}}) == 0);
+    CHECK(node(frame(ui), "@context").at("expanded") == true);
+    input["context_key"] = "route-2";
+    update(ui, input);
+    CHECK(node(frame(ui), "@context").at("expanded") == true);
+    CHECK(event(ui, {{"type", "activate"}, {"id", "map"}, {"context_key", "route-1"}}) == 0);
+    f = frame(ui);
+    map = node(f, "map").at("rect");
+    event(ui, pointer("pointer_down", map));
+    input["context_key"] = "route-3";
+    update(ui, input);
+    CHECK(event(ui, pointer("pointer_up", map)) == 0);
+
+    // Empty context has no hit target; a notice alone remains visible.
+    input["text"] = "  ";
+    input["notice"] = "";
+    update(ui, input);
+    CHECK(frame(ui).at("nodes").size() == 5);
+    CHECK(event(ui, {{"type", "activate"}, {"id", "@context"}}) == 0);
+    input["notice"] = "Notice only";
+    update(ui, input);
+    CHECK(node(frame(ui), "@context").at("expanded") == true);
+
+    // Long copy scrolls by dragging without issuing a command.
+    input["text"] = "";
+    for (int i = 0; i < 100; ++i)
+        input["text"] = input["text"].get<std::string>() + "A long route description. ";
+    update(ui, input);
+    f = frame(ui);
+    event(ui, {{"type", "focus"}, {"id", "@context"}});
+    const Json focused_copy = frame(ui);
+    event(ui, {{"type", "down"}});
+    CHECK(frame(ui).at("focus") == "@context");
+    CHECK(frame(ui).at("draw") != focused_copy.at("draw"));
+    event(ui, {{"type", "up"}});
+    f = frame(ui);
+    const double copy_y = node(f, "@context").at("rect")[1].get<double>() + 48;
+    const Json down = {{"type", "pointer_down"}, {"x", 800}, {"y", copy_y}};
+    const Json move = {{"type", "pointer_move"}, {"x", 800}, {"y", copy_y - 40}};
+    CHECK(event(ui, down) == 0);
+    CHECK(event(ui, move) == 0);
+    CHECK(frame(ui).at("draw") != f.at("draw"));
+    CHECK(event(ui, {{"type", "pointer_cancel"}}) == 0);
+
+    // Missing coverage is reported, never silently substituted.
+    input["text"] = "Unsupported: \xF0\x9F\x98\x80";
+    update(ui, input);
+    CHECK(frame(ui).at("missing_glyphs").get<size_t>() > 0);
+
+    input["commands"][1]["id"] = "map";
+    CHECK(dd_ui_update(ui, input.dump().c_str()) == 0);
+    CHECK(frame(ui).at("active") == false);
+    CHECK(event(ui, {{"type", "activate"}, {"id", "map"}}) == 0);
+    CHECK(dd_ui_update(ui, "{") == 0);
+    CHECK(dd_ui_update(ui, nullptr) == 0);
+    dd_ui_destroy(ui);
+    std::cout << "Portable UI checks passed.\n";
+}

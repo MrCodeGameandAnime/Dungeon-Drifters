@@ -56,6 +56,14 @@ def _runtime_builder():
     return module.build_runtime
 
 
+def _ui_contract():
+    path = Path(__file__).resolve().parents[1] / "native/tools/product_contract.py"
+    spec = importlib.util.spec_from_file_location("portable_ui_contract", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 @dataclass(frozen=True)
 class SiteBuildResult:
     output_root: Path
@@ -147,11 +155,17 @@ def _resolve_environment_scenes(catalog, environment_root):
         }
 
 
-def build_site(source_root, output_root, shell_root=None, bridge_path=None):
+def build_site(source_root, output_root, shell_root=None, bridge_path=None, portable_ui=None):
     """Stage one deterministic static site around the authoritative app archive."""
     repository_root = _repository_root()
     source_root = Path(source_root)
     output_root = validate_output_root(output_root, repository_root)
+    ui_identity = None
+    if portable_ui is not None:
+        portable_ui = Path(portable_ui).resolve()
+        if portable_ui.is_relative_to(output_root) or output_root.is_relative_to(portable_ui):
+            raise ValueError("Portable UI input and site output must be separate")
+        ui_identity = _ui_contract().verify_ui_artifact(portable_ui)
     shell_root = Path(shell_root or repository_root / "root" / "web" / "play")
     bridge_path = Path(bridge_path or repository_root / "root" / "web" / "python" / "dd_bridge.py")
     asset_root = repository_root / "root" / "res"
@@ -287,6 +301,10 @@ def build_site(source_root, output_root, shell_root=None, bridge_path=None):
         _copy(resources / name, output_root / "resources" / name)
     for path in woodland_art:
         _copy(asset_root / path, output_root / "assets" / "woodland" / path)
+    if portable_ui is not None:
+        shutil.copytree(portable_ui, output_root / "portable-ui")
+        for name in ("portable_ui.mjs", "portable_ui_surface.mjs"):
+            _copy(woodland / name, output_root / "woodland" / name)
 
     runtime_path = output_root / "game" / "dd_runtime.zip"
     runtime_file_count = len(_runtime_builder()(source_root, runtime_path))
@@ -304,11 +322,29 @@ def build_site(source_root, output_root, shell_root=None, bridge_path=None):
         "runtime_file_count": runtime_file_count,
         "shell": "play",
     }
+    if ui_identity is not None:
+        metadata["portable_ui"] = ui_identity["identity_sha256"]
     (output_root / "build-metadata.json").write_text(
         json.dumps(metadata, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
     return SiteBuildResult(output_root, runtime_file_count)
+
+
+def refresh_portable_ui(site, package):
+    site, package = Path(site).resolve(), Path(package).resolve()
+    if package.is_relative_to(site) or site.is_relative_to(package):
+        raise ValueError("Portable UI input and site output must be separate")
+    contract = _ui_contract()
+    identity = contract.verify_ui_artifact(package)
+    metadata_path = site / "build-metadata.json"
+    metadata = json.loads(metadata_path.read_text("utf-8"))
+    if ("portable_ui" not in metadata or not (site / "woodland/portable_ui.mjs").is_file() or
+            not (site / "woodland/portable_ui_surface.mjs").is_file()):
+        raise ValueError("Refresh requires an existing opt-in portable UI site")
+    contract.replace_ui_package(package, site / "portable-ui")
+    metadata["portable_ui"] = identity["identity_sha256"]
+    metadata_path.write_text(json.dumps(metadata, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
 def _parser():
@@ -329,12 +365,19 @@ def _parser():
         "--output",
         default=str(repository_root / "root" / "web" / "dist"),
     )
+    ui = parser.add_mutually_exclusive_group()
+    ui.add_argument("--portable-ui", type=Path, help="Include a verified opt-in portable UI WASM package")
+    ui.add_argument("--refresh-portable-ui", type=Path, help="Refresh only the UI package in an opt-in site")
     return parser
 
 
 def main(argv=None):
     args = _parser().parse_args(argv)
-    result = build_site(args.source, args.output, args.shell, args.bridge)
+    if args.refresh_portable_ui:
+        refresh_portable_ui(args.output, args.refresh_portable_ui)
+        print("DD_UI|SITE_REFRESH|PASS|" + str(Path(args.output).resolve()))
+        return
+    result = build_site(args.source, args.output, args.shell, args.bridge, args.portable_ui)
     print(
         "PYD6|BUILD|PASS|FILES|%s|OUTPUT|%s"
         % (result.runtime_file_count, result.output_root)

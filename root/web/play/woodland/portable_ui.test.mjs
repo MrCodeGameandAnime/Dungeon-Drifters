@@ -1,0 +1,307 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {createPortableBridge, loadPortableUI, overworldSnapshot} from "./portable_ui.mjs";
+import {createAtlasPalette, createPortableSurface, getPortableUiHost, paintPortableFrame} from "./portable_ui_surface.mjs";
+
+const surface = {width: 800, height: 450, scale: 2, insets: [1, 2, 3, 4]};
+
+test("passes the authoritative view and viewport to the shared evaluator", () => {
+  const view = {
+    screen: "main", route_node_id: "approach", adventure_text: "A path.", notice: "Notice.",
+    contextual_route_option: {action: "enter_encounter", label: "Enter", enabled: true},
+    options: [
+      {action: "map", label: "Map", enabled: true},
+      {action: "items", label: "Items", enabled: false, disabled_reason: "no_items"},
+      {action: "options", label: "Options", enabled: true},
+    ],
+  };
+  const snapshot = overworldSnapshot(view, surface);
+  assert.deepEqual(snapshot, {screen: "overworld", ...surface, view});
+  assert.equal(snapshot.view, view);
+  assert.equal(snapshot.commands, undefined);
+  assert.equal(overworldSnapshot({...view, notice: "Changed"}, surface).view.notice, "Changed");
+});
+
+test("rest is passed through without host-created options", () => {
+  const rest = overworldSnapshot({screen: "rest", options: []}, surface);
+  assert.deepEqual(rest.view, {screen: "rest", options: []});
+  assert.equal(rest.commands, undefined);
+});
+
+function fakeModule() {
+  const encoder = new TextEncoder(), decoder = new TextDecoder();
+  let cursor = 16, frame = {abi: 1, active: true, draw: [], nodes: [], focus: ""};
+  const calls = [];
+  const module = {
+    HEAPU8: new Uint8Array(4096),
+    _malloc(size) {
+      const ptr = cursor;
+      cursor += size;
+      if (cursor > module.HEAPU8.length) {
+        const next = new Uint8Array(cursor * 2);
+        next.set(module.HEAPU8);
+        module.HEAPU8 = next;
+      }
+      return ptr;
+    },
+    _free(ptr) { calls.push(["free", ptr]); },
+    UTF8ToString(ptr) {
+      const end = module.HEAPU8.indexOf(0, ptr);
+      return decoder.decode(module.HEAPU8.subarray(ptr, end));
+    },
+    _dd_ui_create: () => 7,
+    _dd_ui_destroy: handle => calls.push(["destroy", handle]),
+    _dd_ui_update(handle, ptr) {
+      calls.push(["update", handle, JSON.parse(module.UTF8ToString(ptr))]);
+      return 1;
+    },
+    _dd_ui_event(handle, ptr) {
+      calls.push(["event", handle, JSON.parse(module.UTF8ToString(ptr))]);
+      return 0;
+    },
+    _dd_ui_frame() {
+      const bytes = encoder.encode(JSON.stringify(frame));
+      const ptr = module._malloc(bytes.length + 1);
+      module.HEAPU8.set(bytes, ptr);
+      module.HEAPU8[ptr + bytes.length] = 0;
+      return ptr;
+    },
+  };
+  return {module, calls, setFrame: value => { frame = value; }};
+}
+
+test("bridge copies UTF-8, refreshes grown heaps and reuses unchanged frames", () => {
+  const fake = fakeModule(), bridge = createPortableBridge(fake.module);
+  const snapshot = {text: "Aé".repeat(3000)};
+  bridge.update(snapshot);
+  assert.deepEqual(fake.calls[0], ["update", 7, snapshot]);
+  assert.equal(bridge.event({type: "focus", id: "option:map"}), 0);
+  const first = bridge.frame();
+  assert.equal(bridge.frame(), first);
+  fake.setFrame({abi: 1, active: true, draw: [], nodes: [], focus: "option:map"});
+  assert.notEqual(bridge.frame(), first);
+  bridge.dispose();
+  bridge.dispose();
+  assert.equal(fake.calls.filter(c => c[0] === "destroy").length, 1);
+  assert.throws(() => bridge.event({type: "activate"}), /closed/);
+});
+
+test("bridge rejects invalid snapshots and incompatible frames", () => {
+  const fake = fakeModule();
+  fake.module._dd_ui_update = () => 0;
+  const bridge = createPortableBridge(fake.module);
+  assert.throws(() => bridge.update({}), /rejected/);
+  fake.setFrame({abi: 2, draw: [], nodes: []});
+  assert.throws(() => bridge.frame(), /Unsupported/);
+  bridge.dispose();
+});
+
+test("loader rejects a changed WASM artifact before instantiation", async () => {
+  const hash = value => createHash("sha256").update(value).digest("hex");
+  const glue = "export default () => {};", wasm = "expected wasm", fonts = "{}";
+  const ui = {abi: 1, fonts: {"font_manifest.json": hash(fonts)}};
+  ui.identity_sha256 = hash(JSON.stringify(ui));
+  const manifest = {schema: 1, target: "wasm32", ui,
+    files: {"ui.mjs": hash(glue), "ui.wasm": hash(wasm)}};
+  const original = globalThis.fetch;
+  globalThis.fetch = async url => {
+    const name = new URL(url).pathname.split("/").at(-1);
+    const bytes = {"manifest.json": JSON.stringify(manifest), "ui.mjs": glue,
+      "ui.wasm": "changed wasm", "font_manifest.json": fonts}[name];
+    assert.notEqual(bytes, undefined);
+    return new Response(bytes);
+  };
+  try {
+    await assert.rejects(loadPortableUI(), /Portable UI resource changed: ui\.wasm/);
+  } finally { globalThis.fetch = original; }
+});
+
+test("loader closes atlases decoded after another atlas fails", async () => {
+  const hash = value => createHash("sha256").update(value).digest("hex");
+  const faces = ["gelasio_regular", "gelasio_bold", "noto_sans_regular", "noto_sans_bold"];
+  const fontManifest = JSON.stringify({schema: 1, faces: Object.fromEntries(faces.map(face =>
+    [face, {atlas: `${face}.png`, width: 1, height: 1, sha256: hash(face)}]))});
+  const fonts = {"font_manifest.json": hash(fontManifest),
+    ...Object.fromEntries(faces.map(face => [`${face}.png`, hash(face)]))};
+  const ui = {abi: 1, fonts: Object.fromEntries(Object.keys(fonts).sort().map(key => [key, fonts[key]]))};
+  ui.identity_sha256 = hash(JSON.stringify(ui));
+  const manifest = {schema: 1, target: "wasm32", ui,
+    files: {"ui.mjs": hash("glue"), "ui.wasm": hash("wasm")}};
+  const files = {"manifest.json": JSON.stringify(manifest), "font_manifest.json": fontManifest,
+    "ui.mjs": "glue", "ui.wasm": "wasm", ...Object.fromEntries(faces.map(face => [`${face}.png`, face]))};
+  const originalFetch = globalThis.fetch, originalBitmap = globalThis.createImageBitmap;
+  let ready;
+  const started = new Promise(resolve => { ready = resolve; });
+  const decodes = new Map(), closed = [];
+  globalThis.fetch = async url => new Response(files[new URL(url).pathname.split("/").at(-1)]);
+  globalThis.createImageBitmap = async blob => {
+    const face = await blob.text();
+    return new Promise((resolve, reject) => {
+      decodes.set(face, {resolve, reject});
+      if (decodes.size === faces.length) ready();
+    });
+  };
+  try {
+    const rejected = assert.rejects(loadPortableUI(), /decode failed/);
+    await started;
+    decodes.get(faces[1]).reject(Error("decode failed"));
+    await new Promise(resolve => setImmediate(resolve));
+    for (const face of [faces[0], faces[2], faces[3]]) {
+      decodes.get(face).resolve({width: 1, height: 1, close() { closed.push(face); }});
+    }
+    await rejected;
+    assert.deepEqual(closed.sort(), [faces[0], faces[2], faces[3]].sort());
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalBitmap === undefined) delete globalThis.createImageBitmap;
+    else globalThis.createImageBitmap = originalBitmap;
+  }
+});
+
+test("paints core glyph rectangles from the selected shared atlas", () => {
+  const calls = [];
+  const ctx = new Proxy({}, {get: (obj, key) => obj[key] ?? ((...args) => calls.push([key, ...args])),
+    set: (obj, key, value) => { obj[key] = value; return true; }});
+  const atlas = {};
+  const palette = {get(face, color) { calls.push(["face", face, color]); return atlas; }};
+  const frame = {draw: [{type: "text", color: "#FFF0CDFF", x: 1, y: 2, size: 16,
+    font: "serif", weight: 700, atlas: "gelasio_bold.png", glyphs: [
+      {src: [2, 3, 4, 5], rect: [10, 11, 12, 13]}, {src: [0, 0, 0, 0], rect: [0, 0, 0, 0]},
+    ]}]};
+  paintPortableFrame(ctx, frame, 800, 450, 1600, 900, palette);
+  assert.deepEqual(calls.find(c => c[0] === "face"), ["face", "gelasio_bold", "#FFF0CDFF"]);
+  assert.deepEqual(calls.filter(c => c[0] === "drawImage"), [["drawImage", atlas, 2, 3, 4, 5, 10, 11, 12, 13]]);
+  assert.throws(() => paintPortableFrame(ctx, {draw: [{type: "text", ...frame.draw[0], atlas: "wrong.png"}]}, 1, 1, 1, 1, palette), /mismatch/);
+});
+
+test("adjacent translucent rectangles share physical pixel edges at fractional scale", () => {
+  const calls = [];
+  const ctx = {setTransform(...args) { calls.push(["transform", ...args]); }, clearRect() {},
+    fillRect(...args) { calls.push(["fill", ...args]); }};
+  paintPortableFrame(ctx, {draw: [
+    {type: "fill", rect: [0.1875, 0, 26, 10], color: "#25231ADC"},
+    {type: "fill", rect: [26.1875, 0, 26, 10], color: "#25231ADC"},
+  ]}, 100, 10, 125, 13, null);
+  const fills = calls.filter(call => call[0] === "fill");
+  assert.deepEqual(fills, [["fill", 0, 0, 33, 13], ["fill", 33, 0, 32, 13]]);
+});
+
+test("atlas tints are cached and bounded", () => {
+  const canvases = [];
+  const makeCanvas = () => {
+    const canvas = {width: 0, height: 0, getContext: () => ({drawImage() {}, fillRect() {}})};
+    canvases.push(canvas);
+    return canvas;
+  };
+  const palette = createAtlasPalette(new Map([["face", {width: 16, height: 32}]]), makeCanvas);
+  const first = palette.get("face", "#000000FF");
+  assert.equal(palette.get("face", "#000000FF"), first);
+  for (let i = 1; i <= 8; i++) palette.get("face", `#${String(i).padStart(8, "0")}`);
+  assert.equal(first.width, 0);
+  palette.dispose();
+  assert.ok(canvases.every(c => c.width === 0));
+});
+
+test("retains the originating focus through a legacy screen and a suspended overlay", async () => {
+  const doc = {activeElement: null, hidden: false};
+  class Element {
+    constructor(tag) {
+      this.tag = tag; this.children = []; this.dataset = {}; this.listeners = new Map();
+      this.style = {setProperty() {}, removeProperty() {}};
+    }
+    setAttribute() {}
+    removeAttribute() {}
+    addEventListener(type, fn, options = {}) {
+      const list = this.listeners.get(type) ?? [];
+      list.push({fn, signal: options.signal}); this.listeners.set(type, list);
+    }
+    emit(type, fields = {}) {
+      const event = {target: this, preventDefault() {}, stopPropagation() {}, ...fields};
+      for (let node = this; node; node = node.parent) {
+        for (const {fn, signal} of node.listeners.get(type) ?? []) if (!signal?.aborted) fn(event);
+      }
+    }
+    append(...items) { for (const item of items) { item.parent = this; this.children.push(item); } }
+    insertBefore(item, before) {
+      if (item.parent) item.remove();
+      item.parent = this;
+      const index = before ? this.children.indexOf(before) : -1;
+      this.children.splice(index < 0 ? this.children.length : index, 0, item);
+    }
+    contains(item) { return Boolean(item && (item === this || this.children.some(child => child.contains(item)))); }
+    remove() {
+      if (this.contains(doc.activeElement)) doc.activeElement = null;
+      if (this.parent) this.parent.children.splice(this.parent.children.indexOf(this), 1);
+      this.parent = null;
+    }
+    focus() { if (doc.activeElement !== this) { doc.activeElement = this; this.emit("focusin"); } }
+    getBoundingClientRect() { return {left: 0, top: 0, width: 800, height: 450}; }
+    getContext() { return {setTransform() {}, clearRect() {}}; }
+  }
+  const documentStub = Object.assign(new Element("document"), doc, {createElement: tag => new Element(tag), querySelector: () => null});
+  // Element methods use the same active-element holder as the document.
+  Object.defineProperty(documentStub, "activeElement", {get: () => doc.activeElement, set: value => { doc.activeElement = value; }});
+  const globals = {
+    document: documentStub, window: Object.assign(new Element("window"), {devicePixelRatio: 1}),
+    getComputedStyle: () => ({}), ResizeObserver: class { observe() {} disconnect() {} },
+    cancelAnimationFrame() {}, requestAnimationFrame: () => 1,
+  };
+  const prior = new Map(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, {configurable: true, writable: true, value});
+  let hud;
+  try {
+    const nodes = ["character", "map", "options"].map((action, index) => ({id: `option:${action}`, role: "button",
+      label: action, enabled: true, rect: [index * 50, 10, 50, 40]}));
+    nodes.push({id: "local:options", role: "button", label: "Options", enabled: true, rect: [150, 10, 50, 40]});
+    const bindings = ["character", "map", "options"].map(action => ({id: `option:${action}`,
+      kind: action === "options" ? "options" : "action",
+      enabled: true, command: {kind: "overworld_action", action}}));
+    bindings.push({id: "local:options", kind: "options", enabled: true, command: null});
+    let frame = {abi: 1, active: true, focus: "", draw: [], nodes, bindings};
+    const core = {identity: {}, atlases: new Map(), update() {}, frame: () => frame, dispose() {},
+      event(input) {
+        if (input.type === "focus") frame = {...frame, focus: input.id, command: undefined};
+        if (input.type === "activate") { frame = {...frame, command: frame.focus}; return 1; }
+        return 0;
+      }};
+    const commands = [], errors = [], host = new Element("host");
+    let localOptions = 0;
+    hud = createPortableSurface(core, {onCommand: command => { commands.push(command); hud.unmount(); },
+      onOptions() { localOptions++; }, onError: error => errors.push(error)});
+    const view = {screen: "main", options: [{action: "character", label: "Character", enabled: true},
+      {action: "map", label: "Map", enabled: true}]};
+    hud.mount(host, view);
+    assert.ok(getPortableUiHost());
+    const proxy = id => host.children[0].children[1].children.find(node => node.dataset.portableUiId === id);
+    proxy("option:character").focus();
+    proxy("option:character").emit("keydown", {key: "Enter"});
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(commands, [{kind: "overworld_action", action: "character"}]);
+    assert.equal(getPortableUiHost(), null);
+    hud.mount(host, view); // Legacy Character -> Back.
+    assert.equal(doc.activeElement, proxy("option:character"));
+    proxy("option:map").focus();
+    hud.suspend(true);
+    doc.activeElement = null;
+    hud.suspend(false);
+    assert.equal(doc.activeElement, proxy("option:map"));
+    proxy("option:options").focus();
+    proxy("option:options").emit("keydown", {key: "Enter"});
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(commands.at(-1), {kind: "overworld_action", action: "options"});
+    assert.equal(localOptions, 0, "An offered Options action must retain its payload");
+    hud.mount(host, {...view, screen: "rest"});
+    proxy("local:options").focus();
+    proxy("local:options").emit("keydown", {key: "Enter"});
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(localOptions, 1, "A local fallback must use the host settings handler");
+    assert.deepEqual(errors, []);
+  } finally {
+    hud?.dispose();
+    for (const [key, descriptor] of prior) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else delete globalThis[key];
+    }
+  }
+});

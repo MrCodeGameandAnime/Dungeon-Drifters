@@ -1,0 +1,12 @@
+diff --git a/root/presentation/ui/dd_ui.cpp b/root/presentation/ui/dd_ui.cpp
+--- a/root/presentation/ui/dd_ui.cpp
++++ b/root/presentation/ui/dd_ui.cpp
+@@ -23,7 +23,7 @@
+ constexpr double kRailInsetExtra = 0;
+ constexpr bool kOptionsLeading = false;
+ constexpr bool kShowNoticeOnly = true;
+-constexpr bool kDisclosureInitiallyExpanded = true;
++constexpr bool kDisclosureInitiallyExpanded = false;
+ constexpr const char* kContextId = "@context";
+ constexpr const char* kInk = "#FFF0CDFF";
+ constexpr const char* kAccent = "#DBB97BFF";

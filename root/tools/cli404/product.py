@@ -1,11 +1,14 @@
 """Authored product provenance and executable/data compatibility checks."""
 
 import json
+import hashlib
 import re
 import subprocess
+import zipfile
 from pathlib import Path
 
-from native.tools.product_contract import sha256, verify_data
+from native.tools.product_contract import (portable_ui_requested, sha256, ui_identity, verify_data,
+                                           verify_native_ui_binary)
 from .android import cli_source_names, git_files, local_file, snapshot_hash
 from .context import caller_path
 
@@ -13,9 +16,9 @@ from .context import caller_path
 def windows_snapshot(workspace):
     root = workspace.root
     scopes = ("root/native", "root/src/app", "root/portability/micropython",
-              "root/presentation/src", "root/presentation/include",
+              "root/presentation/src", "root/presentation/include", "root/presentation/ui",
               "root/presentation/CMakeLists.txt", "root/presentation/extract_formations.mjs",
-              "root/tools/build_presentation.py", "root/tools/build_browser_site.py",
+              "root/tools/build_presentation.py", "root/tools/build_presentation_wasm.py", "root/tools/build_browser_site.py",
               "root/web/play/woodland/catalog.json", "root/web/play/woodland/catalog.mjs",
               "root/web/play/woodland/projection.mjs", "root/web/play/woodland/scene.mjs",
               "root/res/environments/environments.json", "root/res/music/theme.m4a")
@@ -38,7 +41,7 @@ def windows_snapshot(workspace):
     return files
 
 
-def check_cache(path, build_type):
+def check_cache(path, build_type, portable_ui=False):
     values = {}
     for line in path.read_text(encoding="utf-8-sig").splitlines():
         key, separator, value = line.partition("=")
@@ -49,7 +52,8 @@ def check_cache(path, build_type):
     if (values.get("CMAKE_BUILD_TYPE") != build_type or
             values.get("DD_AUTHORED_PRESENTATION", "").upper() not in truth or
             values.get("DD_PRESENTATION_PROOF", "").upper() not in false or
-            values.get("DD_RESOURCE_EXPERIMENT", "").upper() not in false):
+            values.get("DD_RESOURCE_EXPERIMENT", "").upper() not in false or
+            values.get("DD_PORTABLE_UI", "OFF").upper() not in (truth if portable_ui else false)):
         raise ValueError("Native CMake cache is not the authored configuration: " + str(path))
 
 
@@ -61,7 +65,7 @@ def resume_windows_build(workspace, requested):
             path.resolve() != path.absolute()):
         raise ValueError("Resume requires a CLI-owned authored Windows build directory")
     cache = local_file(path, "CMakeCache.txt")
-    check_cache(cache, "Release")
+    check_cache(cache, "Release", portable_ui_requested())
     home = re.search(r"(?m)^CMAKE_HOME_DIRECTORY:INTERNAL=(.+)$", cache.read_text(encoding="utf-8-sig"))
     if not home or Path(home.group(1).strip()).resolve() != (workspace.root / "native").resolve():
         raise ValueError("Resume CMake source directory does not match this checkout")
@@ -99,9 +103,32 @@ def android_identity(apk, workspace):
             "apksigner_sha256": sha256(tools / "lib/apksigner.jar")}
 
 
+def android_ui_identity(apk, identity):
+    marker = identity["identity_sha256"].encode("ascii")
+    binaries = {}
+    with zipfile.ZipFile(apk) as archive:
+        names = set(archive.namelist())
+        prefix = "assets/dd-game/ui/"
+        if json.loads(archive.read(prefix + "identity.json")) != identity:
+            raise ValueError("Android portable UI identity mismatch")
+        for name, digest in identity["fonts"].items():
+            if hashlib.sha256(archive.read(prefix + "fonts/" + name)).hexdigest() != digest:
+                raise ValueError("Android portable UI font mismatch: " + name)
+        for abi in ("arm64-v8a", "x86_64"):
+            name = "lib/" + abi + "/libmain.so"
+            if name not in names:
+                raise ValueError("Android portable UI library is missing: " + name)
+            binary = archive.read(name)
+            if marker not in binary:
+                raise ValueError("Android portable UI binary identity mismatch: " + abi)
+            binaries[abi] = hashlib.sha256(binary).hexdigest()
+    return {"identity_sha256": identity["identity_sha256"], "binary_sha256": binaries}
+
+
 def verify_product_build(target, locations, workspace, snapshot):
     data = Path(locations["data"])
-    verify_data(data, "authored")
+    portable_ui = portable_ui_requested()
+    verify_data(data, "authored", portable_ui)
     if target == "windows":
         build = Path(locations["windows_build"])
         caches = [build / "CMakeCache.txt"]
@@ -109,7 +136,7 @@ def verify_product_build(target, locations, workspace, snapshot):
         if binary.read_bytes()[:2] != b"MZ":
             raise ValueError("Windows output is not a PE executable")
         for cache in caches:
-            check_cache(cache, "Release")
+            check_cache(cache, "Release", portable_ui)
         platform = {"source_files_sha256": snapshot, "source_snapshot_sha256": snapshot_hash(snapshot)}
     else:
         native = Path(locations["android_project"])
@@ -117,22 +144,28 @@ def verify_product_build(target, locations, workspace, snapshot):
         if len(caches) != 2 or {path.parent.name for path in caches} != {"arm64-v8a", "x86_64"}:
             raise ValueError("Authored Android CMake caches for both ABIs are required")
         for cache in caches:
-            check_cache(cache, "Debug")
+            check_cache(cache, "Debug", portable_ui)
         binary = Path(locations["android_apk"])
         platform = android_identity(binary, workspace)
-    return {"schema": 1, "presentation": "authored", "resource_experiment": False,
+    result = {"schema": 1, "presentation": "authored", "resource_experiment": False,
             "identity_sha256": sha256(data / "native-product.json"),
             "manifest_sha256": sha256(data / "game-manifest.json"),
             "binary_sha256": sha256(binary),
             "cache_sha256": {path.relative_to(workspace.repo).as_posix(): sha256(path) for path in caches},
-            "platform": platform}
+              "platform": platform}
+    if portable_ui:
+        identity = ui_identity()
+        result["portable_ui"] = (verify_native_ui_binary(binary, identity) if target == "windows"
+                                 else android_ui_identity(binary, identity))
+    return result
 
 
 def verify_product_record(record, locations, repo):
     product = record.get("product", {})
     data = Path(locations["data"])
     builds = repo / ".404/builds"
-    verify_data(data, "authored")
+    portable_ui = "portable_ui" in product
+    verify_data(data, "authored", portable_ui)
     binary = (Path(locations["windows_build"]) / "DungeonDrifters.exe"
               if record["target"] == "windows-authored" else Path(locations["android_apk"]))
     if (product.get("schema") != 1 or product.get("presentation") != "authored" or
@@ -145,6 +178,12 @@ def verify_product_record(record, locations, repo):
         cache = local_file(repo, name)
         if not cache.is_relative_to(builds) or sha256(cache) != expected:
             raise ValueError("Authored CMake cache changed: " + name)
+    if portable_ui:
+        identity = ui_identity()
+        actual = (verify_native_ui_binary(binary, identity) if record["target"] == "windows-authored"
+                  else android_ui_identity(binary, identity))
+        if actual != product["portable_ui"]:
+            raise ValueError("Portable UI product provenance does not match its artifacts")
     platform = product.get("platform", {})
     if "source_files_sha256" in platform and snapshot_hash(platform["source_files_sha256"]) != platform.get(
             "source_snapshot_sha256"):
