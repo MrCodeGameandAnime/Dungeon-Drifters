@@ -12,6 +12,8 @@ OPTION_HELP = {
     "--dry-run": ("--dry-run", "Preview targets and commands"),
     "--log": ("--log [file]", "Request an execution log"),
     "--profile-dir": ("--profile-dir DIR", "Use an existing Windows profile directory"),
+    "--authored": ("--authored", "Select the isolated authored native product configuration"),
+    "--resume-build": ("--resume-build DIR", "Reuse an interrupted CLI-owned authored Windows build"),
 }
 
 
@@ -147,13 +149,14 @@ def main(argv=None, *, manifest=DEFAULT, stdout=None, stderr=None):
             from .orchestration import build_targets
             status = build_targets(parsed.resolution.targets, manifest, workspace,
                                    Inspector(workspace, manifest=manifest, log=log),
-                                   Runner(workspace, emit, log), emit)
+                                   Runner(workspace, emit, log), emit, authored=parsed.authored,
+                                   resume_build=parsed.resume_build)
         elif parsed.command.id in ("test", "run"):
             from .orchestration import execute_selected
             status = execute_selected(parsed.command.id, parsed.resolution.targets, parsed.suites,
                                       manifest, workspace, Inspector(workspace, manifest=manifest, log=log),
                                       Runner(workspace, emit, log), emit,
-                                      profile_dir=parsed.profile_dir)
+                                      profile_dir=parsed.profile_dir, authored=parsed.authored)
         elif parsed.command.id == "release":
             from .orchestration import release_targets
             status = release_targets(parsed.resolution.targets, manifest, workspace,

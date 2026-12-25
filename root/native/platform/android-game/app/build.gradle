@@ -68,6 +68,24 @@ tasks.register('stageGameAssets', Sync) {
         if (!new File(gameData, 'game-manifest.json').isFile()) {
             throw new GradleException('Build the native game data package first')
         }
+        def identity = new File(gameData, 'native-product.json')
+        def proof = new File(gameData, 'presentation-proof')
+        if (authoredPresentation) {
+            if (!identity.isFile() || !proof.isDirectory()) {
+                throw new GradleException('Authored build requires authored game data')
+            }
+            def product = new groovy.json.JsonSlurper().parse(identity)
+            def hash = { File file -> java.security.MessageDigest.getInstance('SHA-256')
+                .digest(file.bytes).encodeHex().toString() }
+            if (product.schema != 1 || product.presentation != 'authored' || product.resource_experiment != false ||
+                product.catalog_sha256 != hash(new File(gameData, 'art/catalog.json')) ||
+                product.bundle_sha256 != hash(new File(proof, 'bundle.json')) ||
+                product.native_assets_sha256 != hash(new File(proof, 'assets.native.json'))) {
+                throw new GradleException('Authored game data identity mismatch')
+            }
+        } else if (identity.exists() || proof.exists() != presentationProof) {
+            throw new GradleException('Game data does not match the selected presentation')
+        }
     }
 }
 tasks.named('preBuild').configure { dependsOn 'stageGameAssets' }

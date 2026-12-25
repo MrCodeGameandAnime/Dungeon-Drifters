@@ -2,6 +2,7 @@
 
 import json
 from dataclasses import replace
+from .manifest import operation_for
 
 
 def render_plan(parsed, manifest, host=None):
@@ -42,10 +43,7 @@ def render_plan(parsed, manifest, host=None):
             if not platforms[target].prerequisites:
                 unmapped.append(labels[target])
             continue
-        operation = next(
-            (item for item in platforms[target].operations if item.command == parsed.command.id),
-            None,
-        )
+        operation = operation_for(platforms[target], parsed.command.id, parsed.authored)
         host_blocked = operation and operation.host and host and operation.host != host
         if operation is None or operation.blocked or host_blocked:
             unmapped.append(labels[target])
@@ -71,6 +69,10 @@ def render_plan(parsed, manifest, host=None):
     lines.append("Mapped invocations (not executed):")
     if parsed.command.id == "build":
         lines.append("  Build paths are allocated under .404/builds/<unique>/<target>.")
+    if parsed.authored:
+        lines.append("  Authored native builds use separate provenance records.")
+    if parsed.resume_build:
+        lines.append("  Reuse interrupted Windows build: " + parsed.resume_build)
     for invocation, owners in invocations.items():
         lines.append("  For: " + ", ".join(owners))
         lines.append("  Working directory: " + invocation.cwd + " (repository-relative)")

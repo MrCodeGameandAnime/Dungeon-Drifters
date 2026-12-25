@@ -52,7 +52,7 @@ class ArtifactStore:
         base = self._base()
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
         target = self._target(target)
-        root = (base / "builds" / ("a-" + uuid.uuid4().hex[:16]) if target == "android" else
+        root = (base / "builds" / ("a-" + uuid.uuid4().hex[:16]) if target in ("android", "android-authored") else
                 base / "builds" / (stamp + "-" + uuid.uuid4().hex) / target)
         self._local(root, base).mkdir(parents=True, exist_ok=False)
         return self.locations(root)
@@ -62,6 +62,7 @@ class ArtifactStore:
         return {
             "windows_build": str(root / "build"),
             "data": str(root / "data"),
+            "presentation": str(root / "presentation"),
             "web_site": str(root / ".pytest-tmp-site"),
             "windows_package": str(root / "package"),
             "windows_archive": str(root / "DungeonDrifters-Windows-x64.zip"),
@@ -73,7 +74,7 @@ class ArtifactStore:
             "android_apk": str(root / "DungeonDrifters-Android-debug.apk"),
         }
 
-    def record(self, target, locations, operation, source, checks, *, kind="build", inputs=None):
+    def record(self, target, locations, operation, source, checks, *, kind="build", inputs=None, product=None):
         base = self._base()
         files = {}
         for template in operation.artifacts:
@@ -98,10 +99,12 @@ class ArtifactStore:
         }
         if inputs is not None:
             data["inputs"] = inputs
+        if product is not None:
+            data["product"] = product
         directory = self._local(base / "records", base)
         directory.mkdir(parents=True, exist_ok=True)
         destination = self._local(directory / self._record_name(target, kind), base)
-        if target == "android" and kind == "build":
+        if target in ("android", "android-authored") and kind == "build":
             from .android import verify_record
             if inputs is None:
                 raise ValueError("Android provenance is required")
@@ -148,7 +151,7 @@ class ArtifactStore:
         if (data.get("target") != target or data.get("result") != "success" or
                 data.get("kind", "build") != kind):
             raise ValueError("Invalid build record for " + target)
-        if target == "android" and kind == "build":
+        if target in ("android", "android-authored") and kind == "build":
             from .android import verify_record
             verify_record(data["inputs"])
             archive = self._local(
@@ -162,6 +165,9 @@ class ArtifactStore:
             artifact = self._local(self.workspace.repo.resolve() / value, base / "builds")
             if verify and artifact_hash(artifact) != digest:
                 raise ValueError("Artifact missing or changed: " + value)
+        if target in ("windows-authored", "android-authored") and kind == "build":
+            from .product import verify_product_record
+            verify_product_record(data, self.bindings(data), self.workspace.repo.resolve())
         return data
 
     def bindings(self, record):

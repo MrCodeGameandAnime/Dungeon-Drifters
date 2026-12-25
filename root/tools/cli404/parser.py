@@ -33,6 +33,8 @@ class Parsed:
     dry_run: bool = False
     log: LogRequest | None = None
     profile_dir: str | None = None
+    authored: bool = False
+    resume_build: str | None = None
 
 
 def resolve_targets(selections, manifest=DEFAULT):
@@ -73,6 +75,7 @@ def parse_args(argv, manifest: Manifest = DEFAULT):
     seen = set()
     log = None
     profile_dir = None
+    resume_build = None
     i = 1
     while i < len(argv):
         token = argv[i]
@@ -85,7 +88,8 @@ def parse_args(argv, manifest: Manifest = DEFAULT):
             else:
                 selected_suites.add(token)
         elif token.startswith("-"):
-            option = ("--log" if token.startswith("--log=") else
+            option = ("--resume-build" if token.startswith("--resume-build=") else
+                      "--log" if token.startswith("--log=") else
                       "--profile-dir" if token.startswith("--profile-dir=") else token)
             if option not in command.options:
                 raise ArgumentError("Unknown option for " + command.id + ": " + token)
@@ -106,14 +110,22 @@ def parse_args(argv, manifest: Manifest = DEFAULT):
                         path = following
                         i += 1
                 log = LogRequest(path)
-            elif option == "--profile-dir":
+            elif option in ("--profile-dir", "--resume-build"):
                 if token.startswith("--profile-dir="):
-                    profile_dir = token[len("--profile-dir="):]
+                    value = token[len("--profile-dir="):]
+                elif token.startswith("--resume-build="):
+                    value = token[len("--resume-build="):]
                 elif i + 1 < len(argv) and not argv[i + 1].startswith("-"):
                     i += 1
-                    profile_dir = argv[i]
-                if not profile_dir:
-                    raise ArgumentError("--profile-dir requires a directory")
+                    value = argv[i]
+                else:
+                    value = None
+                if not value:
+                    raise ArgumentError(option + " requires a directory")
+                if option == "--profile-dir":
+                    profile_dir = value
+                else:
+                    resume_build = value
         else:
             raise ArgumentError("Unknown target: " + token)
         i += 1
@@ -125,8 +137,15 @@ def parse_args(argv, manifest: Manifest = DEFAULT):
         raise ArgumentError(command.id + " accepts only one platform")
     if profile_dir is not None and (command.id != "run" or resolution.targets != ("windows",)):
         raise ArgumentError("--profile-dir requires the Windows run target")
+    if "--authored" in seen and resolution.targets:
+        allowed = {"windows", "android"} if command.id == "build" else {"windows"}
+        if not set(resolution.targets) <= allowed:
+            raise ArgumentError("--authored requires Windows or Android build, or Windows run")
+    if resume_build and (command.id != "build" or "--authored" not in seen or
+                         resolution.targets != ("windows",)):
+        raise ArgumentError("--resume-build requires an authored Windows build")
     return Parsed(
         command, tuple(requested), resolution,
         tuple(suite.id for suite in manifest.suites if suite.id in selected_suites),
-        "--help" in seen, "--dry-run" in seen, log, profile_dir,
+        "--help" in seen, "--dry-run" in seen, log, profile_dir, "--authored" in seen, resume_build,
     )

@@ -1,8 +1,14 @@
 #include "scene_renderer.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <vector>
+#ifdef DD_AUTHORED_PRESENTATION
+extern "C" {
+#include "lib/crypto-algorithms/sha256.h"
+}
+#endif
 #ifdef DD_PRESENTATION_TRACE
 #include "../tests_game/p6_trace.hpp"
 #endif
@@ -22,6 +28,25 @@ Point point(const Json &value) { return {value.at(0).get<float>(), value.at(1).g
 std::string string_or(const Json &value, const char *key) {
     return value.contains(key) && value[key].is_string() ? value[key].get<std::string>() : "";
 }
+#ifdef DD_AUTHORED_PRESENTATION
+bool matches_sha256(const std::string &path, const std::string &expected) {
+    if (expected.size() != 64) return false;
+    size_t size = 0;
+    char *data = static_cast<char *>(SDL_LoadFile(path.c_str(), &size));
+    if (!data) return false;
+    CRYAL_SHA256_CTX context;
+    std::array<BYTE, SHA256_BLOCK_SIZE> digest{};
+    sha256_init(&context);
+    sha256_update(&context, reinterpret_cast<const BYTE *>(data), size);
+    sha256_final(&context, digest.data());
+    SDL_free(data);
+    constexpr char hex[] = "0123456789abcdef";
+    for (size_t i = 0; i < digest.size(); ++i) {
+        if (expected[i * 2] != hex[digest[i] >> 4] || expected[i * 2 + 1] != hex[digest[i] & 15]) return false;
+    }
+    return true;
+}
+#endif
 #ifdef DD_RESOURCE_EXPERIMENT
 bool read_file(const std::string &path, Json *value, std::string *digest) {
     size_t size=0;
@@ -59,6 +84,30 @@ bool SceneRenderer::load() {
 #ifdef DD_PRESENTATION_TRACE
     p6::Span loading("catalog.load");
 #endif
+    // An authored data package must never silently run through a historical renderer.
+    size_t identity_size = 0;
+    char *identity = static_cast<char *>(SDL_LoadFile((root_ + "/../native-product.json").c_str(), &identity_size));
+#ifdef DD_AUTHORED_PRESENTATION
+    bool compatible = false;
+    if (identity) {
+        try {
+            const Json product = Json::parse(identity, identity + identity_size);
+            compatible = product.at("schema") == 1 && product.at("presentation") == "authored" &&
+                         product.at("resource_experiment") == false &&
+                         matches_sha256(root_ + "/catalog.json", product.at("catalog_sha256").get<std::string>()) &&
+                         matches_sha256(root_ + "/../presentation-proof/bundle.json", product.at("bundle_sha256").get<std::string>()) &&
+                         matches_sha256(root_ + "/../presentation-proof/assets.native.json", product.at("native_assets_sha256").get<std::string>());
+        } catch (const Json::exception &) {}
+        SDL_free(identity);
+    }
+#else
+    const bool compatible = !identity;
+    SDL_free(identity);
+#endif
+    if (!compatible) {
+        SDL_Log("DD_NATIVE|PRESENTATION|FAILED|incompatible product data");
+        return false;
+    }
     size_t length = 0;
     char *data = static_cast<char *>(SDL_LoadFile((root_ + "/catalog.json").c_str(), &length));
     if (!data) return false;

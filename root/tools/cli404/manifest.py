@@ -1,6 +1,6 @@
 """Authoritative CLI vocabulary and repository invocation mapping."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 
 @dataclass(frozen=True)
@@ -178,8 +178,15 @@ GAMEPLAY_TEST = Invocation(
 )
 STAGE_GAME = Invocation(
     ("{python}", "-B", "native/tools/package_game.py", "--output", "{data}"),
-    "root", ("python", "git", "ffmpeg", "native-vendor"),
+    "root", ("python", "git", "ffmpeg", "node", "native-vendor"),
 )
+COMPILE_AUTHORED = Invocation(
+    ("{python}", "-B", "tools/build_presentation.py", "--output", "{presentation}", "--scope", "approach"),
+    "root", ("python", "node"),
+)
+ANDROID_COMPILE_AUTHORED = replace(COMPILE_AUTHORED, argv=(
+    "{python}", "-B", "{android_project}/../tools/build_presentation.py",
+    "--output", "{presentation}", "--scope", "approach"), clean_env=("PYTHON", "GIT_"))
 RELEASE_BLOCK = "The existing V1.0 release policy does not qualify native packages."
 VENV_CREATE = Invocation(
     ("{bootstrap_python}", "-m", "venv", "{venv}"), "root", ("python",),
@@ -229,7 +236,7 @@ ANDROID_PROJECT_VENV = Invocation(
 )
 ANDROID_STAGE = Invocation(
     ("{python}", "-B", "{android_project}/tools/package_game.py", "--output", "{data}"),
-    "root", ("python", "ffmpeg"), clean_env=("PYTHON", "GIT_"),
+    "root", ("python", "ffmpeg", "node"), clean_env=("PYTHON", "GIT_"),
 )
 ANDROID_BUILD = Invocation(
     ("{powershell}", "-NoProfile", "-NonInteractive", "-File",
@@ -266,15 +273,15 @@ NATIVE_FILES = (
 DEFAULT = Manifest(
     platforms=(
         Platform("windows", "Windows", "-w", "--w", (
-            "python", "powershell", "git", "ffmpeg", "windows-native",
+            "python", "powershell", "git", "ffmpeg", "node", "windows-native",
             "native-vendor", "native-make", "windows-embed", "ctest"), (
             Operation("setup", GENERATE_WINDOWS_EMBED,
                 preparation=(VENV_CREATE, VENV_DEPS, BOOTSTRAP_MICRO, BOOTSTRAP_SDL, BOOTSTRAP_ART),
                 host="windows", note="Only missing repository-local inputs and tables are prepared.",
-                requirements=("python", "powershell", "git", "ffmpeg", "windows-native")),
+                requirements=("python", "powershell", "git", "ffmpeg", "node", "windows-native")),
             Operation("build", Invocation(
                 ("{powershell}", "-NoProfile", "-File", "native/cmake/build-windows-game.ps1",
-                 "-Build", "{windows_build}"),
+                 "-Build", "{windows_build}", "-Data", "{data}", "-Python", "{python}"),
                 "root", ("powershell", "windows-native", "windows-embed")),
                 preparation=(STAGE_GAME,),
                 artifacts=("{windows_build}/DungeonDrifters.exe", "{data}/game-manifest.json", "{data}"),
@@ -298,12 +305,12 @@ DEFAULT = Manifest(
         Platform("macos", "macOS", "-x", "--x"),
         Platform("linux", "Linux", "-l", "--l"),
         Platform("android", "Android", "-a", "--a", (
-            "python", "powershell", "git", "ffmpeg", "android-native",
+            "python", "powershell", "git", "ffmpeg", "node", "android-native",
             "android-vendor", "android-make"), (
             Operation("setup", ANDROID_BOOTSTRAP_ART,
                 preparation=(VENV_CREATE, VENV_DEPS, ANDROID_BOOTSTRAP_MICRO, ANDROID_BOOTSTRAP_SDL),
                 host="windows", note="Pinned inputs use a private CLI cache when needed.",
-                requirements=("python", "powershell", "git", "ffmpeg", "android-native")),
+                requirements=("python", "powershell", "git", "ffmpeg", "node", "android-native")),
             Operation("build", ANDROID_BUILD,
                 preparation=(ANDROID_PROJECT_SDL, ANDROID_PROJECT_VENV, ANDROID_STAGE),
                 artifacts=("{android_apk}", "{data}/game-manifest.json", "{data}"),
@@ -353,10 +360,11 @@ DEFAULT = Manifest(
         Command("doctor", "Check development prerequisites without modifying them."),
         Command("targets", "Report known platforms and qualification information.",
                 selects=False, options=("--help",)),
-        Command("build", "Build selected platforms."),
+        Command("build", "Build selected platforms.",
+                options=("--help", "--dry-run", "--log", "--authored", "--resume-build")),
         Command("test", "Run selected platform or independent test suites.", suites=True),
         Command("run", "Launch an existing built target.",
-                options=("--help", "--dry-run", "--log", "--profile-dir"), max_targets=1),
+                options=("--help", "--dry-run", "--log", "--profile-dir", "--authored"), max_targets=1),
         Command("release", "Enforce release qualification and produce artifacts."),
     ),
     suites=(
@@ -368,7 +376,9 @@ DEFAULT = Manifest(
         Prerequisite("python", "Project Python interpreter", "3.14.x",
                      "Install the project Python version in a user-controlled location."),
         Prerequisite("pytest", "Repository Python test dependencies"),
-        Prerequisite("node", "Node.js test runner", "24.x", "Install Node.js 24 on your PATH."),
+        Prerequisite("node", "Node.js formation extraction and resource tests", "24.x", "Install Node.js 24 on your PATH."),
+        Prerequisite("android-product", "Android APK identity and signature tools", "Build tools 35.0.0",
+                     "Install Android SDK Build Tools 35.0.0, including apksigner."),
         Prerequisite("powershell", "PowerShell script host", remediation="Install PowerShell for Windows."),
         Prerequisite("git", "Git for Windows", remediation="Install Git for Windows on your PATH."),
         Prerequisite("ffmpeg", "Audio conversion utility", remediation="Install ffmpeg on your PATH."),
@@ -402,3 +412,26 @@ DEFAULT = Manifest(
                       ("Build and validate engine ZIP", "Publish the rolling prerelease ZIP")),
     ),
 )
+
+
+def operation_for(platform, command, authored=False):
+    operation = next((item for item in platform.operations if item.command == command), None)
+    if not authored or operation is None or command != "build":
+        return operation
+    if platform.id not in ("windows", "android"):
+        raise ValueError("Authored builds require Windows or Android")
+    if platform.id == "windows":
+        stage = replace(STAGE_GAME, argv=(*STAGE_GAME.argv, "--authored-presentation", "{presentation}"))
+        preparation = (COMPILE_AUTHORED, stage)
+        artifacts = (*operation.artifacts, "{windows_build}/CMakeCache.txt")
+        configuration = "authored Windows Release; resource=off"
+    else:
+        stage = replace(ANDROID_STAGE, argv=(*ANDROID_STAGE.argv, "--authored-presentation", "{presentation}"))
+        preparation = (*operation.preparation[:-1], ANDROID_COMPILE_AUTHORED, stage)
+        artifacts = operation.artifacts
+        configuration = "authored Android debug; resource=off; arm64-v8a and x86_64"
+    extra = ("-AuthoredPresentation", "-Parallel", "2") if platform.id == "windows" else ("-AuthoredPresentation",)
+    invocation = replace(operation.invocation, argv=(*operation.invocation.argv, *extra))
+    return replace(operation, preparation=preparation, invocation=invocation,
+                   artifacts=artifacts, configuration=configuration,
+                   requirements=("android-product",) if platform.id == "android" else ())

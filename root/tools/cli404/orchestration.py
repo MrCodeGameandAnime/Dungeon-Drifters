@@ -9,12 +9,8 @@ from .artifacts import ArtifactStore
 from .context import caller_path
 from .execution import summarize
 from .logs import source_info
-from .manifest import Operation
+from .manifest import Operation, operation_for
 from .qualification import verify_release
-
-
-def operation_for(platform, command):
-    return next((item for item in platform.operations if item.command == command), None)
 
 
 def check_operation(operation, workspace, inspector, emit):
@@ -24,10 +20,10 @@ def check_operation(operation, workspace, inspector, emit):
         return 4, operation.blocked, ()
     if operation.host and operation.host != workspace.host:
         return 4, "requires " + operation.host + " host", ()
-    keys = dict.fromkeys(
+    keys = dict.fromkeys((*operation.requirements, *(
         key for invocation in (*operation.preparation, operation.invocation)
         for key in invocation.prerequisites
-    )
+    )))
     return check_requirements(keys, inspector, emit)
 
 
@@ -46,13 +42,14 @@ def check_requirements(keys, inspector, emit):
 
 
 def _produce(command, targets, manifest, workspace, inspector, runner, emit, *,
-             store=None, source=source_info, qualifier=verify_release):
+             store=None, source=source_info, qualifier=verify_release, authored=False, resume_build=None):
     workspace.validate_state()
     store = store if store is not None else ArtifactStore(workspace)
     platforms = {item.id: item for item in manifest.platforms}
     outcomes = {}
     for target in targets:
-        operation = operation_for(platforms[target], command)
+        operation = operation_for(platforms[target], command, authored)
+        record_target = target + "-authored" if authored else target
         code, detail, checks = check_operation(operation, workspace, inspector, emit)
         if code:
             outcomes[target] = (code, detail)
@@ -73,7 +70,16 @@ def _produce(command, targets, manifest, workspace, inspector, runner, emit, *,
                 outcomes[target] = (4, "release qualification not satisfied")
                 continue
         try:
-            locations = store.allocate(target)
+            snapshot = None
+            if authored and target == "windows":
+                from .product import windows_snapshot
+                snapshot = windows_snapshot(workspace)
+            locations = store.allocate(record_target)
+            if resume_build:
+                from .product import resume_windows_build
+                if not authored or target != "windows" or len(targets) != 1:
+                    raise ValueError("Resume requires one authored Windows build")
+                locations["windows_build"] = str(resume_windows_build(workspace, resume_build))
             inputs = (prepare_android(workspace, locations, operation)
                       if target == "android" and command == "build" else None)
             failed = False
@@ -87,12 +93,20 @@ def _produce(command, targets, manifest, workspace, inspector, runner, emit, *,
                 continue
             if inputs is not None:
                 verify_android(workspace, inputs, operation)
-                collect_android(locations)
+                collect_android(locations, authored=authored)
             after = source(workspace.repo)
             if after != before:
                 outcomes[target] = (5, "source changed or became unavailable during build")
                 continue
-            record = store.record(target, locations, operation, before, checks, kind=command, inputs=inputs)
+            if authored:
+                from .product import verify_product_build, windows_snapshot
+                if snapshot is not None and windows_snapshot(workspace) != snapshot:
+                    raise ValueError("Windows source inputs changed during build")
+                product = verify_product_build(target, locations, workspace, snapshot)
+            else:
+                product = None
+            record = store.record(record_target, locations, operation, before, checks,
+                                  kind=command, inputs=inputs, product=product)
             for path, digest in record["artifacts"].items():
                 emit("Artifact: " + path + " SHA-256 " + digest)
             outcomes[target] = (0, command + " completed; provenance recorded")
@@ -116,7 +130,7 @@ def _invocation_key(invocation, bindings):
 
 
 def execute_selected(command, targets, suites, manifest, workspace, inspector, runner, emit, *,
-                     store=None, profile_dir=None):
+                     store=None, profile_dir=None, authored=False):
     profile = None
     if profile_dir is not None:
         if command != "run" or tuple(targets) != ("windows",):
@@ -140,7 +154,7 @@ def execute_selected(command, targets, suites, manifest, workspace, inspector, r
         return 0, command + " completed"
 
     for target in targets:
-        operation = operation_for(platforms[target], command)
+        operation = operation_for(platforms[target], command, authored)
         code, detail, _ = check_operation(operation, workspace, inspector, emit)
         if code:
             outcomes[target] = (code, detail)
@@ -148,7 +162,7 @@ def execute_selected(command, targets, suites, manifest, workspace, inspector, r
         bindings = {}
         if operation.uses_build:
             try:
-                record = store.load(target)
+                record = store.load(target + "-authored" if authored else target)
                 bindings = store.bindings(record)
                 emit("Using " + target + " build from " + record["source_sha"])
             except (OSError, ValueError, KeyError) as error:

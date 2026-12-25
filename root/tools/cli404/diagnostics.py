@@ -121,6 +121,15 @@ class Inspector:
                 "missing", "pytest is unavailable in the selected Python environment")
         if key == "node":
             return self._tool("node", ("--version",), major=24)
+        if key == "android-product":
+            if self.workspace.host != "windows":
+                return "unavailable", "requires the Windows Android SDK"
+            sdk = android_tools(self.workspace.root, self.env)["sdk"]
+            if not sdk:
+                return "missing", "Android SDK location is not configured"
+            tools = sdk / "build-tools/35.0.0"
+            missing = [name for name in ("aapt2.exe", "lib/apksigner.jar") if not (tools / name).is_file()]
+            return ("missing", ", ".join(missing)) if missing else ("pass", str(tools))
         if key == "git":
             return self._tool("git", ("--version",))
         if key == "ffmpeg":

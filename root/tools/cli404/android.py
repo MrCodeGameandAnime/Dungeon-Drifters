@@ -13,6 +13,33 @@ from .artifacts import artifact_hash
 from .diagnostics import file_hash
 from .manifest import MICROPYTHON_REVISION, NATIVE_FILES
 
+PRESENTATION_INPUTS = (
+    "tools/build_presentation.py", "presentation/extract_formations.mjs",
+    "presentation/CMakeLists.txt", "web/play/woodland/catalog.mjs",
+    "web/play/woodland/projection.mjs", "web/play/woodland/scene.mjs",
+)
+CLI_SOURCE_SCOPE = "root/tools/cli404"
+
+
+def cli_source_names(workspace):
+    # The orchestrator is a build input too, including untracked local modules.
+    return set(git_files(workspace.repo, "--cached", "--", CLI_SOURCE_SCOPE)) | set(
+        git_files(workspace.repo, "--others", "--exclude-standard", "--", CLI_SOURCE_SCOPE))
+
+
+def authored_operation(operation):
+    return operation.configuration.startswith("authored ")
+
+
+def source_names(workspace, authored):
+    scopes = ("root/native", "root/src/app", "root/portability/micropython")
+    tracked = set(git_files(workspace.repo, "--cached", "--", *scopes))
+    untracked = set(git_files(workspace.repo, "--others", "--exclude-standard", "--", *scopes))
+    untracked = {name for name in untracked if not host_test(name)}
+    if untracked and not authored:
+        raise ValueError("Untracked Android source: " + sorted(untracked)[0])
+    return tracked | untracked
+
 
 def git_files(repo, *args):
     env = {key: value for key, value in os.environ.items() if not key.upper().startswith("GIT_")}
@@ -130,14 +157,11 @@ def prepare_android(workspace, locations, operation):
         raise ValueError("Android project must be inside a new CLI build")
     project.mkdir(parents=True, exist_ok=False)
     root = workspace.root
-    tracked = set(git_files(workspace.repo, "--cached", "--", "root/native", "root/src/app",
-                            "root/portability/micropython", "root/web/play/woodland/catalog.json",
-                            "root/res", "root/tools/build_browser_site.py"))
-    untracked = git_files(workspace.repo, "--others", "--exclude-standard", "--",
-                          "root/native", "root/src/app", "root/portability/micropython")
-    untracked = tuple(name for name in untracked if not host_test(name))
-    if untracked:
-        raise ValueError("Untracked Android source: " + untracked[0])
+    tracked = source_names(workspace, authored_operation(operation))
+    tracked.update(cli_source_names(workspace))
+    tracked.update(git_files(workspace.repo, "--cached", "--", "root/web/play/woodland/catalog.json",
+                             "root/res", "root/tools/build_browser_site.py", "root/presentation",
+                             *("root/" + name for name in PRESENTATION_INPUTS)))
 
     source_files = {}
 
@@ -155,10 +179,13 @@ def prepare_android(workspace, locations, operation):
             continue
         relative = Path(name).relative_to("root")
         if (relative.parts[0] == "native" or
+                relative.as_posix().startswith(("presentation/src/", "presentation/include/", "tools/cli404/")) or
                 (relative.parts[0] in ("src", "portability") and relative.suffix == ".py")):
             stage(relative)
     for name in ("web/play/woodland/catalog.json", "res/environments/environments.json",
-                 "res/music/theme.m4a", "tools/build_browser_site.py"):
+                 "res/music/theme.m4a", "tools/build_browser_site.py", *PRESENTATION_INPUTS):
+        if name in source_files:
+            continue
         stage(Path(name))
     catalog = json.loads(local_file(root, "web/play/woodland/catalog.json").read_text("utf-8"))
     environments = json.loads(local_file(root, "res/environments/environments.json").read_text("utf-8"))
@@ -226,13 +253,7 @@ def verify_android(workspace, inputs, operation):
     for name, expected in inputs["source_files_sha256"].items():
         if file_hash(local_file(workspace.root, name)) != expected:
             raise ValueError("Android source changed during build: " + name)
-    untracked = git_files(workspace.repo, "--others", "--exclude-standard", "--",
-                          "root/native", "root/src/app", "root/portability/micropython")
-    untracked = tuple(name for name in untracked if not host_test(name))
-    if untracked:
-        raise ValueError("Untracked Android source: " + untracked[0])
-    tracked = git_files(workspace.repo, "--cached", "--", "root/native", "root/src/app",
-                        "root/portability/micropython")
+    tracked = source_names(workspace, authored_operation(operation))
     expected = {"root/" + name for name in inputs["source_files_sha256"]
                 if name.startswith("native/") or
                 (name.startswith(("src/app/", "portability/micropython/")) and name.endswith(".py"))}
@@ -241,6 +262,9 @@ def verify_android(workspace, inputs, operation):
                (name.startswith(("root/src/app/", "root/portability/micropython/")) and name.endswith(".py")))}
     if actual != expected:
         raise ValueError("Tracked Android source list changed during build")
+    expected_cli = {"root/" + name for name in inputs["source_files_sha256"] if name.startswith("tools/cli404/")}
+    if cli_source_names(workspace) != expected_cli:
+        raise ValueError("CLI source list changed during Android build")
     if tool_hashes(workspace) != inputs["toolchain_files_sha256"]:
         raise ValueError("Android toolchain changed during build")
 
@@ -276,8 +300,10 @@ def verify_android_apk(apk, data):
         raise ValueError("Android APK is not a valid ZIP") from error
 
 
-def collect_android(locations):
+def collect_android(locations, *, authored=False):
     native = Path(locations["android_project"])
-    apk = local_file(native, "platform/android-game/app/build/outputs/apk/debug/app-debug.apk")
+    folder = ("out/android-authored-presentation/app/outputs/apk/debug/app-debug.apk" if authored else
+              "platform/android-game/app/build/outputs/apk/debug/app-debug.apk")
+    apk = local_file(native, folder)
     verify_android_apk(apk, Path(locations["data"]))
     copy_file(apk, Path(locations["android_apk"]))

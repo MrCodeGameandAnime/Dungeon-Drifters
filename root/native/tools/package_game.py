@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 from package import build_package
+from product_contract import authored_identity, verify_data
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -48,6 +49,8 @@ def approach_catalog():
 
 
 def stage(output, ffmpeg, proof=None, authored=False):
+    if authored and not proof:
+        raise ValueError("Authored presentation requires a compiled Approach bundle")
     output = output.resolve()
     if output.exists():
         raise ValueError("output must not exist; choose a new build directory")
@@ -114,6 +117,9 @@ def stage(output, ffmpeg, proof=None, authored=False):
         "-map_metadata", "-1", "-ac", "2", "-ar", "44100", "-c:a", "pcm_s16le",
         str(output / "art/theme.wav"),
     ], check=True)
+    if authored:
+        (output / "native-product.json").write_text(
+            json.dumps(authored_identity(output), indent=2, sort_keys=True) + "\n", "utf-8")
     manifest = {
         path.relative_to(output).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
         for path in sorted(output.rglob("*")) if path.is_file()
@@ -121,6 +127,8 @@ def stage(output, ffmpeg, proof=None, authored=False):
     (output / "game-manifest.json").write_text(
         json.dumps(manifest, indent=2, sort_keys=True) + "\n", "utf-8"
     )
+    if authored:
+        verify_data(output, "authored")
     print("DD_NATIVE|GAME_PACKAGE|", len(manifest), "files")
 
 

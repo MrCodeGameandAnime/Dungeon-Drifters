@@ -1,10 +1,12 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
+#include "authored_clock.hpp"
 #include "game_client.hpp"
 #include "legacy_playback.hpp"
 #include "native_ui.hpp"
 #include "scene_renderer.hpp"
 #include "text_renderer.hpp"
+#include "ui_focus.hpp"
 #include "dd_vm.h"
 
 #include <algorithm>
@@ -23,11 +25,9 @@
 
 namespace {
 constexpr SDL_Color ink = {19, 22, 21, 238};
-constexpr SDL_Color panel = {30, 32, 29, 246};
 constexpr SDL_Color gold = {220, 185, 112, 255};
 constexpr SDL_Color ivory = {242, 234, 213, 255};
 constexpr SDL_Color muted = {163, 170, 162, 255};
-constexpr SDL_Color edge = {105, 94, 71, 255};
 
 std::string str(const Json &obj, const char *key) {
     return obj.is_object() && obj.contains(key) && obj[key].is_string()
@@ -53,15 +53,7 @@ std::string profile_path(const std::string &directory, int slot) {
     return directory + (slot == 1 ? "/profile.json" : "/profile-" + std::to_string(slot) + ".json");
 }
 
-void fill(SDL_Renderer *renderer, SDL_FRect rect, SDL_Color color) {
-    SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, color.a);
-    SDL_RenderFillRect(renderer, &rect);
-}
-
-void border(SDL_Renderer *renderer, SDL_FRect rect, SDL_Color color) {
-    SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, color.a);
-    SDL_RenderRect(renderer, &rect);
-}
+using native_ui::fill;
 
 struct AudioLoop {
     SDL_AudioStream *stream = nullptr;
@@ -173,8 +165,10 @@ public:
             }
         } else if (event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
 #if defined(DD_GAME_SMOKE) && defined(DD_PRESENTATION_PROOF)
-            ++controller_buttons_;
-            SDL_Log("DD_PRESENTATION|SDL_CONTROLLER_INPUT|%d", int(event.gbutton.button));
+            if (!ui_test_input_) {
+                ++controller_buttons_;
+                SDL_Log("DD_PRESENTATION|SDL_CONTROLLER_INPUT|%d", int(event.gbutton.button));
+            }
 #endif
             switch (event.gbutton.button) {
             case SDL_GAMEPAD_BUTTON_DPAD_UP: case SDL_GAMEPAD_BUTTON_DPAD_LEFT: move(-1); break;
@@ -843,6 +837,14 @@ public:
             const int index = find_action(action);
             if (index < 1 || !entries_[index].enabled || !click_entry(index) ||
                 !smoke_draw() || !at_screen(action) || !capture(action)) return false;
+            // Exercise the real SDL wheel path on the rendered list, not just
+            // the integer focus helper. Restore the probe's focus afterwards.
+            const native_ui::Focus before{selected_, scroll_};
+            const auto expected = native_ui::scroll_focus(before, 1, int(entries_.size()) - 1, action_capacity());
+            SDL_Event wheel{}; wheel.type = SDL_EVENT_MOUSE_WHEEL; wheel.wheel.y = -1;
+            event(wheel);
+            if (selected_ != expected.selected || scroll_ != expected.scroll) return false;
+            selected_ = before.selected; scroll_ = before.scroll;
             if (action == "map") {
                 if (scenes_.scene_for(shown_.at("view"), Json()) != origin_scene ||
                     actor(shown_.at("view"), origin_scene) != origin_actor ||
@@ -867,11 +869,20 @@ public:
             if (!smoke_draw() || !at_screen(screen)) return false;
         }
         const int focus = selected_, offset = scroll_;
+        const auto expected = native_ui::move_focus({focus, offset}, 1, int(entries_.size()) - 1, action_capacity());
+        SDL_Event key{}; key.type = SDL_EVENT_KEY_DOWN; key.key.key = SDLK_DOWN;
+        event(key);
+        if (selected_ != expected.selected || scroll_ != expected.scroll) return false;
+        selected_ = focus; scroll_ = offset;
+        SDL_Event pad{}; pad.type = SDL_EVENT_GAMEPAD_BUTTON_DOWN; pad.gbutton.button = SDL_GAMEPAD_BUTTON_DPAD_DOWN;
+        ui_test_input_ = true; event(pad); ui_test_input_ = false;
+        if (selected_ != expected.selected || scroll_ != expected.scroll) return false;
         escape();
         if (!smoke_draw() || !settings_) return false;
-        escape();
-        if (!smoke_draw() || settings_ || selected_ != focus || scroll_ != offset) return false;
-        SDL_Log("DD_NATIVE|NAVIGATION_UI|PASS|%s|map,inspect,character,items,focus", screen.c_str());
+        pad.gbutton.button = SDL_GAMEPAD_BUTTON_EAST;
+        ui_test_input_ = true; event(pad); ui_test_input_ = false;
+        if (!smoke_draw() || settings_ || selected_ != expected.selected || scroll_ != expected.scroll) return false;
+        SDL_Log("DD_NATIVE|NAVIGATION_UI|PASS|%s|map,inspect,character,items,keyboard,controller,wheel,focus", screen.c_str());
         return true;
     }
 #endif
@@ -2377,14 +2388,10 @@ private:
             if (suspended_) return;
             uint32_t elapsed = uint32_t(std::min<uint64_t>(now >= playback_start_ ? now - playback_start_ : 0, UINT32_MAX));
 #ifdef DD_AUTHORED_PRESENTATION
-            elapsed = std::min(elapsed, scenes_.proof_duration());
-            // A stalled frame must not jump over an entire authored pose or effect stage.
-            const uint32_t boundary = scenes_.proof_boundary(authored_cursor_);
-            const uint32_t following = scenes_.proof_boundary(boundary);
-            if (following > boundary && elapsed >= following) {
-                elapsed = boundary;
-                playback_start_ = now - elapsed;
-            }
+            const auto position = authored_clock::advance(playback_start_, now, authored_cursor_,
+                scenes_.proof_duration(), [this](uint32_t ms) { return scenes_.proof_boundary(ms); });
+            elapsed = position.elapsed;
+            playback_start_ = position.start;
             authored_cursor_ = elapsed;
             std::vector<std::string> cues;
             scenes_.advance_proof(elapsed, false, &cues);
@@ -2561,11 +2568,10 @@ private:
     void move(int direction) {
         if (playing()) return;
         if (entries_.size() < 2) return;
-        const int next = 1 + ((selected_ - 1 + direction + int(entries_.size()) - 1) % (int(entries_.size()) - 1));
-        selected_ = next;
-        if (selected_ - 1 < scroll_) scroll_ = selected_ - 1;
-        const int rows = action_capacity();
-        if (selected_ - 1 >= scroll_ + rows) scroll_ = selected_ - rows;
+        const auto focus = native_ui::move_focus({selected_, scroll_}, direction,
+                                                 int(entries_.size()) - 1, action_capacity());
+        selected_ = focus.selected;
+        scroll_ = focus.scroll;
     }
     void scroll(int amount) {
 #ifdef DD_AUTHORED_PRESENTATION
@@ -2579,9 +2585,10 @@ private:
         const auto screen = str(view, "screen");
         if ((!shown_.contains("combat") || !shown_["combat"].is_object()) &&
             (screen == "main" || screen == "rest" || screen == "hub")) return;
-        const int slots = action_capacity(), count = int(entries_.size()) - 1;
-        scroll_ = std::clamp(scroll_ + amount, 0, std::max(0, count - slots));
-        selected_ = std::clamp(selected_, 1 + scroll_, std::max(1 + scroll_, std::min(count, scroll_ + slots)));
+        const auto focus = native_ui::scroll_focus({selected_, scroll_}, amount,
+                                                   int(entries_.size()) - 1, action_capacity());
+        selected_ = focus.selected;
+        scroll_ = focus.scroll;
     }
     void activate() {
         if (playing()) { skip(); return; }
@@ -2634,7 +2641,7 @@ private:
     bool battle_super_ = false;
 #endif
 #ifdef DD_GAME_SMOKE
-    bool ui_probe_ = false;
+    bool ui_probe_ = false, ui_test_input_ = false;
 #endif
     int skill_slot_ = -1, battle_stage_ = 0;
     std::string battle_context_, battle_target_;

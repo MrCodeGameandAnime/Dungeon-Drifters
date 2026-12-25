@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from tools.cli404.android import (
-    collect_android, configuration_hash, copy_file, local_file, prepare_android,
+    CLI_SOURCE_SCOPE, PRESENTATION_INPUTS, collect_android, configuration_hash, copy_file, local_file, prepare_android,
     snapshot_hash, verify_android,
 )
 from tools.cli404.artifacts import ArtifactStore
@@ -99,7 +99,8 @@ class AndroidTests(unittest.TestCase):
                  "native/platform/android-game/build.gradle",
                  "native/platform/android-game/settings.gradle",
                  "native/platform/android-game/app/build.gradle",
-                 "native/presentation/ui_assets.json", "res/ui/logo.png"]
+                 "native/presentation/ui_assets.json", "res/ui/logo.png", *PRESENTATION_INPUTS,
+                 "tools/cli404/manifest.py", "tools/cli404/orchestration.py"]
         for name in names:
             self.write(root, name)
         self.write(root, names[2], b'{"clips":{"a":{"path":"art.png"}}}')
@@ -116,11 +117,15 @@ class AndroidTests(unittest.TestCase):
         self.write(micro, ".git/HEAD", MICROPYTHON_REVISION.encode())
         (micro / ".git/refs").mkdir()
         tracked = tuple("root/" + name for name in names)
+        extra_cli = []
 
         def files(repo, *args):
             if repo == micro:
                 return ("100644 " + "a" * 40 + " 0\tpy/core.c",
                         "160000 " + "b" * 40 + " 0\tlib/optional")
+            if CLI_SOURCE_SCOPE in args:
+                return (tuple(extra_cli) if "--others" in args else
+                        tuple(name for name in tracked if name.startswith(CLI_SOURCE_SCOPE + "/")))
             return ("root/native/tests_game/unrelated.py",) if "--others" in args else tracked
 
         with patch("tools.cli404.android.git_files", side_effect=files), \
@@ -134,6 +139,9 @@ class AndroidTests(unittest.TestCase):
             self.assertEqual(inputs["micropython_revision"], MICROPYTHON_REVISION)
             self.assertEqual(inputs["toolchain_files_sha256"], {"java": "a"})
             self.assertTrue((Path(self.locations["android_project"]) / "tools/package_game.py").is_file())
+            self.assertTrue((Path(self.locations["android_project"]).parent /
+                             "tools/cli404/manifest.py").is_file())
+            self.assertIn("tools/cli404/orchestration.py", inputs["source_files_sha256"])
             self.assertEqual((Path(self.locations["android_project"]).parent / "res/ui/logo.png").read_bytes(),
                              b"logo")
             self.assertTrue((Path(self.locations["android_project"]) /
@@ -145,6 +153,14 @@ class AndroidTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "source changed"):
                 verify_android(self.workspace, inputs, self.operation)
             self.write(root, "src/app/game.py")
+            self.write(root, "tools/cli404/manifest.py", b"changed")
+            with self.assertRaisesRegex(ValueError, "source changed.*manifest"):
+                verify_android(self.workspace, inputs, self.operation)
+            self.write(root, "tools/cli404/manifest.py")
+            extra_cli.append("root/tools/cli404/new.py")
+            with self.assertRaisesRegex(ValueError, "CLI source list changed"):
+                verify_android(self.workspace, inputs, self.operation)
+            extra_cli.clear()
             with patch("tools.cli404.android.tool_hashes", return_value={"java": "b"}), \
                     self.assertRaisesRegex(ValueError, "toolchain changed"):
                 verify_android(self.workspace, inputs, self.operation)
@@ -157,7 +173,7 @@ class AndroidTests(unittest.TestCase):
         root = self.workspace.root
         names = ("web/play/woodland/catalog.json", "res/environments/environments.json",
                  "res/music/theme.m4a", "tools/build_browser_site.py", "native/out/vendor/input",
-                 "native/presentation/ui_assets.json")
+                 "native/presentation/ui_assets.json", *PRESENTATION_INPUTS)
         for name in names:
             self.write(root, name)
         self.write(root, names[0], b'{"clips":{}}')
