@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "product": "Dungeon Drifters",
+  "designation": "Native Development Preview",
+  "checkpoint_tag": "native-experiments-checkpoint-1",
+  "source": {
+    "commit": "aa62def91b2fea7572df477861cc9cf04f2cf5fd",
+    "tree": "036dffcc240fe293af58cff445fad3a2f0e7aa06",
+    "reviewed_baseline": "ffe684d01391b8e768bd4ebd3cec2e1e34e32ba0"
+  },
+  "configuration": {
+    "presentation": "authored",
+    "presentation_proof": false,
+    "resource_experiment": false,
+    "runtime": "embedded MicroPython v1.29.0",
+    "micropython_source": "0fd6c573ea815774668bbb16b8e197c8822368b2",
+    "sdl": "3.4.22",
+    "game_data_manifest_sha256": "2fdd8b20802901a7345d0903e0b0ab2fe231425ee3d92626fcf07840fc027290",
+    "catalog_sha256": "d7bd496562a482f7c0db191dade84b75b5f2708e405e0f21398850abec57ca8f",
+    "presentation_bundle_sha256": "ff3f60d02b3cbe9b059b6e67e49ec7b05aa27e36194259a8fc37c80f247ee799",
+    "native_assets_sha256": "80e18e28d088f295a0844fb5ab5b7eb337ded7846badf082e6339d0f2763703b"
+  },
+  "artifacts": [
+    {
+      "platform": "windows-x64",
+      "path": "desktop/windows/DungeonDrifters-Windows.zip",
+      "build_timestamp_utc": "2026-12-25T13:09:39Z",
+      "configuration": "Release",
+      "size_bytes": 255489148,
+      "sha256": "6e7c2a02bed423d970652024c110c1a80a8dbc903178e6c026b316cffbf3cb5f",
+      "executable_sha256": "2af89fefec9d44c18c1f43744c057e98a889ea8c936722831aa264223e3367f0",
+      "signing": "unsigned",
+      "toolchain": {
+        "compiler": "Android NDK Clang 18.0.1",
+        "ndk": "27.0.12077973",
+        "cmake": "4.3.1",
+        "generator": "Ninja",
+        "windows_tools": "Visual Studio 18 Build Tools"
+      }
+    },
+    {
+      "platform": "android",
+      "path": "android/DungeonDrifters-Android-debug.apk",
+      "build_timestamp_utc": "2026-12-25T13:42:53Z",
+      "configuration": "debug",
+      "size_bytes": 270584627,
+      "sha256": "2cc2b79ab74567ff4a2842cccc5d5f91950c7a92826e8d04812f720f4755ae22",
+      "build_apk_sha256_before_debug_resigning": "ad545709982b2aeaed3ed53af70ec5d4ee54b8720a42acb4cf70323b9ce31e07",
+      "application_id": "org.dungeondrifters.nativegame.authored",
+      "version_name": "1.0-native-dev",
+      "version_code": 1,
+      "min_sdk": 26,
+      "target_sdk": 35,
+      "abis": ["arm64-v8a", "x86_64"],
+      "signing": "existing preview Android Debug certificate; APK Signature Scheme v2",
+      "certificate_sha256": "677a7021008c4abd529660c91ff89b07ea484b2e5d9105754204e90202bd499f",
+      "toolchain": {
+        "sdk": 35,
+        "build_tools": "35.0.0",
+        "ndk": "27.0.12077973",
+        "cmake": "3.22.1",
+        "jdk": 17,
+        "gradle": "8.11.1"
+      }
+    }
+  ],
+  "qualification": {
+    "baseline_hosted_tests": "https://github.com/MrCodeGameandAnime/Dungeon-Drifters/actions/runs/51716598589",
+    "independent_review": "PASS after focused profile-lock and portable invalid-save corrections",
+    "local": [
+      "47 focused persistence tests passed; 2 extracted Windows product tests passed",
+      "Windows archive extracted and all 571 game-data files verified; title, selection, combat, save, Continue and clean exit observed",
+      "Android signature, all 571 game-data files and 16 KiB library alignment verified",
+      "API 35 emulator installed and reached title, Drifter selection and Approach; one System UI dialog cleared after Wait"
+    ],
+    "hosted_checkpoint": "Exact checkpoint Tests run is recorded in the integration PR"
+  },
+  "limitations": [
+    "Native UI remains independently composed; approved web UI parity is incomplete",
+    "Unified portable UI and final NP7 qualification remain outstanding",
+    "Physical Android, production signing and distribution qualification remain open",
+    "Profile lock protects cooperating updated clients; older or external writers can bypass it"
+  ]
+}
