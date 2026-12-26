@@ -1,5 +1,6 @@
 import {
   loadPortableUI, overworldSnapshot, startupSnapshot, startupProjection, createStartupOperations,
+  createPortableOverworldOperations,
 } from "./portable_ui.mjs";
 
 function rectOf(rect) {
@@ -136,8 +137,20 @@ export function paintPortableFrame(ctx, frame, width, height, pixelWidth, pixelH
   }
 }
 
-export async function createPortableHud(callbacks) {
-  return createPortableSurface(await loadPortableUI(), callbacks);
+export async function createPortableHud({runtime, onView, onCommand, onOptions, onError, platform}) {
+  const core = await loadPortableUI();
+  const operations = runtime ? createPortableOverworldOperations(runtime, onView, platform) : null;
+  const surface = createPortableSurface(core, {
+    onCommand: operations ? (command, token) => operations.execute(command, token) : onCommand,
+    onOptions, onError, platform,
+  });
+  return {
+    get mounted() { return surface.mounted; },
+    mount: (host, view) => surface.mount(host, view),
+    refresh: () => surface.refresh(),
+    unmount: () => surface.unmount(),
+    dispose() { operations?.dispose(); surface.dispose(); },
+  };
 }
 
 async function loadStartupImages(drifters, logoUrl) {
@@ -221,8 +234,8 @@ export async function createPortableStartup({
 }
 
 export function createPortableSurface(core, {
-  onCommand, onOptions, onError, snapshotFor = overworldSnapshot, images = null,
-  onFrame = null, onAcknowledged = null,
+  onCommand, onOptions = () => false, onError, snapshotFor = overworldSnapshot, images = null,
+  onFrame = null, onAcknowledged = null, platform = null,
 }) {
   let surface;
   const palette = createAtlasPalette(core.atlases);
@@ -248,6 +261,7 @@ export function createPortableSurface(core, {
     let nodes = new Map(), pointer = null, suspended = false, restoreId = null, returnFocusId = null;
     let syncingFocus = false, pending = false, failed = false, failure = null, disposed = false;
     let lastSnapshot = null, sequence = 0, mountEpoch = 0;
+    const navigationFocus = [];
     let missingGlyphs = 0;
     let padFrame = 0, padButtons = [];
     const subscribers = new Set();
@@ -365,6 +379,8 @@ export function createPortableSurface(core, {
         }
         const epoch = mountEpoch;
         const stateToken = view?.ui_state_token;
+        const origin = snapshotFor === overworldSnapshot
+          ? {screen: view?.screen, id: command.id, payload: command.command} : null;
         const action = command.kind === "options" && command.command == null
           ? () => onOptions() : () => onCommand(command.command, stateToken);
         Promise.resolve().then(async () => {
@@ -391,6 +407,19 @@ export function createPortableSurface(core, {
                 onAcknowledged?.(result, outcome, command.command);
               }
               sync(true);
+              if (origin && host && epoch === mountEpoch && outcome === "accepted" &&
+                  result?.view?.screen && result.view.screen !== origin.screen) {
+                const index = navigationFocus.findLastIndex(entry => entry.screen === result.view.screen);
+                if (index < 0) {
+                  navigationFocus.push(origin);
+                } else {
+                  const previous = navigationFocus[index];
+                  navigationFocus.splice(index);
+                  const binding = [...commands.values()].find(item => item.enabled &&
+                    item.id === previous.id && JSON.stringify(item.command) === JSON.stringify(previous.payload));
+                  if (binding) input({type: "focus", id: binding.id}, true);
+                }
+              }
               restoreSurfaceFocus();
             }
           }
@@ -415,7 +444,7 @@ export function createPortableSurface(core, {
         width: bounds.width, height: bounds.height, scale: window.devicePixelRatio || 1,
         insets: [inset("Left"), inset("Top"), inset("Right"), inset("Bottom")],
       };
-      const snapshot = snapshotFor(view, nextEnv);
+      const snapshot = snapshotFor(view, nextEnv, platform?.read());
       const signature = JSON.stringify(snapshot);
       if (!force && signature === lastSnapshot) return;
       const snapshotChanged = signature !== lastSnapshot;
@@ -537,6 +566,7 @@ export function createPortableSurface(core, {
       cancelAnimationFrame(padFrame);
       padFrame = 0; padButtons = [];
       surface.remove();
+      navigationFocus.length = 0;
       host.style.removeProperty("--portable-ui-anchor-top");
       if (activeHost === inspection) activeHost = null;
       host = null; view = null; env = null; lastSnapshot = null; suspended = false; restoreId = null;
@@ -544,6 +574,7 @@ export function createPortableSurface(core, {
     }
     return {
       get mounted() { return Boolean(host); },
+      refresh() { sync(); },
       activateCommand(kind, action) {
         const binding = [...commands.values()].find(item => item.enabled &&
           item.command?.kind === kind && item.command?.action === action);

@@ -140,7 +140,7 @@ class GameHost:
         elif op == "command":
             command = command_to_input(request["command"])
             if request.get("acknowledge") is True:
-                accepted, reason, result = self.session.submit_overworld_action(
+                accepted, reason, result = self.session.submit_overworld_command(
                     command, request.get("expected_state")
                 )
                 if accepted and result in (OverworldSessionResult.QUIT, OverworldSessionResult.SELECT_DRIFTER):

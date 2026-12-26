@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {
   createPortableBridge, loadPortableUI, overworldSnapshot, startupSnapshot, startupProjection,
-  createStartupOperations,
+  createStartupOperations, createPortableOverworldOperations,
 } from "./portable_ui.mjs";
 import {createAtlasPalette, createPortableSurface, getPortableUiHost, paintPortableFrame} from "./portable_ui_surface.mjs";
 
@@ -99,6 +99,86 @@ test("rest is passed through without host-created options", () => {
   const rest = overworldSnapshot({screen: "rest", options: []}, surface);
   assert.deepEqual(rest.view, {screen: "rest", options: []});
   assert.equal(rest.commands, undefined);
+});
+
+test("overworld snapshots include current platform settings without changing startup", () => {
+  const view = {screen:"options"};
+  const platform = {sound_enabled:true, fullscreen:false, volume:30};
+  assert.deepEqual(overworldSnapshot(view, surface, platform), {screen:"overworld", ...surface, platform, view});
+  assert.equal(startupSnapshot(view, surface).platform, undefined);
+});
+
+test("platform settings use local services, clamp volume and never submit gameplay", async () => {
+  const calls = [], state = {sound_enabled:false, fullscreen:false, volume:95};
+  const platform = {
+    read: () => ({...state}),
+    toggleSound() { calls.push("sound"); state.sound_enabled = !state.sound_enabled; },
+    async toggleFullscreen() { calls.push("fullscreen"); state.fullscreen = !state.fullscreen; },
+    setVolume(value) { calls.push(value); state.volume = value; },
+  };
+  const operations = createPortableOverworldOperations({submitAcknowledged() { throw Error("Unexpected Python submission"); }},
+    () => { throw Error("Unexpected gameplay view"); }, platform);
+  for (const action of ["sound", "fullscreen", "volume_up", "volume_down", "volume_down"]) {
+    assert.deepEqual(await operations.execute({kind:"platform_setting", action}, null), {accepted:true});
+  }
+  assert.deepEqual(calls, ["sound", "fullscreen", 100, 90, 80]);
+  assert.deepEqual(state, {sound_enabled:true, fullscreen:true, volume:80});
+  state.volume = 3;
+  await operations.execute({kind:"platform_setting", action:"volume_down"});
+  assert.equal(state.volume, 0);
+  state.volume = NaN;
+  assert.deepEqual(await operations.execute({kind:"platform_setting", action:"volume_up"}), {accepted:false});
+  assert.deepEqual(await operations.execute({kind:"platform_setting", action:"unknown"}), {accepted:false});
+  operations.dispose();
+  assert.deepEqual(await operations.execute({kind:"platform_setting", action:"sound"}), {accepted:false});
+});
+
+test("overworld bindings submit unchanged and present the authoritative view, including rejections", async () => {
+  const calls = [], view = {screen:"map_inspect", ui_state_token:"session:next"};
+  const commands = [
+    {kind:"overworld_action", action:"map"},
+    {kind:"overworld_action", action:"options"},
+    {kind:"overworld_item", selection_key:"carried:tonic"},
+    {kind:"character_target", drifter_id:"branoc"},
+    {kind:"equipment_confirmation", confirmed:false},
+  ];
+  let accepted = true;
+  const operations = createPortableOverworldOperations({
+    async submitAcknowledged(command, token) {
+      calls.push(["submit", command, token]);
+      return {accepted, reason:accepted ? null : "stale_state", view};
+    },
+  }, async next => { calls.push(["present", next]); });
+  for (const command of commands) {
+    accepted = command !== commands.at(-1);
+    const result = await operations.execute(command, "session:previous");
+    assert.equal(result.accepted, accepted);
+    assert.equal(calls.at(-2)[1], command);
+    assert.deepEqual(calls.slice(-2), [["submit", command, "session:previous"], ["present", view]]);
+  }
+});
+
+test("overworld operations reject overlap and missing tokens, then allow retry after failure", async () => {
+  let finish, attempts = 0;
+  const operations = createPortableOverworldOperations({
+    submitAcknowledged() {
+      attempts++;
+      if (attempts === 1) return new Promise(resolve => { finish = resolve; });
+      if (attempts === 2) return Promise.reject(Error("Runtime unavailable"));
+      return Promise.resolve({accepted:true, view:{screen:"hub"}});
+    },
+  }, () => {});
+  const command = {kind:"overworld_action", action:"back"};
+  assert.equal((await operations.execute(command, null)).accepted, false);
+  const first = operations.execute(command, "one");
+  assert.equal((await operations.execute(command, "one")).accepted, false);
+  finish({accepted:false, reason:"stale_state", view:{screen:"hub"}});
+  assert.equal((await first).accepted, false);
+  await assert.rejects(operations.execute(command, "two"), /Runtime unavailable/);
+  assert.equal((await operations.execute(command, "two")).accepted, true);
+  operations.dispose();
+  assert.equal((await operations.execute(command, "two")).accepted, false);
+  assert.equal(attempts, 3);
 });
 
 function fakeModule() {
@@ -326,14 +406,18 @@ test("retains the originating focus through a legacy screen and a suspended over
     const nodes = ["character", "map", "options"].map((action, index) => ({id: `option:${action}`, role: "button",
       label: action, enabled: true, rect: [index * 50, 10, 50, 40]}));
     nodes.push({id: "local:options", role: "button", label: "Options", enabled: true, rect: [150, 10, 50, 40]});
+    nodes.push({id: "platform:volume", role: "button", label: "Volume up", enabled: true, rect: [200, 10, 50, 40]});
     const bindings = ["character", "map", "options"].map(action => ({id: `option:${action}`,
       kind: action === "options" ? "options" : "action",
       enabled: true, command: {kind: "overworld_action", action}}));
     bindings.push({id: "local:options", kind: "options", enabled: true, command: null});
+    bindings.push({id: "platform:volume", kind: "platform_setting", enabled: true,
+      command: {kind: "platform_setting", action: "volume_up"}});
     let frame = {abi: 1, active: true, focus: "", draw: [], nodes, bindings};
     let context, token = 0;
-    const acknowledgments = [];
+    const acknowledgments = [], snapshots = [];
     const core = {identity: {}, atlases: new Map(), update(snapshot) {
+        snapshots.push(snapshot);
         const next = JSON.stringify([snapshot.view.route_node_id, snapshot.view.ui_state_token]);
         if (frame.command && next !== context) frame = {...frame, command_valid: false};
         context = next;
@@ -356,7 +440,13 @@ test("retains the originating focus through a legacy screen and a suspended over
       }};
     const commands = [], tokens = [], errors = [], host = new Element("host");
     let localOptions = 0, respond = () => { hud.unmount(); };
-    hud = createPortableSurface(core, {onCommand: (command, token) => { commands.push(command); tokens.push(token); return respond(); },
+    const platformState = {sound_enabled:true, fullscreen:false, volume:30};
+    const platform = {read: () => ({...platformState}), setVolume: value => { platformState.volume = value; }};
+    const settings = createPortableOverworldOperations(null, null, platform);
+    hud = createPortableSurface(core, {platform, onCommand: (command, token) => {
+      if (command.kind === "platform_setting") return settings.execute(command, token);
+      commands.push(command); tokens.push(token); return respond();
+    },
       onOptions() { localOptions++; }, onError: error => errors.push(error)});
     const view = {screen: "main", route_node_id: "r1", ui_state_token: "session:state:1", options: [{action: "character", label: "Character", enabled: true},
       {action: "map", label: "Map", enabled: true}]};
@@ -385,6 +475,15 @@ test("retains the originating focus through a legacy screen and a suspended over
     proxy("local:options").emit("keydown", {key: "Enter"});
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(localOptions, 1, "A local fallback must use the host settings handler");
+    proxy("platform:volume").focus();
+    proxy("platform:volume").emit("keydown", {key: "Enter"});
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(acknowledgments.at(-1).outcome, "accepted");
+    assert.equal(snapshots.at(-1).view.screen, "rest");
+    assert.equal(snapshots.at(-1).platform.volume, 40, "The same view is refreshed after a local action");
+    platformState.fullscreen = true;
+    hud.refresh();
+    assert.equal(snapshots.at(-1).platform.fullscreen, true, "External settings changes refresh the frame");
 
     // A fresh object with equivalent authoritative state must still dispatch once.
     respond = () => true;

@@ -216,7 +216,7 @@ class BrowserRuntime:
     def submit_acknowledged(self, command, expected_state):
         if self._session is None:
             raise RuntimeError("browser runtime has not started")
-        accepted, reason, view = self._session.submit_overworld_action(
+        accepted, reason, view = self._session.submit_overworld_command(
             _command_to_input(command), expected_state
         )
         return {"accepted": accepted, "reason": reason, "view": self._project_view(view)}

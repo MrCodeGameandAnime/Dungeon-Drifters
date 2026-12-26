@@ -1,5 +1,6 @@
 #include "dd_ui.h"
 #include "core.hpp"
+#include "dd_overworld.hpp"
 #include "font_layout.hpp"
 #include "json.hpp"
 
@@ -7,6 +8,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <map>
 #include <new>
 #include <string>
 #include <unordered_set>
@@ -44,13 +46,23 @@ struct Command {
 };
 
 struct Snapshot {
-    bool active = false, startup = false;
+    bool active = false, startup = false, support = false;
     double width = 0, height = 0, scale = 1;
     std::array<double, 4> insets{};
     std::string key, command_key, text, notice;
     std::vector<Command> commands;
-    Json startup_data;
+    Json startup_data, support_data, platform_data;
 };
+
+std::string support_context(const Snapshot& snapshot) {
+    const auto& data = snapshot.support_data;
+    Json key = Json::array({dd_ui_overworld::field(data, "screen"),
+                            dd_ui_overworld::field(data, "route_id"),
+                            dd_ui_overworld::field(data, "route_node_id")});
+    for (const char* section : {"character", "skills", "weapon", "merchant", "equipment"})
+        key.push_back(dd_ui_overworld::field(dd_ui_overworld::field(data, section), "selected_target_id"));
+    return key.dump();
+}
 
 bool read_json(const char* input, Json& result) {
     if (!input) return false;
@@ -134,7 +146,9 @@ bool normalize_overworld(const Json& input, Json& normalized) {
     }
     if (screen == "rest" && !options_available)
         commands.push_back({{"id", "local:options"}, {"label", "Options"},
-            {"enabled", true}, {"reason", ""}, {"kind", "options"}, {"command", nullptr}});
+            {"enabled", true}, {"reason", ""}, {"kind", "options"},
+            {"command", input.contains("platform") && input.at("platform").is_object() ?
+                Json{{"kind", "portable_local"}, {"action", "settings"}} : Json(nullptr)}});
 
     normalized = input;
     normalized.erase("view");
@@ -148,6 +162,11 @@ bool normalize_overworld(const Json& input, Json& normalized) {
     normalized["text"] = text;
     normalized["notice"] = notice;
     normalized["commands"] = std::move(commands);
+    if (screen != "main" && screen != "hub" && screen != "rest") {
+        normalized["screen"] = "support";
+        normalized["support"] = *raw;
+        normalized["commands"] = Json::array();
+    }
     return true;
 }
 
@@ -155,7 +174,8 @@ bool parse_snapshot(const Json& value, Snapshot& result) {
     std::string screen;
     if (!string_field(value, "screen", screen, 64) || screen.empty()) return false;
     result.startup = screen == "startup";
-    result.active = screen == "overworld" || result.startup;
+    result.support = screen == "support";
+    result.active = screen == "overworld" || result.startup || result.support;
     if (!result.active) return true;
     if (!number_field(value, "width", result.width) ||
         !number_field(value, "height", result.height) ||
@@ -163,6 +183,8 @@ bool parse_snapshot(const Json& value, Snapshot& result) {
         result.width <= 0 || result.height <= 0 || result.scale <= 0 ||
         result.width > 65536 || result.height > 65536 || result.scale > 64)
         return false;
+    const auto platform = value.find("platform");
+    if (platform != value.end() && platform->is_object()) result.platform_data = *platform;
     const auto insets = value.find("insets");
     if (insets == value.end() || !insets->is_array() || insets->size() != 4)
         return false;
@@ -217,6 +239,12 @@ bool parse_snapshot(const Json& value, Snapshot& result) {
     result.key = key == value.end() ? "null" : key->dump();
     const auto command_key = value.find("command_context");
     result.command_key = command_key == value.end() ? result.key : command_key->dump();
+    if (result.support) {
+        const auto data = value.find("support");
+        if (data == value.end() || !data->is_object()) return false;
+        result.support_data = *data;
+        return true;
+    }
     const auto commands = value.find("commands");
     if (commands == value.end() || !commands->is_array() || commands->size() > 64)
         return false;
@@ -326,6 +354,7 @@ struct DD_UI {
         Target target;
         int command_index = -1;
         TextBlock text;
+        TextBlock detail;
         bool card = false;
     };
     struct CopyBlock {
@@ -349,11 +378,165 @@ struct DD_UI {
     StartupPage startup_page = StartupPage::Title;
     std::string startup_drifter, startup_error;
     unsigned long long startup_change = 0;
+    int support_page = 0, support_slot = -1;
+    bool settings_open = false;
+    int settings_page = 0;
+    std::string settings_origin;
+    std::vector<Command> settings_rail;
+    std::map<int, int> support_quantities;
+    std::map<std::string, int> support_pages;
     DrawList startup_draw;
     std::vector<Control> controls;
     std::vector<Target> targets;
     std::vector<CopyBlock> copy_blocks;
     std::string frame;
+
+    void arrange_support() {
+        view.commands.clear();
+        startup_draw = {};
+        const Json page = settings_open ? dd_ui_overworld::project_settings(view.platform_data) :
+            dd_ui_overworld::project(view.support_data, support_slot, view.platform_data);
+        const auto& rows = page.at("rows");
+        const double left = view.insets[0] + 10, top = view.insets[1] + 10;
+        const double right = view.width - view.insets[2] - 10;
+        const double bottom = view.height - view.insets[3] - 10;
+        const double width = std::min(840.0, std::max(0.0, right - left));
+        const double x = (left + right - width) / 2;
+        const bool compact = width < 540 || bottom - top < 430;
+        const double row_h = compact ? 40 : 52, gap = 4;
+        const double header = compact ? 36 : 48, footer_h = compact ? 32 : 40;
+        const double body_height = std::max(row_h, bottom - top - header - footer_h - 16);
+        std::vector<int> body, footer;
+        for (size_t i = 0; i < rows.size(); ++i) {
+            if (dd_ui_overworld::flag(rows[i], "footer")) footer.push_back(static_cast<int>(i));
+            else body.push_back(static_cast<int>(i));
+        }
+        std::vector<double> row_heights(rows.size(), row_h);
+        std::vector<std::vector<int>> page_rows(1);
+        std::vector<double> page_heights(1, 0);
+        for (int index : body) {
+            const auto& row = rows[index];
+            const auto& maximum = dd_ui_overworld::field(row, "maximum");
+            const double inset = maximum.is_number_integer() && maximum.get<int>() > 1 ? 84 : 0;
+            const double text_width = std::max(1.0, width - 52 - inset);
+            const auto label = layout_text(dd_ui_overworld::label(row, "label"), compact ? 14 : 16,
+                                           Face::Serif, 700, compact ? 17 : 20, text_width);
+            const auto detail = layout_text(dd_ui_overworld::row_detail(row), compact ? 11 : 13,
+                                            Face::Sans, 400, compact ? 13 : 16, text_width);
+            const double measured = label.extent.height + detail.extent.height + 8;
+            const double h = row_heights[index] = std::clamp(measured, row_h, body_height);
+            if (!page_rows.back().empty() && page_heights.back() + h + gap > body_height) {
+                page_rows.emplace_back();
+                page_heights.push_back(0);
+            }
+            page_rows.back().push_back(index);
+            page_heights.back() += h + gap;
+        }
+        const int pages = static_cast<int>(page_rows.size());
+        support_page = std::clamp(support_page, 0, pages - 1);
+        const double height = std::min(std::max(0.0, bottom - top),
+            header + footer_h + 16 + std::max(row_h, page_heights[support_page]));
+        const double y = (top + bottom - height) / 2;
+        startup_draw.panel({x, y, width, height}, kBorder);
+        auto text = [&](const std::string& value, Rect r, double size, Face face, int weight, const char* color) {
+            if (value.empty() || r.w <= 0 || r.h <= 0) return;
+            const auto block = layout_text(value, size, face, weight, q(size * 1.2), r.w);
+            startup_draw.text(block, r.x, r.y, color, r.y, r.y + r.h);
+        };
+        text(page.at("title").get<std::string>(), {x + 14, y + 7, width - 28, header - 10},
+             compact ? 18 : 24, Face::Serif, 700, kAccent);
+        auto control = [&](std::string id, std::string label, Json payload, Rect rect, bool enabled,
+                           std::string reason = {}, std::string detail = {}) {
+            Command cmd;
+            cmd.id = std::move(id); cmd.label = std::move(label); cmd.payload = std::move(payload);
+            cmd.enabled = enabled; cmd.reason = std::move(reason);
+            Control c;
+            c.command_index = static_cast<int>(view.commands.size());
+            c.target = {cmd.id, rect, enabled};
+            c.text = layout_text(cmd.label, compact ? 14 : 16, Face::Serif, 700,
+                compact ? 17 : 20, std::max(0.0, rect.w - 14), dd::ui::font::Alignment::Center);
+            if (!detail.empty())
+                c.detail = layout_text(detail, compact ? 11 : 13, Face::Sans, 400,
+                    compact ? 13 : 16, std::max(0.0, rect.w - 14), dd::ui::font::Alignment::Center);
+            view.commands.push_back(std::move(cmd));
+            controls.push_back(std::move(c));
+        };
+        auto row_control = [&](int index, Rect rect) {
+            const auto& row = rows[index];
+            const auto& command = dd_ui_overworld::field(row, "command");
+            const auto label = dd_ui_overworld::label(row, "label");
+            const auto detail = dd_ui_overworld::row_detail(row);
+            if (!command.is_object()) {
+                const auto map_state = dd_ui_overworld::label(row, "map_state");
+                const double marker = map_state.empty() ? 0 : 22;
+                if (marker > 0) {
+                    const char* color = map_state == "current" ? kAccent :
+                                        map_state == "completed" ? "#83A58AFF" : kBorder;
+                    startup_draw.fill({rect.x + 10, rect.y - gap, 2, rect.h + gap}, kBorder);
+                    startup_draw.fill({rect.x + 5, rect.y + 9, 12, 12}, color, 6);
+                    startup_draw.stroke({rect.x + 4, rect.y + 8, 14, 14}, color, 7);
+                }
+                const auto heading = layout_text(label, compact ? 14 : 16, Face::Serif, 700,
+                                                 compact ? 17 : 20, std::max(1.0, rect.w - 16 - marker));
+                const double split = label.empty() ? 0 : heading.extent.height;
+                text(label, {rect.x + 8 + marker, rect.y + 3, rect.w - 16 - marker, std::min(split + 2, rect.h - 3)},
+                     compact ? 14 : 16, Face::Serif, 700, kAccent);
+                text(detail, {rect.x + 8 + marker, rect.y + 3 + split, rect.w - 16 - marker, rect.h - split - 3},
+                     compact ? 11 : 13, Face::Sans, 400, kInk);
+                return;
+            }
+            const bool enabled = dd_ui_overworld::flag(row, "enabled");
+            const auto& max_value = dd_ui_overworld::field(row, "maximum");
+            const int maximum = max_value.is_number_integer() ? std::max(1, max_value.get<int>()) : 1;
+            Json payload = command;
+            if (maximum > 1) {
+                const int quantity = support_quantities.count(index) ? support_quantities.at(index) : 1;
+                payload["quantity"] = quantity;
+                const double step = std::min(38.0, rect.w * 0.13);
+                control("support:minus:" + std::to_string(index), "-",
+                    {{"kind", "portable_local"}, {"action", "quantity"}, {"index", index}, {"delta", -1}},
+                    {rect.x + rect.w - 2 * step - 4, rect.y, step, rect.h}, quantity > 1);
+                control("support:plus:" + std::to_string(index), "+",
+                    {{"kind", "portable_local"}, {"action", "quantity"}, {"index", index}, {"delta", 1}},
+                    {rect.x + rect.w - step - 2, rect.y, step, rect.h}, quantity < maximum);
+                rect.w -= 2 * step + 6;
+                control("support:row:" + std::to_string(index), label + " [" + std::to_string(quantity) + "]",
+                    payload, rect, enabled, dd_ui_overworld::label(row, "reason"), detail);
+            } else {
+                control("support:row:" + std::to_string(index), label, payload, rect, enabled,
+                    dd_ui_overworld::label(row, "reason"), detail);
+            }
+        };
+        double cy = y + header;
+        for (int index : page_rows[support_page]) {
+            row_control(index, {x + 14, cy, width - 28, row_heights[index]});
+            cy += row_heights[index] + gap;
+        }
+        const double fy = y + height - footer_h - 8;
+        const double usable = width - 28;
+        const int count = static_cast<int>(footer.size()) + (pages > 1 ? 2 : 0);
+        if (count > 0) {
+            const double cell = std::max(0.0, (usable - gap * (count - 1)) / count);
+            double fx = x + 14;
+            if (pages > 1) {
+                control("support:previous", "Previous", {{"kind", "portable_local"}, {"action", "page"}, {"delta", -1}},
+                        {fx, fy, cell, footer_h}, support_page > 0);
+                fx += cell + gap;
+                control("support:next", "Next", {{"kind", "portable_local"}, {"action", "page"}, {"delta", 1}},
+                        {fx, fy, cell, footer_h}, support_page + 1 < pages);
+                fx += cell + gap;
+            }
+            for (int index : footer) {
+                row_control(index, {fx, fy, cell, footer_h});
+                fx += cell + gap;
+            }
+        }
+        for (const auto& c : controls) targets.push_back(c.target);
+        if (!focus.empty()) {
+            const auto* target = find_target(targets, focus);
+            if (!target || !target->enabled) focus.clear();
+        }
+    }
 
     void arrange_startup() {
         view.commands.clear();
@@ -512,6 +695,7 @@ struct DD_UI {
         scroll_max = 0;
         if (!view.active) return;
         if (view.startup) { arrange_startup(); return; }
+        if (view.support || settings_open) { arrange_support(); return; }
 
         const double overlay = std::clamp(view.width * 0.01, 4.0, 14.0);
         const double side = q(std::max({overlay, view.insets[0], view.insets[2]}));
@@ -645,7 +829,7 @@ struct DD_UI {
     }
 
     void paint() {
-        if (view.startup) { paint_startup(); return; }
+        if (view.startup || view.support || settings_open) { paint_startup(); return; }
         DrawList draw;
         Json nodes = Json::array();
         Json bindings = Json::array();
@@ -766,9 +950,13 @@ struct DD_UI {
             } else {
                 draw.fill(target.rect, !target.enabled ? kDisabledButton : hot ? kButtonHot : kButton, 3.84);
                 draw.stroke(target.rect, !target.enabled ? kDisabledBorder : hot ? kAccent : kBorder, 3.84);
+                const bool detail = (view.support || settings_open) && c.detail.extent.height > 0;
                 draw.text(c.text, target.rect.x + 7,
-                          target.rect.cy() - c.text.extent.height / 2,
+                          detail ? target.rect.y + 3 : target.rect.cy() - c.text.extent.height / 2,
                           target.enabled ? kInk : kDisabledInk, target.rect.y, target.rect.y + target.rect.h);
+                if (detail)
+                    draw.text(c.detail, target.rect.x + 7, target.rect.y + 3 + c.text.extent.height,
+                              target.enabled ? kAccent : kDisabledInk, target.rect.y, target.rect.y + target.rect.h);
             }
             if (focus_visible && focus == target.id && target.enabled)
                 draw.stroke(target.rect.inset(3), kAccent, 2, 2);
@@ -777,7 +965,7 @@ struct DD_UI {
                                 {"reason", command.reason}, {"kind", "action"}, {"command", command.payload}});
         }
         Json out = {{"abi", 1}, {"active", true}, {"focus", focus},
-                    {"backdrop", startup_page == StartupPage::Selection ? "selection" : "title"},
+                    {"backdrop", (view.support || settings_open) ? "overworld" : startup_page == StartupPage::Selection ? "selection" : "title"},
                     {"draw", std::move(draw.items)}, {"nodes", std::move(nodes)},
                     {"bindings", std::move(bindings)}, {"missing_glyphs", draw.missing}};
         if (!emitted.empty()) {
@@ -792,7 +980,7 @@ struct DD_UI {
         if (emitted.empty() || !command_valid) return;
         command_valid = next.active && next.command_key == emitted_context;
         if (!command_valid) return;
-        if (next.startup) return;
+        if (next.startup || next.support || settings_open) return;
         for (const auto& command : next.commands) {
             if (command.id != emitted) continue;
             command_valid = command.enabled && command.options == emitted_options &&
@@ -807,6 +995,13 @@ struct DD_UI {
         if (emitted.empty() || !string_field(input, "token", token, 32) ||
             !string_field(input, "outcome", outcome, 16) || token != command_token ||
             (outcome != "accepted" && outcome != "rejected" && outcome != "cancelled")) return;
+        if (view.support && outcome == "accepted" && emitted_payload.is_object() &&
+            dd_ui_overworld::label(emitted_payload, "kind") == "advancement_equip") {
+            support_slot = -1;
+            support_page = 0;
+            focus.clear();
+            ++startup_change;
+        }
         if (view.startup && outcome == "accepted" && emitted_payload.is_object() &&
             emitted_payload.value("kind", std::string()) == "startup") {
             const auto action = emitted_payload.value("action", std::string());
@@ -844,7 +1039,10 @@ struct DD_UI {
         emitted_context.clear();
         emitted_payload = nullptr;
         command_valid = false;
-        if (view.startup) { focus.clear(); arrange(); }
+        if (view.startup || view.support || settings_open) {
+            if (view.startup) focus.clear();
+            arrange();
+        }
     }
 
     int activate(const std::string& id) {
@@ -871,6 +1069,39 @@ struct DD_UI {
         }
         for (const auto& command : view.commands) {
             if (command.id != id) continue;
+            if (command.payload.is_object() &&
+                dd_ui_overworld::label(command.payload, "kind") == "portable_local") {
+                const auto action = dd_ui_overworld::label(command.payload, "action");
+                const int delta = command.payload.value("delta", 0);
+                if (action == "settings") {
+                    settings_origin = id;
+                    settings_page = support_page;
+                    if (!view.support) settings_rail = view.commands;
+                    settings_open = true;
+                    support_page = 0;
+                } else if (action == "settings_back") {
+                    settings_open = false;
+                    support_page = settings_page;
+                    if (!view.support) view.commands = std::move(settings_rail);
+                } else if (action == "page") support_page += delta;
+                else if (action == "slot") {
+                    support_slot = command.payload.value("slot", -1);
+                    support_page = 0;
+                } else if (action == "quantity") {
+                    const int index = command.payload.value("index", 0);
+                    const int old = support_quantities.count(index) ? support_quantities[index] : 1;
+                    support_quantities[index] = std::max(1, old + delta);
+                }
+                focus.clear();
+                pressed.clear();
+                ++startup_change;
+                arrange();
+                if (action == "settings_back") {
+                    if (find_target(targets, settings_origin)) focus = settings_origin;
+                    settings_origin.clear();
+                }
+                return 0;
+            }
             emitted = id;
             command_token = std::to_string(++command_sequence);
             emitted_context = view.command_key;
@@ -948,6 +1179,26 @@ struct DD_UI {
                 if (startup_page == StartupPage::Unavailable || startup_page == StartupPage::Saved)
                     return activate("startup:back");
             }
+            if (settings_open) {
+                for (const auto& command : view.commands)
+                    if (command.payload.is_object() &&
+                        dd_ui_overworld::label(command.payload, "action") == "settings_back")
+                        return activate(command.id);
+            }
+            if (view.support) {
+                if (support_slot >= 0) {
+                    for (const auto& command : view.commands)
+                        if (command.payload.is_object() &&
+                            dd_ui_overworld::label(command.payload, "kind") == "portable_local" &&
+                            dd_ui_overworld::label(command.payload, "action") == "slot")
+                            return activate(command.id);
+                }
+                for (const auto& command : view.commands)
+                    if (command.payload.is_object() &&
+                        (dd_ui_overworld::label(command.payload, "action") == "back" ||
+                         dd_ui_overworld::label(command.payload, "action") == "cancel"))
+                        return activate(command.id);
+            }
         } else {
             Direction direction;
             if (type == "next") direction = Direction::Next;
@@ -989,6 +1240,14 @@ struct DD_UI {
         startup_page = StartupPage::Title;
         startup_drifter.clear();
         startup_error.clear();
+        support_page = 0;
+        support_slot = -1;
+        support_quantities.clear();
+        support_pages.clear();
+        settings_open = false;
+        settings_page = 0;
+        settings_origin.clear();
+        settings_rail.clear();
         scroll = 0;
         arrange();
         paint();
@@ -1030,6 +1289,15 @@ extern "C" int dd_ui_update(DD_UI* ui, const char* snapshot_utf8_json) {
     const bool changed = identity != ui->snapshot_identity;
     ui->validate_command(next);
     if (changed) {
+        if (ui->settings_open) {
+            if (!next.active || next.startup || next.command_key != ui->view.command_key) {
+                ui->settings_open = false;
+                ui->settings_origin.clear();
+                ui->settings_rail.clear();
+            } else if (!next.support) {
+                ui->settings_rail = next.commands;
+            }
+        }
         ui->pressed.clear();
         ui->hover.clear();
         ui->dragging = false;
@@ -1049,6 +1317,18 @@ extern "C" int dd_ui_update(DD_UI* ui, const char* snapshot_utf8_json) {
             ui->startup_drifter.clear();
             ui->startup_error.clear();
         }
+        if (next.support && ui->view.support && support_context(next) != support_context(ui->view)) {
+            if (ui->support_pages.size() >= 32) ui->support_pages.clear();
+            ui->support_pages[support_context(ui->view)] = ui->support_page;
+            const auto found = ui->support_pages.find(support_context(next));
+            ui->support_page = found == ui->support_pages.end() ? 0 : found->second;
+            ui->support_slot = -1;
+        } else if (next.support != ui->view.support) {
+            ui->support_page = 0;
+            ui->support_slot = -1;
+            ui->support_pages.clear();
+        }
+        if (next.command_key != ui->view.command_key) ui->support_quantities.clear();
         ui->snapshot_identity = identity;
         ui->view = std::move(next);
         ui->arrange();

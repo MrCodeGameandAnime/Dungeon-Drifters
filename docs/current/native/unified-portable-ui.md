@@ -342,3 +342,50 @@ The native binary and packaged data passed their identity checks.
 
 Hosted U2 qualification and physical Android interaction have not been run.
 The deferred F3/F6 work and later screen migrations remain outside U2.
+
+## U3 overworld and supporting interfaces
+
+The opt-in portable UI now owns composition and interaction for the overworld,
+Hub and Rest rails and the supporting inventory, character, skills, equipment,
+vendor, crafting, discovery, expedition, region, map and confirmation screens.
+The shared projection in `root/presentation/ui/dd_overworld.hpp` consumes the
+existing Python view and emits semantic command payloads. The evaluator owns
+layout, paging, slot and quantity selection, focus, disabled explanations and
+navigation presentation. These local selections do not change game state.
+
+The Python session remains authoritative for eligibility, transactions,
+effects, save and recovery. Revision-bound submissions use the existing domain
+handlers; a command acknowledgment means admission, not transaction success.
+The browser and SDL hosts translate input and execute the same drawing output.
+They retain platform-specific settings and input services. Authored story
+scenes and combat retain their existing presentation. Combat migration is U4;
+Classic and the ordinary production defaults remain available.
+
+Disabled reasons are now visible in the shared supporting interface as well as
+available to browser accessibility. The SDL painter propagates primitive and
+font rendering failures with diagnostics. Browser Tab may leave the surface
+at its boundary; native focus traversal wraps, as documented for U1.
+
+U4 combat migration, U5 retirement of superseded implementations and U6 final
+product qualification remain separate. Physical Android interaction and final
+NP7 qualification are not established by the focused desktop/browser checks.
+
+### Focused U3 evidence
+
+- Shared C++ contract check: includes paging, slot and quantity selection,
+  inventory and equipment selection indicators, settings return, and command
+  acknowledgment.
+- Python host and browser bridge checks: 78 passed, 4 subtests passed. Four
+  opt-in SDL checks were run separately with a built native host.
+- Browser host tests: 18 passed. Chromium/Pyodide proofs passed for startup
+  and U3 map, inspection, character, inventory, options, confirmation,
+  settings, Rest, and focus.
+- Native smoke: 4 passed, including the Branoc Hub and Rest journey.
+- Shared WASM SHA-256:
+  `5e890e866de9bcab99716bc0e5e63427c91f9af881dbbb076cf85822a6f8cff9`.
+  Shared source identity:
+  `dbb8ef8219ce595696cb69fa9d9279d54ca8eec3519730e7a9a41f2031f84bdf`.
+- Windows executable SHA-256:
+  `e1bb75fe9c73b563c56ade292438cc0fd16b62f6b7bafa925d41b39f0f63926a`.
+- `git diff --check`: passed. These are focused local checks, not final
+  cross-platform or physical-device qualification.

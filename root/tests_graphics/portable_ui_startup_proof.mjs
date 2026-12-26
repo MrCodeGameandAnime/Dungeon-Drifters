@@ -53,13 +53,14 @@ export async function verifyPortableStartup(browser, url) {
     assert.equal(await startup.count(), 0);
     assert.equal((await currentView()).lead_drifter_id, "zhaivra", "Selected Drifter must reach the engine");
     // Save through the actual overworld options transaction.
-    await page.locator('#route-panel [data-portable-ui-id="option:options"]').click();
-    await page.locator("#options-dialog").waitFor({state:"visible"});
-    await page.locator('[data-options-action="save"]').click();
+    const game = page.locator("#route-panel .portable-ui-surface");
+    await game.getByRole("button", {name:"Options", exact:true}).click();
+    await game.getByRole("button", {name:"Save", exact:true}).click();
     await page.waitForFunction(key => Boolean(localStorage.getItem(key)), profileKey);
     const original = await stored();
     assert.ok(original, "The save must be present");
-    await page.locator("#close-options").click();
+    assert.equal(await page.locator("#options-dialog").isVisible(), false);
+    await game.getByRole("button", {name:"Back", exact:true}).click();
 
     await page.reload();
     await ready();
@@ -153,7 +154,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const [site] = process.argv.slice(2);
   assert.ok(site, "Usage: node portable_ui_startup_proof.mjs <built-site-with-pinned-package>");
   const server = await startProofServer(site);
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+    ? {executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH} : {});
   try { await verifyPortableStartup(browser, server.url); }
   finally { await browser.close(); await server.close(); }
 }

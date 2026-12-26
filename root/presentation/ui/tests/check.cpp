@@ -199,6 +199,116 @@ static void check_startup_changed_save() {
     }
 }
 
+static void check_support_screens() {
+    DD_UI* ui = dd_ui_create();
+    CHECK(ui);
+    Json input = {{"screen", "overworld"}, {"width", 800}, {"height", 450},
+                  {"scale", 1}, {"insets", {0, 0, 0, 0}},
+                  {"view", {{"screen", "items"}, {"ui_state_token", "1:1"},
+                    {"inventory", {{"items", Json::array()}}},
+                    {"options", {{{"action", "back"}, {"label", "Back"}, {"enabled", true}}}}}}};
+    update(ui, input);
+    CHECK(frame(ui).at("active") == true);
+    CHECK(event(ui, {{"type", "back"}}) == 1);
+    CHECK(frame(ui).at("command_valid") == true);
+    CHECK(binding(frame(ui), "support:row:1").at("command").at("action") == "back");
+    acknowledge(ui, "accepted");
+
+    input["view"]["screen"] = "items";
+    input["view"]["inventory"]["items"] = {{{"selection_key", "shared:healing_potion"},
+        {"display_name", "Healing Potion"}, {"quantity", 2}, {"location_label", "Shared Storage"}}};
+    input["view"]["ui_state_token"] = "1:2";
+    update(ui, input);
+    CHECK(event(ui, {{"type", "activate"}, {"id", "support:row:0"}}) == 1);
+    CHECK(frame(ui).at("command_valid") == true);
+    CHECK(binding(frame(ui), "support:row:0").at("command").at("selection_key") == "shared:healing_potion");
+    input["view"]["ui_state_token"] = "1:3";
+    update(ui, input);
+    CHECK(frame(ui).at("command_valid") == false);
+    acknowledge(ui, "rejected");
+
+    input["view"]["inventory"]["selected_item_key"] = "shared:mana";
+    input["view"]["inventory"]["items"].push_back({{"selection_key", "shared:mana"},
+        {"display_name", "Mana Potion"}, {"quantity", 1}});
+    update(ui, input);
+    CHECK(binding(frame(ui), "support:row:0").at("label") == "Healing Potion x2");
+    CHECK(binding(frame(ui), "support:row:1").at("label") == "Mana Potion x1 (selected)");
+    input["view"]["screen"] = "equipment";
+    input["view"]["equipment"] = {{"selected_instance_id", "ring-2"}, {"instances", {
+        {{"instance_id", "ring-1"}, {"display_name", "First Ring"}},
+        {{"instance_id", "ring-2"}, {"display_name", "Second Ring"}}}}};
+    update(ui, input);
+    CHECK(binding(frame(ui), "support:row:0").at("label") == "First Ring");
+    CHECK(binding(frame(ui), "support:row:1").at("label") == "Second Ring (selected)");
+
+    input["view"]["screen"] = "hub_inventory";
+    input["view"]["hub_transaction_sequence"] = 7;
+    input["view"]["ui_state_token"] = "1:4";
+    input["view"]["hub_economy"] = {{"shared_gold", 100}, {"items", {{{"item_id", "potion"},
+        {"display_name", "Potion"}, {"shop_stocked", true}, {"can_buy", true}, {"max_buy_quantity", 3}}}}};
+    update(ui, input);
+    CHECK(event(ui, {{"type", "activate"}, {"id", "support:plus:1"}}) == 0);
+    CHECK(event(ui, {{"type", "activate"}, {"id", "support:row:1"}}) == 1);
+    const auto purchase = binding(frame(ui), "support:row:1").at("command");
+    CHECK(purchase.at("kind") == "hub_supply" && purchase.at("quantity") == 2);
+    CHECK(purchase.at("expected_transaction_sequence") == 7);
+    acknowledge(ui, "accepted");
+
+    for (int i = 0; i < 25; ++i)
+        input["view"]["hub_economy"]["items"].push_back({{"item_id", "item" + std::to_string(i)},
+            {"display_name", "Item " + std::to_string(i)}, {"shop_stocked", true}, {"can_buy", true}});
+    input["view"]["ui_state_token"] = "1:5";
+    update(ui, input);
+    CHECK(event(ui, {{"type", "activate"}, {"id", "support:next"}}) == 0);
+    CHECK(node(frame(ui), "support:previous").at("enabled") == true);
+    input["view"]["ui_state_token"] = "1:6";
+    update(ui, input);
+    CHECK(node(frame(ui), "support:previous").at("enabled") == true);
+
+    input["view"]["screen"] = "skills";
+    input["view"]["ui_state_token"] = "1:7";
+    input["view"]["skills"] = {{"selected_target_id", "branoc"}};
+    input["view"]["skills"]["loadout"] = Json::array({{{"slot", 0}}});
+    input["view"]["skills"]["available_moves"] = Json::array({{{"move_id", "strike"}, {"name", "Strike"}}});
+    update(ui, input);
+    CHECK(event(ui, {{"type", "activate"}, {"id", "support:row:1"}}) == 0);
+    CHECK(event(ui, {{"type", "activate"}, {"id", "support:row:1"}}) == 1);
+    const auto equip = binding(frame(ui), "support:row:1").at("command");
+    CHECK(equip.at("kind") == "advancement_equip" && equip.at("slot") == 0);
+    CHECK(equip.at("drifter_id") == "branoc" && equip.at("move_id") == "strike");
+    acknowledge(ui, "accepted");
+    CHECK(binding(frame(ui), "support:row:1").at("command").at("kind") == "portable_local");
+
+    input["view"]["screen"] = "options";
+    input["view"]["ui_state_token"] = "1:8";
+    input["platform"] = {{"sound_enabled", true}, {"fullscreen", false}, {"volume", 10}};
+    update(ui, input);
+    CHECK(event(ui, {{"type", "activate"}, {"id", "support:row:0"}}) == 0);
+    CHECK(binding(frame(ui), "support:row:0").at("command").at("action") == "sound");
+    CHECK(event(ui, {{"type", "activate"}, {"id", "support:row:2"}}) == 1);
+    CHECK(binding(frame(ui), "support:row:2").at("command").at("action") == "volume_down");
+    acknowledge(ui, "accepted");
+    input["platform"]["volume"] = 0;
+    update(ui, input);
+    CHECK(node(frame(ui), "support:row:2").at("enabled") == false);
+    CHECK(event(ui, {{"type", "back"}}) == 0);
+    CHECK(binding(frame(ui), "support:row:0").at("command").at("action") == "settings");
+
+    input["view"]["screen"] = "rest";
+    input["view"]["options"] = Json::array();
+    input["view"]["ui_state_token"] = "1:9";
+    update(ui, input);
+    CHECK(event(ui, {{"type", "activate"}, {"id", "local:options"}}) == 0);
+    CHECK(event(ui, {{"type", "activate"}, {"id", "support:row:1"}}) == 1);
+    CHECK(binding(frame(ui), "support:row:1").at("command").at("action") == "fullscreen");
+    acknowledge(ui, "accepted");
+    input["platform"]["fullscreen"] = true;
+    update(ui, input);
+    CHECK(event(ui, {{"type", "back"}}) == 0);
+    CHECK(node(frame(ui), "local:options").at("enabled") == true);
+    dd_ui_destroy(ui);
+}
+
 static void check_command_lifecycle() {
     DD_UI* ui = dd_ui_create();
     CHECK(ui);
@@ -371,6 +481,7 @@ static void check_raw_view() {
 int main() {
     check_startup();
     check_startup_changed_save();
+    check_support_screens();
     check_reference_copy();
     check_raw_view();
     check_command_lifecycle();

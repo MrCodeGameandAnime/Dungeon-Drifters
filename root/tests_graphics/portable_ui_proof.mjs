@@ -23,7 +23,8 @@ const compactGlyphs = frame => {
 };
 const server = await startProofServer(site);
 const {url} = server;
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+  ? {executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH} : {});
 const results = [];
 
 try {
@@ -149,40 +150,57 @@ try {
       await page.keyboard.press("Enter");
       assert.equal(await disclosure.getAttribute("aria-expanded"), beforeDisclosure);
       const map = surface.getByRole("button", {name:"Map", exact:true});
+      const submissions = () => page.evaluate(() => window.__portableUiSubmissions);
+      const countMap = values => values.filter(value => value?.kind === "overworld_action" && value.action === "map").length;
+      const activate = async (name, screen) => {
+        const button = surface.getByRole("button", {name, exact:true});
+        for (let pageIndex = 0; !await button.count() && pageIndex < 100; pageIndex++) {
+          const next = surface.getByRole("button", {name:"Next", exact:true});
+          assert.ok(await next.count() && await next.isEnabled(), `${name} is not reachable`);
+          await next.click();
+        }
+        const before = await page.evaluate(() => window.__portableUiResults.length);
+        await button.click();
+        await page.waitForFunction(count => window.__portableUiResults.length > count, before);
+        assert.equal(await page.evaluate(() => window.__portableUiResults.at(-1).accepted), true);
+        await page.waitForFunction(async () => {
+          const module = await import(new URL("woodland/portable_ui_surface.mjs", location.href).href);
+          const frame = module.getPortableUiHost()?.getFrame();
+          return frame && !frame.command_token;
+        });
+        assert.equal((await page.evaluate(() => window.__portableUiCurrentView())).screen, screen);
+        assert.equal(await page.locator("#parchment-map").isVisible(), false);
+        assert.equal(await page.locator(".overworld-detail-panel:visible").count(), 0);
+        assert.equal(await page.locator("#options-dialog").isVisible(), false);
+      };
       const box = await map.boundingBox();
       assert.ok(box);
+      const before = countMap(await submissions());
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.mouse.down();
       await page.mouse.move(2, 2);
       await page.mouse.up();
-      assert.equal(await page.locator("#parchment-map").isVisible(), false,
-        "A pointer release outside the control must not activate it");
+      assert.equal(countMap(await submissions()), before, "A pointer release outside must not activate Map");
       await map.focus();
       const focused = await snapshot();
-      const submissions = () => page.evaluate(() => window.__portableUiSubmissions);
-      const countMap = values => values.filter(value => value?.kind === "overworld_action" && value.action === "map").length;
-      const before = countMap(await submissions());
-      await page.keyboard.press("Enter");
-      await page.locator("#parchment-map").waitFor({state:"visible"});
+      await activate("Map", "map");
       assert.equal(countMap(await submissions()), before + 1, "Map must submit exactly once");
-      await page.locator("#close-parchment-map").click();
-      await page.locator("#parchment-map").waitFor({state:"hidden"});
+      await activate("Inspect", "map_inspect");
+      await activate("Back", "map");
+      await activate("Back", "main");
       await map.waitFor();
       assert.ok(await map.evaluate(node => node === document.activeElement), "Map focus must be restored");
       assert.equal(countMap(await submissions()), before + 1);
-      const options = surface.getByRole("button", {name:"Options", exact:true});
-      await options.click();
-      const dialog = page.getByRole("dialog", {name:"Options"});
-      await dialog.waitFor();
-      await dialog.getByRole("button", {name:"Close", exact:true}).click();
-      await dialog.waitFor({state:"hidden"});
+      await activate("Options", "options");
+      await activate("Quit", "quit_confirmation");
+      await activate("Cancel", "options");
+      await activate("Back", "main");
       const character = surface.getByRole("button", {name:"Character", exact:true});
-      await character.click();
-      await page.locator("#character-panel").waitFor({state:"visible"});
-      await page.locator("#character-options").getByRole("button", {name:"Back", exact:true}).click();
+      await activate("Character", "character");
+      await activate("Back", "main");
       await surface.waitFor({state:"visible"});
       assert.ok(await character.evaluate(node => node === document.activeElement),
-        "Returning from a legacy destination must restore its originating control");
+        "Returning from Character must restore its originating control");
       if (label === "baseline" && width === 1280) {
         // Advance the real session without refreshing the displayed view.
         await page.evaluate(() => window.__portableUiAdvance());
@@ -193,10 +211,8 @@ try {
           return Boolean(module.getPortableUiHost()) && !module.getPortableUiHost().getFrame().command_token;
         });
         await surface.waitFor({state:"visible"});
-        await map.click();
-        await page.locator("#parchment-map").waitFor({state:"visible"});
-        await page.locator("#close-parchment-map").click();
-        await page.locator("#parchment-map").waitFor({state:"hidden"});
+        await activate("Map", "map");
+        await activate("Back", "main");
       }
       let noticeFixture;
       if (width === 1280 && ["baseline", "visibility"].includes(label)) {

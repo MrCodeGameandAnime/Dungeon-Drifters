@@ -170,6 +170,18 @@ _BATTLE_INPUT_TYPES = (
     ConfirmInventoryUse,
     GoBack,
 )
+_OVERWORLD_INPUT_TYPES = (
+    ChooseOverworldAction, ChooseOverworldItem, ChooseOverworldHealingTarget,
+    ChoosePermanentStatIncrease, ChooseAdvancementPurchase, ChooseAdvancementEquip,
+    ChooseCompanion, ChooseFloorTwoBossHelper, ChooseActivePair, ChooseRegion,
+    ChooseDestination, ChooseDiscoverySearcher, ChooseDiscoveryTarget,
+    ChooseExpeditionPlan, ChooseExpeditionReport, ChooseCharacterTarget,
+    ChooseMerchantTarget, ChooseHubSupplyAction, ChooseHubBuyback,
+    ChooseBlacksmithInstallComponent, ChooseAlchemyRecipe, ChooseMerchantImprove,
+    ChooseMerchantDismantle, ChooseMerchantCraftComponent, ChooseMerchantTierV,
+    ChooseWeaponTarget, ChooseEquipmentInstance, ChooseEquipmentAction,
+    ChooseEquipmentConfirmation,
+)
 _UNHANDLED_ACTION = object()
 _PENDING_ROUTE_SETTLEMENT_NOTICE = (
     "Finalize the pending route settlement before continuing."
@@ -639,6 +651,23 @@ class OverworldSession:
         view = self._build_view()
         if not self._overworld_action_available(view, session_input.action):
             return False, "not_offered", view
+        return True, None, self.submit(session_input)
+
+    def submit_overworld_command(self, session_input, expected_state):
+        """Admit a revision-bound overworld input; domain handlers validate its operation."""
+        if isinstance(session_input, ChooseOverworldAction):
+            return self.submit_overworld_action(session_input, expected_state)
+        if not isinstance(session_input, _OVERWORLD_INPUT_TYPES):
+            raise TypeError("expected an overworld command")
+        if expected_state != self.presentation_state_token:
+            return False, "stale_state", self.current_view()
+        if self._active_battle is not None:
+            return False, "battle_active", self.current_view()
+        if self._pending_route_settlement() is not None:
+            return False, "settlement_pending", self.current_view()
+        self._normalize_navigation_state()
+        if expected_state != self.presentation_state_token:
+            return False, "stale_state", self.current_view()
         return True, None, self.submit(session_input)
 
     def submit(self, session_input: SessionInput):

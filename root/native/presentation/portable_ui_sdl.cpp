@@ -98,26 +98,26 @@ void perimeter(SDL_FRect r, float radius, SDL_FPoint *points) {
     }
 }
 
-void rounded(SDL_Renderer *renderer, const Op &op) {
+bool rounded(SDL_Renderer *renderer, const Op &op) {
     const auto &r = op.box;
-    if (r.w <= 0 || r.h <= 0) return;
+    if (r.w <= 0 || r.h <= 0) return true;
     const bool stroke = op.type == Op::Type::Stroke;
     const float t = std::clamp(op.thickness, 0.0f, std::min(r.w, r.h) * 0.5f);
-    if (stroke && t <= 0) return;
+    if (stroke && t <= 0) return true;
     if (op.radius <= 0) {
-        SDL_SetRenderDrawColor(renderer, op.color.r, op.color.g, op.color.b, op.color.a);
+        if (!SDL_SetRenderDrawColor(renderer, op.color.r, op.color.g, op.color.b, op.color.a)) return false;
         if (!stroke) {
-            SDL_RenderFillRect(renderer, &r);
+            return SDL_RenderFillRect(renderer, &r);
         } else {
             const SDL_FRect sides[] = {
                 {r.x, r.y, r.w, t}, {r.x, r.y + r.h - t, r.w, t},
                 {r.x, r.y + t, t, r.h - 2 * t},
                 {r.x + r.w - t, r.y + t, t, r.h - 2 * t}
             };
-            for (const auto &side : sides) if (side.w > 0 && side.h > 0)
-                SDL_RenderFillRect(renderer, &side);
+            for (const auto &side : sides) if (side.w > 0 && side.h > 0 &&
+                !SDL_RenderFillRect(renderer, &side)) return false;
         }
-        return;
+        return true;
     }
     SDL_FPoint outer[perimeter_count], inner[perimeter_count];
     perimeter(r, op.radius, outer);
@@ -140,8 +140,8 @@ void rounded(SDL_Renderer *renderer, const Op &op) {
             const int v[] = {i, j, perimeter_count + j, i, perimeter_count + j, perimeter_count + i};
             std::copy(v, v + 6, indices.begin() + i * 6);
         }
-        SDL_RenderGeometry(renderer, nullptr, vertices.data(), perimeter_count * 2,
-                           indices.data(), perimeter_count * 6);
+        return SDL_RenderGeometry(renderer, nullptr, vertices.data(), perimeter_count * 2,
+                                  indices.data(), perimeter_count * 6);
     } else {
         vertices[perimeter_count].position = {r.x + r.w / 2, r.y + r.h / 2};
         vertices[perimeter_count].color = color;
@@ -150,8 +150,8 @@ void rounded(SDL_Renderer *renderer, const Op &op) {
             indices[i * 3 + 1] = i;
             indices[i * 3 + 2] = (i + 1) % perimeter_count;
         }
-        SDL_RenderGeometry(renderer, nullptr, vertices.data(), perimeter_count + 1,
-                           indices.data(), perimeter_count * 3);
+        return SDL_RenderGeometry(renderer, nullptr, vertices.data(), perimeter_count + 1,
+                                  indices.data(), perimeter_count * 3);
     }
 }
 } // namespace
@@ -434,11 +434,12 @@ bool PortableUiSdl::paint() {
     SDL_GetRenderScale(p.renderer, &scale_x, &scale_y);
     SDL_GetRenderDrawBlendMode(p.renderer, &blend);
     SDL_GetRenderDrawColor(p.renderer, &color.r, &color.g, &color.b, &color.a);
-    SDL_SetRenderLogicalPresentation(p.renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
-    SDL_SetRenderScale(p.renderer, p.viewport.scale, p.viewport.scale);
-    SDL_SetRenderDrawBlendMode(p.renderer, SDL_BLENDMODE_BLEND);
-    bool painted = true;
+    bool painted = SDL_SetRenderLogicalPresentation(p.renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED) &&
+        SDL_SetRenderScale(p.renderer, p.viewport.scale, p.viewport.scale) &&
+        SDL_SetRenderDrawBlendMode(p.renderer, SDL_BLENDMODE_BLEND);
+    if (!painted) p.error = std::string("Could not configure shared UI renderer: ") + SDL_GetError();
     for (const auto &op : p.ops) {
+        if (!painted) break;
         if (op.type == Op::Type::Image) {
             if (!p.artwork.draw(op.asset, op.box)) {
                 p.error = "Could not draw shared UI image: " + op.asset;
@@ -448,14 +449,26 @@ bool PortableUiSdl::paint() {
             continue;
         }
         if (op.type != Op::Type::Text) {
-            rounded(p.renderer, op);
+            if (!rounded(p.renderer, op)) {
+                p.error = std::string("Could not draw shared UI ") +
+                    (op.type == Op::Type::Stroke ? "stroke: " : "fill: ") + SDL_GetError();
+                painted = false;
+            }
             continue;
         }
         auto *texture = p.textures[op.face];
-        SDL_SetTextureColorMod(texture, op.color.r, op.color.g, op.color.b);
-        SDL_SetTextureAlphaMod(texture, op.color.a);
+        if (!SDL_SetTextureColorMod(texture, op.color.r, op.color.g, op.color.b) ||
+            !SDL_SetTextureAlphaMod(texture, op.color.a)) {
+            p.error = std::string("Could not configure shared UI font texture: ") + SDL_GetError();
+            painted = false;
+            break;
+        }
         for (const auto &glyph : op.glyphs)
-            SDL_RenderTexture(p.renderer, texture, &glyph.src, &glyph.dst);
+            if (!SDL_RenderTexture(p.renderer, texture, &glyph.src, &glyph.dst)) {
+                p.error = "Could not draw shared UI font " + std::to_string(op.face) + ": " + SDL_GetError();
+                painted = false;
+                break;
+            }
     }
     SDL_SetRenderScale(p.renderer, scale_x, scale_y);
     SDL_SetRenderLogicalPresentation(p.renderer, logical_w, logical_h, mode);

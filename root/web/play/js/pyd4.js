@@ -33,37 +33,43 @@
   let portableHud = null;
   let portableLoad = null;
   let portableGeneration = 0;
+  let portableFailed = false;
   let portableStartup = null;
   let portableStartupHost = null;
   let startupGeneration = 0;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   function portableScope(view) {
-    return portableEnabled && (view?.screen === "main" || view?.screen === "rest") &&
-      view.route_id === "surface" && Boolean(view.route_node_id && view.lead_drifter_id);
+    return portableEnabled && !portableFailed && Boolean(view && typeof view.screen === "string" &&
+      !view.interaction_phase && view.screen !== "story_scene");
   }
 
   function setPortableOwner(owned) {
     if (portableOwned === owned) return;
     portableOwned = owned;
+    const screen = $("overworld-screen");
+    screen.toggleAttribute("data-portable-overworld", owned);
     if (!owned) {
       portableHud?.unmount();
-      $("portable-ui-error")?.remove();
+    } else {
+      screen.setAttribute("data-woodland-main", "");
+      screen.removeAttribute("data-woodland-detail");
+      $("route-panel").inert = false;
     }
     overworldRenderer.setPortableHud(owned);
   }
 
   function portableError(error) {
-    if (!portableOwned) return;
-    let message = $("portable-ui-error");
-    if (!message) {
-      message = document.createElement("p");
-      message.id = "portable-ui-error";
-      message.className = "portable-ui-error";
-      message.setAttribute("role", "alert");
-      $("route-panel").append(message);
-    }
-    message.textContent = `Portable UI unavailable: ${error.message || error}`;
+    if (!portableOwned || portableFailed) return;
+    portableFailed = true;
+    console.warn("Portable overworld unavailable; using the legacy presentation", error);
+    // A core callback may still be on the stack when it reports failure.
+    queueMicrotask(() => {
+      disposePortableHud();
+      clearRouteScene();
+      clearExploration();
+      if (state) render();
+    });
   }
 
   async function showPortableHud(view) {
@@ -71,18 +77,18 @@
       if (!portableLoad) {
         const generation = portableGeneration;
         portableLoad = import("../woodland/portable_ui_surface.mjs")
-          .then(module => module.createPortableHud({onCommand: (command, token) => send(command, true, token), onOptions: openBrowserOptions, onError: portableError}))
+          .then(module => module.createPortableHud({
+            runtime, onView: presentSessionView, platform: browserPlatform, onError: portableError,
+          }))
           .then(hud => {
             if (generation !== portableGeneration) { hud.dispose(); return null; }
             portableHud = hud;
             return hud;
           });
       }
-      const hud = await portableLoad;
-      if (!hud || state !== view || !portableOwned || !$("overworld-screen").hasAttribute("data-woodland-main")) return;
-      $("portable-ui-error")?.remove();
+      const hud = portableHud ?? await portableLoad;
+      if (!hud || state !== view || !portableOwned) return;
       hud.mount($("route-panel"), view);
-      placeBrowserSettings(view);
     } catch (error) {
       if (state === view) portableError(error);
     }
@@ -264,12 +270,38 @@
   }
 
   function clearExploration() {
-    portableHud?.unmount();
     exploration?.scene.dispose();
     exploration = null;
     $("overworld-screen").removeAttribute("data-woodland-main");
     $("overworld-screen").removeAttribute("data-woodland-detail");
     overworldRenderer.setWoodlandHud(null);
+  }
+
+  async function renderPortableBackdrop(view) {
+    try {
+      const module = await (woodlandModule ??= import("../woodland/battle.mjs"));
+      if (state !== view || !portableOwned) return;
+      const projection = module.woodlandExploration(view);
+      const sceneId = projection?.sceneId ?? module.routeSceneForLocation(view);
+      const locationKey = JSON.stringify([view.route_id, view.route_node_id, view.lead_drifter_id]);
+      const key = JSON.stringify([sceneId, projection?.actors[0]?.content_id ?? null]);
+      if (exploration?.portable && ((sceneId && exploration.key === key) ||
+          (!sceneId && exploration.locationKey === locationKey))) {
+        exploration.locationKey = locationKey;
+        await exploration.scene.ready;
+        return;
+      }
+
+      clearRouteScene();
+      clearExploration();
+      $("overworld-screen").setAttribute("data-woodland-main", "");
+      if (!sceneId) return;
+      const scene = module.mountRouteScene($("route-panel"), sceneId, projection?.actors ?? []);
+      exploration = {key, locationKey, scene, portable: true};
+      if (!await scene.ready && exploration?.scene === scene) exploration = null;
+    } catch (error) {
+      if (state === view) console.warn("Overworld backdrop could not load", error);
+    }
   }
 
   async function renderExploration(view) {
@@ -335,10 +367,7 @@
           };
 
           screen.toggleAttribute("data-woodland-main", graphicalScreen);
-          if (portableOwned && graphicalScreen) {
-            overworldRenderer.setWoodlandHud(null);
-            void showPortableHud(view);
-          } else overworldRenderer.setWoodlandHud(graphicalScreen ? view : null);
+          overworldRenderer.setWoodlandHud(graphicalScreen ? view : null);
 
         } else {
           clearExploration();
@@ -413,6 +442,22 @@
   const viewport = window.DDViewport;
 
   const $ = (id) => document.getElementById(id);
+  const browserPlatform = {
+    read() {
+      return {
+        sound_enabled: $("sound-toggle").getAttribute("aria-pressed") === "true",
+        fullscreen: Boolean(document.fullscreenElement),
+        volume: $("music-volume").valueAsNumber,
+      };
+    },
+    toggleSound: () => audio.toggle(),
+    toggleFullscreen: () => viewport.toggleImmersion(),
+    setVolume(value) {
+      const slider = $("music-volume");
+      slider.value = String(value);
+      slider.dispatchEvent(new Event("input", {bubbles: true}));
+    },
+  };
   $("app").toggleAttribute("data-graphical-options", woodlandEnabled);
   $("app").toggleAttribute("data-graphical-selection", overworldPrototype);
 
@@ -461,7 +506,7 @@
       ? document.querySelector(".selection-heading")
       : document.querySelector(".header-actions");
     if (trigger.parentElement !== triggerHost) triggerHost.append(trigger);
-    trigger.hidden = inOptions || Boolean(offersOptions) || (portableOwned && view?.screen === "rest");
+    trigger.hidden = inOptions || Boolean(offersOptions) || portableOwned;
   }
 
   async function refreshSelectionBackdrop() {
@@ -502,6 +547,7 @@
     clearWoodland();
     clearRouteScene();
     clearExploration();
+    setPortableOwner(false);
     classicUntilExit = false;
     state = null;
     if (startup) startup.closeSaveDialogs();
@@ -571,16 +617,9 @@
       mountedLocation.route_id === state.route_id &&
       mountedLocation.route_node_id === state.route_node_id &&
       mountedLocation.lead_drifter_id === state.lead_drifter_id;
-    if (portableHud?.mounted) {
-      if (!portableOwned || !sameLocation) portableHud.unmount();
-      else {
-        try { portableHud.mount($("route-panel"), state); }
-        catch (error) { portableError(error); }
-      }
-    }
     // Mount the scene at its destination size while keeping the unfinished overworld out of view.
     setWoodlandPreparing(
-      !battle && overworldPrototype &&
+      !battle && !portableOwned && overworldPrototype &&
       (state.screen === "main" ||
         (state.screen === "rest" && state.route_id === "surface")) &&
       Boolean(location) && !sameLocation &&
@@ -611,9 +650,16 @@
       classicUntilExit = false;
       $("app").removeAttribute("data-interaction-phase");
       $("battle-screen").removeAttribute("data-interaction-phase");
-      overworldRenderer.renderOverworld(state);
       const view = state;
-      void Promise.all([renderRouteScene(view), renderExploration(view)]).then(() => {
+      let presentation;
+      if (portableOwned) {
+        $("route-panel").inert = false;
+        presentation = [showPortableHud(view), renderPortableBackdrop(view)];
+      } else {
+        overworldRenderer.renderOverworld(view);
+        presentation = [renderRouteScene(view), renderExploration(view)];
+      }
+      void Promise.all(presentation).then(() => {
         if (state !== view) return;
         if (handoff === "overworld") {
           clearWoodland();
@@ -1133,6 +1179,11 @@
   });
   $("immersive").addEventListener("click", viewport.toggleImmersion);
   document.addEventListener("fullscreenchange", viewport.updateFullscreenButton);
+  document.addEventListener("fullscreenchange", () => portableHud?.refresh());
+  $("theme-music").addEventListener("volumechange", () => portableHud?.refresh());
+  new MutationObserver(() => portableHud?.refresh()).observe($("sound-toggle"), {
+    attributes: true, attributeFilter: ["aria-pressed"],
+  });
   viewport.updateFullscreenButton();
   $("retry").addEventListener("click", function () {
     window.location.reload();

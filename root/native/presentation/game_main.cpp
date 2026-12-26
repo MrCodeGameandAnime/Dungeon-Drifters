@@ -23,6 +23,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 #if defined(DD_GAME_SMOKE) && defined(DD_PORTABLE_UI)
 extern "C" {
@@ -753,6 +754,148 @@ public:
     bool smoke_draw(uint64_t time=0) { draw(time); return true; }
 #endif
 #if defined(DD_GAME_SMOKE) && defined(DD_PORTABLE_UI)
+    bool portable_overworld_probe(const std::string &screen) {
+        auto fail = [&](const char *step) {
+            SDL_Log("DD_UI_OVERWORLD|FAIL|%s|%s", screen.c_str(), step);
+            return false;
+        };
+        auto at = [&](const std::string &expected) {
+            return shown_.contains("view") && str(shown_.at("view"), "screen") == expected &&
+                portable_route() && portable_ui_.mounted();
+        };
+        auto find = [&](const char *kind, const char *action = nullptr) {
+            for (int page = 0; page < 128; ++page) {
+                for (const auto &binding : ui_bindings_) {
+                    const auto &entry = binding.second;
+                    if (!entry.enabled) continue;
+                    if (kind == std::string("platform_setting") &&
+                        str(entry.command, "local") == "platform_setting" &&
+                        (!action || str(entry.command, "action") == action)) return binding.first;
+                    if (!entry.command.contains("command")) continue;
+                    const auto &semantic = entry.command.at("command");
+                    if (str(semantic, "kind") == kind && (!action || str(semantic, "action") == action))
+                        return binding.first;
+                }
+                const auto next = ui_bindings_.find("support:next");
+                if (next == ui_bindings_.end() || !next->second.enabled) break;
+                portable_ui_.event("focus", 0, 0, next->first.c_str());
+                SDL_Event key{}; key.type = SDL_EVENT_KEY_DOWN; key.key.key = SDLK_RETURN;
+                event(key);
+            }
+            return std::string();
+        };
+        auto activate_binding = [&](const std::string &id) {
+            const auto it = ui_bindings_.find(id);
+            if (id.empty() || it == ui_bindings_.end() || !it->second.enabled) return false;
+            const Json expected = it->second.command;
+            const auto count = ui_dispatch_count_;
+            portable_ui_.event("focus", 0, 0, id.c_str());
+            SDL_Event key{}; key.type = SDL_EVENT_KEY_DOWN; key.key.key = SDLK_RETURN;
+            event(key);
+            return ui_dispatch_count_ == count + 1 && ui_last_command_ == expected && smoke_draw();
+        };
+        auto back = [&]() {
+            SDL_Event key{}; key.type = SDL_EVENT_KEY_DOWN; key.key.key = SDLK_ESCAPE;
+            event(key);
+            return smoke_draw();
+        };
+        auto activate_local = [&](const std::string &id) {
+            if (id.empty()) return false;
+            const auto count = ui_dispatch_count_;
+            portable_ui_.event("focus", 0, 0, id.c_str());
+            SDL_Event key{}; key.type = SDL_EVENT_KEY_DOWN; key.key.key = SDLK_RETURN;
+            event(key);
+            return ui_dispatch_count_ == count && smoke_draw();
+        };
+        auto platform_settings = [&](const std::string &origin) {
+            auto failed = [&](const char *step) {
+                SDL_Log("DD_UI_PLATFORM|FAIL|%s|%s|%s", origin.c_str(), step, notice_.c_str());
+                return false;
+            };
+            const auto settings = find("portable_local", "settings");
+            const Json view = shown_.at("view"), platform = platform_projection();
+            if (!activate_local(settings)) return failed("open");
+            for (const char *action : {"sound", "fullscreen"}) {
+                const auto control = find("platform_setting", action);
+                const bool dispatched = activate_binding(control);
+                if (!dispatched ||
+                    platform_projection() == platform || ui_snapshot_.at("platform") != platform_projection() ||
+                    shown_.at("view") != view) {
+                    SDL_Log("DD_UI_PLATFORM|DETAIL|%s|id=%s|dispatch=%d|actual=%s|snapshot=%s|view=%d",
+                        action, control.c_str(), dispatched, platform_projection().dump().c_str(),
+                        ui_snapshot_.at("platform").dump().c_str(), shown_.at("view") == view);
+                    return failed(action);
+                }
+                if (!activate_binding(find("platform_setting", action)) ||
+                    platform_projection() != platform || ui_snapshot_.at("platform") != platform ||
+                    shown_.at("view") != view) return failed("restore");
+            }
+            return (back() && at(origin) && str(portable_ui_.frame(), "focus") == settings) || failed("back");
+        };
+        auto focused = [&](const std::string &id) {
+            return str(portable_ui_.frame(), "focus") == id;
+        };
+        if (!portable_route() || !smoke_draw() || !at(screen)) return fail("origin");
+
+        // A typed stale request must refresh the authoritative projection without changing it.
+        const Json before = shown_.at("view");
+        const Json stale = {{"op", "command"}, {"acknowledge", true}, {"expected_state", "stale"},
+            {"command", {{"kind", "character_target"}, {"drifter_id", str(before, "lead_drifter_id")}}}};
+        if (request(stale) || str(state_, "reason") != "stale_state" ||
+            !shown_.contains("view") || shown_.at("view") != before) return fail("stale");
+        notice_.clear();
+
+        int actions = 0, inspections = 0, typed = 0;
+        for (const std::string action : {"map", "character", "items", "options"}) {
+            const auto id = find("overworld_action", action.c_str());
+            if (id.empty()) {
+                if (screen == "rest") continue;
+                return fail("missing-action");
+            }
+            if (!activate_binding(id) || !at(action)) return fail("open");
+            ++actions;
+            if (action == "map") {
+                const auto inspect = find("overworld_action", "inspect");
+                if (!inspect.empty() && (!activate_binding(inspect) || !at("map_inspect") ||
+                    !back() || !at("map") || !focused(inspect))) return fail("inspect");
+                if (!inspect.empty()) ++inspections;
+            } else if (action == "character" || action == "items") {
+                const auto target = find(action == "character" ? "character_target" : "overworld_item");
+                if (!target.empty() && (!activate_binding(target) || !at(action)))
+                    return fail("typed-selection");
+                if (!target.empty()) ++typed;
+            } else if (action == "options") {
+                if (!platform_settings("options")) return fail("platform-settings");
+                const auto quit = find("overworld_action", "quit");
+                if (quit.empty() || !activate_binding(quit) || !at("quit_confirmation") ||
+                    !back() || !at("options") || !focused(quit)) return fail("confirmation");
+            }
+            if (!back() || !at(screen) || !focused(id)) return fail("return-focus");
+        }
+        if (screen == "rest" && !platform_settings("rest")) return fail("rest-platform-settings");
+        SDL_Log("DD_UI_OVERWORLD|PASS|%s|actions=%d|inspections=%d|typed=%d|focus,stale",
+                screen.c_str(), actions, inspections, typed);
+        return true;
+    }
+    bool portable_overworld_proof() {
+        if (!request({{"op", "start"}, {"drifter_id", "branoc"}})) return false;
+        return portable_overworld_probe("main");
+    }
+    bool portable_journey_start(const std::string &starter) {
+        auto activate = [&](const std::string &id, bool local = false) {
+            sync_portable_ui();
+            if (!portable_ui_.mounted()) return false;
+            const auto emitted = portable_ui_.event("activate", 0, 0, id.c_str());
+            refresh_portable_bindings();
+            if (local) return emitted.empty();
+            if (emitted.empty()) return false;
+            dispatch_portable(emitted);
+            return true;
+        };
+        return activate("startup:start_flow") && activate("drifter:" + starter, true) &&
+            activate("startup:start") && shown_.contains("view") &&
+            str(shown_.at("view"), "lead_drifter_id") == starter;
+    }
     bool portable_startup_proof() {
         if (!portable_startup() || str(shown_, "profile_status") != "missing") {
             SDL_Log("DD_UI_STARTUP|FAIL|requires an empty isolated profile");
@@ -1520,7 +1663,11 @@ public:
     }
 
     bool journey(const std::string &starter, const std::string &captures) {
+#if defined(DD_PORTABLE_UI)
+        if (!portable_startup() && !check_title_layout(captures, starter)) {
+#else
         if (!check_title_layout(captures, starter)) {
+#endif
             SDL_Log("DD_NATIVE|TITLE_LAYOUT|FAIL"); return false;
         }
 #ifdef DD_RESOURCE_EXPERIMENT
@@ -1533,6 +1680,9 @@ public:
         std::string last_node, growth_node, battle_id, attempt_node;
         int growth_stage = 0, points_spent = 0, frost_casts = 0, attempts = 0;
         bool lifecycle_checked = false, list_checked = false;
+#ifdef DD_PORTABLE_UI
+        std::set<std::string> portable_navigation_checked;
+#endif
 #ifdef DD_AUTHORED_PRESENTATION
         bool main_navigation_checked = false, hub_navigation_checked = false;
 #endif
@@ -1593,6 +1743,12 @@ public:
                 for (size_t j = 1; j < entries_.size(); ++j)
                     if (str(entries_[j].command, "local") == "confirm_new") choice = int(j);
             } else if (!shown_.contains("view")) {
+#ifdef DD_PORTABLE_UI
+                if (portable_startup()) {
+                    if (!portable_journey_start(starter)) return false;
+                    continue;
+                }
+#endif
                 if (!choose_drifter_) {
                     for (size_t j = 1; j < entries_.size(); ++j)
                         if (str(entries_[j].command, "local") == "choose_drifter") choice = int(j);
@@ -1615,12 +1771,20 @@ public:
                 const auto &view = shown_.at("view");
                 std::string screen = str(view, "screen");
                 std::string node = str(view, "route_node_id");
+#ifdef DD_PORTABLE_UI
+                if (portable_route() && (screen == "main" || screen == "hub" || screen == "rest") &&
+                    portable_navigation_checked.insert(screen).second) {
+                    if (!portable_overworld_probe(screen)) return false;
+                    continue;
+                }
+#endif
 #ifdef DD_AUTHORED_PRESENTATION
                 if ((screen == "main" && !main_navigation_checked) ||
                     (screen == "hub" && !hub_navigation_checked)) {
 #ifdef DD_PORTABLE_UI
-                    if (screen == "main") {
-                        main_navigation_checked = true;
+                    if (portable_route()) {
+                        if (screen == "main") main_navigation_checked = true;
+                        else hub_navigation_checked = true;
                         continue;
                     }
 #endif
@@ -1766,6 +1930,10 @@ public:
                         if (growth_stage == 1 && screen == "character" && action == "skills") score = 1000;
                         if (growth_stage == 2 && screen == "skills" && action == "back") score = 10;
                         if (growth_stage == 3 && screen == "character" && action == "back") score = 1000;
+                    } else if (!battle && kind == "portable_local" && str(input, "action") == "page" &&
+                               input.value("delta", 0) == 1) {
+                        // Visit the next shared page only when no useful action is visible.
+                        score = -100;
                     } else if (!battle && growth_stage == 2 && screen == "skills" && kind == "stat_increase") {
                         std::string stat = str(input, "stat_name");
                         bool offensive = stat == (starter == "branoc" ? "strength" :
@@ -1784,6 +1952,13 @@ public:
             }
             if (choice < 1) {
                 SDL_Log("DD_NATIVE|JOURNEY_BLOCKED|%s|%d|%s", starter.c_str(), turn, notice_.c_str());
+#if defined(DD_PORTABLE_UI) && defined(DD_GAME_SMOKE)
+                SDL_Log("DD_UI_JOURNEY|BLOCKED|screen=%s|entries=%zu|mounted=%d|growth=%d",
+                    str(shown_.value("view", Json::object()), "screen").c_str(), entries_.size(),
+                    portable_ui_.mounted(), growth_stage);
+                for (size_t i = 1; i < entries_.size(); ++i)
+                    SDL_Log("DD_UI_JOURNEY|ENTRY|%d|%s", entries_[i].enabled, entries_[i].command.dump().c_str());
+#endif
 #ifdef DD_RESOURCE_EXPERIMENT
                 SDL_Log("DD_R4|JOURNEY_BLOCKED_DETAIL|entries=%zu|resource_error=%d|playing=%d|screen=%s",
                     entries_.size(),resource_error_,playing(),str(shown_["view"],"screen").c_str());
@@ -1855,10 +2030,24 @@ private:
             (shown_.contains("combat") && shown_["combat"].is_object())) return false;
         const auto &view = shown_["view"];
         const auto screen = str(view, "screen");
-        return (screen == "main" || screen == "rest") && str(view, "route_id") == "surface" &&
-            !str(view, "route_node_id").empty() && !str(view, "lead_drifter_id").empty();
+        // Story scenes and combat retain their authored presentation.
+        return !screen.empty() && screen != "story_scene";
     }
     bool portable_active() const { return portable_startup() || portable_route(); }
+    Json portable_command(const Json &semantic) const {
+        if (str(semantic, "kind") == "platform_setting")
+            return {{"local", "platform_setting"}, {"action", str(semantic, "action")}};
+        if (str(semantic, "kind") == "overworld_action") {
+            const auto action = str(semantic, "action");
+            if (action == "enter_encounter") return {{"op", "enter"}};
+            if (action == "retry") return {{"op", "retry"}};
+        }
+        return {{"op", "command"}, {"command", semantic}};
+    }
+    Json platform_projection() const {
+        return {{"sound_enabled", audio_.enabled},
+                {"fullscreen", (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0}};
+    }
     void cancel_portable_pointer() {
         if (portable_ui_.mounted()) portable_ui_.event("pointer_cancel");
         if (ui_mouse_down_) ui_swallow_mouse_up_ = true;
@@ -1867,6 +2056,21 @@ private:
         ui_mouse_captured_ = ui_mouse_down_ = false;
         ui_touch_active_ = false;
     }
+    void refresh_portable_bindings() {
+        ui_bindings_.clear();
+        if (!portable_ui_.mounted()) return;
+        const bool startup = portable_startup();
+        // Local paging and selection can change bindings without changing the Python view.
+        for (const auto &binding : portable_ui_.frame().at("bindings")) {
+            const auto &semantic = binding.at("command");
+            Json command = startup ? Json{{"startup", semantic}}
+                : str(binding, "kind") == "options" && semantic.is_null()
+                ? Json{{"local", "settings"}}
+                : portable_command(semantic);
+            ui_bindings_.emplace(str(binding, "id"), Entry{str(binding, "label"), command,
+                binding.value("enabled", false), str(binding, "reason")});
+        }
+    }
     void sync_portable_ui() {
         if (!portable_active()) {
             if (portable_ui_.mounted()) {
@@ -1874,16 +2078,21 @@ private:
                 portable_ui_.unmount();
             }
             ui_view_ = Json();
+            ui_platform_ = Json();
             ui_bindings_.clear();
+            ui_focus_history_.clear();
+            ui_pending_focus_.clear();
             ui_error_reported_ = false;
             return;
         }
         const bool startup = portable_startup();
         const Json view = startup ? startup_projection() : shown_.at("view");
-        if (portable_ui_.mounted() && ui_view_ == view && ui_battle_results_ == battle_results_) return;
+        const Json platform = startup ? Json() : platform_projection();
+        if (portable_ui_.mounted() && ui_view_ == view && ui_platform_ == platform &&
+            ui_battle_results_ == battle_results_) return;
         ui_bindings_.clear();
         ui_snapshot_ = startup ? Json{{"screen", "startup"}, {"startup", view}}
-                               : Json{{"screen", "overworld"}, {"view", view}};
+                               : Json{{"screen", "overworld"}, {"view", view}, {"platform", platform}};
         if (!portable_ui_.update(ui_snapshot_)) {
             portable_ui_.unmount();
             ui_view_ = Json();
@@ -1892,18 +2101,13 @@ private:
             ui_error_reported_ = true;
             return;
         }
-        // The shared evaluator owns binding identities and classification. The
-        // host only translates its semantic command to the existing Python bridge.
-        for (const auto &binding : portable_ui_.frame().at("bindings")) {
-            const auto &semantic = binding.at("command");
-            Json command = startup ? Json{{"startup", semantic}}
-                : str(binding, "kind") == "options" && semantic.is_null()
-                ? Json{{"local", "settings"}}
-                : overworld_command(str(semantic, "action"));
-            ui_bindings_.emplace(str(binding, "id"), Entry{str(binding, "label"), command,
-                binding.value("enabled", false), str(binding, "reason")});
+        if (!ui_pending_focus_.empty()) {
+            portable_ui_.event("focus", 0, 0, ui_pending_focus_.c_str());
+            ui_pending_focus_.clear();
         }
+        refresh_portable_bindings();
         ui_view_ = view;
+        ui_platform_ = platform;
         ui_battle_results_ = battle_results_;
         ui_error_reported_ = false;
     }
@@ -2060,11 +2264,41 @@ private:
         if (str(command, "local") == "settings") {
             return_focus_ = selected_; return_scroll_ = scroll_;
             settings_ = true; selected_ = 1;
+        } else if (str(command, "local") == "platform_setting") {
+            const auto action = str(command, "action");
+            if (action == "sound") { audio_.enabled = !audio_.enabled; audio_.update(); }
+            else if (action == "fullscreen") accepted = fullscreen();
+            else accepted = false;
+            if (accepted) notice_.clear();
+            else notice_ = "Platform setting unavailable.";
+            portable_ui_.acknowledge(accepted);
+            sync_portable_ui();
+            return;
         } else {
             Json acknowledged = command;
             acknowledged["acknowledge"] = true;
             acknowledged["expected_state"] = ui_view_.value("ui_state_token", "");
             accepted = request(acknowledged);
+            const auto from = str(ui_view_, "screen");
+            const auto to = shown_.contains("view") ? str(shown_["view"], "screen") : "";
+            if (accepted && !from.empty() && !to.empty() && from != to) {
+                // Restore the control that opened a screen when returning to it.
+                bool returned = false;
+                for (size_t i = ui_focus_history_.size(); i > 0; --i) {
+                    if (ui_focus_history_[i - 1].first != to) continue;
+                    ui_pending_focus_ = ui_focus_history_[i - 1].second;
+                    ui_focus_history_.erase(ui_focus_history_.begin() + (i - 1), ui_focus_history_.end());
+                    returned = true;
+                    break;
+                }
+                if (!returned) {
+                    if (ui_focus_history_.size() == 64) ui_focus_history_.erase(ui_focus_history_.begin());
+                    ui_focus_history_.emplace_back(from, id);
+                }
+            } else if (!accepted && from != to) {
+                ui_focus_history_.clear();
+                ui_pending_focus_.clear();
+            }
         }
         portable_ui_.acknowledge(accepted);
         if (accepted) {
@@ -2074,7 +2308,32 @@ private:
     }
     void portable_event(const char *type, SDL_FPoint point = {0, 0}) {
         const auto id = portable_ui_.event(type, point.x, point.y);
+        refresh_portable_bindings();
         if (!id.empty()) dispatch_portable(id);
+    }
+    void portable_back() {
+        const Json bindings = portable_ui_.frame().at("bindings");
+        const auto emitted = portable_ui_.event("back");
+        refresh_portable_bindings();
+        if (!emitted.empty()) { dispatch_portable(emitted); return; }
+        if (portable_ui_.frame().at("bindings") != bindings) return;
+        if (portable_startup()) return;
+        for (int pass = 0; pass < 2; ++pass) {
+            for (const auto &binding : ui_bindings_) {
+                const auto &entry = binding.second;
+                if (!entry.enabled || !entry.command.contains("command")) continue;
+                const auto &semantic = entry.command.at("command");
+                const auto kind = str(semantic, "kind"), action = str(semantic, "action");
+                const bool back = kind == "back" || (kind == "overworld_action" && action == "back");
+                const bool cancel = (kind == "overworld_action" && action == "cancel") ||
+                    ((kind == "equipment_confirmation" || kind == "inventory_confirm") &&
+                     semantic.contains("confirmed") && semantic["confirmed"] == false);
+                if (!(pass == 0 ? back : cancel)) continue;
+                const auto id = portable_ui_.event("activate", 0, 0, binding.first.c_str());
+                if (!id.empty()) dispatch_portable(id);
+                return;
+            }
+        }
     }
     bool handle_portable_event(const SDL_Event &e) {
         if (!portable_active() || settings_ || confirm_new_ || !popup_.empty()
@@ -2091,7 +2350,7 @@ private:
             case SDLK_LEFT: portable_event("left"); return true;
             case SDLK_RIGHT: portable_event("right"); return true;
             case SDLK_RETURN: case SDLK_SPACE: portable_event("activate"); return true;
-            case SDLK_ESCAPE: case SDLK_BACKSPACE: case SDLK_AC_BACK: portable_event("back"); return true;
+            case SDLK_ESCAPE: case SDLK_BACKSPACE: case SDLK_AC_BACK: portable_back(); return true;
             case SDLK_F11: fullscreen(); return true;
             default: return false;
             }
@@ -2109,7 +2368,7 @@ private:
             case SDL_GAMEPAD_BUTTON_DPAD_LEFT: portable_event("left"); return true;
             case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: portable_event("right"); return true;
             case SDL_GAMEPAD_BUTTON_SOUTH: portable_event("activate"); return true;
-            case SDL_GAMEPAD_BUTTON_EAST: portable_event("back"); return true;
+            case SDL_GAMEPAD_BUTTON_EAST: portable_back(); return true;
             default: return false;
             }
         }
@@ -3077,8 +3336,7 @@ private:
             const auto op = str(command, "op");
             const bool acknowledged_overworld = command.value("acknowledge", false) &&
                 (op == "enter" || op == "retry" ||
-                 (op == "command" && command.contains("command") &&
-                  command["command"].is_object() && str(command["command"], "kind") == "overworld_action"));
+                 (op == "command" && command.contains("command") && command["command"].is_object()));
             if (acknowledged_overworld && response.value("ok", false) && response.contains("view")) {
                 state_ = response; shown_ = response;
             }
@@ -3228,9 +3486,9 @@ private:
         authored_cursor_ = 0;
 #endif
     }
-    void fullscreen() {
+    bool fullscreen() {
         SDL_WindowFlags flags = SDL_GetWindowFlags(window_);
-        SDL_SetWindowFullscreen(window_, !(flags & SDL_WINDOW_FULLSCREEN));
+        return SDL_SetWindowFullscreen(window_, !(flags & SDL_WINDOW_FULLSCREEN));
     }
     bool select_profile(int slot) {
         if (slot < 1 || slot > 3) return false;
@@ -3428,8 +3686,10 @@ private:
     native_ui::Artwork artwork_;
 #ifdef DD_PORTABLE_UI
     PortableUiSdl portable_ui_;
-    Json ui_view_, ui_snapshot_;
+    Json ui_view_, ui_snapshot_, ui_platform_;
     std::map<std::string, Entry> ui_bindings_;
+    std::vector<std::pair<std::string, std::string>> ui_focus_history_;
+    std::string ui_pending_focus_;
     bool ui_battle_results_ = false, ui_error_reported_ = false, ui_startup_failed_ = false;
     bool startup_replace_authorized_ = false;
     bool ui_mouse_captured_ = false, ui_mouse_down_ = false, ui_touch_active_ = false;
@@ -3515,6 +3775,7 @@ int main(int argc, char **argv) {
 #ifdef DD_PORTABLE_UI
     std::string ui_proof_directory;
     bool ui_startup_proof = false;
+    bool ui_overworld_proof = false;
 #endif
 #ifdef DD_RESOURCE_EXPERIMENT
     std::string resource_starter;
@@ -3536,6 +3797,7 @@ int main(int argc, char **argv) {
 #ifdef DD_PORTABLE_UI
         else if (arg == "--ui-proof" && i + 1 < argc) ui_proof_directory = argv[++i];
         else if (arg == "--ui-startup-proof") ui_startup_proof = true;
+        else if (arg == "--ui-overworld-proof") ui_overworld_proof = true;
 #endif
 #ifdef DD_RESOURCE_EXPERIMENT
         else if (arg == "--r4-probe" && i + 1 < argc) resource_starter = argv[++i];
@@ -3548,8 +3810,8 @@ int main(int argc, char **argv) {
         else if (arg == "--fullscreen") fullscreen = true;
     }
 #if defined(DD_GAME_SMOKE) && defined(DD_PORTABLE_UI)
-    if (ui_startup_proof && profile_directory.empty()) {
-        SDL_Log("DD_UI_STARTUP|FAIL|explicit isolated --profile-dir required");
+    if ((ui_startup_proof || ui_overworld_proof) && profile_directory.empty()) {
+        SDL_Log("DD_UI|FAIL|explicit isolated --profile-dir required");
         return 1;
     }
 #endif
@@ -3617,6 +3879,10 @@ int main(int argc, char **argv) {
 #ifdef DD_PORTABLE_UI
         if (!result && ui_startup_proof) {
             result = game.portable_startup_proof() ? 0 : 1;
+            game.stop();
+        }
+        if (!result && ui_overworld_proof) {
+            result = game.portable_overworld_proof() ? 0 : 1;
             game.stop();
         }
         if (!result && !ui_proof_directory.empty()) {

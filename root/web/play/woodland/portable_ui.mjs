@@ -1,8 +1,46 @@
 const encoder = new TextEncoder();
 
 // The shared evaluator projects the Python view into UI commands and bindings.
-export function overworldSnapshot(view, surface) {
-  return {screen: "overworld", ...surface, view};
+export function overworldSnapshot(view, surface, platform) {
+  return {screen: "overworld", ...surface, ...(platform ? {platform} : {}), view};
+}
+
+// Platform settings are local; all gameplay payloads still go to Python.
+export function createPortableOverworldOperations(runtime, presentView, platform = null) {
+  let busy = false, closed = false;
+  return {
+    async execute(command, stateToken) {
+      if (closed || busy || !command || typeof command !== "object" ||
+          (command.kind !== "platform_setting" && (typeof stateToken !== "string" || !stateToken))) {
+        return {accepted: false};
+      }
+      busy = true;
+      try {
+        if (command.kind === "platform_setting") {
+          if (!platform) return {accepted: false};
+          switch (command.action) {
+            case "sound": await platform.toggleSound(); break;
+            case "fullscreen": await platform.toggleFullscreen(); break;
+            case "volume_up":
+            case "volume_down": {
+              const volume = platform.read().volume;
+              if (!Number.isInteger(volume) || volume < 0 || volume > 100) return {accepted: false};
+              await platform.setVolume(Math.max(0, Math.min(100, volume + (command.action === "volume_up" ? 10 : -10))));
+              break;
+            }
+            default: return {accepted: false};
+          }
+          return {accepted: true};
+        }
+        const result = await runtime.submitAcknowledged(command, stateToken);
+        if (result.view) await presentView(result.view);
+        return result;
+      } finally {
+        busy = false;
+      }
+    },
+    dispose() { closed = true; },
+  };
 }
 
 export function startupSnapshot(startup, surface) {

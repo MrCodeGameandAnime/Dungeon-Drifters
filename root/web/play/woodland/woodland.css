@@ -583,6 +583,31 @@ button.graphical-options-button::before {
   transform: none;
   pointer-events: auto;
 }
+/* The shared surface owns supporting screens; the scene remains a backdrop. */
+[data-portable-overworld] > :not(#route-panel),
+[data-portable-overworld] #route-panel > :not(.woodland-route-scene, .portable-ui-surface) {
+  display: none !important;
+}
+[data-portable-overworld] #route-panel {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+[data-portable-overworld] #route-panel > .woodland-route-scene:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+}
+[data-portable-overworld] .woodland-route-scene .woodland-viewport {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border: 0;
+}
 #route-panel > .portable-ui-surface ~ .parchment-map {
   z-index: 3;
   inset: auto 0 calc(100% - var(--portable-ui-anchor-top, 100%) + .55rem) auto;

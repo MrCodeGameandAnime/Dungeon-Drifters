@@ -161,6 +161,29 @@ class GameHostTests(unittest.TestCase):
         self.assertTrue(entered["combat"]["offers"])
         self.assertTrue(entered["batch"]["batch_id"])
 
+    def test_acknowledged_typed_overworld_commands_are_revision_bound(self):
+        initial = self.op("start", drifter_id="branoc")["view"]
+        self.action("character")
+        view = self.op("view")["view"]
+        command = {"kind": "character_target", "drifter_id": "branoc"}
+        stale = self.op("command", command=command, acknowledge=True,
+                        expected_state=initial["ui_state_token"])
+        self.assertFalse(stale["accepted"])
+        self.assertEqual(stale["reason"], "stale_state")
+        accepted = self.op("command", command=command, acknowledge=True,
+                           expected_state=view["ui_state_token"])
+        self.assertTrue(accepted["accepted"])
+        duplicate = self.op("command", command=command, acknowledge=True,
+                            expected_state=view["ui_state_token"])
+        self.assertFalse(duplicate["accepted"])
+        self.assertEqual(duplicate["reason"], "stale_state")
+        self.action("back")
+        self.op("enter")
+        token = self.host.session.presentation_state_token
+        blocked = self.op("command", command=command, acknowledge=True, expected_state=token)
+        self.assertFalse(blocked["accepted"])
+        self.assertEqual(blocked["reason"], "battle_active")
+
     def test_navigation_normalization_rejects_the_old_acknowledgment(self):
         view = self.op("start", drifter_id="branoc")["view"]
         self.host.session._screen = OverworldScreen.COMPANION_SELECTION
