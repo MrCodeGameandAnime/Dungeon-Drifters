@@ -91,6 +91,10 @@
         set("_browser_command_json", JSON.stringify(command));
         return pythonJson("submit_json(_browser_command_json)");
       },
+      submitAcknowledged(command, expectedState) {
+        set("_browser_command_json", JSON.stringify({command, expected_state: expectedState}));
+        return pythonJson("submit_acknowledged_json(_browser_command_json)");
+      },
       submitBattleIntent(intent) {
         set("_battle_intent_json", JSON.stringify(intent));
         return pythonJson("submit_battle_intent_json(_battle_intent_json)");

@@ -29,8 +29,8 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: "24"
-      - name: Test Canvas painter and interaction contracts
-        run: node --test root/web/play/woodland/portable_ui.test.mjs
+      - name: Test Canvas painter, interaction and glyph witness contracts
+        run: node --test root/web/play/woodland/portable_ui.test.mjs root/tests_graphics/portable_ui_glyph_digest.test.mjs
       - name: Build and test the shared UI contract
         run: |
           mkdir -p "$RUNNER_TEMP/dd-ui-vendor"

@@ -150,7 +150,7 @@ export function createPortableSurface(core, {onCommand, onOptions, onError}) {
     let host = null, view = null, env = null, frame = null, commands = new Map();
     let nodes = new Map(), pointer = null, suspended = false, restoreId = null, returnFocusId = null;
     let syncingFocus = false, pending = false, failed = false, failure = null, disposed = false;
-    let lastSnapshot = null, sequence = 0;
+    let lastSnapshot = null, sequence = 0, mountEpoch = 0;
     let missingGlyphs = 0;
     let padFrame = 0, padButtons = [];
     const subscribers = new Set();
@@ -258,14 +258,37 @@ export function createPortableSurface(core, {onCommand, onOptions, onError}) {
         const command = commands.get(id);
         if (!command || !command.enabled) throw Error("Portable UI emitted an unavailable command");
         pending = true;
-        const eventView = view;
+        const token = frame.command_token;
+        if (typeof token !== "string" || frame.command_valid !== true) {
+          throw Error("Portable UI emitted an invalid command token");
+        }
+        const epoch = mountEpoch;
+        const stateToken = view?.ui_state_token;
         const action = command.kind === "options" && command.command == null
-          ? () => onOptions() : () => onCommand(command.command);
-        Promise.resolve().then(() => { if (view === eventView) return action(); }).catch(fail).finally(() => {
-          pending = false;
-          sync(true);
-          restoreSurfaceFocus();
-        });
+          ? () => onOptions() : () => onCommand(command.command, stateToken);
+        Promise.resolve().then(async () => {
+          let outcome = "cancelled";
+          try {
+            sync();
+            const current = core.frame();
+            if (!disposed && !failed && host && !suspended && epoch === mountEpoch &&
+                current.command_token === token && current.command_valid === true) {
+              const result = await action();
+              outcome = result === false || result?.accepted === false ? "rejected" : "accepted";
+            }
+          } catch (error) {
+            outcome = "rejected";
+            console.warn("Portable UI command rejected", error);
+          } finally {
+            if (!disposed) {
+              core.event({type: "ack", token, outcome});
+              frame = core.frame();
+              pending = false;
+              sync(true);
+              restoreSurfaceFocus();
+            }
+          }
+        }).catch(fail);
       } catch (error) { fail(error); }
     }
 
@@ -398,6 +421,7 @@ export function createPortableSurface(core, {onCommand, onOptions, onError}) {
 
     function unmount() {
       if (!host) return;
+      ++mountEpoch;
       if (frame?.focus && (pending || surface.contains(document.activeElement))) returnFocusId = frame.focus;
       if (pointer !== null) {
         pointer = null;

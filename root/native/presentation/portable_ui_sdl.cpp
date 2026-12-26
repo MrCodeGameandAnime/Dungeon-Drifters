@@ -157,7 +157,7 @@ void rounded(SDL_Renderer *renderer, const Op &op) {
 struct PortableUiSdl::Impl {
     SDL_Window *window;
     SDL_Renderer *renderer;
-    std::string font_dir, error, restore_focus, emitted;
+    std::string font_dir, error, restore_focus, emitted, command_token;
     DD_UI *ui = dd_ui_create();
     Json snapshot, input, frame;
     Viewport viewport;
@@ -362,7 +362,24 @@ std::string PortableUiSdl::event(const char *type, float x, float y, const char 
         return {};
     }
     p.emitted = p.frame["command"].get<std::string>();
+    p.command_token = p.frame.value("command_token", std::string());
+    if (p.command_token.empty() || !p.frame.value("command_valid", false)) {
+        p.error = "Shared UI emitted an invalid command token.";
+        p.valid = false;
+        return {};
+    }
     return p.emitted;
+}
+
+void PortableUiSdl::acknowledge(bool accepted) {
+    auto &p = *impl_;
+    if (!p.ui || p.command_token.empty()) return;
+    const auto ack = Json{{"type", "ack"}, {"token", p.command_token},
+                          {"outcome", accepted ? "accepted" : "rejected"}}.dump();
+    dd_ui_event(p.ui, ack.c_str());
+    p.command_token.clear();
+    p.emitted.clear();
+    p.compile_frame();
 }
 
 SDL_FPoint PortableUiSdl::window_point(float x, float y) const {

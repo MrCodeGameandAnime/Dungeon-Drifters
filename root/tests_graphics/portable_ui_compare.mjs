@@ -3,14 +3,27 @@ import {createHash} from "node:crypto";
 import {readFile, writeFile} from "node:fs/promises";
 import path from "node:path";
 
-const [directory, output, nativeBinary] = process.argv.slice(2);
+const [directory, output, nativeBinary, ...flags] = process.argv.slice(2);
 assert.ok(directory && output && nativeBinary,
-  "Usage: node portable_ui_compare.mjs <witness-dir> <summary.json> <restored-native-exe>");
-const labels = ["baseline", "style", "layout", "composition", "visibility", "disclosure"];
+  "Usage: node portable_ui_compare.mjs <witness-dir> <summary.json> <restored-native-exe> [--baseline-only]");
+assert.ok(flags.length === 0 || (flags.length === 1 && flags[0] === "--baseline-only"));
+const labels = flags.length ? ["baseline"] : ["baseline", "style", "layout", "composition", "visibility", "disclosure"];
 const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 const read = async name => {
   const bytes = await readFile(path.join(directory, name));
   return {value:JSON.parse(bytes), sha256:hash(bytes)};
+};
+const compareGlyphs = (native, browser, label) => {
+  const geometry = browser.glyphGeometry;
+  assert.ok(geometry && native.glyph_geometry, `${label}: missing glyph geometry witness`);
+  assert.match(geometry.sha256, /^[0-9a-f]{64}$/, `${label}: invalid glyph digest`);
+  const text = browser.draw.filter(op => op.type === "text");
+  assert.ok(text.length > 0, `${label}: no text runs`);
+  for (const op of text) assert.ok(Number.isSafeInteger(op.glyphCount) && op.glyphCount >= 0);
+  assert.equal(geometry.runs, text.length, `${label}: text run count`);
+  assert.equal(geometry.glyphs, text.reduce((sum, op) => sum + op.glyphCount, 0), `${label}: glyph count`);
+  assert.ok(geometry.glyphs > 0, `${label}: no positioned glyphs`);
+  assert.deepEqual(native.glyph_geometry, geometry, `${label}: complete glyph geometry`);
 };
 const rows = [];
 for (const label of labels) {
@@ -31,6 +44,7 @@ for (const label of labels) {
   assert.deepEqual(initial.nodes, web.shared.nodes, `${label}: node geometry/semantics`);
   const draw = web.shared.draw.map(({glyphCount, ...primitive}) => primitive);
   assert.deepEqual(initial.draw, draw, `${label}: drawing primitives`);
+  compareGlyphs(initial, web.shared, label);
   assert.deepEqual(web.focusOrder, initial.nodes.filter(n => n.enabled).map(n => n.id));
   assert.equal(tab.focus, web.focusOrder[0], `${label}: initial native focus`);
   assert.equal(n.steps.find(s => s.step === "map" && s.width === 1280).screen, "map");
@@ -42,7 +56,8 @@ for (const label of labels) {
   assert.notEqual(toggle.expanded, toggled.expanded);
   const row = {label, sharedIdentity:n.identity_sha256, wasmSha256:web.shared.identity.wasmSha256,
     nativeTraceSha256:native.sha256, browserTraceSha256:browser.sha256,
-    drawSha256:hash(JSON.stringify(draw)), draw, nodes:initial.nodes, focusOrder:web.focusOrder,
+    drawSha256:hash(JSON.stringify(draw)), glyphGeometry:initial.glyph_geometry,
+    draw, nodes:initial.nodes, focusOrder:web.focusOrder,
     nativeInteraction:n.steps.filter(s => s.width === 1280).map(({step, screen, focus, dispatch_count, last_command}) =>
       ({step, screen, focus, dispatch_count, last_command})),
     browserSubmissions:web.submissions, browserPerformance:web.performanceSanity,
@@ -63,7 +78,9 @@ for (const label of labels) {
     assert.deepEqual(matched.viewport, [smallNative.snapshot.width, smallNative.snapshot.height,
       smallNative.snapshot.scale]);
     assert.deepEqual(smallNative.nodes, matched.nodes, "matched viewport node geometry/semantics");
-    assert.deepEqual(smallNative.draw, matched.draw, "matched viewport drawing primitives");
+    assert.deepEqual(smallNative.draw, matched.draw.map(({glyphCount, ...op}) => op),
+      "matched viewport drawing primitives");
+    compareGlyphs(smallNative, matched, "matched viewport");
     const semantics = nodes => nodes.map(({rect, ...node}) => node);
     assert.deepEqual(semantics(smallNative.nodes), semantics(smallWeb.shared.nodes),
       "800x450 live host semantics");
@@ -97,4 +114,4 @@ for (const label of labels) {
 const binary = await readFile(nativeBinary);
 await writeFile(output, JSON.stringify({schema:1, result:"PASS",
   restoredNative:{sha256:hash(binary), bytes:binary.length}, witnesses:rows}, null, 2) + "\n");
-console.log("DD_UI|CROSS_HOST|PASS|6");
+console.log(`DD_UI|CROSS_HOST|PASS|${rows.length}`);

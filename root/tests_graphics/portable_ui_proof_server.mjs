@@ -34,12 +34,24 @@ export async function startProofServer(directory) {
 ;(() => {
   const factory = window.DDPythonRuntimeFactory;
   window.__portableUiSubmissions = [];
+  window.__portableUiResults = [];
   window.DDPythonRuntimeFactory = () => {
     const runtime = factory();
     const submit = runtime.submit.bind(runtime);
     runtime.submit = (payload, ...args) => {
       window.__portableUiSubmissions.push(structuredClone(payload));
       return submit(payload, ...args);
+    };
+    const submitAcknowledged = runtime.submitAcknowledged.bind(runtime);
+    window.__portableUiAdvance = async () => {
+      await submit({kind:"overworld_action", action:"options"});
+      return submit({kind:"overworld_action", action:"back"});
+    };
+    runtime.submitAcknowledged = async (payload, ...args) => {
+      window.__portableUiSubmissions.push(structuredClone(payload));
+      const result = await submitAcknowledged(payload, ...args);
+      window.__portableUiResults.push({accepted:result.accepted, reason:result.reason});
+      return result;
     };
     return runtime;
   };

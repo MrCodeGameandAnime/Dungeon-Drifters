@@ -214,3 +214,76 @@ qualification and engine extraction remain outside this gate. The licensed
 fonts approximate the approved system faces; rasterization is not pixel-identical
 to the online reference. U2 requires director acceptance of the independent
 U1 review.
+
+## U1 focused review corrections
+
+The subsequent source review accepted the architectural proof with corrective
+actions. This follow-up addresses F1, F2, F4 and F7 without changing the
+presentation defaults or starting U2.
+
+- F1/F2: a shared command carries a per-surface token and validity flag.
+  Snapshot updates do not acknowledge it. The evaluator compares the offered
+  ID, payload, kind and enabled state against the captured command context;
+  an observed invalidation remains invalid until acknowledged. Overworld
+  context includes the screen, route, node, lead Drifter, Hub transaction
+  sequence and a transient session generation and state revision. Viewport
+  changes and equivalent view replacements do not invalidate it. Session
+  generations are not recycled; submission, state publication and direct
+  lifecycle transitions advance the revision. This includes legacy encounter
+  entry, settlement and recovery, Rest and extraction. Both hosts pass the
+  captured token to Python, which rejects stale
+  or unoffered actions using the existing availability authority. Browser
+  overlays use the latest returned token and refresh on rejection. The SDL
+  adapter refreshes its projection after rejection. A
+  matching accepted, rejected or cancelled acknowledgment releases the token.
+  A stale or malformed acknowledgment does nothing. Acknowledgment describes
+  command admission, not the success of a later save or transaction.
+  Navigation normalization is followed by a second token check. Native
+  rejection refresh is limited to acknowledged overworld commands; legacy
+  battle-intent rejections retain the displayed state.
+- F4: physical pointer release and independent semantic activation are distinct
+  inputs. The browser filters pointer-generated clicks at the DOM boundary;
+  the evaluator no longer suppresses a later semantic activation by ID.
+  Pending command tokens still prevent duplicate command emission.
+- F7: the cross-host witness hashes every ordered text run's atlas and each
+  glyph's source and destination rectangles as binary64 coordinates. Counts
+  and the digest are compared; the full glyph arrays are not retained in the
+  compact witness. The encoding has focused negative tests.
+- F3 and F6 remain scoped to the supporting-interface migration: shared
+  disabled-control explanations and meaningful SDL paint failure propagation
+  are not yet implemented. F5 is an intentional accessibility exception:
+  browser Tab may leave the surface at its boundary; native navigation wraps.
+  Do not force a browser focus trap for parity.
+
+Focused verification passed 129 Python session and bridge tests (4 subtests),
+13 Node interaction and glyph tests, and the shared C++ CTest. A real SDL proof
+and WASM/Chromium proof passed at 1280 x 720 and 800 x 450, including a stale
+Map rejection and successful retry. The baseline-only cross-host comparison
+passed. The native smoke witness also checked legacy and acknowledged rejection
+behavior. Native Release and smoke targets were rebuilt successfully.
+The five historical source-mutation witnesses remain historical evidence;
+they were not rerun for this interaction correction. No physical Android
+interaction or final NP7 qualification is claimed.
+
+The corrected shared UI identity is
+`37155b8d03af713e4cd81102c24e7965e9dd09cd72d0e218a81a888cd96623e7`.
+The WASM SHA-256 is
+`82ae20f4fe0e65566a4d8c6222a90d29786b5c3baa9abef9a7027bb8935a3603`;
+the Windows Release executable SHA-256 is
+`920cb0fd3c7cb7c209ee09af82dce8f0e0279390f365cefcde4c6f83b2d94e45`.
+The native trace, browser trace and comparison summary SHA-256 values are
+`1084cbfcf49fe6e3f70ad8a8ba7d262ebd450d244ef506a0c17e71905abcc63d`,
+`6421c7a1faed2ee11fcef2e567781289da5726dfde351a62c93759de171bbc1f` and
+`dddbb23cc4f181ec1f34f15a2adc53fc6b9a994fae7a34540a3fa3078a2cd3f0`,
+respectively.
+The matching glyph digests were:
+
+| Logical viewport | Runs | Glyphs | SHA-256 |
+|---|---:|---:|---|
+| 1280 x 720 | 5 | 80 | `880678191953754d2a2673833bf8e93e841c34066f33434747987015397b2965` |
+| 800 x 450 matched | 5 | 80 | `b469e7fca79c1670f6bd2688951959f6635f604d5c87c02301ea33a1578ebcf6` |
+
+The focused comparison can be repeated with
+`portable_ui_compare.mjs <witness-dir> <summary.json> <native-exe> --baseline-only`
+after capturing the native and browser baseline using the existing proof
+scripts. The full comparison remains available without the flag.

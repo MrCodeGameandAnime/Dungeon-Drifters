@@ -47,7 +47,7 @@ struct Snapshot {
     bool active = false;
     double width = 0, height = 0, scale = 1;
     std::array<double, 4> insets{};
-    std::string key, text, notice;
+    std::string key, command_key, text, notice;
     std::vector<Command> commands;
 };
 
@@ -138,6 +138,12 @@ bool normalize_overworld(const Json& input, Json& normalized) {
     normalized = input;
     normalized.erase("view");
     normalized["context_key"] = Json::array({route, text, notice}).dump();
+    const auto field = [&](const char* name) -> Json {
+        const auto it = raw->find(name);
+        return it == raw->end() ? Json(nullptr) : *it;
+    };
+    normalized["command_context"] = Json::array({screen, field("route_id"), route,
+        field("lead_drifter_id"), field("hub_transaction_sequence"), field("ui_state_token")});
     normalized["text"] = text;
     normalized["notice"] = notice;
     normalized["commands"] = std::move(commands);
@@ -167,6 +173,8 @@ bool parse_snapshot(const Json& value, Snapshot& result) {
         !string_field(value, "notice", result.notice, 32768, true)) return false;
     const auto key = value.find("context_key");
     result.key = key == value.end() ? "null" : key->dump();
+    const auto command_key = value.find("command_context");
+    result.command_key = command_key == value.end() ? result.key : command_key->dump();
     const auto commands = value.find("commands");
     if (commands == value.end() || !commands->is_array() || commands->size() > 64)
         return false;
@@ -280,9 +288,12 @@ struct DD_UI {
 
     Snapshot view;
     std::string snapshot_identity, context_identity, context_text, context_notice;
-    std::string focus, hover, pressed, pointer_activated, emitted;
+    std::string focus, hover, pressed, emitted, command_token, emitted_context;
+    Json emitted_payload;
+    unsigned long long command_sequence = 0;
+    bool emitted_options = false, command_valid = false;
     bool have_context = false, expanded = kDisclosureInitiallyExpanded;
-    bool focus_visible = false, pending = false, dragging = false;
+    bool focus_visible = false, dragging = false;
     double scroll = 0, scroll_max = 0, drag_y = 0, drag_scroll = 0;
     double font_size = 12;
     Rect rail, panel, copy;
@@ -525,23 +536,59 @@ struct DD_UI {
                     {"focus", view.active ? focus : ""}, {"draw", std::move(draw.items)},
                     {"nodes", std::move(nodes)}, {"bindings", std::move(bindings)},
                     {"missing_glyphs", draw.missing}};
-        if (!emitted.empty()) out["command"] = emitted;
+        if (!emitted.empty()) {
+            out["command"] = emitted;
+            out["command_token"] = command_token;
+            out["command_valid"] = command_valid;
+        }
         frame = out.dump();
+    }
+
+    void validate_command(const Snapshot& next) {
+        if (emitted.empty() || !command_valid) return;
+        command_valid = next.active && next.command_key == emitted_context;
+        if (!command_valid) return;
+        for (const auto& command : next.commands) {
+            if (command.id != emitted) continue;
+            command_valid = command.enabled && command.options == emitted_options &&
+                            command.payload == emitted_payload;
+            return;
+        }
+        command_valid = false;
+    }
+
+    void acknowledge(const Json& input) {
+        std::string token, outcome;
+        if (emitted.empty() || !string_field(input, "token", token, 32) ||
+            !string_field(input, "outcome", outcome, 16) || token != command_token ||
+            (outcome != "accepted" && outcome != "rejected" && outcome != "cancelled")) return;
+        emitted.clear();
+        command_token.clear();
+        emitted_context.clear();
+        emitted_payload = nullptr;
+        command_valid = false;
     }
 
     int activate(const std::string& id) {
         const auto* target = find_target(targets, id);
-        if (!target || !target->enabled) return 0;
+        if (!target || !target->enabled || !emitted.empty()) return 0;
         if (id == kContextId) {
             expanded = !expanded;
             scroll = 0;
             arrange();
             return 0;
         }
-        if (pending) return 0;
-        pending = true;
-        emitted = id;
-        return 1;
+        for (const auto& command : view.commands) {
+            if (command.id != id) continue;
+            emitted = id;
+            command_token = std::to_string(++command_sequence);
+            emitted_context = view.command_key;
+            emitted_payload = command.payload;
+            emitted_options = command.options;
+            command_valid = true;
+            return 1;
+        }
+        return 0;
     }
 
     int event(const Json& input) {
@@ -558,7 +605,6 @@ struct DD_UI {
             return 0;
         const auto* hit = pointer ? hit_test(targets, x, y) : nullptr;
         if (type == "pointer_down") {
-            pointer_activated.clear();
             pressed.clear();
             dragging = false;
             hover = hit ? hit->id : "";
@@ -582,13 +628,11 @@ struct DD_UI {
             if (dragging) {
                 dragging = false;
             } else if (!captured.empty() && hit && hit->enabled && hit->id == captured) {
-                pointer_activated = captured;
                 return activate(captured);
             }
         } else if (type == "pointer_cancel") {
             pressed.clear();
             hover.clear();
-            pointer_activated.clear();
             dragging = false;
         } else if (type == "focus") {
             const auto* target = find_target(targets, id);
@@ -597,12 +641,6 @@ struct DD_UI {
                 focus_visible = true;
             }
         } else if (type == "activate") {
-            // A semantic click may follow a physical pointer release.
-            if (!id.empty() && id == pointer_activated) {
-                pointer_activated.clear();
-                return 0;
-            }
-            pointer_activated.clear();
             if (!id.empty()) {
                 const auto* target = find_target(targets, id);
                 if (!target || !target->enabled) return 0;
@@ -612,7 +650,6 @@ struct DD_UI {
             return activate(focus);
         } else if (type == "back") {
             pressed.clear();
-            pointer_activated.clear();
             dragging = false;
         } else {
             Direction direction;
@@ -623,7 +660,6 @@ struct DD_UI {
             else if (type == "up") direction = Direction::Up;
             else if (type == "down") direction = Direction::Down;
             else return 0;
-            pointer_activated.clear();
             pressed.clear();
             dragging = false;
             if (focus == kContextId && expanded && scroll_max > 0 &&
@@ -650,9 +686,8 @@ struct DD_UI {
         focus.clear();
         hover.clear();
         pressed.clear();
-        pointer_activated.clear();
-        emitted.clear();
-        pending = dragging = focus_visible = false;
+        command_valid = false;
+        dragging = focus_visible = false;
         expanded = kDisclosureInitiallyExpanded;
         scroll = 0;
         arrange();
@@ -693,12 +728,10 @@ extern "C" int dd_ui_update(DD_UI* ui, const char* snapshot_utf8_json) {
     }
     const std::string identity = snapshot->dump();
     const bool changed = identity != ui->snapshot_identity;
-    ui->pending = false;
-    ui->emitted.clear();
+    ui->validate_command(next);
     if (changed) {
         ui->pressed.clear();
         ui->hover.clear();
-        ui->pointer_activated.clear();
         ui->dragging = false;
     }
     if (next.active && (!ui->have_context || next.key != ui->context_identity ||
@@ -727,10 +760,12 @@ extern "C" int dd_ui_event(DD_UI* ui, const char* event_utf8_json) {
     const auto old_emitted = ui->emitted;
     const bool old_visible = ui->focus_visible, old_expanded = ui->expanded;
     const double old_scroll = ui->scroll;
-    ui->emitted.clear();
     Json input;
     int result = 0;
-    if (ui->view.active && read_json(event_utf8_json, input)) result = ui->event(input);
+    if (read_json(event_utf8_json, input)) {
+        if (input.contains("type") && input.at("type") == "ack") ui->acknowledge(input);
+        else if (ui->view.active) result = ui->event(input);
+    }
     if (old_focus != ui->focus || old_hover != ui->hover || old_pressed != ui->pressed ||
         old_emitted != ui->emitted || old_visible != ui->focus_visible ||
         old_expanded != ui->expanded || old_scroll != ui->scroll)

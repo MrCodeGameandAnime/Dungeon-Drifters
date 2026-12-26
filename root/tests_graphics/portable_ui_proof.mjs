@@ -4,6 +4,7 @@ import {mkdir, readFile, writeFile} from "node:fs/promises";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {chromium} from "playwright";
+import {glyphGeometry} from "./portable_ui_glyph_digest.mjs";
 import {startProofServer} from "./portable_ui_proof_server.mjs";
 
 const [site, outputArg, label = "baseline"] = process.argv.slice(2);
@@ -14,6 +15,11 @@ await mkdir(output, {recursive:true});
 const reference = JSON.parse(await readFile(fileURLToPath(new URL(
   "../../docs/current/native/portable-ui-reference/reference.json", import.meta.url)), "utf8"));
 const digest = bytes => createHash("sha256").update(bytes).digest("hex");
+const compactGlyphs = frame => {
+  frame.glyphGeometry = glyphGeometry(frame.draw);
+  frame.draw = frame.draw.map(({glyphs, ...op}) => ({...op, glyphCount:glyphs?.length}));
+  return frame;
+};
 const server = await startProofServer(site);
 const {url} = server;
 const browser = await chromium.launch();
@@ -70,8 +76,9 @@ try {
         if (!host) throw Error("No mounted portable UI host");
         const frame = host.getFrame();
         return {identity:host.identity, abi:frame.abi, focus:frame.focus, missingGlyphs:frame.missing_glyphs,
-          nodes:frame.nodes, draw:frame.draw.map(({glyphs, ...op}) => ({...op, glyphCount:glyphs?.length}))};
+          nodes:frame.nodes, draw:frame.draw};
       });
+      compactGlyphs(shared);
       let rasterSanity;
       if (label === "baseline" && width === 1280) {
         rasterSanity = await page.evaluate(async () => {
@@ -102,9 +109,10 @@ try {
             if (focus) bridge.event({type:"focus", id:focus});
             const frame = bridge.frame();
             return {viewport:[snapshot.width, snapshot.height, snapshot.scale], focus:frame.focus, nodes:frame.nodes,
-              draw:frame.draw.map(({glyphs, ...op}) => op)};
+              draw:frame.draw};
           } finally { bridge.dispose(); }
         }, {snapshot, focus});
+        compactGlyphs(matchedNative);
       }
       assert.equal(shared.abi, 1);
       assert.equal(shared.missingGlyphs, 0, "Reference copy must have complete glyph coverage");
@@ -170,6 +178,21 @@ try {
       await surface.waitFor({state:"visible"});
       assert.ok(await character.evaluate(node => node === document.activeElement),
         "Returning from a legacy destination must restore its originating control");
+      if (label === "baseline" && width === 1280) {
+        // Advance the real session without refreshing the displayed view.
+        await page.evaluate(() => window.__portableUiAdvance());
+        await map.click();
+        await page.waitForFunction(() => window.__portableUiResults.at(-1)?.reason === "stale_state");
+        await page.waitForFunction(async () => {
+          const module = await import(new URL("woodland/portable_ui_surface.mjs", location.href).href);
+          return Boolean(module.getPortableUiHost()) && !module.getPortableUiHost().getFrame().command_token;
+        });
+        await surface.waitFor({state:"visible"});
+        await map.click();
+        await page.locator("#parchment-map").waitFor({state:"visible"});
+        await page.locator("#close-parchment-map").click();
+        await page.locator("#parchment-map").waitFor({state:"hidden"});
+      }
       let noticeFixture;
       if (width === 1280 && ["baseline", "visibility"].includes(label)) {
         // The handoff permits an isolated UI-only empty/context variant. It never
@@ -192,8 +215,9 @@ try {
             contextual_route_option:context ? option(context) : null, options});
           window.__portableUiFixture = {fixture, original, display};
           const frame = module.getPortableUiHost().getFrame();
-          return {nodes:frame.nodes, draw:frame.draw.map(({glyphs, ...op}) => ({...op, glyphCount:glyphs?.length}))};
+          return {nodes:frame.nodes, draw:frame.draw};
         });
+        compactGlyphs(noticeFixture);
         assert.equal(noticeFixture.nodes.some(node => node.role === "disclosure"), label === "baseline",
           "Notice-only visibility must follow the shared policy");
         await page.screenshot({path:path.join(output, `${name}-notice-only.png`)});

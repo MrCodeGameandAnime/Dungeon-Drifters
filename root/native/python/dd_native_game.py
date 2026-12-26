@@ -9,6 +9,7 @@ if sys.implementation.name == "micropython":
 
 from app.browser.commands import command_to_input
 from app.combat.battle import Battle
+from app.commands.overworld import ChooseOverworldAction
 from app.content.catalog import DRIFTER_SPECS, create_enemy_state
 from app.game.battle_session_operations import (
     get_session_battle_eligibility,
@@ -72,8 +73,11 @@ class GameHost:
                 "can_continue": inspection.status is SaveLoadStatus.VALID,
                 "profile_status": inspection.status.value,
             }
+        view = project(self.session.current_view())
+        if isinstance(view, dict) and "screen" in view:
+            view["ui_state_token"] = self.session.presentation_state_token
         return {
-            "view": project(self.session.current_view()),
+            "view": view,
             "combat": project(get_session_battle_eligibility(self.session)),
         }
 
@@ -106,16 +110,28 @@ class GameHost:
         elif self.session is None:
             raise ValueError("no session")
         elif op == "enter" or op == "retry":
-            if op == "enter":
+            if request.get("acknowledge") is True:
+                action = "enter_encounter" if op == "enter" else "retry"
+                accepted, reason, _ = self.session.submit_overworld_action(
+                    ChooseOverworldAction(action), request.get("expected_state")
+                )
+            elif op == "enter":
                 self.session.enter_encounter()
             else:
                 self.session.retry_encounter()
-            batch = get_session_battle_result_batch(self.session)
+            if accepted:
+                batch = get_session_battle_result_batch(self.session)
         elif op == "recover":
             self.session.recover_battle_settlement()
         elif op == "command":
             command = command_to_input(request["command"])
-            if request["command"]["kind"] == "battle_intent":
+            if request.get("acknowledge") is True:
+                accepted, reason, result = self.session.submit_overworld_action(
+                    command, request.get("expected_state")
+                )
+                if accepted and result in (OverworldSessionResult.QUIT, OverworldSessionResult.SELECT_DRIFTER):
+                    self.session = None
+            elif request["command"]["kind"] == "battle_intent":
                 result = submit_session_battle_intent(self.session, command)
                 accepted, reason, batch = result.accepted, result.rejection_reason, result.result_batch
             else:

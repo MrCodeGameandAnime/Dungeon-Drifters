@@ -259,17 +259,34 @@ test("retains the originating focus through a legacy screen and a suspended over
       enabled: true, command: {kind: "overworld_action", action}}));
     bindings.push({id: "local:options", kind: "options", enabled: true, command: null});
     let frame = {abi: 1, active: true, focus: "", draw: [], nodes, bindings};
-    const core = {identity: {}, atlases: new Map(), update() {}, frame: () => frame, dispose() {},
+    let context, token = 0;
+    const acknowledgments = [];
+    const core = {identity: {}, atlases: new Map(), update(snapshot) {
+        const next = JSON.stringify([snapshot.view.route_node_id, snapshot.view.ui_state_token]);
+        if (frame.command && next !== context) frame = {...frame, command_valid: false};
+        context = next;
+      }, frame: () => frame, dispose() {},
       event(input) {
+        if (input.type === "ack") {
+          if (input.token === frame.command_token) {
+            acknowledgments.push(input);
+            const {command, command_token, command_valid, ...rest} = frame;
+            frame = rest;
+          }
+          return 0;
+        }
         if (input.type === "focus") frame = {...frame, focus: input.id, command: undefined};
-        if (input.type === "activate") { frame = {...frame, command: frame.focus}; return 1; }
+        if (input.type === "activate" && !frame.command) {
+          frame = {...frame, command: input.id ?? frame.focus, command_token: String(++token), command_valid: true};
+          return 1;
+        }
         return 0;
       }};
-    const commands = [], errors = [], host = new Element("host");
-    let localOptions = 0;
-    hud = createPortableSurface(core, {onCommand: command => { commands.push(command); hud.unmount(); },
+    const commands = [], tokens = [], errors = [], host = new Element("host");
+    let localOptions = 0, respond = () => { hud.unmount(); };
+    hud = createPortableSurface(core, {onCommand: (command, token) => { commands.push(command); tokens.push(token); return respond(); },
       onOptions() { localOptions++; }, onError: error => errors.push(error)});
-    const view = {screen: "main", options: [{action: "character", label: "Character", enabled: true},
+    const view = {screen: "main", route_node_id: "r1", ui_state_token: "session:state:1", options: [{action: "character", label: "Character", enabled: true},
       {action: "map", label: "Map", enabled: true}]};
     hud.mount(host, view);
     assert.ok(getPortableUiHost());
@@ -296,6 +313,69 @@ test("retains the originating focus through a legacy screen and a suspended over
     proxy("local:options").emit("keydown", {key: "Enter"});
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(localOptions, 1, "A local fallback must use the host settings handler");
+
+    // A fresh object with equivalent authoritative state must still dispatch once.
+    respond = () => true;
+    hud.mount(host, view);
+    proxy("option:map").focus();
+    proxy("option:map").emit("keydown", {key: "Enter"});
+    hud.mount(host, {...view});
+    const before = commands.length;
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(commands.length, before + 1);
+    assert.equal(acknowledgments.at(-1).outcome, "accepted");
+
+    // A changed context cancels the queued command, even if the old view returns.
+    proxy("option:map").emit("keydown", {key: "Enter"});
+    hud.mount(host, {...view, route_node_id: "r2"});
+    hud.mount(host, view);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(commands.length, before + 1);
+    assert.equal(acknowledgments.at(-1).outcome, "cancelled");
+
+    proxy("option:map").emit("keydown", {key: "Enter"});
+    hud.mount(host, {...view, ui_state_token: "session:replacement:1"});
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(commands.length, before + 1);
+    assert.equal(acknowledgments.at(-1).outcome, "cancelled");
+    hud.mount(host, view);
+
+    // Rejection releases the token so a deliberate retry can be submitted.
+    respond = () => ({accepted: false});
+    proxy("option:map").emit("keydown", {key: "Enter"});
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(acknowledgments.at(-1).outcome, "rejected");
+    respond = () => true;
+    proxy("option:map").emit("keydown", {key: "Enter"});
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(commands.length, before + 3);
+    assert.equal(acknowledgments.at(-1).outcome, "accepted");
+    assert.equal(tokens.at(-1), view.ui_state_token);
+
+    // Updates and repeated input cannot release an in-flight submission.
+    let finish;
+    respond = () => new Promise(resolve => { finish = resolve; });
+    proxy("option:map").emit("keydown", {key: "Enter"});
+    await Promise.resolve();
+    assert.equal(commands.length, before + 4);
+    hud.mount(host, {...view, notice: "Unrelated presentation update"});
+    proxy("option:map").emit("keydown", {key: "Enter"});
+    assert.equal(commands.length, before + 4);
+    finish(false);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(acknowledgments.at(-1).outcome, "rejected");
+    const warn = console.warn;
+    try {
+      console.warn = () => {};
+      respond = () => Promise.reject(Error("Submission failed"));
+      proxy("option:map").emit("keydown", {key: "Enter"});
+      await new Promise(resolve => setImmediate(resolve));
+      assert.equal(acknowledgments.at(-1).outcome, "rejected");
+    } finally { console.warn = warn; }
+    respond = () => true;
+    proxy("option:map").emit("keydown", {key: "Enter"});
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(acknowledgments.at(-1).outcome, "accepted");
     assert.deepEqual(errors, []);
   } finally {
     hud?.dispose();

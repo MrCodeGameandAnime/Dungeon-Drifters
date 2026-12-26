@@ -74,6 +74,68 @@ static Json pointer(const char* type, const Json& rect) {
         {"y", rect[1].get<double>() + rect[3].get<double>() / 2}};
 }
 
+static void acknowledge(DD_UI* ui, const char* outcome = "accepted") {
+    const auto token = frame(ui).at("command_token");
+    CHECK(event(ui, {{"type", "ack"}, {"token", token}, {"outcome", outcome}}) == 0);
+    CHECK(!frame(ui).contains("command"));
+}
+
+static void check_command_lifecycle() {
+    DD_UI* ui = dd_ui_create();
+    CHECK(ui);
+    Json input = snapshot();
+    update(ui, input);
+    CHECK(event(ui, {{"type", "activate"}, {"id", "map"}}) == 1);
+    const Json first = frame(ui).at("command_token");
+    CHECK(frame(ui).at("command_valid") == true);
+
+    // Equivalent and viewport-only updates do not acknowledge the command.
+    update(ui, input);
+    input["width"] = 800;
+    input["height"] = 450;
+    update(ui, input);
+    CHECK(frame(ui).at("command_token") == first);
+    CHECK(frame(ui).at("command_valid") == true);
+    CHECK(event(ui, {{"type", "activate"}, {"id", "enter"}}) == 0);
+    event(ui, {{"type", "focus"}, {"id", "enter"}});
+    CHECK(frame(ui).at("command_token") == first);
+    event(ui, {{"type", "ack"}, {"token", "wrong"}, {"outcome", "accepted"}});
+    event(ui, {{"type", "ack"}, {"token", first}, {"outcome", "unknown"}});
+    CHECK(frame(ui).at("command_token") == first);
+    acknowledge(ui, "rejected");
+    CHECK(event(ui, {{"type", "activate"}, {"id", "map"}}) == 1);
+    const Json second = frame(ui).at("command_token");
+    CHECK(second != first);
+    event(ui, {{"type", "ack"}, {"token", first}, {"outcome", "accepted"}});
+    CHECK(frame(ui).at("command_token") == second);
+
+    // A changed context or binding invalidates the pending activation permanently.
+    input["context_key"] = "route-2";
+    update(ui, input);
+    CHECK(frame(ui).at("command_valid") == false);
+    input["context_key"] = "route-1";
+    update(ui, input);
+    CHECK(frame(ui).at("command_valid") == false);
+    acknowledge(ui, "cancelled");
+    CHECK(event(ui, {{"type", "activate"}, {"id", "map"}}) == 1);
+    input["commands"][4]["enabled"] = false;
+    update(ui, input);
+    CHECK(frame(ui).at("command_valid") == false);
+    acknowledge(ui, "cancelled");
+    input["commands"][4]["enabled"] = true;
+    update(ui, input);
+    CHECK(event(ui, {{"type", "activate"}, {"id", "map"}}) == 1);
+    input["commands"][4]["command"]["action"] = "different";
+    update(ui, input);
+    CHECK(frame(ui).at("command_valid") == false);
+    acknowledge(ui, "cancelled");
+    CHECK(event(ui, {{"type", "activate"}, {"id", "map"}}) == 1);
+    CHECK(dd_ui_update(ui, "{") == 0);
+    CHECK(frame(ui).at("command_valid") == false);
+    acknowledge(ui, "cancelled");
+    dd_ui_destroy(ui);
+}
+
 static void check_reference_copy() {
     DD_UI* ui = dd_ui_create();
     CHECK(ui);
@@ -145,6 +207,14 @@ static void check_raw_view() {
     raw["view"]["inventory"] = {{"unrelated", 12}};
     update(raw_ui, raw);
     CHECK(frame(raw_ui).at("focus") == "option:map");
+    acknowledge(raw_ui);
+    raw["view"]["ui_state_token"] = "session:state:1";
+    update(raw_ui, raw);
+    CHECK(event(raw_ui, {{"type", "activate"}, {"id", "option:map"}}) == 1);
+    raw["view"]["ui_state_token"] = "session:replacement:1";
+    update(raw_ui, raw);
+    CHECK(frame(raw_ui).at("command_valid") == false);
+    acknowledge(raw_ui, "cancelled");
     const Json map_rect = node(frame(raw_ui), "option:map").at("rect");
     event(raw_ui, pointer("pointer_down", map_rect));
     raw["view"]["options"][0]["enabled"] = false;
@@ -182,6 +252,7 @@ static void check_raw_view() {
 int main() {
     check_reference_copy();
     check_raw_view();
+    check_command_lifecycle();
     DD_UI* ui = dd_ui_create();
     CHECK(ui);
     CHECK(frame(ui).at("active") == false);
@@ -268,10 +339,12 @@ int main() {
     // Leaving and returning preserves the focused command by ID.
     update(ui, {{"screen", "map"}});
     CHECK(frame(ui).at("active") == false);
+    acknowledge(ui, "accepted");
     update(ui, input);
     CHECK(frame(ui).at("focus") == "map");
     CHECK(event(ui, {{"type", "activate"}}) == 1);
     CHECK(frame(ui).at("command") == "map");
+    acknowledge(ui);
 
     // Disclosure is local to content identity, not reset by a repeated snapshot.
     update(ui, input);
@@ -284,7 +357,7 @@ int main() {
     CHECK(event(ui, pointer("pointer_up", disclosure)) == 0);
     CHECK(node(frame(ui), "@context").at("expanded") == true);
     CHECK(event(ui, {{"type", "activate"}, {"id", "@context"}}) == 0);
-    CHECK(node(frame(ui), "@context").at("expanded") == true);
+    CHECK(node(frame(ui), "@context").at("expanded") == false);
     input["context_key"] = "route-2";
     update(ui, input);
     CHECK(node(frame(ui), "@context").at("expanded") == true);

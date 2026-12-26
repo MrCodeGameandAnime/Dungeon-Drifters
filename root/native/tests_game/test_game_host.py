@@ -10,10 +10,12 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "native/python")]
 
 from app.browser.projection import project as browser_project
+from app.commands.battle import ChooseAction
 from app.game.battle_session_operations import get_session_battle_eligibility
 from app.persistence.save_document import build_save_document
 from app.persistence.envelope import parse_profile_envelope
 from app.persistence.save_port_contract import SaveLoadStatus
+from app.presentation.overworld_models import OverworldScreen
 from dd_native_game import GameHost, project
 import dd_native_game
 import dd_native_json
@@ -95,6 +97,93 @@ class GameHostTests(unittest.TestCase):
         self.storage.fail = False
         self.action("save")
         self.assertEqual(self.storage.writes, 2)
+
+    def test_acknowledged_actions_reject_stale_state_and_unoffered_actions(self):
+        initial = self.op("start", drifter_id="branoc")["view"]
+
+        def submit(action, token):
+            return self.op("command", command={"kind": "overworld_action", "action": action},
+                           acknowledge=True, expected_state=token)
+
+        token = initial["ui_state_token"]
+        rejected = submit("rest", token)
+        self.assertFalse(rejected["accepted"])
+        self.assertEqual(rejected["reason"], "not_offered")
+        self.assertEqual(rejected["view"]["ui_state_token"], token)
+        self.action("options")
+        self.action("save")
+        self.action("back")
+        before = self.op("view")["view"]
+        self.host.session._load_saved_session()
+        after = self.op("view")["view"]
+        self.assertEqual(before["screen"], after["screen"])
+        self.assertEqual(before["route_node_id"], after["route_node_id"])
+        self.assertNotEqual(before["ui_state_token"], after["ui_state_token"])
+        stale = submit("options", before["ui_state_token"])
+        self.assertFalse(stale["accepted"])
+        self.assertEqual(stale["reason"], "stale_state")
+        self.assertEqual(stale["view"]["screen"], after["screen"])
+        self.assertTrue(submit("options", after["ui_state_token"])["accepted"])
+
+    def test_acknowledged_encounter_keeps_opening_batch(self):
+        view = self.op("start", drifter_id="branoc")["view"]
+        rejected = self.op("enter", acknowledge=True, expected_state="stale")
+        self.assertFalse(rejected["accepted"])
+        entered = self.op("enter", acknowledge=True, expected_state=view["ui_state_token"])
+        self.assertTrue(entered["accepted"])
+        self.assertTrue(entered["combat"]["offers"])
+        self.assertTrue(entered["batch"]["batch_id"])
+
+    def test_navigation_normalization_rejects_the_old_acknowledgment(self):
+        view = self.op("start", drifter_id="branoc")["view"]
+        self.host.session._screen = OverworldScreen.COMPANION_SELECTION
+        command = {"kind": "overworld_action", "action": "options"}
+        rejected = self.op("command", command=command, acknowledge=True,
+                           expected_state=view["ui_state_token"])
+        self.assertFalse(rejected["accepted"])
+        self.assertEqual(rejected["reason"], "stale_state")
+        self.assertEqual(rejected["view"]["screen"], "hub")
+        self.assertNotEqual(rejected["view"]["ui_state_token"], view["ui_state_token"])
+        retried = self.op("command", command=command, acknowledge=True,
+                          expected_state=rejected["view"]["ui_state_token"])
+        self.assertTrue(retried["accepted"])
+
+    def test_legacy_entry_and_settlement_invalidate_acknowledged_commands(self):
+        initial = self.op("start", drifter_id="branoc")["view"]["ui_state_token"]
+        self.op("enter")
+        session = self.host.session
+        in_battle = session.presentation_state_token
+        self.assertNotEqual(initial, in_battle)
+        battle = session.active_battle
+        for enemy in battle.enemies:
+            enemy.health.take_damage(enemy.health.current)
+        battle.submit(ChooseAction("defend"))
+        self.assertTrue(battle.is_complete)
+        session.settle_completed_battle()
+        current = self.op("view")["view"]["ui_state_token"]
+        self.assertNotEqual(in_battle, current)
+        self.assertNotEqual(initial, current)
+        stale = self.op("enter", acknowledge=True, expected_state=initial)
+        self.assertFalse(stale["accepted"])
+        self.assertEqual(stale["reason"], "stale_state")
+        self.assertIsNone(session.active_battle)
+
+    def test_acknowledged_actions_cannot_cross_session_generations(self):
+        first = self.op("start", drifter_id="branoc")["view"]["ui_state_token"]
+        tokens = {first}
+        for _ in range(5):
+            self.op("close")
+            view = self.op("start", drifter_id="branoc")["view"]
+            self.assertNotIn(view["ui_state_token"], tokens)
+            tokens.add(view["ui_state_token"])
+        command = {"kind": "overworld_action", "action": "map"}
+        rejected = self.op("command", command=command, acknowledge=True, expected_state=first)
+        self.assertFalse(rejected["accepted"])
+        self.assertEqual(rejected["reason"], "stale_state")
+        retried = self.op("command", command=command, acknowledge=True,
+                          expected_state=rejected["view"]["ui_state_token"])
+        self.assertTrue(retried["accepted"])
+        self.assertEqual(retried["view"]["screen"], "map")
 
     def test_invalid_save_is_not_offered_for_continue(self):
         self.storage.data = '{"schema_version": 999}'

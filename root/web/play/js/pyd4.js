@@ -68,7 +68,7 @@
       if (!portableLoad) {
         const generation = portableGeneration;
         portableLoad = import("../woodland/portable_ui_surface.mjs")
-          .then(module => module.createPortableHud({onCommand: send, onOptions: openBrowserOptions, onError: portableError}))
+          .then(module => module.createPortableHud({onCommand: (command, token) => send(command, true, token), onOptions: openBrowserOptions, onError: portableError}))
           .then(hud => {
             if (generation !== portableGeneration) { hud.dispose(); return null; }
             portableHud = hud;
@@ -606,27 +606,32 @@
     render();
   }
 
-  async function send(command) {
-    if (mapRequestInFlight) return;
+  async function send(command, acknowledge = false, stateToken = null) {
+    if (mapRequestInFlight) return false;
     if (mapView) {
-      if (command?.kind === "overworld_action" && command.action === "map") await toggleParchmentMap();
-      return;
+      if (command?.kind === "overworld_action" && command.action === "map") return await toggleParchmentMap();
+      return false;
     }
     if (overworldPrototype && command?.kind === "overworld_action" && command.action === "map") {
-      await toggleParchmentMap();
-      return;
+      return await toggleParchmentMap(stateToken);
     }
     if (woodlandEnabled && command?.kind === "overworld_action" && command.action === "options") {
-      await openBrowserOptions();
-      return;
+      return await openBrowserOptions(stateToken);
     }
     try {
+      if (acknowledge) {
+        const result = await runtime.submitAcknowledged(command, stateToken);
+        await presentSessionView(result.view);
+        return result.accepted === true;
+      }
       await presentSessionView(command?.kind === "recover_battle_settlement"
         ? await runtime.recoverBattleSettlement()
         : await runtime.submit(command));
+      return true;
     } catch (error) {
       showError(error);
       console.error(error);
+      return false;
     }
   }
 
@@ -768,7 +773,20 @@
   let optionsView = null;
   let optionsBusy = false;
   const offered = (view, action) => view?.options?.find(option => option.action === action);
-  const submitOverworldAction = action => runtime.submit({kind:"overworld_action", action});
+  async function submitOverworldAction(action, expectedState) {
+    const command = {kind:"overworld_action", action};
+    if (typeof expectedState !== "string" || !expectedState) throw Error("Missing gameplay state token");
+    const result = await runtime.submitAcknowledged(command, expectedState);
+    if (!result.accepted) {
+      if (mapView) hideParchmentMap();
+      if (options.open) { options.close(); optionsView = null; }
+      await presentSessionView(result.view);
+      const error = Error(`Action unavailable: ${result.reason}`);
+      error.recoverable = true;
+      throw error;
+    }
+    return result.view;
+  }
 
   const parchmentMap = $("parchment-map");
   const closeMapButton = $("close-parchment-map");
@@ -778,16 +796,29 @@
   let mapUsesPortable = false;
   let pausedMapControls = [];
 
-  async function toggleParchmentMap() {
-    if (mapRequestInFlight || options.open) return;
+  function hideParchmentMap() {
+    parchmentMap.hidden = true;
+    $("route-panel").append(parchmentMap);
+    $("overworld-screen").removeAttribute("data-parchment-map-open");
+    for (const control of pausedMapControls) control.inert = false;
+    pausedMapControls = [];
+    mapView = null;
+    if (mapUsesPortable) portableHud?.suspend(false);
+    mapUsesPortable = false;
+    mapTrigger?.setAttribute("aria-expanded", "false");
+  }
+
+  async function toggleParchmentMap(expectedState) {
+    if (mapRequestInFlight || options.open) return false;
     const action = mapView ? "back" : "map";
     const offer = offered(mapView ?? state, action) ??
       (!mapView && state?.contextual_route_option?.action === action ? state.contextual_route_option : null);
-    if (!offer?.enabled) return;
+    if (!offer?.enabled) return false;
     mapRequestInFlight = true;
     closeMapButton.setAttribute("aria-disabled", "true");
     try {
-      const view = await submitOverworldAction(action);
+      const token = typeof expectedState === "string" ? expectedState : (mapView ?? state)?.ui_state_token;
+      const view = await submitOverworldAction(action, token);
       if (view.screen === "map") {
         if (action === "back") return;
         mapView = view;
@@ -812,23 +843,21 @@
         trail.scrollTop = current ? current.offsetTop - trail.clientHeight / 2 : 0;
         closeMapButton.focus({preventScroll: true});
       } else {
-        parchmentMap.hidden = true;
-        $("route-panel").append(parchmentMap);
-        $("overworld-screen").removeAttribute("data-parchment-map-open");
-        for (const control of pausedMapControls) control.inert = false;
-        pausedMapControls = [];
-        mapView = null;
-        if (mapUsesPortable) portableHud?.suspend(false);
-        mapUsesPortable = false;
-        mapTrigger?.setAttribute("aria-expanded", "false");
+        if (view.screen === state?.screen) {
+          state = view;
+          if (mapUsesPortable) portableHud?.mount($("route-panel"), view);
+        }
+        hideParchmentMap();
         if (view.screen === state?.screen) {
           mapTrigger?.focus({preventScroll: true});
         } else await presentSessionView(view);
         mapTrigger = null;
       }
+      return true;
     } catch (error) {
-      showError(error);
-      console.error(error);
+      if (error.recoverable) console.warn(error.message);
+      else { showError(error); console.error(error); }
+      return false;
     } finally {
       mapRequestInFlight = false;
       closeMapButton.removeAttribute("aria-disabled");
@@ -871,17 +900,19 @@
   }
 
   async function runOptionsTask(task) {
-    if (optionsBusy || !options.open) return;
+    if (optionsBusy || !options.open) return false;
     optionsBusy = true;
     optionsActions.disabled = true;
     $("close-options").disabled = true;
     $("restart").disabled = true;
     try {
       await task();
+      return true;
     } catch (error) {
       options.close();
-      showError(error);
-      console.error(error);
+      if (error.recoverable) console.warn(error.message);
+      else { showError(error); console.error(error); }
+      return false;
     } finally {
       optionsBusy = false;
       optionsActions.disabled = false;
@@ -891,14 +922,15 @@
     }
   }
 
-  async function openBrowserOptions() {
-    if (options.open || mapView || mapRequestInFlight) return;
+  async function openBrowserOptions(expectedState) {
+    if (options.open || mapView || mapRequestInFlight) return false;
     optionsView = null;
     if (woodlandEnabled) renderOptionsPopup();
     options.showModal();
-    if (!woodlandEnabled || !offered(state, "options")?.enabled) return;
-    await runOptionsTask(async () => {
-      const view = await submitOverworldAction("options");
+    if (!woodlandEnabled || !offered(state, "options")?.enabled) return true;
+    return await runOptionsTask(async () => {
+      const token = typeof expectedState === "string" ? expectedState : state?.ui_state_token;
+      const view = await submitOverworldAction("options", token);
       if (view.screen === "options") {
         optionsView = view;
         renderOptionsPopup();
@@ -912,7 +944,7 @@
   async function chooseOptionsAction(action) {
     if (!offered(optionsView ?? state, action)?.enabled) return;
     await runOptionsTask(async () => {
-      const view = await submitOverworldAction(action);
+      const view = await submitOverworldAction(action, (optionsView ?? state)?.ui_state_token);
       if (view.screen === "options" || optionsConfirmations.has(view.screen) ||
           (view.screen === state?.screen && ["save", "cancel"].includes(action))) {
         optionsView = view;
@@ -935,14 +967,17 @@
     await runOptionsTask(async () => {
       let view = optionsView;
       if (optionsConfirmations.has(view?.screen) && offered(view, "cancel")?.enabled) {
-        view = await submitOverworldAction("cancel");
+        view = await submitOverworldAction("cancel", view.ui_state_token);
       }
       if (view?.screen === "options" && offered(view, "back")?.enabled) {
-        view = await submitOverworldAction("back");
+        view = await submitOverworldAction("back", view.ui_state_token);
       }
       options.close();
       if (!view) return;
-      if (view.screen === state?.screen) state = view;
+      if (view.screen === state?.screen) {
+        state = view;
+        if (portableOwned && portableHud?.mounted) portableHud.mount($("route-panel"), view);
+      }
       else await presentSessionView(view);
     });
   }

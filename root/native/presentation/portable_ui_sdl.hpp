@@ -23,6 +23,7 @@ public:
     bool paint();
     bool reset_device();
     std::string event(const char *type, float x = 0, float y = 0, const char *id = "");
+    void acknowledge(bool accepted);
     SDL_FPoint window_point(float x, float y) const;
     SDL_FPoint touch_point(float x, float y) const;
     const Json &frame() const;

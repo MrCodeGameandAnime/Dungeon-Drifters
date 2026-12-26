@@ -112,6 +112,60 @@ class FirstRollRng:
         return 1
 
 
+def test_acknowledged_actions_use_real_session_admission_and_state_identity():
+    runtime = bridge.BrowserRuntime(storage=MemoryBrowserStorage())
+    initial = runtime.start_game("branoc")
+
+    def submit(action, token):
+        return runtime.submit_acknowledged(
+            {"kind": "overworld_action", "action": action}, token
+        )
+
+    rejected = submit("rest", initial["ui_state_token"])
+    assert not rejected["accepted"]
+    assert rejected["reason"] == "not_offered"
+    assert rejected["view"]["ui_state_token"] == initial["ui_state_token"]
+    runtime.submit({"kind": "overworld_action", "action": "options"})
+    runtime.submit({"kind": "overworld_action", "action": "save"})
+    runtime.submit({"kind": "overworld_action", "action": "back"})
+    before = runtime.current_view()
+    runtime._session._load_saved_session()
+    after = runtime.current_view()
+    assert before["screen"] == after["screen"]
+    assert before["route_node_id"] == after["route_node_id"]
+    assert before["ui_state_token"] != after["ui_state_token"]
+    stale = submit("options", before["ui_state_token"])
+    assert not stale["accepted"]
+    assert stale["reason"] == "stale_state"
+    assert stale["view"]["screen"] == after["screen"]
+    assert submit("options", after["ui_state_token"])["accepted"]
+
+
+def test_acknowledged_overlay_actions_use_the_latest_view_and_session_generation():
+    runtime = bridge.BrowserRuntime(storage=MemoryBrowserStorage())
+    first = runtime.start_game("branoc")["ui_state_token"]
+    tokens = {first}
+    for _ in range(5):
+        view = runtime.start_game("branoc")
+        assert view["ui_state_token"] not in tokens
+        tokens.add(view["ui_state_token"])
+
+    def submit(action, token):
+        return runtime.submit_acknowledged(
+            {"kind": "overworld_action", "action": action}, token
+        )
+
+    stale = submit("map", first)
+    assert not stale["accepted"] and stale["reason"] == "stale_state"
+    opened = submit("map", stale["view"]["ui_state_token"])
+    assert opened["accepted"] and opened["view"]["screen"] == "map"
+    closed = submit("back", opened["view"]["ui_state_token"])
+    assert closed["accepted"] and closed["view"]["screen"] == "main"
+    stale = submit("options", view["ui_state_token"])
+    assert not stale["accepted"]
+    assert submit("options", stale["view"]["ui_state_token"])["accepted"]
+
+
 def test_terminal_and_browser_adapters_translate_to_the_same_python_command():
     game = GameState(PlayerState(create_drifter("branoc")))
     view = OverworldPresenter().build(game, screen=OverworldScreen.MAIN)

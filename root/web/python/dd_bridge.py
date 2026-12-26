@@ -155,7 +155,10 @@ class BrowserRuntime:
         return self._project_view(self._session.current_view())
 
     def _project_view(self, view):
-        return _project(view)
+        result = _project(view)
+        if isinstance(result, dict) and "screen" in result and self._session is not None:
+            result["ui_state_token"] = self._session.presentation_state_token
+        return result
 
     def combat_eligibility(self):
         if self._session is None:
@@ -190,6 +193,14 @@ class BrowserRuntime:
         if isinstance(session_input, BattleIntent):
             return self._submit_battle_intent(session_input)
         return self._project_view(self._session.submit(session_input))
+
+    def submit_acknowledged(self, command, expected_state):
+        if self._session is None:
+            raise RuntimeError("browser runtime has not started")
+        accepted, reason, view = self._session.submit_overworld_action(
+            _command_to_input(command), expected_state
+        )
+        return {"accepted": accepted, "reason": reason, "view": self._project_view(view)}
 
     def submit_battle_intent(self, command):
         if self._session is None:
@@ -249,6 +260,10 @@ def current_expedition_clock_text():
 
 def submit(command):
     return _runtime.submit(command)
+
+
+def submit_acknowledged(command, expected_state):
+    return _runtime.submit_acknowledged(command, expected_state)
 
 
 def submit_battle_intent(command):

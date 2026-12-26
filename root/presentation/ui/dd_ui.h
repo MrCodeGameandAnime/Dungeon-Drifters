@@ -19,8 +19,11 @@ void dd_ui_destroy(DD_UI* ui);
    snapshot deactivates the surface so stale controls cannot dispatch. */
 int dd_ui_update(DD_UI* ui, const char* snapshot_utf8_json);
 
-/* Returns 1 only when a command was emitted. The frame then contains its ID.
-   A command is emitted at most once until the next accepted update. */
+/* Returns 1 only when a command is emitted. The frame then includes command,
+   command_token and command_valid. Updates never acknowledge a command.
+   Send {"type":"ack","token":...,"outcome":"accepted"|"rejected"|"cancelled"}
+   to release the matching command. Stale acknowledgments have no effect.
+   A command invalidated by a changed snapshot cannot become valid again. */
 int dd_ui_event(DD_UI* ui, const char* event_utf8_json);
 const char* dd_ui_frame(DD_UI* ui);
 

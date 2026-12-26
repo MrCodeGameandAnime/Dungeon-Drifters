@@ -33,6 +33,11 @@ def submit_json(command_json):
     return _json(dd_bridge.submit(json.loads(command_json)))
 
 
+def submit_acknowledged_json(command_json):
+    request = json.loads(command_json)
+    return _json(dd_bridge.submit_acknowledged(request["command"], request["expected_state"]))
+
+
 def submit_battle_intent_json(command_json):
     return _json(dd_bridge.submit_battle_intent(json.loads(command_json)))
 

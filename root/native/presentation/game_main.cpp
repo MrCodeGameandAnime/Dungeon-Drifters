@@ -15,11 +15,23 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
+#include <cstring>
+#include <limits>
 #include <map>
 #include <set>
 #include <sstream>
 #include <string>
 #include <vector>
+#if defined(DD_GAME_SMOKE) && defined(DD_PORTABLE_UI)
+extern "C" {
+#define BYTE DD_SHA256_BYTE
+#define WORD DD_SHA256_WORD
+#include "lib/crypto-algorithms/sha256.h"
+#undef WORD
+#undef BYTE
+}
+#endif
 #if defined(DD_GAME_SMOKE) && defined(DD_RESOURCE_EXPERIMENT) && defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
@@ -736,6 +748,22 @@ public:
         }
         request({{"op", "start"}, {"drifter_id", "branoc"}});
         if (!portable_route()) return false;
+        const Json initial_state = state_, initial_shown = shown_;
+        const Json legacy_intent = {{"op", "command"}, {"command", {
+            {"kind", "battle_intent"}, {"battle_id", "absent"},
+            {"expected_revision", 0}, {"actor_instance_id", "absent"}, {"action", "defend"}}}};
+        if (request(legacy_intent) || state_ != initial_state || shown_ != initial_shown) {
+            SDL_Log("DD_UI_PROOF|FAIL|legacy rejection changed displayed state");
+            return false;
+        }
+        const Json stale_overworld = {{"op", "command"}, {"acknowledge", true},
+            {"expected_state", "stale"}, {"command", {{"kind", "overworld_action"}, {"action", "options"}}}};
+        if (request(stale_overworld) || state_.value("reason", std::string()) != "stale_state" ||
+            shown_ != state_) {
+            SDL_Log("DD_UI_PROOF|FAIL|acknowledged rejection did not refresh");
+            return false;
+        }
+        if (!request({{"op", "view"}})) return false;
         const auto identity = portable_ui_.build_identity();
         if (identity.size() != 64) {
             SDL_Log("DD_UI_PROOF|FAIL|missing shared build identity");
@@ -749,6 +777,62 @@ public:
         sync_portable_ui();
         if (!save_json("native-ui-view.json", shown_.at("view")) ||
             !save_json("native-ui-snapshot.json", ui_snapshot_)) return false;
+        // Match portable_ui_glyph_digest.mjs: ordered run index, UTF-8 atlas,
+        // glyph count, then source/destination rectangles as little-endian f64.
+        auto glyph_geometry = [](const Json &draw, Json &result) {
+            static_assert(sizeof(double) == 8 && std::numeric_limits<double>::is_iec559,
+                          "Glyph witnesses require IEEE-754 binary64");
+            if (!draw.is_array()) return false;
+            std::string bytes = "DD_UI_GLYPHS_V1";
+            auto u32 = [&](size_t value) {
+                if (value > std::numeric_limits<uint32_t>::max()) return false;
+                for (int i = 0; i < 4; ++i) bytes.push_back(char((uint32_t(value) >> (8 * i)) & 0xff));
+                return true;
+            };
+            auto rectangle = [&](const Json &rect) {
+                if (!rect.is_array() || rect.size() != 4) return false;
+                for (const auto &coordinate : rect) {
+                    if (!coordinate.is_number()) return false;
+                    double value = coordinate.get<double>();
+                    if (!std::isfinite(value)) return false;
+                    if (value == 0) value = 0; // Normalize negative zero.
+                    uint64_t bits;
+                    std::memcpy(&bits, &value, sizeof(bits));
+                    for (int i = 0; i < 8; ++i) bytes.push_back(char((bits >> (8 * i)) & 0xff));
+                }
+                return true;
+            };
+            size_t runs = 0, glyphs = 0;
+            for (size_t i = 0; i < draw.size(); ++i) {
+                const auto &op = draw[i];
+                if (str(op, "type") != "text") continue;
+                if (!op.contains("atlas") || !op["atlas"].is_string() ||
+                    !op.contains("glyphs") || !op["glyphs"].is_array()) return false;
+                const auto atlas = op["atlas"].get<std::string>();
+                const auto &positions = op["glyphs"];
+                if (!u32(i) || !u32(atlas.size())) return false;
+                bytes.append(atlas);
+                if (!u32(positions.size())) return false;
+                ++runs; glyphs += positions.size();
+                for (const auto &glyph : positions) {
+                    if (!glyph.is_object() || !glyph.contains("src") || !glyph.contains("rect") ||
+                        !rectangle(glyph["src"]) || !rectangle(glyph["rect"])) return false;
+                }
+            }
+            CRYAL_SHA256_CTX context;
+            std::array<unsigned char, SHA256_BLOCK_SIZE> digest{};
+            sha256_init(&context);
+            sha256_update(&context, reinterpret_cast<const unsigned char *>(bytes.data()), bytes.size());
+            sha256_final(&context, digest.data());
+            constexpr char hex[] = "0123456789abcdef";
+            std::string sha256;
+            for (const auto byte : digest) {
+                sha256.push_back(hex[byte >> 4]);
+                sha256.push_back(hex[byte & 15]);
+            }
+            result = {{"sha256", sha256}, {"runs", runs}, {"glyphs", glyphs}};
+            return true;
+        };
         Json trace = Json::array();
         auto record = [&](const char *step, int w, int h) {
             const auto &frame = portable_ui_.frame();
@@ -760,6 +844,9 @@ public:
                 row["nodes"] = frame["nodes"];
                 row["missing_glyphs"] = frame.value("missing_glyphs", 0);
                 row["snapshot"] = portable_ui_.input();
+                Json geometry;
+                if (!glyph_geometry(frame.at("draw"), geometry)) return false;
+                row["glyph_geometry"] = std::move(geometry);
                 Json draw = Json::array();
                 for (const auto &primitive : frame["draw"]) {
                     Json compact = Json::object();
@@ -771,6 +858,7 @@ public:
                 row["draw"] = std::move(draw);
             }
             trace.push_back(std::move(row));
+            return true;
         };
         auto capture = [&](const char *step, int w, int h) {
             SDL_Surface *source = SDL_RenderReadPixels(renderer_, nullptr);
@@ -817,11 +905,11 @@ public:
             SDL_Event up = down;
             up.type = SDL_EVENT_MOUSE_BUTTON_UP;
             event(down);
-            record("pointer_down", w, h);
+            if (!record("pointer_down", w, h)) return false;
             trace.back()["input"] = {{"type", "pointer_down"}, {"window_x", down.button.x},
                                      {"window_y", down.button.y}};
             event(up);
-            record("pointer_up", w, h);
+            if (!record("pointer_up", w, h)) return false;
             trace.back()["input"] = {{"type", "pointer_up"}, {"window_x", up.button.x},
                                      {"window_y", up.button.y}};
             return true;
@@ -840,13 +928,13 @@ public:
                 SDL_Log("DD_UI_PROOF|FAIL|viewport %.1fx%.1f", actual.x, actual.y);
                 return false;
             }
-            record("baseline", w, h);
+            if (!record("baseline", w, h)) return false;
             if (!capture("baseline", w, h)) return false;
             SDL_Event tab{};
             tab.type = SDL_EVENT_KEY_DOWN; tab.key.key = SDLK_TAB;
             event(tab);
             if (!smoke_draw()) return false;
-            record("tab", w, h);
+            if (!record("tab", w, h)) return false;
             trace.back()["input"] = {{"type", "next"}, {"physical", "Tab"}};
             if (!capture("tab", w, h)) return false;
 
@@ -854,7 +942,7 @@ public:
             bool expanded = false, after = false;
             if (!find_node("", "disclosure", box, expanded) || !click_node(box, w, h) || !smoke_draw() ||
                 !find_node("", "disclosure", box, after) || after == expanded) return false;
-            record("disclosure", w, h);
+            if (!record("disclosure", w, h)) return false;
             if (!capture("disclosure", w, h) || !click_node(box, w, h) || !smoke_draw()) return false;
 
             // Only the presentation snapshot is changed for these visual witnesses.
@@ -865,7 +953,7 @@ public:
             variant["view"]["adventure_text"] = "";
             variant["view"]["notice"] = "A notice-only context for the U1 visibility witness.";
             if (!portable_ui_.update(variant) || !smoke_draw()) return false;
-            record("notice-only", w, h);
+            if (!record("notice-only", w, h)) return false;
             if (!capture("notice-only", w, h)) return false;
             variant = original;
             if (variant["view"].contains("options") && variant["view"]["options"].is_array() &&
@@ -873,7 +961,7 @@ public:
                 variant["view"]["options"][0]["label"] =
                     "A deliberately long command label for responsive wrapping";
             if (!portable_ui_.update(variant) || !smoke_draw()) return false;
-            record("long-label", w, h);
+            if (!record("long-label", w, h)) return false;
             if (!capture("long-label", w, h) || !portable_ui_.update(original) || !smoke_draw()) return false;
 
             std::string map_id;
@@ -885,14 +973,14 @@ public:
             if (map_id.empty() || !find_node(map_id, nullptr, box, expanded) || !click_node(box, w, h) ||
                 ui_dispatch_count_ != count + 1 || str(shown_.at("view"), "screen") != "map" ||
                 !smoke_draw()) return false;
-            record("map", w, h);
+            if (!record("map", w, h)) return false;
             if (!capture("map", w, h)) return false;
             SDL_Event back{};
             back.type = SDL_EVENT_KEY_DOWN; back.key.key = SDLK_ESCAPE;
             event(back);
             if (str(shown_.at("view"), "screen") != "main" || !smoke_draw() ||
                 str(portable_ui_.frame(), "focus") != map_id) return false;
-            record("returned", w, h);
+            if (!record("returned", w, h)) return false;
             trace.back()["input"] = {{"type", "back"}, {"physical", "Escape"}};
             if (!capture("returned", w, h)) return false;
 
@@ -905,11 +993,11 @@ public:
             if (options_id.empty() || !find_node(options_id, nullptr, box, expanded) || !click_node(box, w, h) ||
                 ui_dispatch_count_ != options_count + 1 || str(shown_.at("view"), "screen") != "options" ||
                 !smoke_draw()) return false;
-            record("options", w, h);
+            if (!record("options", w, h)) return false;
             event(back);
             if (str(shown_.at("view"), "screen") != "main" || !smoke_draw() ||
                 str(portable_ui_.frame(), "focus") != options_id) return false;
-            record("options-returned", w, h);
+            if (!record("options-returned", w, h)) return false;
         }
         // Bounded UI-only sanity sample; no gameplay requests or scene traversal.
         std::vector<double> update_ms, paint_ms;
@@ -1721,21 +1809,35 @@ private:
 #endif
     }
     void dispatch_portable(const std::string &id) {
-        if (id.empty() || !portable_route() || settings_ || confirm_new_ || !popup_.empty()) return;
+        if (id.empty()) return;
+        if (!portable_route() || settings_ || confirm_new_ || !popup_.empty()) {
+            portable_ui_.acknowledge(false);
+            return;
+        }
         const auto it = ui_bindings_.find(id);
-        if (it == ui_bindings_.end() || !it->second.enabled) return;
+        if (it == ui_bindings_.end() || !it->second.enabled) {
+            portable_ui_.acknowledge(false);
+            return;
+        }
         const Json command = it->second.command;
 #ifdef DD_GAME_SMOKE
         ++ui_dispatch_count_;
         ui_last_command_ = command;
 #endif
-        cancel_portable_pointer();
-        portable_ui_.unmount();
+        bool accepted = true;
         if (str(command, "local") == "settings") {
             return_focus_ = selected_; return_scroll_ = scroll_;
             settings_ = true; selected_ = 1;
         } else {
-            request(command);
+            Json acknowledged = command;
+            acknowledged["acknowledge"] = true;
+            acknowledged["expected_state"] = ui_view_.value("ui_state_token", "");
+            accepted = request(acknowledged);
+        }
+        portable_ui_.acknowledge(accepted);
+        if (accepted) {
+            cancel_portable_pointer();
+            portable_ui_.unmount();
         }
     }
     void portable_event(const char *type, SDL_FPoint point = {0, 0}) {
@@ -2726,7 +2828,7 @@ private:
             button(1 + row + scroll_, {x + 18, y + 67 + row * (control_height() + 8), 544, control_height()});
         if (count > rows) draw_paging(y + 23, scroll_, count, rows);
     }
-    void request(const Json &command) {
+    bool request(const Json &command) {
 #if defined(DD_GAME_SMOKE) && defined(DD_PRESENTATION_PROOF)
         ++request_count_;
 #endif
@@ -2735,14 +2837,22 @@ private:
         const auto bridge_start=pacing_trace_ ? SDL_GetPerformanceCounter() : 0;
         const bool received=client_.request(command, response);
         if (bridge_start) pacing_bridge_ms_=1000.0*(SDL_GetPerformanceCounter()-bridge_start)/SDL_GetPerformanceFrequency();
-        if (!received) { notice_ = client_.error(); return; }
+        if (!received) { notice_ = client_.error(); return false; }
 #else
-        if (!client_.request(command, response)) { notice_ = client_.error(); return; }
+        if (!client_.request(command, response)) { notice_ = client_.error(); return false; }
 #endif
         if (!response.value("ok", false) || !response.value("accepted", true)) {
+            const auto op = str(command, "op");
+            const bool acknowledged_overworld = command.value("acknowledge", false) &&
+                (op == "enter" || op == "retry" ||
+                 (op == "command" && command.contains("command") &&
+                  command["command"].is_object() && str(command["command"], "kind") == "overworld_action"));
+            if (acknowledged_overworld && response.value("ok", false) && response.contains("view")) {
+                state_ = response; shown_ = response;
+            }
             notice_ = str(response, "reason");
             if (notice_.empty()) notice_ = "Action unavailable.";
-            return;
+            return false;
         }
         Json previous = shown_;
         state_ = response; shown_ = response;
@@ -2801,7 +2911,7 @@ private:
 #else
                 playback_start_ = SDL_GetTicks();
 #endif
-                return;
+                return true;
             }
         }
 #endif
@@ -2810,7 +2920,7 @@ private:
             last_playback_batch_ = str(response["batch"], "batch_id");
             SDL_Log("DD_NATIVE|AUTHORED_BATCH_FAILED|%s", last_playback_batch_.c_str());
             notice_ = "Combat presentation unavailable; the result was applied.";
-            return;
+            return true;
         }
 #endif
         if (valid) {
@@ -2827,6 +2937,7 @@ private:
             if (previous.contains("combat") && previous["combat"].is_object()) shown_ = previous;
             playback_start_ = SDL_GetTicks();
         }
+        return true;
     }
     void advance_playback(uint64_t now) {
 #ifdef DD_PRESENTATION_PROOF
