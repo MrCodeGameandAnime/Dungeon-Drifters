@@ -58,7 +58,8 @@
       try {
         const result = await runtime.continueGame();
         if (result.status !== "loaded") {
-          showSaveUnavailable(result.error);
+          if (result.status === "missing") showDrifterSelection();
+          else showSaveUnavailable(result.error);
           return;
         }
         closeSaveDialogs();
@@ -73,7 +74,7 @@
     async function confirmNewGame() {
       try {
         const result = await runtime.confirmNewGame(true);
-        if (result.status === "selection") showDrifterSelection();
+        if (result.status === "selection" || result.status === "missing") showDrifterSelection();
         else showSaveUnavailable(result.error);
       } catch (error) {
         showSaveUnavailable(`${error.name || "Error"}: ${error.message || error}`);

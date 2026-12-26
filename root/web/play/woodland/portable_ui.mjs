@@ -5,6 +5,59 @@ export function overworldSnapshot(view, surface) {
   return {screen: "overworld", ...surface, view};
 }
 
+export function startupSnapshot(startup, surface) {
+  return {screen: "startup", ...surface, startup};
+}
+
+export function startupProjection(status, drifters) {
+  return {
+    status: status.status,
+    error: status.error || "",
+    roster: drifters.map(d => ({
+      id: d.drifter_id, name: d.short_name, archetype: d.archetype_name,
+      role: d.combat_role, summary: d.selection_summary,
+    })),
+    profiles: [],
+    selected_profile: "",
+    capabilities: {profiles: false, options: true},
+  };
+}
+
+// The Python runtime remains the authority for save inspection and replacement.
+export function createStartupOperations(runtime) {
+  let busy = false, closed = false;
+  return {
+    async execute(command) {
+      if (closed || busy || command?.kind !== "startup") return {accepted: false};
+      const {action, drifter_id: drifterId} = command;
+      if (!["start_flow", "new_game", "confirm_new", "cancel_new", "continue", "start", "options", "retry"].includes(action) ||
+          (action === "start" && typeof drifterId !== "string")) return {accepted: false};
+      busy = true;
+      try {
+        let result, view;
+        switch (action) {
+          case "new_game": result = await runtime.requestNewGame(); break;
+          case "confirm_new": result = await runtime.confirmNewGame(true); break;
+          case "cancel_new": result = await runtime.confirmNewGame(false); break;
+          case "continue": result = await runtime.continueGame(); view = result.view; break;
+          case "start": view = await runtime.startGame(drifterId); result = {status: "started"}; break;
+          case "start_flow":
+          case "retry": result = await runtime.startupStatus(); break;
+          case "options": result = {status: "options"}; break;
+        }
+        if (closed) return {accepted: false};
+        return {accepted: true, result: {status: result.status, ...(result.error ? {error: result.error} : {})}, view};
+      } catch (error) {
+        if (closed) return {accepted: false};
+        return {accepted: true, result: {status: "blocked", error: String(error.message || error)}};
+      } finally {
+        busy = false;
+      }
+    },
+    dispose() { closed = true; },
+  };
+}
+
 export function createPortableBridge(module) {
   const required = ["_malloc", "_free", "_dd_ui_create", "_dd_ui_destroy", "_dd_ui_update", "_dd_ui_event", "_dd_ui_frame", "UTF8ToString"];
   for (const name of required) {

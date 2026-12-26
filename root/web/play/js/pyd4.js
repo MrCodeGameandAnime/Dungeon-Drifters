@@ -33,6 +33,9 @@
   let portableHud = null;
   let portableLoad = null;
   let portableGeneration = 0;
+  let portableStartup = null;
+  let portableStartupHost = null;
+  let startupGeneration = 0;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   function portableScope(view) {
@@ -91,6 +94,92 @@
     portableHud?.dispose();
     portableHud = null;
     portableLoad = null;
+  }
+
+  function clearPortableStartup() {
+    ++startupGeneration;
+    portableStartup?.dispose();
+    portableStartup = null;
+    portableStartupHost?.remove();
+    portableStartupHost = null;
+    const app = $("app");
+    if (app.hasAttribute("data-portable-startup")) {
+      app.removeAttribute("data-portable-startup");
+      delete app.dataset.portableBackdrop;
+      setSelectionVisible(false);
+    }
+  }
+
+  async function showPortableStartup(newGame = false) {
+    if (!portableEnabled) return false;
+    clearPortableStartup();
+    const generation = startupGeneration;
+    try {
+      const {createPortableStartup} = await import("../woodland/portable_ui_surface.mjs");
+      const adapter = await createPortableStartup({
+        runtime, drifters, logoUrl: $("start-logo").src,
+        beforeAction(command) {
+          if (command.action === "start_flow" || command.action === "continue") {
+            audio.start();
+            void viewport.requestImmersion();
+          }
+        },
+        onEnter(view) {
+          if (generation !== startupGeneration) return;
+          clearPortableStartup();
+          void presentSessionView(view);
+        },
+        onOptions() {
+          if (generation === startupGeneration) void openBrowserOptions();
+        },
+        onBackdrop(backdrop) {
+          if (generation !== startupGeneration || !["title", "selection"].includes(backdrop)) return;
+          const app = $("app");
+          if (app.dataset.portableBackdrop === backdrop) return;
+          app.dataset.portableBackdrop = backdrop;
+          setSelectionVisible(backdrop === "selection");
+        },
+        onError(error) {
+          if (generation !== startupGeneration) return;
+          queueMicrotask(() => {
+            if (generation !== startupGeneration) return;
+            clearPortableStartup();
+            startup.returnToTitle();
+            console.warn("Portable startup unavailable; using Classic startup", error);
+          });
+        },
+      });
+      if (generation !== startupGeneration) { adapter.dispose(); return false; }
+      portableStartup = adapter;
+      state = null;
+      disposePortableHud();
+      clearWoodland();
+      clearRouteScene();
+      clearExploration();
+      startup.closeSaveDialogs();
+      showApp();
+      const app = $("app");
+      app.setAttribute("data-portable-startup", "");
+      $("overworld-screen").hidden = true;
+      $("battle-screen").hidden = true;
+      portableStartupHost = document.createElement("section");
+      portableStartupHost.className = "portable-startup-host";
+      portableStartupHost.setAttribute("aria-label", "Dungeon Drifters startup");
+      const classic = presentationLink.cloneNode(true);
+      classic.removeAttribute("id");
+      classic.classList.add("portable-startup-classic");
+      portableStartupHost.append(classic);
+      app.append(portableStartupHost);
+      adapter.mount(portableStartupHost);
+      if (newGame) adapter.newGame();
+      return true;
+    } catch (error) {
+      if (generation === startupGeneration) {
+        clearPortableStartup();
+        console.warn("Portable startup unavailable; using Classic startup", error);
+      }
+      return false;
+    }
   }
 
   function setWoodlandPreparing(preparing) {
@@ -599,7 +688,7 @@
       clearExploration();
       disposePortableHud();
       overworldRenderer.markBattleResults(null);
-      startup.returnToTitle();
+      if (!(await showPortableStartup())) startup.returnToTitle();
       return;
     }
     if (state && state.interaction_phase === "complete") state = await runtime.currentView();
@@ -678,7 +767,7 @@
       await viewport.requestImmersion();
       clearWoodland();
       classicUntilExit = false;
-      await startup.openNewGameFlow();
+      if (!(await showPortableStartup(true))) await startup.openNewGameFlow();
     } catch (error) {
       showError(error);
       console.error(error);
@@ -693,6 +782,7 @@
     }
     renderDrifterSelection();
     showLoading(false);
+    if (portableEnabled && !(await showPortableStartup())) startup.returnToTitle();
     window.__DD_BROWSER_READY__ = true;
     window.setInterval(refreshExpeditionStatus, 1000);
   }
@@ -892,7 +982,8 @@
       row.append(button);
       optionsActions.append(row);
     }
-    optionsActions.hidden = false;
+    optionsActions.hidden = !view;
+    $("restart").hidden = !view;
     $("browser-settings").hidden = confirming;
     const message = $("options-notice");
     message.textContent = confirming ? view.adventure_text : optionsView?.notice ?? "";

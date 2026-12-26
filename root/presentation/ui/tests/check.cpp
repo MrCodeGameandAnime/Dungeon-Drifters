@@ -80,6 +80,125 @@ static void acknowledge(DD_UI* ui, const char* outcome = "accepted") {
     CHECK(!frame(ui).contains("command"));
 }
 
+static Json startup_snapshot() {
+    Json roster = Json::array();
+    for (const auto& id : {"branoc", "azhvielle", "zhaivra", "joruun"})
+        roster.push_back({{"id", id}, {"name", id}, {"archetype", "Drifter"},
+                          {"role", "Combatant"}, {"summary", "A playable Drifter."}});
+    return {{"screen", "startup"}, {"width", 1280}, {"height", 720},
+            {"scale", 1}, {"insets", {0, 0, 0, 0}},
+            {"startup", {{"status", "missing"}, {"error", ""}, {"roster", roster},
+                {"profiles", {{{"id", "1"}, {"label", "Profile 1"}},
+                              {{"id", "2"}, {"label", "Profile 2"}}}},
+                {"selected_profile", "1"}, {"capabilities", {{"profiles", true}, {"options", true}}}}}};
+}
+
+static void startup_result(DD_UI* ui, const char* status) {
+    const auto token = frame(ui).at("command_token");
+    CHECK(event(ui, {{"type", "ack"}, {"token", token}, {"outcome", "accepted"},
+                     {"result", {{"status", status}}}}) == 0);
+    CHECK(!frame(ui).contains("command"));
+}
+
+static void check_startup() {
+    DD_UI* ui = dd_ui_create();
+    CHECK(ui);
+    Json input = startup_snapshot();
+    update(ui, input);
+    CHECK(frame(ui).at("backdrop") == "title");
+    CHECK(node(frame(ui), "startup:start_flow").at("enabled") == true);
+    CHECK(node(frame(ui), "profile:1").at("enabled") == false);
+    CHECK(event(ui, {{"type", "activate"}, {"id", "startup:start_flow"}}) == 1);
+    startup_result(ui, "missing");
+    CHECK(frame(ui).at("backdrop") == "selection");
+    CHECK(node(frame(ui), "drifter:branoc").at("selected") == true);
+    CHECK(event(ui, {{"type", "activate"}, {"id", "drifter:azhvielle"}}) == 0);
+    CHECK(node(frame(ui), "drifter:azhvielle").at("selected") == true);
+    input["width"] = 800; input["height"] = 450;
+    update(ui, input);
+    CHECK(node(frame(ui), "drifter:azhvielle").at("selected") == true);
+    CHECK(event(ui, {{"type", "activate"}, {"id", "startup:start"}}) == 1);
+    CHECK(binding(frame(ui), "startup:start").at("command").at("drifter_id") == "azhvielle");
+    CHECK(event(ui, {{"type", "activate"}, {"id", "startup:start"}}) == 0);
+    startup_result(ui, "blocked");
+    CHECK(frame(ui).at("backdrop") == "title");
+    CHECK(event(ui, {{"type", "activate"}, {"id", "startup:retry"}}) == 1);
+    startup_result(ui, "missing");
+    CHECK(frame(ui).at("backdrop") == "selection");
+    CHECK(event(ui, {{"type", "back"}}) == 1);
+    startup_result(ui, "missing");
+    CHECK(frame(ui).at("backdrop") == "title");
+
+    input["startup"]["status"] = "valid";
+    update(ui, input);
+    CHECK(event(ui, {{"type", "activate"}, {"id", "startup:start_flow"}}) == 1);
+    startup_result(ui, "valid");
+    CHECK(node(frame(ui), "startup:continue").at("enabled") == true);
+    CHECK(event(ui, {{"type", "activate"}, {"id", "startup:new_game"}}) == 1);
+    startup_result(ui, "confirmation");
+    CHECK(node(frame(ui), "startup:confirm_new").at("enabled") == true);
+    CHECK(event(ui, {{"type", "back"}}) == 1);
+    CHECK(binding(frame(ui), "startup:cancel_new").at("command").at("action") == "cancel_new");
+    startup_result(ui, "valid");
+    CHECK(node(frame(ui), "startup:continue").at("enabled") == true);
+    CHECK(event(ui, {{"type", "activate"}, {"id", "startup:new_game"}}) == 1);
+    startup_result(ui, "confirmation");
+    CHECK(event(ui, {{"type", "activate"}, {"id", "startup:confirm_new"}}) == 1);
+    startup_result(ui, "selection");
+    CHECK(event(ui, {{"type", "back"}}) == 1);
+    startup_result(ui, "valid");
+    CHECK(event(ui, {{"type", "back"}}) == 0);
+    CHECK(node(frame(ui), "startup:start_flow").at("enabled") == true);
+
+    CHECK(event(ui, {{"type", "activate"}, {"id", "profile:2"}}) == 1);
+    const auto token = frame(ui).at("command_token");
+    input["startup"]["selected_profile"] = "2";
+    update(ui, input);
+    CHECK(frame(ui).at("command_valid") == false);
+    event(ui, {{"type", "ack"}, {"token", "wrong"}, {"outcome", "accepted"},
+               {"result", {{"status", "valid"}}}});
+    CHECK(frame(ui).at("command_token") == token);
+    startup_result(ui, "valid");
+    CHECK(node(frame(ui), "profile:2").at("enabled") == false);
+    input["startup"]["capabilities"] = {{"profiles", false}, {"options", false}};
+    update(ui, input);
+    CHECK(frame(ui).at("nodes").size() == 1);
+    input["startup"]["roster"][1]["id"] = "branoc";
+    CHECK(dd_ui_update(ui, input.dump().c_str()) == 0);
+    CHECK(frame(ui).at("active") == false);
+    dd_ui_destroy(ui);
+}
+
+static void check_startup_changed_save() {
+    for (const auto& action : {"continue", "confirm_new"}) {
+        for (const auto& status : {"missing", "invalid"}) {
+            DD_UI* ui = dd_ui_create();
+            CHECK(ui);
+            Json input = startup_snapshot();
+            input["startup"]["status"] = "valid";
+            update(ui, input);
+            CHECK(event(ui, {{"type", "activate"}, {"id", "startup:start_flow"}}) == 1);
+            startup_result(ui, "valid");
+            if (std::string(action) == "confirm_new") {
+                CHECK(event(ui, {{"type", "activate"}, {"id", "startup:new_game"}}) == 1);
+                startup_result(ui, "confirmation");
+            }
+            CHECK(event(ui, {{"type", "activate"}, {"id", std::string("startup:") + action}}) == 1);
+            startup_result(ui, status);
+            input["startup"]["status"] = status;
+            update(ui, input);
+            const auto current = frame(ui);
+            CHECK(current.at("backdrop") == (std::string(status) == "missing" ? "selection" : "title"));
+            if (std::string(status) == "missing") {
+                CHECK(node(current, "startup:start").at("enabled") == true);
+            } else {
+                CHECK(node(current, "startup:retry").at("enabled") == true);
+            }
+            dd_ui_destroy(ui);
+        }
+    }
+}
+
 static void check_command_lifecycle() {
     DD_UI* ui = dd_ui_create();
     CHECK(ui);
@@ -250,6 +369,8 @@ static void check_raw_view() {
 }
 
 int main() {
+    check_startup();
+    check_startup_changed_save();
     check_reference_copy();
     check_raw_view();
     check_command_lifecycle();

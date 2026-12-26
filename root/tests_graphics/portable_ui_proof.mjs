@@ -6,6 +6,7 @@ import {fileURLToPath} from "node:url";
 import {chromium} from "playwright";
 import {glyphGeometry} from "./portable_ui_glyph_digest.mjs";
 import {startProofServer} from "./portable_ui_proof_server.mjs";
+import {verifyPortableStartup} from "./portable_ui_startup_proof.mjs";
 
 const [site, outputArg, label = "baseline"] = process.argv.slice(2);
 assert.ok(site && outputArg && /^[a-z0-9-]+$/.test(label),
@@ -26,6 +27,7 @@ const browser = await chromium.launch();
 const results = [];
 
 try {
+  if (label === "baseline") await verifyPortableStartup(browser, url);
   for (const [width, height] of label === "baseline" ? [[1280, 720], [800, 450]] : [[1280, 720]]) {
     const page = await browser.newPage({viewport:{width, height}, deviceScaleFactor:1,
       locale:"en-US", reducedMotion:"reduce"});
@@ -42,8 +44,11 @@ try {
       console.log(`DD_UI|BROWSER|DOM|${width}x${height}`);
       await page.waitForFunction(() => window.__DD_BROWSER_READY__, null, {timeout:90000});
       console.log(`DD_UI|BROWSER|READY|${width}x${height}`);
-      await page.getByRole("button", {name:"Start", exact:true}).click();
-      await page.locator('#drifter-options [data-drifter-id="branoc"]').click();
+      const startup = page.locator(".portable-startup-host .portable-ui-surface");
+      const activateStartup = id => startup.locator(`[data-portable-ui-id="${id}"]`).click();
+      await activateStartup("startup:start_flow");
+      await activateStartup("drifter:branoc");
+      await activateStartup("startup:start");
       const surface = page.locator(".portable-ui-surface");
       await surface.waitFor({state:"visible"});
       assert.equal(await surface.count(), 1);

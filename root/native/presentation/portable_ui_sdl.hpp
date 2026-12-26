@@ -6,13 +6,16 @@
 
 #include "game_client.hpp"
 
+namespace native_ui { class Artwork; }
+
 // SDL owns physical input, raster resources and drawing. The shared UI owns
 // layout, focus, hit testing and command emission.
 class PortableUiSdl {
 public:
     using Json = GameClient::Json;
 
-    PortableUiSdl(SDL_Window *window, SDL_Renderer *renderer, std::string font_dir);
+    PortableUiSdl(SDL_Window *window, SDL_Renderer *renderer, std::string font_dir,
+                  native_ui::Artwork &artwork);
     ~PortableUiSdl();
     PortableUiSdl(const PortableUiSdl &) = delete;
     PortableUiSdl &operator=(const PortableUiSdl &) = delete;
@@ -24,6 +27,7 @@ public:
     bool reset_device();
     std::string event(const char *type, float x = 0, float y = 0, const char *id = "");
     void acknowledge(bool accepted);
+    void acknowledge(bool accepted, const Json &result);
     SDL_FPoint window_point(float x, float y) const;
     SDL_FPoint touch_point(float x, float y) const;
     const Json &frame() const;

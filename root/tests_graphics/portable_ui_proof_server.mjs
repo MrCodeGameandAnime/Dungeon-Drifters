@@ -43,6 +43,7 @@ export async function startProofServer(directory) {
       return submit(payload, ...args);
     };
     const submitAcknowledged = runtime.submitAcknowledged.bind(runtime);
+    window.__portableUiCurrentView = () => runtime.currentView();
     window.__portableUiAdvance = async () => {
       await submit({kind:"overworld_action", action:"options"});
       return submit({kind:"overworld_action", action:"back"});

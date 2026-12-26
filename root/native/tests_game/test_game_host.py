@@ -50,6 +50,33 @@ class GameHostTests(unittest.TestCase):
     def action(self, action):
         return self.op("command", command={"kind": "overworld_action", "action": action})
 
+    def test_startup_requires_explicit_replacement_confirmation(self):
+        self.assertEqual(self.op("view")["profile_status"], "missing")
+        self.assertTrue(self.op("startup_start", drifter_id="branoc", confirmed=False)["accepted"])
+        self.action("options")
+        self.action("save")
+        saved = self.storage.data
+        self.op("close")
+        self.assertEqual(self.op("view")["profile_status"], "valid")
+        self.assertFalse(self.op("startup_start", drifter_id="azhvielle", confirmed=False)["accepted"])
+        self.assertIsNone(self.host.session)
+        self.assertEqual(self.storage.data, saved)
+        self.assertTrue(self.op("startup_start", drifter_id="azhvielle", confirmed=True)["accepted"])
+        self.assertEqual(self.storage.data, saved)  # Replacement occurs only on a successful save.
+        self.assertIsNotNone(self.host.session)
+
+    def test_startup_rejects_invalid_or_changed_profile(self):
+        self.storage.data = "invalid profile"
+        self.assertEqual(self.op("view")["profile_status"], "invalid")
+        self.assertTrue(self.op("view")["profile_error"])
+        self.assertFalse(self.op("startup_start", drifter_id="branoc", confirmed=True)["accepted"])
+        self.assertIsNone(self.host.session)
+        self.assertEqual(self.storage.data, "invalid profile")
+        self.storage.data = None
+        self.assertFalse(self.op("startup_start", drifter_id="branoc", confirmed=True)["accepted"])
+        self.assertIsNone(self.host.session)
+        self.assertEqual(self.storage.writes, 0)
+
     def test_all_starters_and_battle_projection_match_classic(self):
         roster = self.op("view")["roster"]
         self.assertEqual(len(roster), 4)

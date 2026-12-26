@@ -287,3 +287,58 @@ The focused comparison can be repeated with
 `portable_ui_compare.mjs <witness-dir> <summary.json> <native-exe> --baseline-only`
 after capturing the native and browser baseline using the existing proof
 scripts. The full comparison remains available without the flag.
+
+## U2 startup and selection
+
+The opt-in startup surface extends the same evaluator rather than introducing
+separate browser and native screen definitions. The shared snapshot accepts
+`screen: "startup"` with viewport geometry and a `startup` object containing
+save inspection status, error text, the ordered Drifter roster, available
+profile slots, the selected profile and explicit profile/options capabilities.
+The frame supplies the backdrop choice, image IDs, positioned drawing commands,
+semantic controls and command bindings. Hosts resolve artwork IDs and execute
+requests; they do not compose the title or selection screens. Image primitives
+fit their intrinsic aspect ratio centered within the supplied rectangle.
+
+Startup requests carry the existing command token and a `kind: "startup"`
+payload. A matching acknowledgment may include a `result` with status and
+error. The evaluator owns title, selection, replacement confirmation and
+unavailable-save navigation. Save inspection, replacement authorization,
+loading and new-session creation remain host calls to the existing authoritative
+save/runtime interfaces. Profile controls are present only when supported.
+Cancelling selection or confirmation rechecks the save state rather than
+creating a session. Snapshot changes invalidate pending requests as in U1.
+
+The browser exposes its single local profile; the native host exposes its
+three existing profile slots. Options opens the existing host settings surface
+without offering game actions before a session exists. The normal presentation
+remains the default; the portable UI is still opt-in.
+
+### U2 focused qualification
+
+The U2 candidate was checked on Windows with the SDL Release and smoke targets,
+the pinned WASM build and Chromium/Pyodide. Cancelling a confirmed browser
+replacement revokes both startup and write authorization. The shared evaluator
+returns to selection when a save disappears and to recovery when it becomes
+invalid. Isolated native and browser proofs exercise changes between inspection
+and activation, including Continue and replacement confirmation. The browser
+also verifies cancellation after confirmation and Classic fallback.
+
+Focused results: 90 Python tests and 4 subtests, 17 Node tests, and 4 CTests
+passed. The SDL startup proof, Chromium startup proof and browser overworld
+proof at 1280 x 720 and 800 x 450 passed. The overworld baseline cross-host
+comparison passed; it does not replace the historical mutation witnesses or
+constitute a new full product qualification.
+
+The shared UI identity is
+`3b7658b209def2d690876756a4c82c8514457ffa4d98f55e98f4bfbf630a0dbd`.
+The WASM SHA-256 is
+`11136f5a843fb058dd91d389ab2855744db2c953807d89503ce511f9cb06a948`;
+the Windows Release executable SHA-256 is
+`df6506caa4b6c17f74351b4ec8a9acbf97add792103da8a13001d0aca3b5d500`.
+The local baseline comparison summary SHA-256 is
+`93779a476efb701d7907cbaab86ebf5e3d52382d733d21c879eb43724279bec5`.
+The native binary and packaged data passed their identity checks.
+
+Hosted U2 qualification and physical Android interaction have not been run.
+The deferred F3/F6 work and later screen migrations remain outside U2.

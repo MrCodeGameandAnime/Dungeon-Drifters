@@ -78,16 +78,28 @@ class BrowserRuntime:
             return {"status": "blocked", "error": status["error"]}
         return {"status": "selection"}
 
+    def _revoke_startup_authorization(self):
+        self._new_game_confirmed = False
+        self._new_game_session_authorized = False
+        if self._profile_store is not None:
+            self._profile_store.revoke_write_authorization()
+
     def confirm_new_game(self, confirmed):
         if not isinstance(confirmed, bool):
             raise TypeError("confirmed must be a bool")
+        self._revoke_startup_authorization()
         if not confirmed:
             return self.startup_status()
         status = self.startup_status()
         if status["status"] == "invalid":
             return {"status": "blocked", "error": status["error"]}
+        if status["status"] == "missing":
+            return status
         if status["status"] == "valid":
             if not self._profile_store.authorize_existing_profile():
+                status = self.startup_status()
+                if status["status"] == "missing":
+                    return status
                 return {
                     "status": "blocked",
                     "error": "The browser save changed and could not be confirmed.",
@@ -96,6 +108,7 @@ class BrowserRuntime:
         return {"status": "selection"}
 
     def continue_game(self):
+        self._revoke_startup_authorization()
         status = self.startup_status()
         if status["status"] != "valid":
             return {
@@ -103,6 +116,9 @@ class BrowserRuntime:
                 "error": status.get("error"),
             }
         if not self._profile_store.authorize_existing_profile():
+            status = self.startup_status()
+            if status["status"] == "missing":
+                return status
             return {
                 "status": "invalid",
                 "error": "The browser save changed and could not be loaded.",
@@ -110,6 +126,9 @@ class BrowserRuntime:
         result = self._save_port.load()
         if result.status is not SaveLoadStatus.LOADED:
             self._profile_store.revoke_write_authorization()
+            status = self.startup_status()
+            if status["status"] == "missing":
+                return status
             return {"status": "invalid", "error": result.error}
         game = result.game_state
         drifter_id = game.player_state.character.profile.drifter_id

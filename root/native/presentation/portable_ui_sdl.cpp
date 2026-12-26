@@ -1,4 +1,5 @@
 #include "portable_ui_sdl.hpp"
+#include "native_ui.hpp"
 
 #include "../../presentation/ui/dd_ui.h"
 #include "../../presentation/ui/fonts/font_metrics.h"
@@ -55,11 +56,12 @@ bool rect(const Json &j, SDL_FRect &r) {
 
 struct Quad { SDL_FRect src, dst; };
 struct Op {
-    enum class Type { Fill, Stroke, Text } type;
+    enum class Type { Fill, Stroke, Text, Image } type;
     SDL_FRect box{};
     SDL_Color color{};
     float radius = 0, thickness = 1;
     int face = 0;
+    std::string asset;
     std::vector<Quad> glyphs;
 };
 
@@ -157,6 +159,7 @@ void rounded(SDL_Renderer *renderer, const Op &op) {
 struct PortableUiSdl::Impl {
     SDL_Window *window;
     SDL_Renderer *renderer;
+    native_ui::Artwork &artwork;
     std::string font_dir, error, restore_focus, emitted, command_token;
     DD_UI *ui = dd_ui_create();
     Json snapshot, input, frame;
@@ -165,8 +168,8 @@ struct PortableUiSdl::Impl {
     std::vector<Op> ops;
     bool mounted = false, valid = false;
 
-    Impl(SDL_Window *w, SDL_Renderer *r, std::string dir)
-        : window(w), renderer(r), font_dir(std::move(dir)) {}
+    Impl(SDL_Window *w, SDL_Renderer *r, std::string dir, native_ui::Artwork &art)
+        : window(w), renderer(r), artwork(art), font_dir(std::move(dir)) {}
     ~Impl() {
         release_textures();
         dd_ui_destroy(ui);
@@ -232,11 +235,23 @@ struct PortableUiSdl::Impl {
         for (const auto &draw : frame["draw"]) {
             if (!draw.is_object()) { error = "Invalid shared UI primitive."; return valid = false; }
             Op op{};
-            if (!parse_color(draw.value("color", std::string()), op.color)) {
+            const auto type = draw.value("type", std::string());
+            if (type != "image" && !parse_color(draw.value("color", std::string()), op.color)) {
                 error = "Invalid shared UI color."; return valid = false;
             }
-            const auto type = draw.value("type", std::string());
-            if (type == "fill" || type == "stroke") {
+            if (type == "image") {
+                op.type = Op::Type::Image;
+                const auto asset = draw.value("asset", std::string());
+                if (asset == "logo") op.asset = "logo";
+                else if (asset.compare(0, 8, "drifter:") == 0 && asset.size() > 8) {
+                    op.asset = asset.substr(8);
+                    if (op.asset.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_-") != std::string::npos)
+                        op.asset.clear();
+                }
+                if (op.asset.empty() || !draw.contains("rect") || !rect(draw["rect"], op.box)) {
+                    error = "Invalid shared UI image."; return valid = false;
+                }
+            } else if (type == "fill" || type == "stroke") {
                 op.type = type == "fill" ? Op::Type::Fill : Op::Type::Stroke;
                 if (!draw.contains("rect") || !rect(draw["rect"], op.box)) {
                     error = "Invalid shared UI rectangle."; return valid = false;
@@ -315,8 +330,9 @@ struct PortableUiSdl::Impl {
     }
 };
 
-PortableUiSdl::PortableUiSdl(SDL_Window *window, SDL_Renderer *renderer, std::string font_dir)
-    : impl_(std::make_unique<Impl>(window, renderer, std::move(font_dir))) {}
+PortableUiSdl::PortableUiSdl(SDL_Window *window, SDL_Renderer *renderer, std::string font_dir,
+                             native_ui::Artwork &artwork)
+    : impl_(std::make_unique<Impl>(window, renderer, std::move(font_dir), artwork)) {}
 PortableUiSdl::~PortableUiSdl() = default;
 
 bool PortableUiSdl::update(const Json &snapshot) {
@@ -338,6 +354,7 @@ void PortableUiSdl::unmount() {
     p.mounted = false;
     p.valid = false;
     p.emitted.clear();
+    p.command_token.clear();
     p.ops.clear();
 }
 
@@ -372,11 +389,17 @@ std::string PortableUiSdl::event(const char *type, float x, float y, const char 
 }
 
 void PortableUiSdl::acknowledge(bool accepted) {
+    acknowledge(accepted, Json());
+}
+
+void PortableUiSdl::acknowledge(bool accepted, const Json &result) {
     auto &p = *impl_;
     if (!p.ui || p.command_token.empty()) return;
-    const auto ack = Json{{"type", "ack"}, {"token", p.command_token},
-                          {"outcome", accepted ? "accepted" : "rejected"}}.dump();
-    dd_ui_event(p.ui, ack.c_str());
+    Json ack = {{"type", "ack"}, {"token", p.command_token},
+                {"outcome", accepted ? "accepted" : "rejected"}};
+    if (result.is_object()) ack["result"] = result;
+    const auto encoded = ack.dump();
+    dd_ui_event(p.ui, encoded.c_str());
     p.command_token.clear();
     p.emitted.clear();
     p.compile_frame();
@@ -414,7 +437,16 @@ bool PortableUiSdl::paint() {
     SDL_SetRenderLogicalPresentation(p.renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
     SDL_SetRenderScale(p.renderer, p.viewport.scale, p.viewport.scale);
     SDL_SetRenderDrawBlendMode(p.renderer, SDL_BLENDMODE_BLEND);
+    bool painted = true;
     for (const auto &op : p.ops) {
+        if (op.type == Op::Type::Image) {
+            if (!p.artwork.draw(op.asset, op.box)) {
+                p.error = "Could not draw shared UI image: " + op.asset;
+                painted = false;
+                break;
+            }
+            continue;
+        }
         if (op.type != Op::Type::Text) {
             rounded(p.renderer, op);
             continue;
@@ -429,5 +461,5 @@ bool PortableUiSdl::paint() {
     SDL_SetRenderLogicalPresentation(p.renderer, logical_w, logical_h, mode);
     SDL_SetRenderDrawBlendMode(p.renderer, blend);
     SDL_SetRenderDrawColor(p.renderer, color.r, color.g, color.b, color.a);
-    return true;
+    return painted;
 }

@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdio>
 #include <cstdint>
 #include <cstring>
 #include <limits>
@@ -116,10 +117,10 @@ public:
     Game(SDL_Window *window, SDL_Renderer *renderer, const std::string &data,
          const std::string &profile_directory, void *stack)
         : window_(window), renderer_(renderer), scenes_(renderer, data + "/art"), text_(renderer),
-#ifdef DD_PORTABLE_UI
-          portable_ui_(window, renderer, data + "/ui/fonts"),
-#endif
           artwork_(renderer, data),
+#ifdef DD_PORTABLE_UI
+          portable_ui_(window, renderer, data + "/ui/fonts", artwork_),
+#endif
           profile_directory_(profile_directory), font_path_(data + "/art/NotoSans-Regular.ttf") {
         ready_ = scenes_.load() && text_.load(font_path_) &&
             client_.open(data + "/python", stack);
@@ -180,6 +181,7 @@ public:
             scenes_.reset(); artwork_.reset();
             if (!text_.load(font_path_)) notice_ = "Interface font could not be restored.";
 #ifdef DD_PORTABLE_UI
+            ui_startup_failed_ = false;
             if (!portable_ui_.reset_device()) SDL_Log("Shared UI reset: %s", portable_ui_.error().c_str());
 #endif
             return;
@@ -429,6 +431,11 @@ public:
         if (heading.empty()) heading = "Dungeon Drifters";
         bool show_heading = !title;
 #ifdef DD_PORTABLE_UI
+        if (portable_startup()) {
+            sync_portable_ui();
+            if (portable_ui_.mounted() && str(portable_ui_.frame(), "backdrop") == "selection")
+                artwork_.draw("selection", {0, 0, 1920, 1080}, true);
+        }
         show_heading = show_heading && !portable_route();
 #endif
         if (show_heading) {
@@ -436,7 +443,12 @@ public:
             text_.draw(heading, left_ + 18, top_ + 5, .67f, gold);
         }
         if (!ready_) { text_.paragraph(notice_, left_ + 20, top_ + 90, 1200, .72f, ivory, 4); return; }
-        if (title) draw_title();
+        if (title) {
+#ifdef DD_PORTABLE_UI
+            if (!portable_startup() || !draw_portable_startup())
+#endif
+                draw_title();
+        }
         else if (combat.is_object()) draw_combat(view, combat);
 #ifdef DD_PORTABLE_UI
         else if (portable_route()) draw_portable_overworld(view);
@@ -741,6 +753,97 @@ public:
     bool smoke_draw(uint64_t time=0) { draw(time); return true; }
 #endif
 #if defined(DD_GAME_SMOKE) && defined(DD_PORTABLE_UI)
+    bool portable_startup_proof() {
+        if (!portable_startup() || str(shown_, "profile_status") != "missing") {
+            SDL_Log("DD_UI_STARTUP|FAIL|requires an empty isolated profile");
+            return false;
+        }
+        auto activate = [&](const char *id) {
+            sync_portable_ui();
+            if (!portable_ui_.mounted()) {
+                std::fprintf(stderr, "DD_UI_STARTUP|FAIL|unmounted|%s\n", id);
+                return false;
+            }
+            bool offered = false;
+            for (const auto &node : portable_ui_.frame().at("nodes"))
+                if (str(node, "id") == id && node.value("enabled", false)) offered = true;
+            if (!offered) {
+                std::fprintf(stderr, "DD_UI_STARTUP|FAIL|not-offered|%s|%s\n", id,
+                             str(portable_ui_.frame(), "backdrop").c_str());
+                return false;
+            }
+            const auto emitted = portable_ui_.event("activate", 0, 0, id);
+            if (emitted.empty() && std::string(id).rfind("drifter:", 0) != 0) {
+                std::fprintf(stderr, "DD_UI_STARTUP|FAIL|not-emitted|%s\n", id);
+                return false;
+            }
+            if (!emitted.empty()) dispatch_portable(emitted);
+            sync_portable_ui();
+            return true;
+        };
+        auto backdrop = [&](const char *name) {
+            return portable_ui_.mounted() && str(portable_ui_.frame(), "backdrop") == name;
+        };
+        if (!activate("startup:start_flow") || !backdrop("selection") ||
+            !smoke_draw() || !portable_ui_.mounted() || !portable_ui_.paint() ||
+            !activate("drifter:azhvielle") || !activate("startup:start") ||
+            !shown_.contains("view") || str(shown_["view"], "lead_drifter_id") != "azhvielle")
+            return false;
+        auto action = [&](const char *name) {
+            return request({{"op", "command"}, {"command", {{"kind", "overworld_action"}, {"action", name}}}});
+        };
+        if (!action("options") || !action("save") || !request({{"op", "close"}})) return false;
+        // Redirect only the isolated smoke profile to simulate a changed save.
+        const auto original_path = profile_path(profile_directory_, 1);
+        const auto changed_path = profile_path(profile_directory_, 2);
+        SDL_PathInfo info;
+        if (SDL_GetPathInfo(changed_path.c_str(), &info)) return false;
+        bool wrote_invalid = false;
+        const bool changed_ok = [&]() {
+            if (!activate("startup:start_flow") ||
+                !dd_storage_set_path(changed_path.c_str()) ||
+                !activate("startup:continue") || !backdrop("selection") ||
+                str(shown_, "profile_status") != "missing" ||
+                !dd_storage_set_path(original_path.c_str()) ||
+                !activate("startup:cancel_new") || !activate("startup:new_game") ||
+                !dd_storage_set_path(changed_path.c_str()) ||
+                !activate("startup:confirm_new") || !backdrop("selection") ||
+                !dd_storage_set_path(original_path.c_str()) ||
+                !activate("startup:cancel_new")) return false;
+            const char invalid[] = "invalid profile";
+            wrote_invalid = SDL_SaveFile(changed_path.c_str(), invalid, sizeof(invalid) - 1);
+            if (!wrote_invalid || !dd_storage_set_path(changed_path.c_str()) ||
+                !activate("startup:continue") ||
+                !dd_storage_set_path(original_path.c_str()) || !activate("startup:retry") ||
+                !activate("startup:new_game") ||
+                !dd_storage_set_path(changed_path.c_str()) ||
+                !activate("startup:confirm_new")) return false;
+            return dd_storage_set_path(original_path.c_str()) &&
+                   activate("startup:retry");
+        }();
+        const bool restored = dd_storage_set_path(original_path.c_str());
+        const bool removed = !wrote_invalid || SDL_RemovePath(changed_path.c_str());
+        if (!changed_ok || !restored || !removed) {
+            std::fprintf(stderr, "DD_UI_STARTUP|FAIL|changed-save|%d|%d|%d\n",
+                         changed_ok, restored, removed);
+            return false;
+        }
+        if (!backdrop("title") ||
+            !activate("startup:new_game") || !activate("startup:cancel_new") ||
+            !activate("startup:new_game") || !activate("startup:confirm_new") ||
+            !backdrop("selection") || !activate("drifter:joruun") || !activate("startup:start") ||
+            !shown_.contains("view") || str(shown_["view"], "lead_drifter_id") != "joruun")
+            return false;
+        if (!request({{"op", "close"}}) || !activate("startup:start_flow") ||
+            !activate("startup:continue") || !shown_.contains("view") ||
+            str(shown_["view"], "lead_drifter_id") != "azhvielle") return false;
+        if (!request({{"op", "close"}}) || !activate("profile:2") || profile_slot_ != 2 ||
+            !activate("profile:1") || profile_slot_ != 1 || !activate("startup:options") || !settings_)
+            return false;
+        settings_ = false;
+        SDL_Log("DD_UI_STARTUP|PASS|selection,confirmation,save,continue,profiles,options");
+        return true;
+    }
     bool portable_ui_proof(const std::string &directory) {
         if (directory.empty() || !SDL_CreateDirectory(directory.c_str())) {
             SDL_Log("DD_UI_PROOF|FAIL|output directory: %s", SDL_GetError());
@@ -1732,6 +1835,21 @@ public:
 
 private:
 #ifdef DD_PORTABLE_UI
+    bool portable_startup() const {
+        return ready_ && !ui_startup_failed_ && !shown_.contains("view") &&
+            shown_.contains("roster") && shown_["roster"].is_array();
+    }
+    Json startup_projection() const {
+        Json profiles = Json::array();
+        for (int slot = 1; slot <= 3; ++slot)
+            profiles.push_back({{"id", std::to_string(slot)}, {"label", "Profile " + std::to_string(slot)}});
+        auto status = str(shown_, "profile_status");
+        if (status != "missing" && status != "valid" && status != "invalid") status = "invalid";
+        return {{"status", status}, {"error", str(shown_, "profile_error")},
+                {"roster", shown_.at("roster")}, {"profiles", profiles},
+                {"selected_profile", std::to_string(profile_slot_)},
+                {"capabilities", {{"profiles", true}, {"options", true}}}};
+    }
     bool portable_route() const {
         if (!ready_ || playing() || !shown_.contains("view") ||
             (shown_.contains("combat") && shown_["combat"].is_object())) return false;
@@ -1740,6 +1858,7 @@ private:
         return (screen == "main" || screen == "rest") && str(view, "route_id") == "surface" &&
             !str(view, "route_node_id").empty() && !str(view, "lead_drifter_id").empty();
     }
+    bool portable_active() const { return portable_startup() || portable_route(); }
     void cancel_portable_pointer() {
         if (portable_ui_.mounted()) portable_ui_.event("pointer_cancel");
         if (ui_mouse_down_) ui_swallow_mouse_up_ = true;
@@ -1749,7 +1868,7 @@ private:
         ui_touch_active_ = false;
     }
     void sync_portable_ui() {
-        if (!portable_route()) {
+        if (!portable_active()) {
             if (portable_ui_.mounted()) {
                 cancel_portable_pointer();
                 portable_ui_.unmount();
@@ -1759,13 +1878,16 @@ private:
             ui_error_reported_ = false;
             return;
         }
-        const auto &view = shown_.at("view");
+        const bool startup = portable_startup();
+        const Json view = startup ? startup_projection() : shown_.at("view");
         if (portable_ui_.mounted() && ui_view_ == view && ui_battle_results_ == battle_results_) return;
         ui_bindings_.clear();
-        ui_snapshot_ = {{"screen", "overworld"}, {"view", view}};
+        ui_snapshot_ = startup ? Json{{"screen", "startup"}, {"startup", view}}
+                               : Json{{"screen", "overworld"}, {"view", view}};
         if (!portable_ui_.update(ui_snapshot_)) {
             portable_ui_.unmount();
             ui_view_ = Json();
+            if (startup) ui_startup_failed_ = true;
             if (!ui_error_reported_) SDL_Log("Shared UI: %s", portable_ui_.error().c_str());
             ui_error_reported_ = true;
             return;
@@ -1774,7 +1896,8 @@ private:
         // host only translates its semantic command to the existing Python bridge.
         for (const auto &binding : portable_ui_.frame().at("bindings")) {
             const auto &semantic = binding.at("command");
-            Json command = str(binding, "kind") == "options" && semantic.is_null()
+            Json command = startup ? Json{{"startup", semantic}}
+                : str(binding, "kind") == "options" && semantic.is_null()
                 ? Json{{"local", "settings"}}
                 : overworld_command(str(semantic, "action"));
             ui_bindings_.emplace(str(binding, "id"), Entry{str(binding, "label"), command,
@@ -1783,6 +1906,99 @@ private:
         ui_view_ = view;
         ui_battle_results_ = battle_results_;
         ui_error_reported_ = false;
+    }
+    bool draw_portable_startup() {
+        sync_portable_ui();
+        if (portable_ui_.mounted() && portable_ui_.paint()) return true;
+        SDL_Log("Shared startup UI unavailable: %s", portable_ui_.error().c_str());
+        cancel_portable_pointer();
+        portable_ui_.unmount();
+        ui_startup_failed_ = true;
+        return false;
+    }
+    bool refresh_startup(bool reopen = false) {
+        Json response;
+        if (!client_.request({{"op", reopen ? "profile_changed" : "view"}}, response) ||
+            !response.value("ok", false)) {
+            notice_ = "Could not inspect the selected profile.";
+            return false;
+        }
+        state_ = shown_ = response;
+        return true;
+    }
+    bool startup_drifter_exists(const std::string &id) const {
+        if (!shown_.contains("roster") || !shown_["roster"].is_array()) return false;
+        for (const auto &member : shown_["roster"]) if (str(member, "id") == id) return true;
+        return false;
+    }
+    Json startup_command(const Json &command) {
+        auto result = [](const std::string &status, const std::string &error = "") -> Json {
+            return {{"status", status}, {"error", error}};
+        };
+        const auto action = str(command, "action");
+        auto inspected = [&]() {
+            const auto current = str(shown_, "profile_status");
+            return result(current == "valid" || current == "missing" || current == "invalid"
+                          ? current : "invalid", str(shown_, "profile_error"));
+        };
+        if (action == "start_flow" || action == "retry" || action == "cancel_new") {
+            startup_replace_authorized_ = false;
+            return refresh_startup(true) ? inspected() : result("blocked", notice_);
+        }
+        if (action == "new_game") {
+            startup_replace_authorized_ = false;
+            if (!refresh_startup(true)) return result("blocked", notice_);
+            const auto status = str(shown_, "profile_status");
+            return status == "valid" ? result("confirmation") :
+                   status == "missing" ? result("selection") : inspected();
+        }
+        if (action == "confirm_new") {
+            startup_replace_authorized_ = false;
+            if (!refresh_startup(true)) return result("blocked", notice_);
+            const auto status = str(shown_, "profile_status");
+            if (status == "valid") {
+                startup_replace_authorized_ = true;
+                return result("selection");
+            }
+            return inspected();
+        }
+        if (action == "profile") {
+            const auto id = str(command, "profile_id");
+            if (id != "1" && id != "2" && id != "3") return result("blocked", "Unknown profile.");
+            startup_replace_authorized_ = false;
+            if (!select_profile(id[0] - '0')) return result("blocked", notice_);
+            return inspected();
+        }
+        if (action == "options") {
+            return_focus_ = selected_; return_scroll_ = scroll_;
+            settings_ = true; selected_ = 1;
+            return result("options");
+        }
+        if (action == "continue") {
+            startup_replace_authorized_ = false;
+            if (str(shown_, "profile_status") != "valid")
+                return inspected();
+            if (request({{"op", "continue"}})) return result("loaded");
+            const auto failure = notice_;
+            if (refresh_startup() && str(shown_, "profile_status") != "valid") return inspected();
+            return result("blocked", failure.empty() ? "Could not load the saved journey." : failure);
+        }
+        if (action == "start") {
+            const auto drifter = str(command, "drifter_id");
+            if (!startup_drifter_exists(drifter)) return result("blocked", "Unknown Drifter.");
+            const auto status = str(shown_, "profile_status");
+            const bool confirmed = startup_replace_authorized_;
+            startup_replace_authorized_ = false;
+            if (status == "invalid") return inspected();
+            if ((status == "valid") != confirmed)
+                return inspected();
+            if (request({{"op", "startup_start"}, {"drifter_id", drifter}, {"confirmed", confirmed}}))
+                return result("started");
+            const auto failure = notice_;
+            if (refresh_startup() && str(shown_, "profile_status") != "valid") return inspected();
+            return result("blocked", failure.empty() ? "Could not start the journey." : failure);
+        }
+        return result("blocked", "Unknown startup action.");
     }
     void draw_portable_overworld(const Json &) {
         sync_portable_ui();
@@ -1810,7 +2026,23 @@ private:
     }
     void dispatch_portable(const std::string &id) {
         if (id.empty()) return;
-        if (!portable_route() || settings_ || confirm_new_ || !popup_.empty()) {
+        if (!portable_active() || settings_ || confirm_new_ || !popup_.empty()) {
+            portable_ui_.acknowledge(false);
+            return;
+        }
+        if (portable_startup()) {
+            // Selection is local to the shared evaluator, so use its latest binding.
+            for (const auto &binding : portable_ui_.frame().at("bindings")) {
+                if (str(binding, "id") != id || !binding.value("enabled", false) ||
+                    !binding.contains("command") || !binding["command"].is_object()) continue;
+                const auto result = startup_command(binding["command"]);
+                portable_ui_.acknowledge(true, result);
+                if (str(result, "status") == "started" || str(result, "status") == "loaded") {
+                    cancel_portable_pointer();
+                    portable_ui_.unmount();
+                }
+                return;
+            }
             portable_ui_.acknowledge(false);
             return;
         }
@@ -1845,7 +2077,7 @@ private:
         if (!id.empty()) dispatch_portable(id);
     }
     bool handle_portable_event(const SDL_Event &e) {
-        if (!portable_route() || settings_ || confirm_new_ || !popup_.empty()
+        if (!portable_active() || settings_ || confirm_new_ || !popup_.empty()
 #ifdef DD_AUTHORED_PRESENTATION
             || feedback_open_
 #endif
@@ -3000,19 +3232,21 @@ private:
         SDL_WindowFlags flags = SDL_GetWindowFlags(window_);
         SDL_SetWindowFullscreen(window_, !(flags & SDL_WINDOW_FULLSCREEN));
     }
-    void select_profile(int slot) {
-        if (slot < 1 || slot > 3 || slot == profile_slot_) return;
+    bool select_profile(int slot) {
+        if (slot < 1 || slot > 3) return false;
+        if (slot == profile_slot_) return true;
         if (!dd_storage_set_path(profile_path(profile_directory_, slot).c_str())) {
-            notice_ = "Could not select that profile."; return;
+            notice_ = "Could not select that profile."; return false;
         }
         Json response;
         if (!client_.request({{"op", "profile_changed"}}, response) || !response.value("ok", false)) {
             dd_storage_set_path(profile_path(profile_directory_, profile_slot_).c_str());
-            notice_ = "Could not select that profile."; return;
+            notice_ = "Could not select that profile."; return false;
         }
         profile_slot_ = slot;
         state_ = shown_ = response;
         notice_.clear(); selected_ = 1;
+        return true;
     }
     void run_entry(int index) {
         if (index < 1 || index >= int(entries_.size())) return;
@@ -3191,11 +3425,13 @@ private:
     SDL_Renderer *renderer_;
     SceneRenderer scenes_;
     TextRenderer text_;
+    native_ui::Artwork artwork_;
 #ifdef DD_PORTABLE_UI
     PortableUiSdl portable_ui_;
     Json ui_view_, ui_snapshot_;
     std::map<std::string, Entry> ui_bindings_;
-    bool ui_battle_results_ = false, ui_error_reported_ = false;
+    bool ui_battle_results_ = false, ui_error_reported_ = false, ui_startup_failed_ = false;
+    bool startup_replace_authorized_ = false;
     bool ui_mouse_captured_ = false, ui_mouse_down_ = false, ui_touch_active_ = false;
     bool ui_swallow_mouse_up_ = false, ui_swallow_touch_up_ = false;
     SDL_FingerID ui_finger_ = 0;
@@ -3205,7 +3441,6 @@ private:
     Json ui_last_command_;
 #endif
 #endif
-    native_ui::Artwork artwork_;
     GameClient client_;
     AudioLoop audio_;
     std::string profile_directory_, font_path_;
@@ -3279,6 +3514,7 @@ int main(int argc, char **argv) {
     std::string smoke_captures;
 #ifdef DD_PORTABLE_UI
     std::string ui_proof_directory;
+    bool ui_startup_proof = false;
 #endif
 #ifdef DD_RESOURCE_EXPERIMENT
     std::string resource_starter;
@@ -3299,6 +3535,7 @@ int main(int argc, char **argv) {
         else if (arg == "--capture-dir" && i + 1 < argc) smoke_captures = argv[++i];
 #ifdef DD_PORTABLE_UI
         else if (arg == "--ui-proof" && i + 1 < argc) ui_proof_directory = argv[++i];
+        else if (arg == "--ui-startup-proof") ui_startup_proof = true;
 #endif
 #ifdef DD_RESOURCE_EXPERIMENT
         else if (arg == "--r4-probe" && i + 1 < argc) resource_starter = argv[++i];
@@ -3310,6 +3547,12 @@ int main(int argc, char **argv) {
 #endif
         else if (arg == "--fullscreen") fullscreen = true;
     }
+#if defined(DD_GAME_SMOKE) && defined(DD_PORTABLE_UI)
+    if (ui_startup_proof && profile_directory.empty()) {
+        SDL_Log("DD_UI_STARTUP|FAIL|explicit isolated --profile-dir required");
+        return 1;
+    }
+#endif
 #ifdef __ANDROID__
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
     SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
@@ -3372,6 +3615,10 @@ int main(int argc, char **argv) {
 #endif
 #ifdef DD_GAME_SMOKE
 #ifdef DD_PORTABLE_UI
+        if (!result && ui_startup_proof) {
+            result = game.portable_startup_proof() ? 0 : 1;
+            game.stop();
+        }
         if (!result && !ui_proof_directory.empty()) {
             result = game.portable_ui_proof(ui_proof_directory) ? 0 : 1;
             game.stop();

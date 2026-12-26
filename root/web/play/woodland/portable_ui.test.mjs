@@ -1,10 +1,82 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
-import {createPortableBridge, loadPortableUI, overworldSnapshot} from "./portable_ui.mjs";
+import {
+  createPortableBridge, loadPortableUI, overworldSnapshot, startupSnapshot, startupProjection,
+  createStartupOperations,
+} from "./portable_ui.mjs";
 import {createAtlasPalette, createPortableSurface, getPortableUiHost, paintPortableFrame} from "./portable_ui_surface.mjs";
 
 const surface = {width: 800, height: 450, scale: 2, insets: [1, 2, 3, 4]};
+
+test("startup projects the real roster and single browser profile capability", () => {
+  const roster = [{drifter_id:"branoc", short_name:"Branoc", archetype_name:"Warden",
+    combat_role:"Defender", selection_summary:"A steadfast defender.", sprite_url:"unused"}];
+  const projection = startupProjection({status:"invalid", error:"Unreadable"}, roster);
+  assert.deepEqual(projection, {
+    status:"invalid", error:"Unreadable",
+    roster:[{id:"branoc", name:"Branoc", archetype:"Warden", role:"Defender", summary:"A steadfast defender."}],
+    profiles:[], selected_profile:"", capabilities:{profiles:false, options:true},
+  });
+  assert.deepEqual(startupSnapshot(projection, surface), {screen:"startup", ...surface, startup:projection});
+});
+
+test("startup actions use the authoritative save and game operations", async () => {
+  const calls = [], view = {screen:"main"};
+  const runtime = {
+    startupStatus:async () => { calls.push("inspect"); return {status:"valid"}; },
+    requestNewGame:async () => { calls.push("request"); return {status:"confirmation"}; },
+    confirmNewGame:async value => { calls.push(["confirm", value]); return {status:value ? "selection" : "valid"}; },
+    continueGame:async () => { calls.push("continue"); return {status:"loaded", view}; },
+    startGame:async id => { calls.push(["start", id]); return view; },
+  };
+  const ops = createStartupOperations(runtime);
+  const run = action => ops.execute({kind:"startup", action});
+  assert.deepEqual((await run("start_flow")).result, {status:"valid"});
+  assert.deepEqual((await run("new_game")).result, {status:"confirmation"});
+  assert.deepEqual((await run("cancel_new")).result, {status:"valid"});
+  assert.deepEqual((await run("confirm_new")).result, {status:"selection"});
+  assert.equal((await run("continue")).view, view);
+  assert.deepEqual((await ops.execute({kind:"startup", action:"start", drifter_id:"joruun"})).result,
+    {status:"started"});
+  assert.deepEqual((await run("retry")).result, {status:"valid"});
+  assert.deepEqual((await run("options")).result, {status:"options"});
+  assert.deepEqual(calls, ["inspect", "request", ["confirm", false], ["confirm", true],
+    "continue", ["start", "joruun"], "inspect"]);
+  assert.equal((await run("profile")).accepted, false);
+  assert.equal((await run("start")).accepted, false);
+});
+
+test("startup rejects overlapping and disposed operations and reports runtime failures", async () => {
+  let resolve;
+  const ops = createStartupOperations({
+    startupStatus:() => new Promise(done => { resolve = done; }),
+    startGame:async () => { throw Error("Save changed"); },
+  });
+  const command = {kind:"startup", action:"start_flow"};
+  const pending = ops.execute(command);
+  assert.equal((await ops.execute(command)).accepted, false);
+  resolve({status:"invalid", error:"Unreadable"});
+  assert.deepEqual((await pending).result, {status:"invalid", error:"Unreadable"});
+  assert.deepEqual((await ops.execute({kind:"startup", action:"start", drifter_id:"branoc"})).result,
+    {status:"blocked", error:"Save changed"});
+  const closing = ops.execute(command);
+  ops.dispose();
+  resolve({status:"missing"});
+  assert.equal((await closing).accepted, false);
+  assert.equal((await ops.execute(command)).accepted, false);
+});
+
+test("contains startup images within shared rectangles without distortion", () => {
+  const calls = [], image = {naturalWidth:10, naturalHeight:20}, ctx = new Proxy({}, {
+    get:(obj, key) => obj[key] ?? ((...args) => calls.push([key, ...args])),
+    set:(obj, key, value) => { obj[key] = value; return true; },
+  });
+  const frame = {draw:[{type:"image", asset:"drifter:branoc", rect:[1, 2, 30, 40]}]};
+  paintPortableFrame(ctx, frame, 100, 100, 100, 100, null, new Map([["drifter:branoc", image]]));
+  assert.ok(calls.some(call => call[0] === "drawImage" && call[1] === image && call.slice(2).join() === "6,2,20,40"));
+  assert.throws(() => paintPortableFrame(ctx, frame, 100, 100, 100, 100, null), /image is unavailable/);
+});
 
 test("passes the authoritative view and viewport to the shared evaluator", () => {
   const view = {

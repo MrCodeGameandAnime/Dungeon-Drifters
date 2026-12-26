@@ -358,6 +358,59 @@ def test_confirmed_replacement_and_cancel_have_safe_profile_boundaries():
     )
 
 
+def test_cancelling_confirmed_replacement_revokes_start_and_write_authority():
+    storage = MemoryBrowserStorage()
+    original = bridge.BrowserRuntime(storage=storage)
+    original.start_game("branoc")
+    original.submit({"kind": "overworld_action", "action": "options"})
+    original.submit({"kind": "overworld_action", "action": "save"})
+    saved = storage.values[bridge._BROWSER_PROFILE_KEY]
+
+    runtime = bridge.BrowserRuntime(storage=storage)
+    assert runtime.request_new_game()["status"] == "confirmation"
+    assert runtime.confirm_new_game(True)["status"] == "selection"
+    assert runtime.confirm_new_game(False)["status"] == "valid"
+    with pytest.raises(bridge.ProfileStoreError):
+        runtime.start_game("joruun")
+    assert runtime._session is None
+
+    # A caller bypassing startup must not retain permission to overwrite either.
+    game, failed_return = _settle_tutorial_using_browser_store(runtime)
+    assert failed_return["screen"] == OverworldScreen.EXTRACTION.value
+    assert game.party_state.tutorial_complete is False
+    assert storage.values[bridge._BROWSER_PROFILE_KEY] == saved
+
+
+@pytest.mark.parametrize("changed, expected", [(None, "missing"), ("invalid", "invalid")])
+def test_startup_rechecks_deleted_or_changed_profile(changed, expected):
+    storage = MemoryBrowserStorage()
+    original = bridge.BrowserRuntime(storage=storage)
+    original.start_game("branoc")
+    original.submit({"kind": "overworld_action", "action": "options"})
+    original.submit({"kind": "overworld_action", "action": "save"})
+    saved = storage.values[bridge._BROWSER_PROFILE_KEY]
+
+    runtime = bridge.BrowserRuntime(storage=storage)
+    assert runtime.startup_status()["status"] == "valid"
+    assert runtime.request_new_game()["status"] == "confirmation"
+    if changed is None:
+        storage.values.pop(bridge._BROWSER_PROFILE_KEY)
+    else:
+        storage.setItem(bridge._BROWSER_PROFILE_KEY, changed)
+    assert runtime.continue_game()["status"] == expected
+    assert runtime.confirm_new_game(True)["status"] == (
+        "missing" if expected == "missing" else "blocked"
+    )
+    assert runtime._session is None
+    assert storage.getItem(bridge._BROWSER_PROFILE_KEY) == changed
+
+    # A save appearing after the missing-profile check needs a fresh confirmation.
+    storage.setItem(bridge._BROWSER_PROFILE_KEY, saved)
+    with pytest.raises(bridge.ProfileStoreError):
+        runtime.start_game("joruun")
+    assert storage.values[bridge._BROWSER_PROFILE_KEY] == saved
+
+
 def test_invalid_browser_profile_cannot_be_replaced_through_new_game():
     storage = MemoryBrowserStorage()
     storage.setItem(bridge._BROWSER_PROFILE_KEY, "not a profile envelope")

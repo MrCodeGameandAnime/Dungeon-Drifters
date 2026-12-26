@@ -44,11 +44,12 @@ struct Command {
 };
 
 struct Snapshot {
-    bool active = false;
+    bool active = false, startup = false;
     double width = 0, height = 0, scale = 1;
     std::array<double, 4> insets{};
     std::string key, command_key, text, notice;
     std::vector<Command> commands;
+    Json startup_data;
 };
 
 bool read_json(const char* input, Json& result) {
@@ -153,7 +154,8 @@ bool normalize_overworld(const Json& input, Json& normalized) {
 bool parse_snapshot(const Json& value, Snapshot& result) {
     std::string screen;
     if (!string_field(value, "screen", screen, 64) || screen.empty()) return false;
-    result.active = screen == "overworld";
+    result.startup = screen == "startup";
+    result.active = screen == "overworld" || result.startup;
     if (!result.active) return true;
     if (!number_field(value, "width", result.width) ||
         !number_field(value, "height", result.height) ||
@@ -169,6 +171,46 @@ bool parse_snapshot(const Json& value, Snapshot& result) {
             return false;
     if (result.insets[0] + result.insets[2] >= result.width ||
         result.insets[1] + result.insets[3] >= result.height) return false;
+    if (result.startup) {
+        const auto data = value.find("startup");
+        std::string status, profile, error;
+        if (data == value.end() || !data->is_object() ||
+            !string_field(*data, "status", status, 16) ||
+            (status != "missing" && status != "valid" && status != "invalid" && status != "loading") ||
+            !string_field(*data, "error", error, 32768, true) ||
+            !string_field(*data, "selected_profile", profile, 128, true)) return false;
+        const auto roster = data->find("roster"), profiles = data->find("profiles"),
+                   capabilities = data->find("capabilities");
+        if (roster == data->end() || !roster->is_array() || roster->size() > 16 ||
+            profiles == data->end() || !profiles->is_array() || profiles->size() > 8 ||
+            capabilities == data->end() || !capabilities->is_object()) return false;
+        for (const char* field : {"profiles", "options"})
+            if (!capabilities->contains(field) || !capabilities->at(field).is_boolean()) return false;
+        std::unordered_set<std::string> ids;
+        for (const auto& member : *roster) {
+            std::string id, name, archetype, role, summary;
+            if (!member.is_object() || !string_field(member, "id", id, 128) || id.empty() ||
+                !ids.insert(id).second || !string_field(member, "name", name, 256) || name.empty() ||
+                !string_field(member, "archetype", archetype, 256, true) ||
+                !string_field(member, "role", role, 256, true) ||
+                !string_field(member, "summary", summary, 2048, true)) return false;
+        }
+        ids.clear();
+        for (const auto& item : *profiles) {
+            std::string id, label;
+            if (!item.is_object() || !string_field(item, "id", id, 128) || id.empty() ||
+                !ids.insert(id).second || !string_field(item, "label", label, 256) || label.empty())
+                return false;
+        }
+        result.startup_data = *data;
+        result.startup_data["selected_profile"] = profile;
+        result.startup_data["error"] = error;
+        for (auto& member : result.startup_data["roster"])
+            for (const char* field : {"archetype", "role", "summary"})
+                if (!member.contains(field) || member.at(field).is_null()) member[field] = "";
+        result.key = result.command_key = data->dump();
+        return true;
+    }
     if (!string_field(value, "text", result.text, 32768, true) ||
         !string_field(value, "notice", result.notice, 32768, true)) return false;
     const auto key = value.find("context_key");
@@ -215,6 +257,11 @@ Json rect_json(Rect rect) {
 struct DrawList {
     Json items = Json::array();
     size_t missing = 0;
+
+    void image(Rect rect, const std::string& asset) {
+        if (rect.w > 0 && rect.h > 0)
+            items.push_back({{"type", "image"}, {"rect", rect_json(rect)}, {"asset", asset}});
+    }
 
     void fill(Rect rect, const std::string& color, double radius = 0) {
         if (rect.w <= 0 || rect.h <= 0) return;
@@ -279,6 +326,7 @@ struct DD_UI {
         Target target;
         int command_index = -1;
         TextBlock text;
+        bool card = false;
     };
     struct CopyBlock {
         TextBlock text;
@@ -297,10 +345,164 @@ struct DD_UI {
     double scroll = 0, scroll_max = 0, drag_y = 0, drag_scroll = 0;
     double font_size = 12;
     Rect rail, panel, copy;
+    enum class StartupPage { Title, Saved, Selection, Confirm, Unavailable };
+    StartupPage startup_page = StartupPage::Title;
+    std::string startup_drifter, startup_error;
+    unsigned long long startup_change = 0;
+    DrawList startup_draw;
     std::vector<Control> controls;
     std::vector<Target> targets;
     std::vector<CopyBlock> copy_blocks;
     std::string frame;
+
+    void arrange_startup() {
+        view.commands.clear();
+        startup_draw = {};
+        const auto& data = view.startup_data;
+        const auto& roster = data.at("roster");
+        const auto& profiles = data.at("profiles");
+        const auto& capabilities = data.at("capabilities");
+        const auto status = data.at("status").get<std::string>();
+        const auto selected_profile = data.value("selected_profile", std::string());
+        const double left = view.insets[0] + 12, top = view.insets[1] + 12;
+        const double right = view.width - view.insets[2] - 12;
+        const double bottom = view.height - view.insets[3] - 12;
+        const double width = std::max(0.0, right - left), height = std::max(0.0, bottom - top);
+        const bool compact = width < 760 || height < 500;
+        const double gap = compact ? 6 : 10, row = compact ? 34 : 44;
+        auto text = [&](const std::string& value, Rect r, double size, Face face,
+                        int weight, const char* color) {
+            if (r.w <= 0 || r.h <= 0) return;
+            auto block = layout_text(value, size, face, weight, q(size * 1.25), r.w);
+            startup_draw.text(block, r.x, r.y, color, r.y, r.y + r.h);
+        };
+        auto control = [&](std::string id, std::string label, Json payload, Rect rect,
+                           bool enabled = true, std::string reason = {}, bool card = false) {
+            Command cmd;
+            cmd.id = std::move(id); cmd.label = std::move(label); cmd.payload = std::move(payload);
+            cmd.enabled = enabled; cmd.reason = std::move(reason);
+            Control c;
+            c.command_index = static_cast<int>(view.commands.size());
+            c.target = {cmd.id, rect, enabled};
+            c.card = card;
+            if (!card) c.text = layout_text(cmd.label, compact ? 14 : 17, Face::Serif, 700,
+                compact ? 18 : 22, std::max(0.0, rect.w - 14),
+                dd::ui::font::Alignment::Center);
+            view.commands.push_back(std::move(cmd));
+            controls.push_back(std::move(c));
+        };
+        auto action = [&](const char* name, const char* label, Rect rect, bool enabled = true,
+                          const char* reason = "") {
+            control(std::string("startup:") + name, label,
+                {{"kind", "startup"}, {"action", name}}, rect, enabled, reason);
+        };
+        if (startup_page == StartupPage::Selection && !roster.empty()) {
+            bool selected = false;
+            for (const auto& m : roster)
+                if (m.at("id") == startup_drifter) selected = true;
+            if (!selected) startup_drifter = roster.front().at("id").get<std::string>();
+            text("Choose your Drifter", {left + 8, top, width - 16, 35},
+                 compact ? 20 : 28, Face::Serif, 700, kAccent);
+            const double header = compact ? 38 : 52;
+            const int columns = width >= 620 ? 4 : 2;
+            const int rows = static_cast<int>((roster.size() + columns - 1) / columns);
+            const double card_w = std::max(0.0, (width - gap * (columns + 1)) / columns);
+            const double card_h = std::max(0.0, (height - header - row - gap * (rows + 2)) / rows);
+            for (size_t i = 0; i < roster.size(); ++i) {
+                const auto& m = roster[i];
+                const std::string id = m.at("id").get<std::string>();
+                const double x = left + gap + (i % columns) * (card_w + gap);
+                const double y = top + header + gap + (i / columns) * (card_h + gap);
+                const Rect card = {x, y, card_w, card_h};
+                startup_draw.fill(card, "#211E17DB");
+                const double image_h = std::max(0.0, card_h * 0.58);
+                startup_draw.image({x + 6, y + 5, card_w - 12, image_h}, "drifter:" + id);
+                const double ty = y + image_h + 8;
+                text(m.at("name").get<std::string>(), {x + 8, ty, card_w - 16, 24},
+                     compact ? 15 : 19, Face::Serif, 700, kAccent);
+                const auto description = m.value("archetype", std::string()) +
+                    (m.value("role", std::string()).empty() ? "" : " | " + m.value("role", std::string()));
+                text(description, {x + 8, ty + 24, card_w - 16, 34}, 13, Face::Sans, 700, kInk);
+                if (card_h > 190)
+                    text(m.value("summary", std::string()), {x + 8, ty + 56, card_w - 16, card_h - image_h - 65},
+                         13, Face::Sans, 400, kInk);
+                control("drifter:" + id, m.at("name").get<std::string>(), nullptr, card, true,
+                        m.value("summary", std::string()), true);
+            }
+            action("cancel_new", "Back", {left + gap, bottom - row, std::min(160.0, width * 0.3), row});
+            control("startup:start", "Begin Approach", {{"kind", "startup"}, {"action", "start"},
+                {"drifter_id", startup_drifter}},
+                {right - gap - std::min(210.0, width * 0.4), bottom - row,
+                 std::min(210.0, width * 0.4), row});
+        } else {
+            const double panel_w = std::min(width, compact ? 440.0 : 540.0);
+            const double x = (left + right - panel_w) / 2;
+            if (startup_page == StartupPage::Title) {
+                const double logo_h = std::min(height * 0.25, compact ? 90.0 : 145.0);
+                startup_draw.image({x + panel_w * 0.12, top + 2, panel_w * 0.76, logo_h}, "logo");
+                const int count = 1 + (capabilities.at("options").get<bool>() ? 1 : 0);
+                const bool show_profiles = capabilities.at("profiles").get<bool>() && !profiles.empty();
+                const double panel_h = 30 + count * (row + gap) + (show_profiles ? row + 2 * gap + 20 : 0) + 14;
+                const double y = std::min(bottom - panel_h, top + logo_h + gap);
+                startup_draw.panel({x, y, panel_w, panel_h}, kBorder);
+                double cy = y + 14;
+                const double bx = x + 14, bw = panel_w - 28;
+                action("start_flow", "Start", {bx, cy, bw, row}, status != "loading",
+                       "The runtime is starting."); cy += row + gap;
+                if (capabilities.at("options").get<bool>()) {
+                    action("options", "Options", {bx, cy, bw, row}); cy += row + gap;
+                }
+                if (show_profiles) {
+                    text("Local profiles", {bx, cy, bw, 20}, 13, Face::Sans, 700, kAccent);
+                    cy += 22;
+                    const double pw = (bw - gap * (profiles.size() - 1)) / profiles.size();
+                    for (size_t i = 0; i < profiles.size(); ++i) {
+                        const auto& p = profiles[i];
+                        const auto id = p.at("id").get<std::string>();
+                        control("profile:" + id, p.at("label").get<std::string>() +
+                            (id == selected_profile ? " *" : ""),
+                            {{"kind", "startup"}, {"action", "profile"}, {"profile_id", id}},
+                            {bx + i * (pw + gap), cy, pw, row}, id != selected_profile);
+                    }
+                }
+            } else if (startup_page == StartupPage::Saved) {
+                const double panel_h = std::min(height, 118.0 + 3 * (row + gap));
+                const double y = (top + bottom - panel_h) / 2;
+                startup_draw.panel({x, y, panel_w, panel_h}, kBorder);
+                text("Continue your journey?", {x + 16, y + 14, panel_w - 32, 32},
+                     compact ? 19 : 24, Face::Serif, 700, kAccent);
+                text("Your saved progress is ready to continue, or you can begin a new game.",
+                     {x + 16, y + 48, panel_w - 32, 38}, 15, Face::Sans, 400, kInk);
+                const double cy = y + panel_h - 3 * row - 2 * gap - 12;
+                action("continue", "Continue", {x + 16, cy, panel_w - 32, row});
+                action("new_game", "New Game", {x + 16, cy + row + gap, panel_w - 32, row});
+                action("back", "Back", {x + 16, cy + 2 * (row + gap), panel_w - 32, row});
+            } else {
+                const bool confirm = startup_page == StartupPage::Confirm;
+                const double panel_h = std::min(height, 160.0 + 2 * (row + gap));
+                const double y = (top + bottom - panel_h) / 2;
+                startup_draw.panel({x, y, panel_w, panel_h}, kBorder);
+                text(confirm ? "Start a new journey?" : "Saved game needs attention",
+                    {x + 16, y + 14, panel_w - 32, 32}, compact ? 19 : 24, Face::Serif, 700, kAccent);
+                text(confirm ? "Starting a new game will replace your saved progress after its first successful save. The current save stays intact until then." :
+                    (!startup_error.empty() ? startup_error :
+                     !data.at("error").get<std::string>().empty() ? data.at("error").get<std::string>() :
+                     "The existing save could not be read. It has not been changed."),
+                    {x + 16, y + 52, panel_w - 32, std::max(0.0, panel_h - 2 * row - 3 * gap - 58)},
+                    15, Face::Sans, 400, kInk);
+                const double cy = y + panel_h - 2 * row - gap - 12;
+                action(confirm ? "confirm_new" : "retry", confirm ? "Replace Saved Game" : "Try Again",
+                       {x + 16, cy, panel_w - 32, row});
+                action(confirm ? "cancel_new" : "back", confirm ? "Cancel" : "Back",
+                       {x + 16, cy + row + gap, panel_w - 32, row});
+            }
+        }
+        for (const auto& c : controls) targets.push_back(c.target);
+        if (!focus.empty()) {
+            const auto* t = find_target(targets, focus);
+            if (!t || !t->enabled) focus.clear();
+        }
+    }
 
     void arrange() {
         controls.clear();
@@ -309,6 +511,7 @@ struct DD_UI {
         rail = panel = copy = {};
         scroll_max = 0;
         if (!view.active) return;
+        if (view.startup) { arrange_startup(); return; }
 
         const double overlay = std::clamp(view.width * 0.01, 4.0, 14.0);
         const double side = q(std::max({overlay, view.insets[0], view.insets[2]}));
@@ -442,6 +645,7 @@ struct DD_UI {
     }
 
     void paint() {
+        if (view.startup) { paint_startup(); return; }
         DrawList draw;
         Json nodes = Json::array();
         Json bindings = Json::array();
@@ -544,10 +748,51 @@ struct DD_UI {
         frame = out.dump();
     }
 
+    void paint_startup() {
+        DrawList draw = startup_draw;
+        Json nodes = Json::array(), bindings = Json::array();
+        for (const auto& c : controls) {
+            const auto& target = c.target;
+            const auto& command = view.commands[c.command_index];
+            const bool selected = c.card && target.id == "drifter:" + startup_drifter;
+            const bool hot = target.enabled && (hover == target.id || pressed == target.id ||
+                                                (focus_visible && focus == target.id));
+            Json node = {{"id", target.id}, {"rect", rect_json(target.rect)},
+                         {"enabled", target.enabled}, {"role", "button"}, {"label", command.label}};
+            if (!command.reason.empty()) node["description"] = command.reason;
+            if (c.card) {
+                node["selected"] = selected;
+                draw.stroke(target.rect, selected || hot ? kAccent : kBorder, 2, selected || hot ? 2 : 1);
+            } else {
+                draw.fill(target.rect, !target.enabled ? kDisabledButton : hot ? kButtonHot : kButton, 3.84);
+                draw.stroke(target.rect, !target.enabled ? kDisabledBorder : hot ? kAccent : kBorder, 3.84);
+                draw.text(c.text, target.rect.x + 7,
+                          target.rect.cy() - c.text.extent.height / 2,
+                          target.enabled ? kInk : kDisabledInk, target.rect.y, target.rect.y + target.rect.h);
+            }
+            if (focus_visible && focus == target.id && target.enabled)
+                draw.stroke(target.rect.inset(3), kAccent, 2, 2);
+            nodes.push_back(std::move(node));
+            bindings.push_back({{"id", command.id}, {"label", command.label}, {"enabled", command.enabled},
+                                {"reason", command.reason}, {"kind", "action"}, {"command", command.payload}});
+        }
+        Json out = {{"abi", 1}, {"active", true}, {"focus", focus},
+                    {"backdrop", startup_page == StartupPage::Selection ? "selection" : "title"},
+                    {"draw", std::move(draw.items)}, {"nodes", std::move(nodes)},
+                    {"bindings", std::move(bindings)}, {"missing_glyphs", draw.missing}};
+        if (!emitted.empty()) {
+            out["command"] = emitted;
+            out["command_token"] = command_token;
+            out["command_valid"] = command_valid;
+        }
+        frame = out.dump();
+    }
+
     void validate_command(const Snapshot& next) {
         if (emitted.empty() || !command_valid) return;
         command_valid = next.active && next.command_key == emitted_context;
         if (!command_valid) return;
+        if (next.startup) return;
         for (const auto& command : next.commands) {
             if (command.id != emitted) continue;
             command_valid = command.enabled && command.options == emitted_options &&
@@ -562,16 +807,62 @@ struct DD_UI {
         if (emitted.empty() || !string_field(input, "token", token, 32) ||
             !string_field(input, "outcome", outcome, 16) || token != command_token ||
             (outcome != "accepted" && outcome != "rejected" && outcome != "cancelled")) return;
+        if (view.startup && outcome == "accepted" && emitted_payload.is_object() &&
+            emitted_payload.value("kind", std::string()) == "startup") {
+            const auto action = emitted_payload.value("action", std::string());
+            std::string status, error;
+            const auto result = input.find("result");
+            if (result != input.end() && result->is_object() &&
+                string_field(*result, "status", status, 32) &&
+                string_field(*result, "error", error, 32768, true)) {
+                if ((action == "start_flow" || action == "retry" || action == "continue" ||
+                     action == "confirm_new" || action == "start") && status == "valid") {
+                    startup_page = StartupPage::Saved;
+                } else if ((action == "start_flow" || action == "retry" || action == "continue" ||
+                            action == "confirm_new" || action == "start") && status == "missing") {
+                    startup_page = StartupPage::Selection;
+                    startup_drifter.clear();
+                } else if ((action == "new_game" || action == "confirm_new") && status == "selection") {
+                    startup_page = StartupPage::Selection;
+                    startup_drifter.clear();
+                } else if (action == "new_game" && status == "confirmation") {
+                    startup_page = StartupPage::Confirm;
+                } else if (action == "cancel_new" && status == "valid") {
+                    startup_page = StartupPage::Saved;
+                } else if (action == "cancel_new" && (status == "missing" || status == "selection")) {
+                    startup_page = StartupPage::Title;
+                } else if (action != "profile" && action != "options" &&
+                           (status == "invalid" || status == "blocked" || status == "unavailable")) {
+                    startup_page = StartupPage::Unavailable;
+                }
+                startup_error = error;
+            }
+            ++startup_change;
+        }
         emitted.clear();
         command_token.clear();
         emitted_context.clear();
         emitted_payload = nullptr;
         command_valid = false;
+        if (view.startup) { focus.clear(); arrange(); }
     }
 
     int activate(const std::string& id) {
         const auto* target = find_target(targets, id);
         if (!target || !target->enabled || !emitted.empty()) return 0;
+        if (view.startup && id.rfind("drifter:", 0) == 0) {
+            startup_drifter = id.substr(8);
+            ++startup_change;
+            arrange();
+            return 0;
+        }
+        if (view.startup && id == "startup:back") {
+            startup_page = StartupPage::Title;
+            startup_error.clear();
+            ++startup_change;
+            arrange();
+            return 0;
+        }
         if (id == kContextId) {
             expanded = !expanded;
             scroll = 0;
@@ -651,6 +942,12 @@ struct DD_UI {
         } else if (type == "back") {
             pressed.clear();
             dragging = false;
+            if (view.startup) {
+                if (startup_page == StartupPage::Selection || startup_page == StartupPage::Confirm)
+                    return activate("startup:cancel_new");
+                if (startup_page == StartupPage::Unavailable || startup_page == StartupPage::Saved)
+                    return activate("startup:back");
+            }
         } else {
             Direction direction;
             if (type == "next") direction = Direction::Next;
@@ -689,6 +986,9 @@ struct DD_UI {
         command_valid = false;
         dragging = focus_visible = false;
         expanded = kDisclosureInitiallyExpanded;
+        startup_page = StartupPage::Title;
+        startup_drifter.clear();
+        startup_error.clear();
         scroll = 0;
         arrange();
         paint();
@@ -744,6 +1044,11 @@ extern "C" int dd_ui_update(DD_UI* ui, const char* snapshot_utf8_json) {
         ui->scroll = 0;
     }
     if (changed) {
+        if (next.startup && !ui->view.startup) {
+            ui->startup_page = DD_UI::StartupPage::Title;
+            ui->startup_drifter.clear();
+            ui->startup_error.clear();
+        }
         ui->snapshot_identity = identity;
         ui->view = std::move(next);
         ui->arrange();
@@ -760,6 +1065,7 @@ extern "C" int dd_ui_event(DD_UI* ui, const char* event_utf8_json) {
     const auto old_emitted = ui->emitted;
     const bool old_visible = ui->focus_visible, old_expanded = ui->expanded;
     const double old_scroll = ui->scroll;
+    const auto old_startup_change = ui->startup_change;
     Json input;
     int result = 0;
     if (read_json(event_utf8_json, input)) {
@@ -768,7 +1074,8 @@ extern "C" int dd_ui_event(DD_UI* ui, const char* event_utf8_json) {
     }
     if (old_focus != ui->focus || old_hover != ui->hover || old_pressed != ui->pressed ||
         old_emitted != ui->emitted || old_visible != ui->focus_visible ||
-        old_expanded != ui->expanded || old_scroll != ui->scroll)
+        old_expanded != ui->expanded || old_scroll != ui->scroll ||
+        old_startup_change != ui->startup_change)
         ui->paint();
     return result;
 }

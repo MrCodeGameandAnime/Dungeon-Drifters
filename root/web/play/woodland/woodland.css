@@ -597,6 +597,33 @@ button.graphical-options-button::before {
   background: #681e17;
 }
 
+/* The startup scene supplies the backdrop; the shared surface owns its controls. */
+#app[data-portable-startup] {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: var(--app-height, 100dvh);
+  padding: 0;
+  background: transparent;
+}
+#app[data-portable-startup] > .app-header { display: none; }
+#app[data-portable-startup] > #selection-screen:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  pointer-events: none;
+}
+#app[data-portable-startup] .selection-content > :not(#selection-portal) { display: none; }
+.portable-startup-host { position: absolute; inset: 0; z-index: 3; }
+.portable-startup-classic {
+  position: absolute;
+  z-index: 4;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+}
+#app[data-portable-backdrop="selection"] .portable-startup-classic { display: none; }
+
 .parchment-map {
   position: absolute;
   z-index: 1;

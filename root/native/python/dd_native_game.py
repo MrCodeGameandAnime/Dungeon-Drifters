@@ -72,6 +72,7 @@ class GameHost:
                 "roster": roster(),
                 "can_continue": inspection.status is SaveLoadStatus.VALID,
                 "profile_status": inspection.status.value,
+                "profile_error": inspection.error or "",
             }
         view = project(self.session.current_view())
         if isinstance(view, dict) and "screen" in view:
@@ -88,7 +89,20 @@ class GameHost:
         batch = None
         accepted = True
         reason = None
-        if op == "start":
+        if op == "startup_start":
+            if self.session is not None:
+                raise ValueError("session already open")
+            inspection = self.port.inspect()
+            confirmed = request.get("confirmed") is True
+            if inspection.status is SaveLoadStatus.INVALID:
+                accepted, reason = False, inspection.error or "The local profile is invalid."
+            elif inspection.status is SaveLoadStatus.VALID and not confirmed:
+                accepted, reason = False, "Confirm replacement of the existing save."
+            elif inspection.status is SaveLoadStatus.MISSING and confirmed:
+                accepted, reason = False, "The profile changed. Check it before starting."
+            else:
+                self.attach(create_new_game(request["drifter_id"]))
+        elif op == "start":
             if self.session is not None:
                 raise ValueError("session already open")
             self.attach(create_new_game(request["drifter_id"]))

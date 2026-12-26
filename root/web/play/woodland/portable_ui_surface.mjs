@@ -1,4 +1,6 @@
-import {loadPortableUI, overworldSnapshot} from "./portable_ui.mjs";
+import {
+  loadPortableUI, overworldSnapshot, startupSnapshot, startupProjection, createStartupOperations,
+} from "./portable_ui.mjs";
 
 function rectOf(rect) {
   if (!Array.isArray(rect) || rect.length !== 4 || !rect.every(Number.isFinite) || rect[2] < 0 || rect[3] < 0) {
@@ -71,13 +73,25 @@ export function createAtlasPalette(atlases, makeCanvas = () => document.createEl
 }
 
 // Interpret only core-provided primitives; no layout or screen policy lives here.
-export function paintPortableFrame(ctx, frame, width, height, pixelWidth, pixelHeight, palette) {
+export function paintPortableFrame(ctx, frame, width, height, pixelWidth, pixelHeight, palette, images = null) {
   const sx = pixelWidth / width, sy = pixelHeight / height;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, pixelWidth, pixelHeight);
   ctx.setTransform(sx, 0, 0, sy, 0, 0);
   ctx.globalCompositeOperation = "source-over";
   for (const op of frame.draw) {
+    if (op.type === "image") {
+      const image = images?.get(op.asset);
+      if (!image) throw Error(`Portable UI image is unavailable: ${op.asset}`);
+      const [x, y, w, h] = rectOf(op.rect);
+      const iw = image.naturalWidth || image.width, ih = image.naturalHeight || image.height;
+      if (![iw, ih].every(n => Number.isFinite(n) && n > 0)) throw Error(`Invalid portable UI image: ${op.asset}`);
+      if (w && h) {
+        const scale = Math.min(w / iw, h / ih), dw = iw * scale, dh = ih * scale;
+        ctx.drawImage(image, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+      }
+      continue;
+    }
     if (!/^#[0-9a-f]{8}$/i.test(op.color)) throw Error("Invalid portable UI color");
     if (op.type === "text") {
       if (![op.x, op.y, op.size].every(Number.isFinite) || op.size <= 0 ||
@@ -126,7 +140,90 @@ export async function createPortableHud(callbacks) {
   return createPortableSurface(await loadPortableUI(), callbacks);
 }
 
-export function createPortableSurface(core, {onCommand, onOptions, onError}) {
+async function loadStartupImages(drifters, logoUrl) {
+  const entries = [["logo", logoUrl], ...drifters.map(d => [`drifter:${d.drifter_id}`, d.sprite_url])];
+  const images = new Map();
+  await Promise.all(entries.map(async ([key, url]) => {
+    if (!url) throw Error(`Missing portable UI image: ${key}`);
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    images.set(key, image);
+  }));
+  return images;
+}
+
+export async function createPortableStartup({
+  runtime, drifters, logoUrl, onEnter, onOptions, onBackdrop, onError, beforeAction,
+}) {
+  const [images, status] = await Promise.all([
+    loadStartupImages(drifters, logoUrl), runtime.startupStatus(),
+  ]);
+  const core = await loadPortableUI();
+  const operations = createStartupOperations(runtime);
+  let projection = startupProjection(status, drifters), host = null, backdrop = null, closed = false;
+  let restartRequested = false;
+  const surface = createPortableSurface(core, {
+    snapshotFor: startupSnapshot, images, onError,
+    async onCommand(command) {
+      beforeAction?.(command);
+      return await operations.execute(command);
+    },
+    onFrame(frame) {
+      if (frame.backdrop !== backdrop) {
+        backdrop = frame.backdrop;
+        onBackdrop(backdrop);
+      }
+    },
+    onAcknowledged(response, outcome) {
+      if (closed || outcome !== "accepted" || !response?.result) return;
+      const result = response.result;
+      if (result.status === "loaded" || result.status === "started") {
+        if (response.view) onEnter(response.view);
+        return;
+      }
+      if (result.status === "options") { onOptions(); return; }
+      if (["missing", "valid", "invalid"].includes(result.status)) {
+        projection = startupProjection(result, drifters);
+      } else if (result.status === "blocked") {
+        projection = {...projection, error: result.error || ""};
+      }
+      if (host) surface.mount(host, projection);
+      if (restartRequested && result.status !== "options") {
+        restartRequested = false;
+        if (result.status === "valid") queueMicrotask(() => {
+          if (!closed) surface.activateCommand("startup", "new_game");
+        });
+      }
+    },
+  });
+  return {
+    mount(nextHost) {
+      if (closed) throw Error("Portable startup is closed");
+      host = nextHost;
+      surface.mount(host, projection);
+    },
+    newGame() {
+      restartRequested = true;
+      const activated = surface.activateCommand("startup", "start_flow");
+      if (!activated) restartRequested = false;
+      return activated;
+    },
+    dispose() {
+      if (closed) return;
+      closed = true;
+      host = null;
+      operations.dispose();
+      surface.dispose();
+      images.clear();
+    },
+  };
+}
+
+export function createPortableSurface(core, {
+  onCommand, onOptions, onError, snapshotFor = overworldSnapshot, images = null,
+  onFrame = null, onAcknowledged = null,
+}) {
   let surface;
   const palette = createAtlasPalette(core.atlases);
   try {
@@ -206,7 +303,8 @@ export function createPortableSurface(core, {onCommand, onOptions, onError}) {
       const ph = Math.max(1, Math.round(height * scale));
       if (canvas.width !== pw) canvas.width = pw;
       if (canvas.height !== ph) canvas.height = ph;
-      paintPortableFrame(ctx, frame, width, height, pw, ph, palette);
+      paintPortableFrame(ctx, frame, width, height, pw, ph, palette, images);
+      onFrame?.(frame);
 
       const hadFocus = surface.contains(document.activeElement);
       const next = new Map();
@@ -222,6 +320,8 @@ export function createPortableSurface(core, {onCommand, onOptions, onError}) {
         button.dataset.portableUiId = item.id;
         button.setAttribute("aria-label", item.label ?? "");
         button.setAttribute("aria-disabled", String(!item.enabled));
+        if (typeof item.selected === "boolean") button.setAttribute("aria-pressed", String(item.selected));
+        else button.removeAttribute("aria-pressed");
         if (item.role === "disclosure") button.setAttribute("aria-expanded", String(Boolean(item.expanded)));
         else button.removeAttribute("aria-expanded");
         const description = item.description || (!item.enabled && commands.get(item.id)?.reason);
@@ -250,6 +350,7 @@ export function createPortableSurface(core, {onCommand, onOptions, onError}) {
         const next = core.frame();
         const changed = next !== frame;
         frame = next;
+        commands = new Map(next.bindings.map(command => [command.id, command]));
         const id = emitted === 1 ? frame.command : null;
         if (changed) render(forceFocus);
         else if (forceFocus) focusProxy(frame.focus);
@@ -268,12 +369,13 @@ export function createPortableSurface(core, {onCommand, onOptions, onError}) {
           ? () => onOptions() : () => onCommand(command.command, stateToken);
         Promise.resolve().then(async () => {
           let outcome = "cancelled";
+          let result;
           try {
             sync();
             const current = core.frame();
             if (!disposed && !failed && host && !suspended && epoch === mountEpoch &&
                 current.command_token === token && current.command_valid === true) {
-              const result = await action();
+              result = await action();
               outcome = result === false || result?.accepted === false ? "rejected" : "accepted";
             }
           } catch (error) {
@@ -281,9 +383,13 @@ export function createPortableSurface(core, {onCommand, onOptions, onError}) {
             console.warn("Portable UI command rejected", error);
           } finally {
             if (!disposed) {
-              core.event({type: "ack", token, outcome});
-              frame = core.frame();
+              const ack = {type: "ack", token, outcome};
+              if (result?.result) ack.result = result.result;
+              core.event(ack);
               pending = false;
+              if (host && epoch === mountEpoch && outcome !== "cancelled") {
+                onAcknowledged?.(result, outcome, command.command);
+              }
               sync(true);
               restoreSurfaceFocus();
             }
@@ -309,7 +415,7 @@ export function createPortableSurface(core, {onCommand, onOptions, onError}) {
         width: bounds.width, height: bounds.height, scale: window.devicePixelRatio || 1,
         insets: [inset("Left"), inset("Top"), inset("Right"), inset("Bottom")],
       };
-      const snapshot = overworldSnapshot(view, nextEnv);
+      const snapshot = snapshotFor(view, nextEnv);
       const signature = JSON.stringify(snapshot);
       if (!force && signature === lastSnapshot) return;
       const snapshotChanged = signature !== lastSnapshot;
@@ -438,6 +544,13 @@ export function createPortableSurface(core, {onCommand, onOptions, onError}) {
     }
     return {
       get mounted() { return Boolean(host); },
+      activateCommand(kind, action) {
+        const binding = [...commands.values()].find(item => item.enabled &&
+          item.command?.kind === kind && item.command?.action === action);
+        if (!binding || !host || pending || suspended || failed) return false;
+        input({type: "activate", id: binding.id});
+        return true;
+      },
       mount(nextHost, nextView) {
         if (disposed) throw Error("Portable UI is closed");
         if (failed) throw failure;
