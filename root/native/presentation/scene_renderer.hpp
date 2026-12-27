@@ -97,6 +97,14 @@ private:
     SDL_Texture *texture(const std::string &clip);
     bool picture(const std::string &clip, Point anchor, uint64_t ms, bool loop,
                  float scale = 1, float opacity = 1, const Json *size = nullptr);
+#ifdef DD_PORTABLE_UI
+    bool draw_projected(const std::string &scene, const Json &combat, const std::string &preview,
+                        uint64_t time_ms, const Json *event, uint64_t event_ms, const std::string &target);
+    bool draw_scene(const std::string &scene, const Json &combat, const std::string &preview,
+                    uint64_t time_ms, const Json *event, uint64_t event_ms, const std::string &target);
+    Point projection_offset_{0, 0};
+    SDL_Texture *portal_still_ = nullptr;
+#endif
     void trim();
     bool upload_texture(const std::string &clip, SDL_Surface *surface);
     void erase_texture(const std::string &clip);

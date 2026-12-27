@@ -380,6 +380,7 @@ struct DD_UI {
     enum class StartupPage { Title, Saved, Selection, Confirm, Unavailable };
     StartupPage startup_page = StartupPage::Title;
     std::string startup_drifter, startup_error;
+    int startup_card_page = 0;
     unsigned long long startup_change = 0;
     int support_page = 0, support_slot = -1;
     bool settings_open = false;
@@ -557,9 +558,10 @@ struct DD_UI {
         const bool compact = width < 760 || height < 500;
         const double gap = compact ? 6 : 10, row = compact ? 34 : 44;
         auto text = [&](const std::string& value, Rect r, double size, Face face,
-                        int weight, const char* color) {
+                        int weight, const char* color, bool centered = false) {
             if (r.w <= 0 || r.h <= 0) return;
-            auto block = layout_text(value, size, face, weight, q(size * 1.25), r.w);
+            auto block = layout_text(value, size, face, weight, q(size * 1.25), r.w,
+                centered ? dd::ui::font::Alignment::Center : dd::ui::font::Alignment::Left);
             startup_draw.text(block, r.x, r.y, color, r.y, r.y + r.h);
         };
         auto control = [&](std::string id, std::string label, Json payload, Rect rect,
@@ -587,68 +589,152 @@ struct DD_UI {
             for (const auto& m : roster)
                 if (m.at("id") == startup_drifter) selected = true;
             if (!selected) startup_drifter = roster.front().at("id").get<std::string>();
-            text("Choose your Drifter", {left + 8, top, width - 16, 35},
-                 compact ? 20 : 28, Face::Serif, 700, kAccent);
+            const bool spacious = width >= 1000 && height >= 480;
+            const double margin = spacious ? std::min(36.0, width * 0.03) : 0;
+            text("Choose your Drifter", {left + 8 + margin, top + (spacious ? 8 : 0), width - 16 - margin, 50},
+                 compact ? 20 : spacious ? 38 : 28, Face::Serif, 700, kAccent);
             const double header = compact ? 38 : 52;
-            const int columns = width >= 620 ? 4 : 2;
-            const int rows = static_cast<int>((roster.size() + columns - 1) / columns);
-            const double card_w = std::max(0.0, (width - gap * (columns + 1)) / columns);
-            const double card_h = std::max(0.0, (height - header - row - gap * (rows + 2)) / rows);
-            for (size_t i = 0; i < roster.size(); ++i) {
+            const int columns = width >= 1000 && height >= 480 ? 4 : width >= 440 ? 2 : 1;
+            const int max_rows = height >= header + row + 2 * 108 + 4 * gap ? 2 : 1;
+            const int rows = std::min(max_rows, (static_cast<int>(roster.size()) + columns - 1) / columns);
+            const int page_size = columns * rows;
+            const int pages = (static_cast<int>(roster.size()) + page_size - 1) / page_size;
+            startup_card_page = std::clamp(startup_card_page, 0, pages - 1);
+            const double card_w = std::max(0.0, (width - 2 * margin - gap * (columns + 1)) / columns);
+            const double available_h = std::max(0.0, (height - header - row - gap * (rows + 2)) / rows);
+            const double card_h = spacious ? std::min(available_h, height * 0.55) : available_h;
+            const double card_top = top + header + gap +
+                (spacious ? (available_h - card_h) / 2 + 20 : 0);
+            double card_font = 18, name_h = 0, role_h = 0, summary_h = 0;
+            if (spacious) {
+                const double text_w = std::max(1.0, card_w - 16);
+                auto measure = [&](const std::string& value, double size, Face face, int weight) -> double {
+                    return layout_text(value, size, face, weight, q(size * 1.2), text_w).extent.height;
+                };
+                for (;;) {
+                    name_h = role_h = summary_h = 0;
+                    for (const auto& member : roster) {
+                        const auto role = member.value("role", std::string());
+                        const auto description = member.value("archetype", std::string()) +
+                            (role.empty() ? "" : " | " + role);
+                        name_h = std::max(name_h, measure(member.at("name").get<std::string>(),
+                            card_font + 6, Face::Serif, 700));
+                        role_h = std::max(role_h, measure(description, card_font, Face::Sans, 700));
+                        summary_h = std::max(summary_h, measure(member.value("summary", std::string()),
+                            card_font, Face::Sans, 400));
+                    }
+                    if (card_font <= 10 || name_h + role_h + summary_h + 4 <= (card_h - 16) * 0.68) break;
+                    --card_font;
+                }
+            }
+            for (int slot = 0; slot < page_size; ++slot) {
+                const size_t i = startup_card_page * page_size + slot;
+                if (i >= roster.size()) break;
                 const auto& m = roster[i];
                 const std::string id = m.at("id").get<std::string>();
-                const double x = left + gap + (i % columns) * (card_w + gap);
-                const double y = top + header + gap + (i / columns) * (card_h + gap);
+                const double x = left + margin + gap + (slot % columns) * (card_w + gap);
+                const double y = card_top + (slot / columns) * (card_h + gap);
                 const Rect card = {x, y, card_w, card_h};
-                startup_draw.fill(card, "#211E17DB");
-                const double image_h = std::max(0.0, card_h * 0.58);
-                startup_draw.image({x + 6, y + 5, card_w - 12, image_h}, "drifter:" + id);
-                const double ty = y + image_h + 8;
-                text(m.at("name").get<std::string>(), {x + 8, ty, card_w - 16, 24},
-                     compact ? 15 : 19, Face::Serif, 700, kAccent);
+                startup_draw.fill(card, spacious ? "#211E1770" : "#211E17DB");
                 const auto description = m.value("archetype", std::string()) +
                     (m.value("role", std::string()).empty() ? "" : " | " + m.value("role", std::string()));
-                text(description, {x + 8, ty + 24, card_w - 16, 34}, 13, Face::Sans, 700, kInk);
-                if (card_h > 190)
-                    text(m.value("summary", std::string()), {x + 8, ty + 56, card_w - 16, card_h - image_h - 65},
-                         13, Face::Sans, 400, kInk);
+                const auto name = m.at("name").get<std::string>();
+                const auto summary = m.value("summary", std::string());
+                const bool horizontal = card_h < 240 || card_w < 220;
+                double tx = x + 8, ty = y + 8, tw = card_w - 16, th = card_h - 16;
+                if (horizontal) {
+                    const double art_w = std::min(card_w * 0.25, card_h * 0.65);
+                    startup_draw.image({x + 5, y + 5, art_w, card_h - 10}, "drifter:" + id);
+                    tx += art_w + 4; tw -= art_w + 4;
+                }
+                double font = compact ? 13 : spacious ? card_font : 15;
+                auto measured = [&](const std::string& s, double size, Face face, int weight) {
+                    return layout_text(s, size, face, weight, q(size * 1.2), std::max(1.0, tw)).extent.height;
+                };
+                auto heights = [&]() {
+                    return measured(name, font + (spacious ? 6 : 3), Face::Serif, 700) +
+                        measured(description, font, Face::Sans, 700) +
+                        measured(summary, font, Face::Sans, 400) + 4;
+                };
+                const double text_budget = horizontal ? th : th * 0.68;
+                while (!spacious && font > 10 && heights() > text_budget) --font;
+                if (!horizontal) {
+                    const double text_h = spacious ? name_h + role_h + summary_h + 4 : heights();
+                    const double art_h = std::max(0.0, th - text_h - 4);
+                    startup_draw.image({x + 6, y + 5, card_w - 12, art_h}, "drifter:" + id);
+                    ty += art_h + 4; th -= art_h + 4;
+                }
+                const double nh = spacious ? name_h : measured(name, font + 3, Face::Serif, 700);
+                const double dh = spacious ? role_h : measured(description, font, Face::Sans, 700);
+                text(name, {tx, ty, tw, nh}, font + (spacious ? 6 : 3), Face::Serif, 700, kAccent, spacious);
+                text(description, {tx, ty + nh, tw, dh}, font, Face::Sans, 700, kInk, spacious);
+                text(summary, {tx, ty + nh + dh + 2, tw, std::max(0.0, th - nh - dh - 2)},
+                     font, Face::Sans, 400, kInk, spacious);
                 control("drifter:" + id, m.at("name").get<std::string>(), nullptr, card, true,
-                        m.value("summary", std::string()), true);
+                        summary, true);
             }
-            action("cancel_new", "Back", {left + gap, bottom - row, std::min(160.0, width * 0.3), row});
-            control("startup:start", "Begin Approach", {{"kind", "startup"}, {"action", "start"},
-                {"drifter_id", startup_drifter}},
-                {right - gap - std::min(210.0, width * 0.4), bottom - row,
-                 std::min(210.0, width * 0.4), row});
+            if (pages > 1) {
+                const double bw = (width - 5 * gap) / 4;
+                action("cancel_new", "Back", {left + gap, bottom - row, bw, row});
+                control("startup:cards_previous", "Previous", nullptr,
+                    {left + 2 * gap + bw, bottom - row, bw, row}, startup_card_page > 0);
+                control("startup:cards_next", "Next", nullptr,
+                    {left + 3 * gap + 2 * bw, bottom - row, bw, row}, startup_card_page + 1 < pages);
+                control("startup:start", "Begin", {{"kind", "startup"}, {"action", "start"},
+                    {"drifter_id", startup_drifter}}, {left + 4 * gap + 3 * bw, bottom - row, bw, row});
+            } else {
+                action("cancel_new", "Back", {left + gap, bottom - row, std::min(160.0, width * 0.3), row});
+                control("startup:start", "Begin Approach", {{"kind", "startup"}, {"action", "start"},
+                    {"drifter_id", startup_drifter}},
+                    {right - gap - std::min(210.0, width * 0.4), bottom - row,
+                     std::min(210.0, width * 0.4), row});
+            }
         } else {
             const double panel_w = std::min(width, compact ? 440.0 : 540.0);
             const double x = (left + right - panel_w) / 2;
             if (startup_page == StartupPage::Title) {
-                const double logo_h = std::min(height * 0.25, compact ? 90.0 : 145.0);
-                startup_draw.image({x + panel_w * 0.12, top + 2, panel_w * 0.76, logo_h}, "logo");
                 const int count = 1 + (capabilities.at("options").get<bool>() ? 1 : 0);
                 const bool show_profiles = capabilities.at("profiles").get<bool>() && !profiles.empty();
-                const double panel_h = 30 + count * (row + gap) + (show_profiles ? row + 2 * gap + 20 : 0) + 14;
-                const double y = std::min(bottom - panel_h, top + logo_h + gap);
+                double title_row = row, title_gap = gap, padding = 14, label_h = 20;
+                double panel_h = 30 + count * (row + gap) + (show_profiles ? row + 2 * gap + 20 : 0) + 14;
+                const bool short_view = height < panel_h + 72;
+                if (short_view) {
+                    padding = 8; title_gap = 4; label_h = 16;
+                    const double fixed = 2 * padding + (count - 1) * title_gap +
+                        (show_profiles ? 2 * title_gap + label_h : 0);
+                    const int rows = count + (show_profiles ? 1 : 0);
+                    const double logo_reserve = std::min(88.0, height * 0.30);
+                    title_row = std::clamp((height - logo_reserve - 6 - fixed) / rows, 16.0, row);
+                    panel_h = fixed + rows * title_row;
+                }
+                const double logo_gap = short_view ? 6 : std::min(24.0, height * 0.035);
+                const double logo_h = std::max(0.0, std::min({height * 0.54, 480.0, height - panel_h - logo_gap}));
+                const double offset = short_view ?
+                    std::max(0.0, (height - panel_h + logo_h + logo_gap) / 2) :
+                    std::min(height - panel_h, std::max(logo_h + logo_gap + height * 0.06, height * 0.67));
+                const double y = top + std::max(0.0, offset);
+                const double logo_w = std::min(width * 0.76, 1040.0);
+                startup_draw.image({(left + right - logo_w) / 2, y - logo_h - logo_gap,
+                    logo_w, logo_h}, "logo");
                 startup_draw.panel({x, y, panel_w, panel_h}, kBorder);
-                double cy = y + 14;
-                const double bx = x + 14, bw = panel_w - 28;
-                action("start_flow", "Start", {bx, cy, bw, row}, status != "loading",
-                       "The runtime is starting."); cy += row + gap;
+                double cy = y + padding;
+                const double bx = x + padding, bw = panel_w - 2 * padding;
+                action("start_flow", "Start", {bx, cy, bw, title_row}, status != "loading",
+                       "The runtime is starting."); cy += title_row + title_gap;
                 if (capabilities.at("options").get<bool>()) {
-                    action("options", "Options", {bx, cy, bw, row}); cy += row + gap;
+                    action("options", "Options", {bx, cy, bw, title_row}); cy += title_row + title_gap;
                 }
                 if (show_profiles) {
-                    text("Local profiles", {bx, cy, bw, 20}, 13, Face::Sans, 700, kAccent);
-                    cy += 22;
-                    const double pw = (bw - gap * (profiles.size() - 1)) / profiles.size();
+                    text("Local profiles", {bx, cy, bw, label_h}, 13, Face::Sans, 700, kAccent);
+                    cy += label_h + (short_view ? title_gap : 2);
+                    const double pw = (bw - title_gap * (profiles.size() - 1)) / profiles.size();
                     for (size_t i = 0; i < profiles.size(); ++i) {
                         const auto& p = profiles[i];
                         const auto id = p.at("id").get<std::string>();
                         control("profile:" + id, p.at("label").get<std::string>() +
                             (id == selected_profile ? " *" : ""),
                             {{"kind", "startup"}, {"action", "profile"}, {"profile_id", id}},
-                            {bx + i * (pw + gap), cy, pw, row}, id != selected_profile);
+                            {bx + i * (pw + title_gap), cy, pw, title_row}, id != selected_profile);
                     }
                 }
             } else if (startup_page == StartupPage::Saved) {
@@ -1035,9 +1121,11 @@ struct DD_UI {
                             action == "confirm_new" || action == "start") && status == "missing") {
                     startup_page = StartupPage::Selection;
                     startup_drifter.clear();
+                    startup_card_page = 0;
                 } else if ((action == "new_game" || action == "confirm_new") && status == "selection") {
                     startup_page = StartupPage::Selection;
                     startup_drifter.clear();
+                    startup_card_page = 0;
                 } else if (action == "new_game" && status == "confirmation") {
                     startup_page = StartupPage::Confirm;
                 } else if (action == "cancel_new" && status == "valid") {
@@ -1066,6 +1154,13 @@ struct DD_UI {
     int activate(const std::string& id) {
         const auto* target = find_target(targets, id);
         if (!target || !target->enabled || !emitted.empty()) return 0;
+        if (view.startup && (id == "startup:cards_previous" || id == "startup:cards_next")) {
+            startup_card_page += id == "startup:cards_next" ? 1 : -1;
+            focus.clear();
+            ++startup_change;
+            arrange();
+            return 0;
+        }
         if (view.startup && id.rfind("drifter:", 0) == 0) {
             startup_drifter = id.substr(8);
             ++startup_change;

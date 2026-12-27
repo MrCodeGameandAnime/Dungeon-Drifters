@@ -6,6 +6,7 @@
 #include "native_ui.hpp"
 #ifdef DD_PORTABLE_UI
 #include "portable_ui_sdl.hpp"
+#include "dd_present.h"
 #endif
 #include "scene_renderer.hpp"
 #include "text_renderer.hpp"
@@ -306,8 +307,24 @@ public:
             preview = str(shown_["roster"][std::min<size_t>(roster_index_, shown_["roster"].size()-1)], "id");
         else preview = str(view, "lead_drifter_id");
         std::string scene = title ? "woodland-road" : scenes_.scene_for(view, combat);
+#ifdef DD_PORTABLE_UI
+        bool selection_backdrop = false;
+#endif
 #ifdef DD_AUTHORED_PRESENTATION
         preview = scene_preview(scene, combat, preview);
+#endif
+#ifdef DD_PORTABLE_UI
+        if (portable_startup()) {
+            sync_portable_ui();
+            const auto backdrop = portable_ui_.mounted() ? str(portable_ui_.frame(), "backdrop") : "";
+            if (!backdrop.empty()) {
+                scene = backdrop == "selection" ? "hub-portal" : "";
+                selection_backdrop = backdrop == "selection";
+                preview.clear();
+            }
+        }
+        if (selection_backdrop && !selection_backdrop_) selection_started_ = now;
+        selection_backdrop_ = selection_backdrop;
 #endif
 #ifdef DD_RESOURCE_EXPERIMENT
         // There is no authored actor before the title roster has loaded.
@@ -407,7 +424,11 @@ public:
 #ifdef DD_RESOURCE_EXPERIMENT
             !resource_error_ &&
 #endif
-            scenes_.draw(scene, combat, preview, now - epoch_, event,
+            scenes_.draw(scene, combat, preview,
+#ifdef DD_PORTABLE_UI
+            selection_backdrop ? now - selection_started_ :
+#endif
+            now - epoch_, event,
             playing() ? now - playback_start_ : 0, target);
 #ifdef DD_AUTHORED_PRESENTATION
         if (proof_playback_ && !art) {
@@ -432,11 +453,6 @@ public:
         if (heading.empty()) heading = "Dungeon Drifters";
         bool show_heading = !title;
 #ifdef DD_PORTABLE_UI
-        if (portable_startup()) {
-            sync_portable_ui();
-            if (portable_ui_.mounted() && str(portable_ui_.frame(), "backdrop") == "selection")
-                artwork_.draw("selection", {0, 0, 1920, 1080}, true);
-        }
         show_heading = show_heading && !portable_route();
 #endif
         if (show_heading) {
@@ -896,7 +912,7 @@ public:
             activate("startup:start") && shown_.contains("view") &&
             str(shown_.at("view"), "lead_drifter_id") == starter;
     }
-    bool portable_startup_proof() {
+    bool portable_startup_proof(const std::string &captures) {
         if (!portable_startup() || str(shown_, "profile_status") != "missing") {
             SDL_Log("DD_UI_STARTUP|FAIL|requires an empty isolated profile");
             return false;
@@ -927,8 +943,29 @@ public:
         auto backdrop = [&](const char *name) {
             return portable_ui_.mounted() && str(portable_ui_.frame(), "backdrop") == name;
         };
-        if (!activate("startup:start_flow") || !backdrop("selection") ||
-            !smoke_draw() || !portable_ui_.mounted() || !portable_ui_.paint() ||
+        const std::array<std::pair<int, int>, 3> sizes = {{{1280, 720}, {1280, 800}, {2048, 922}}};
+        int original_w = 0, original_h = 0;
+        auto resize_capture = [&](const auto &size, const std::string &name, uint64_t time = 0) {
+            if (!SDL_SetWindowSize(window_, size.first, size.second) || !SDL_SyncWindow(window_)) return false;
+            SDL_PumpEvents();
+            const auto path = captures + "/" + name + "-" + std::to_string(size.first) + "x" +
+                std::to_string(size.second) + ".png";
+            return smoke_draw(time) && capture_ui(path, true);
+        };
+        if (!captures.empty()) {
+            if (!SDL_GetWindowSize(window_, &original_w, &original_h)) return false;
+            for (const auto &size : sizes) if (!resize_capture(size, "native-title")) return false;
+        }
+        if (!activate("startup:start_flow") || !backdrop("selection")) return false;
+        if (!captures.empty()) {
+            for (const auto &size : sizes) {
+                const auto now = SDL_GetTicks();
+                if (!resize_capture(size, "native-selection-a", now) ||
+                    !resize_capture(size, "native-selection-b", now + 240)) return false;
+            }
+            if (!SDL_SetWindowSize(window_, original_w, original_h) || !SDL_SyncWindow(window_)) return false;
+        }
+        if (!smoke_draw() || !portable_ui_.mounted() || !portable_ui_.paint() ||
             !activate("drifter:azhvielle") || !activate("startup:start") ||
             !shown_.contains("view") || str(shown_["view"], "lead_drifter_id") != "azhvielle")
             return false;
@@ -1378,11 +1415,24 @@ public:
         return count == 4;
     }
 
-    bool capture_ui(const std::string &path) {
+    bool capture_ui(const std::string &path, bool full_output = false) {
         if (path.empty()) return true;
+        int logical_w = 0, logical_h = 0;
+        float scale_x = 1, scale_y = 1;
+        SDL_RendererLogicalPresentation mode = SDL_LOGICAL_PRESENTATION_DISABLED;
+        if (full_output) {
+            SDL_GetRenderLogicalPresentation(renderer_, &logical_w, &logical_h, &mode);
+            SDL_GetRenderScale(renderer_, &scale_x, &scale_y);
+            if (!SDL_SetRenderLogicalPresentation(renderer_, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED) ||
+                !SDL_SetRenderScale(renderer_, 1, 1)) return false;
+        }
         SDL_Surface *surface = SDL_RenderReadPixels(renderer_, nullptr);
         const bool saved = surface && SDL_SavePNG(surface, path.c_str());
         if (surface) SDL_DestroySurface(surface);
+        if (full_output) {
+            SDL_SetRenderScale(renderer_, scale_x, scale_y);
+            SDL_SetRenderLogicalPresentation(renderer_, logical_w, logical_h, mode);
+        }
         return saved;
     }
 
@@ -3618,7 +3668,19 @@ private:
             && !feedback_open_
 #endif
         ) {
-            const auto id = scenes_.target_at(x, y);
+            float scene_x = x, scene_y = y;
+#ifdef DD_PORTABLE_UI
+            float wx = 0, wy = 0;
+            int ww = 0, wh = 0, pw = 0, ph = 0;
+            DD_Viewport viewport{};
+            if (SDL_RenderCoordinatesToWindow(renderer_, x, y, &wx, &wy) &&
+                SDL_GetWindowSize(window_, &ww, &wh) && SDL_GetWindowSizeInPixels(window_, &pw, &ph) &&
+                ww > 0 && wh > 0 && dd_scene_viewport(pw, ph, &viewport) == DD_OK) {
+                scene_x = float((wx * pw / ww - viewport.left) / viewport.scale);
+                scene_y = float((wy * ph / wh - viewport.top) / viewport.scale);
+            }
+#endif
+            const auto id = scenes_.target_at(scene_x, scene_y);
             if (!id.empty()) for (size_t i = 1; i < entries_.size(); ++i) {
                 const auto &cmd = entries_[i].command;
                 if (entries_[i].enabled && str(cmd, "local") == "battle_target" && str(cmd, "target") == id) {
@@ -3704,6 +3766,8 @@ private:
     TextRenderer text_;
     native_ui::Artwork artwork_;
 #ifdef DD_PORTABLE_UI
+    bool selection_backdrop_ = false;
+    uint64_t selection_started_ = 0;
     PortableUiSdl portable_ui_;
     Json ui_view_, ui_snapshot_, ui_platform_;
     std::string ui_expedition_clock_;
@@ -3899,7 +3963,7 @@ int main(int argc, char **argv) {
 #ifdef DD_GAME_SMOKE
 #ifdef DD_PORTABLE_UI
         if (!result && ui_startup_proof) {
-            result = game.portable_startup_proof() ? 0 : 1;
+            result = game.portable_startup_proof(smoke_captures) ? 0 : 1;
             game.stop();
         }
         if (!result && ui_overworld_proof) {

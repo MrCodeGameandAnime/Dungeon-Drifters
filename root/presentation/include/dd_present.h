@@ -21,6 +21,11 @@ typedef struct DD_Cue {
     uint32_t event, ms;
 } DD_Cue;
 
+/* Centered, aspect-preserving projection of the authored 1920x1080 scene. */
+typedef struct DD_Viewport {
+    double left, top, width, height, scale;
+} DD_Viewport;
+
 /* Earliest possible use on the shared scene/beat clock, rounded down. */
 typedef struct DD_ClipUse {
     uint32_t clip, first_ms;
@@ -32,6 +37,8 @@ enum { DD_OK = 0, DD_INVALID = -1, DD_CAPACITY = -2, DD_CANCELLED = -3, DD_MAX_C
 DD_Bundle *dd_load(const char *json, size_t length);
 DD_Plan *dd_prepare(const DD_Bundle *bundle, const char *json, size_t length);
 const char *dd_error(void);
+/* Matches the graphical scene's height fit with at most 5% side crop. */
+int32_t dd_scene_viewport(double width, double height, DD_Viewport *output);
 const char *dd_clip_name(const DD_Bundle *bundle, uint32_t clip);
 const char *dd_name(const DD_Plan *plan, uint32_t id);
 uint32_t dd_duration(const DD_Plan *plan);

@@ -56,18 +56,20 @@ class PresentationCompilerTests(unittest.TestCase):
     def test_complete_approach_includes_all_actors_and_standard(self):
         bundle, maps, _ = compile_bundle(
             self.catalog, self.authored, ROOT / "res",
-            scene_ids=tuple(key for key in self.catalog["scenes"] if key != "hub-portal"),
+            scene_ids=tuple(self.catalog["scenes"]),
             actor_ids=tuple(self.catalog["actors"]), action_ids=tuple(self.catalog["actions"]))
         self.assertEqual(set(bundle["actors"]), set(self.catalog["actors"]))
         self.assertEqual(set(bundle["actions"]), set(self.catalog["actions"]))
-        self.assertEqual(set(bundle["scenes"]), set(self.catalog["scenes"]) - {"hub-portal"})
+        self.assertEqual(set(bundle["scenes"]), set(self.catalog["scenes"]))
+        self.assertEqual([layer["clip"] for layer in bundle["scenes"]["hub-portal"]["before"]],
+                         ["portal-current", "portal-motes"])
+        self.assertIn("portal-chamber", maps["native"])
         self.assertEqual(bundle["scenes"]["lord-battlefield"]["standard"], "battle-standard")
         self.assertIn("battle-standard", maps["native"])
         self.assertEqual({layer["place"] for layer in bundle["actions"][
             "enemy_goblin_lord_move_black_banner_flame"]["layers"]}, {"standard"})
 
         catalog = copy.deepcopy(self.catalog)
-        catalog["scenes"].pop("hub-portal")
         catalog["clips"] = {key: catalog["clips"][key] for key in bundle["clips"]}
         catalog.update(formations=bundle["formations"], boss_formation=bundle["boss_formation"],
                        catalog_sha256=catalog_digest(), projection_sha256=projection_digest())

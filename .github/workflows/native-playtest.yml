@@ -123,7 +123,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           OUTPUT: ${{ runner.temp }}/native-playtest
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
           head=$(gh api "repos/$REPO/git/ref/heads/native-experiments" --jq .object.sha)
           if [[ "$head" != "$SHA" ]]; then
             echo "A newer branch head superseded this build; not publishing."
@@ -155,11 +155,66 @@ jobs:
             echo "The rolling tag is fixed; the source SHA above identifies this build."
           } > "$notes"
           tag=native-playtest-latest
+          backup="$RUNNER_TEMP/native-playtest-backup"
+          created=false
           if gh release view "$tag" --repo "$REPO" >/dev/null 2>&1; then
             [[ "$(gh release view "$tag" --repo "$REPO" --json isPrerelease,isDraft --jq '(.isPrerelease or .isDraft)')" == false ]]
+            mkdir "$backup"
+            for name in DungeonDrifters-Windows.zip DungeonDrifters-Android-debug.apk manifest.json; do
+              gh release download "$tag" --repo "$REPO" --pattern "$name" --dir "$backup"
+            done
+            gh release view "$tag" --repo "$REPO" --json body --jq .body > "$backup/notes.md"
+            for file in "$windows" "$android"; do
+              name=${file##*/}
+              expected=$(jq -er --arg path "$file" '.artifacts[] | select(.path == $path) | .sha256' "$backup/manifest.json")
+              [[ "$(sha256sum "$backup/$name" | cut -d' ' -f1)" == "$expected" ]]
+            done
           else
-            gh release create "$tag" --repo "$REPO" --target "$SHA" --latest=false \
+            created=true
+          fi
+          head=$(gh api "repos/$REPO/git/ref/heads/native-experiments" --jq .object.sha)
+          if [[ "$head" != "$SHA" ]]; then
+            echo "A newer branch head superseded this playtest before upload." >&2
+            exit 1
+          fi
+          if [[ "$created" == true ]]; then
+            gh release create "$tag" --repo "$REPO" --target "$SHA" --draft --latest=false \
               --title "Dungeon Drifters | Native Playtest" --notes-file "$notes"
           fi
+          rollback() {
+            trap - ERR
+            set +e
+            echo "Publication failed; restoring the previous playtest." >&2
+            if [[ "$created" == true ]]; then
+              gh release delete "$tag" --repo "$REPO" --yes
+            else
+              gh release upload "$tag" "$backup/DungeonDrifters-Windows.zip" \
+                "$backup/DungeonDrifters-Android-debug.apk" "$backup/manifest.json" --repo "$REPO" --clobber
+              if [[ $? -eq 0 ]]; then
+                gh release edit "$tag" --repo "$REPO" --notes-file "$backup/notes.md"
+              else
+                echo "Restore failed; use the native-playtest-backup workflow artifact." >&2
+              fi
+            fi
+            exit 1
+          }
+          trap rollback ERR
           gh release upload "$tag" "$windows" "$android" manifest.json --repo "$REPO" --clobber
-          gh release edit "$tag" --repo "$REPO" --notes-file "$notes"
+          assets=$(gh release view "$tag" --repo "$REPO" --json assets)
+          for file in "$windows" "$android" manifest.json; do
+            name=${file##*/}
+            digest=$(sha256sum "$file" | cut -d' ' -f1)
+            size=$(stat -c%s "$file")
+            jq -e --arg name "$name" --arg digest "sha256:$digest" --argjson size "$size" \
+              '.assets[] | select(.name == $name and .digest == $digest and .size == $size)' <<< "$assets" >/dev/null
+          done
+          gh release edit "$tag" --repo "$REPO" --draft=false --latest=false --notes-file "$notes"
+          trap - ERR
+      - name: Retain previous playtest if publication failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-playtest-backup
+          path: ${{ runner.temp }}/native-playtest-backup/
+          if-no-files-found: ignore
+          retention-days: 3

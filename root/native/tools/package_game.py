@@ -32,7 +32,6 @@ def png_size(path):
 def approach_catalog():
     catalog = json.loads((ROOT / "web/play/woodland/catalog.json").read_text("utf-8"))
     _resolve_environment_scenes(catalog, ROOT / "res/environments")
-    catalog["scenes"].pop("hub-portal")
     keys = set()
     for scene in catalog["scenes"].values():
         for layer in scene["before"] + scene["after"]:

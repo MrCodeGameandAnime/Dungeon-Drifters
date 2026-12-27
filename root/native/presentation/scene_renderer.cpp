@@ -16,9 +16,31 @@ extern "C" {
 #include "portable_scene.hpp"
 #include <limits>
 #endif
+#ifdef DD_PORTABLE_UI
+#include "dd_present.h"
+#endif
 
 namespace {
 using Point = std::pair<float, float>;
+#ifdef DD_PORTABLE_UI
+bool reduced_motion() {
+    const char *override_value = SDL_getenv("DD_REDUCED_MOTION");
+    if (override_value) return SDL_strcmp(override_value, "1") == 0;
+#ifdef _WIN32
+    // Load the optional accessibility setting without a Windows SDK dependency.
+    using GetSetting = int (__stdcall *)(unsigned int, unsigned int, void *, unsigned int);
+    SDL_SharedObject *library = SDL_LoadObject("user32.dll");
+    if (library) {
+        auto get_setting = reinterpret_cast<GetSetting>(SDL_LoadFunction(library, "SystemParametersInfoW"));
+        int enabled = 1;
+        const bool reduced = get_setting && get_setting(0x1042, 0, &enabled, 0) && !enabled;
+        SDL_UnloadObject(library);
+        return reduced;
+    }
+#endif
+    return false;
+}
+#endif
 const std::vector<std::vector<Point>> drifter_slots = {
     {{530,829}}, {{453,851},{630,735}}, {{405,885},{590,733},{246,746},{704,869}}};
 const std::vector<std::vector<Point>> enemy_slots = {
@@ -220,6 +242,10 @@ void SceneRenderer::reset() {
 #endif
     for (auto &entry : textures_) if (entry.second.ptr) SDL_DestroyTexture(entry.second.ptr);
     textures_.clear();
+#ifdef DD_PORTABLE_UI
+    if (portal_still_) SDL_DestroyTexture(portal_still_);
+    portal_still_ = nullptr;
+#endif
     bytes_ = 0;
     scene_.clear();
 #ifdef DD_PRESENTATION_PROOF
@@ -526,6 +552,10 @@ bool SceneRenderer::draw_proof(uint64_t time_ms, uint64_t beat_ms, const std::st
         const unsigned columns = spec.at("columns").get<unsigned>();
         SDL_FRect src = {float(p.frame % columns) * w, float(p.frame / columns) * h, w, h};
         SDL_FRect dst = {float(p.x), float(p.y), float(p.width), float(p.height)};
+#ifdef DD_PORTABLE_UI
+        dst.x += projection_offset_.x;
+        dst.y += projection_offset_.y;
+#endif
         const SDL_FRect logical=dst;
 #ifdef DD_RESOURCE_EXPERIMENT
         if (delivery_ && !resource_unsupported_) {
@@ -549,8 +579,8 @@ bool SceneRenderer::draw_proof(uint64_t time_ms, uint64_t beat_ms, const std::st
         ++draws_;
 #endif
         if (combat && !proof_->playing() && proof_->actor(id)) {
-            const float x = logical.x + spec.at("pivot").at(0).get<float>() * logical.w / w;
-            const float y = logical.y + spec.at("pivot").at(1).get<float>() * logical.h / h;
+            const float x = float(p.x) + spec.at("pivot").at(0).get<float>() * logical.w / w;
+            const float y = float(p.y) + spec.at("pivot").at(1).get<float>() * logical.h / h;
             markers_.push_back({id, {x - 55, y - 24, 110, 38}});
         }
     }
@@ -561,6 +591,10 @@ bool SceneRenderer::draw_proof(uint64_t time_ms, uint64_t beat_ms, const std::st
             const double a = i * (6.283185307179586 / 32);
             ring[i] = {r.x + r.w / 2 + float(std::cos(a)) * r.w / 2,
                        r.y + r.h / 2 + float(std::sin(a)) * r.h / 2};
+#ifdef DD_PORTABLE_UI
+            ring[i].x += projection_offset_.x;
+            ring[i].y += projection_offset_.y;
+#endif
         }
         SDL_SetRenderDrawColor(renderer_, 232, 193, 115, 255);
         SDL_RenderLines(renderer_, ring, 33);
@@ -695,6 +729,10 @@ bool SceneRenderer::picture(const std::string &clip, Point anchor, uint64_t ms, 
                      cell.first, cell.second};
     SDL_FRect dst = {anchor.x - pivot.first * sx, anchor.y - pivot.second * sy,
                      cell.first * sx, cell.second * sy};
+#ifdef DD_PORTABLE_UI
+    dst.x += projection_offset_.x;
+    dst.y += projection_offset_.y;
+#endif
     SDL_SetTextureAlphaMod(image, static_cast<Uint8>(255 * std::clamp(opacity, 0.0f, 1.0f)));
     return SDL_RenderTexture(renderer_, image, &src, &dst);
 }
@@ -723,6 +761,90 @@ void SceneRenderer::trim() {
 
 bool SceneRenderer::draw(const std::string &scene, const Json &combat, const std::string &preview,
                          uint64_t time_ms, const Json *event, uint64_t event_ms, const std::string &selected_target) {
+#ifdef DD_PORTABLE_UI
+    return draw_projected(scene, combat, preview, time_ms, event, event_ms, selected_target);
+}
+
+bool SceneRenderer::draw_projected(const std::string &scene, const Json &combat, const std::string &preview,
+                                   uint64_t time_ms, const Json *event, uint64_t event_ms, const std::string &target) {
+    int width = 0, height = 0, logical_w = 0, logical_h = 0;
+    float scale_x = 1, scale_y = 1;
+    SDL_RendererLogicalPresentation mode = SDL_LOGICAL_PRESENTATION_DISABLED;
+    DD_Viewport viewport{};
+    if (!SDL_GetRenderOutputSize(renderer_, &width, &height) ||
+        dd_scene_viewport(width, height, &viewport) != DD_OK) return false;
+    SDL_GetRenderLogicalPresentation(renderer_, &logical_w, &logical_h, &mode);
+    SDL_GetRenderScale(renderer_, &scale_x, &scale_y);
+    SDL_Color color{};
+    SDL_BlendMode blend;
+    SDL_GetRenderDrawColor(renderer_, &color.r, &color.g, &color.b, &color.a);
+    SDL_GetRenderDrawBlendMode(renderer_, &blend);
+    if (scene != scene_) { reset(); scene_ = scene; }
+    bool ok = SDL_SetRenderLogicalPresentation(renderer_, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED) &&
+              SDL_SetRenderScale(renderer_, 1, 1);
+    // Bleed uses the same plate as the web, while the authored world remains centered.
+    SDL_Texture *plate = nullptr;
+    if (ok && scene == "hub-portal") {
+        if (!portal_still_) {
+            SDL_Surface *surface = SDL_LoadPNG((root_ + "/ui/selection.png").c_str());
+            if (surface) {
+                portal_still_ = SDL_CreateTextureFromSurface(renderer_, surface);
+                SDL_DestroySurface(surface);
+            }
+        }
+        plate = portal_still_;
+    } else if (ok && catalog_.at("scenes").contains(scene)) {
+        for (const auto &layer : catalog_.at("scenes").at(scene).at("before")) {
+            const auto clip = layer.at("clip").get<std::string>();
+            const auto &cell = catalog_.at("clips").at(clip).at("cell");
+            if (cell == Json::array({1920, 1080})) { plate = texture(clip); break; }
+        }
+    }
+    if (ok && plate) {
+        float w = 0, h = 0;
+        ok = SDL_SetTextureAlphaMod(plate, 255) && SDL_GetTextureSize(plate, &w, &h) && w > 0 && h > 0;
+        if (ok) {
+            const float cover = std::max(float(width) / w, float(height) / h);
+            SDL_FRect dst = {(width - w * cover) / 2, (height - h * cover) / 2, w * cover, h * cover};
+            ok = SDL_RenderTexture(renderer_, plate, nullptr, &dst) &&
+                 SDL_SetRenderDrawBlendMode(renderer_, SDL_BLENDMODE_BLEND) &&
+                 SDL_SetRenderDrawColor(renderer_, 23, 27, 22, scene == "hub-portal" ? 120 : 133) &&
+                 SDL_RenderFillRect(renderer_, nullptr);
+        }
+    }
+    const bool still = scene == "hub-portal" && reduced_motion();
+    projection_offset_ = {float(viewport.left / viewport.scale), float(viewport.top / viewport.scale)};
+    if (ok && !still) {
+        ok = SDL_SetRenderScale(renderer_, float(viewport.scale), float(viewport.scale)) &&
+             draw_scene(scene, combat, preview, time_ms, event, event_ms, target);
+    } else if (still) markers_.clear();
+    if (ok && scene == "hub-portal") {
+        // Match the web selection overlay across both the bleed and the scene.
+        const float w = float(width), h = float(height), mid = h * 0.42f;
+        const SDL_FColor top{22 / 255.f, 21 / 255.f, 14 / 255.f, 201 / 255.f};
+        const SDL_FColor center{28 / 255.f, 26 / 255.f, 18 / 255.f, 48 / 255.f};
+        const SDL_FColor bottom{22 / 255.f, 19 / 255.f, 15 / 255.f, 163 / 255.f};
+        const SDL_Vertex vertices[] = {
+            {{0, 0}, top, {}}, {{w, 0}, top, {}},
+            {{0, mid}, center, {}}, {{w, mid}, center, {}},
+            {{0, h}, bottom, {}}, {{w, h}, bottom, {}}
+        };
+        const int indices[] = {0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4};
+        ok = SDL_SetRenderScale(renderer_, 1, 1) &&
+             SDL_SetRenderDrawBlendMode(renderer_, SDL_BLENDMODE_BLEND) &&
+             SDL_RenderGeometry(renderer_, nullptr, vertices, 6, indices, 12);
+    }
+    projection_offset_ = {0, 0};
+    SDL_SetRenderScale(renderer_, scale_x, scale_y);
+    SDL_SetRenderLogicalPresentation(renderer_, logical_w, logical_h, mode);
+    SDL_SetRenderDrawBlendMode(renderer_, blend);
+    SDL_SetRenderDrawColor(renderer_, color.r, color.g, color.b, color.a);
+    return ok;
+}
+
+bool SceneRenderer::draw_scene(const std::string &scene, const Json &combat, const std::string &preview,
+                               uint64_t time_ms, const Json *event, uint64_t event_ms, const std::string &selected_target) {
+#endif
     if (!catalog_.at("scenes").contains(scene)) return false;
     if (scene != scene_) { reset(); scene_ = scene; }
     ++frame_;

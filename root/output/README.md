@@ -5,6 +5,25 @@ contains the latest explicitly selected, hosted-tested Windows and Android packa
 This is a development playtest, not the production release. The exact source SHA,
 workflow run, package hashes and Android debug certificate are in `manifest.json`.
 
+To refresh the two local packages from the latest published release, run from
+the repository root:
+
+```powershell
+python root/tools/sync_native_playtest.py
+```
+
+The command requires the GitHub CLI (`gh auth login`). It verifies the
+successful exact-SHA workflow and both package hashes before replacing local
+files. Already matching packages are not downloaded again. The local receipt
+is `.native-playtest-manifest.json`; the tracked `manifest.json` remains the
+repository's publication snapshot. Local binaries and the receipt are ignored
+by Git.
+
+For a newly pushed `[playtest]` commit, use
+`python root/tools/finish_native_playtest.py <full-commit-sha>` to wait for
+hosted qualification and publication, then verify and sync both packages.
+This command does not commit, push, or publish anything.
+
 ## Windows
 
 Download `DungeonDrifters-Windows.zip`, extract the entire `DungeonDrifters`

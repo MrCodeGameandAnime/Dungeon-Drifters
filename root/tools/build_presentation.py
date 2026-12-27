@@ -267,7 +267,7 @@ def main():
     args = parser.parse_args()
     catalog, authored_clips = load_catalog()
     scope = {} if args.scope == "reference" else {
-        "scene_ids": tuple(key for key in catalog["scenes"] if key != "hub-portal"),
+        "scene_ids": tuple(catalog["scenes"]),
         "actor_ids": tuple(catalog["actors"]), "action_ids": tuple(catalog["actions"])}
     bundle, maps, sources = compile_bundle(catalog, authored_clips, ROOT / "res", **scope)
     if args.scope == "approach":

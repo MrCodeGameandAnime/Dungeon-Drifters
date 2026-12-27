@@ -20,6 +20,7 @@ SDK_REVISION = "8a4769663e53a3b44b1da03809cb079b45e032a4"
 JSON_SHA = UI_JSON_SHA
 EXPORTS = ("malloc", "free", "dd_load", "dd_prepare", "dd_error", "dd_clip_name",
            "dd_name", "dd_duration", "dd_required_clips", "dd_clip_uses", "dd_sample", "dd_advance", "dd_cancel",
+           "dd_scene_viewport",
            "dd_release_plan", "dd_release_bundle")
 UI_EXPORTS = ("malloc", "free", "dd_ui_create", "dd_ui_destroy", "dd_ui_update", "dd_ui_event",
               "dd_ui_frame", "dd_ui_build_identity", "dd_ui_build_abi")

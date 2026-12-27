@@ -5,6 +5,7 @@
 #include <cmath>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <map>
 #include <set>
@@ -189,6 +190,20 @@ void routes() {
 }
 int main(int argc, char **argv) {
     try {
+        for (const auto &size : {std::array<double, 2>{1920, 1080}, {1920, 1200}, {2048, 922}}) {
+            DD_Viewport v{};
+            check(dd_scene_viewport(size[0], size[1], &v) == DD_OK, "viewport rejected");
+            near(v.width / v.height, 16. / 9., "viewport aspect");
+            near(v.left * 2 + v.width, size[0], "viewport horizontal center");
+            near(v.top * 2 + v.height, size[1], "viewport vertical center");
+            check(v.width >= std::min(size[0], size[1] * 16. / 9.) - .01 &&
+                  v.width <= size[0] / .9 + .01 && v.height <= size[1] + .01, "viewport fit");
+        }
+        DD_Viewport invalid{};
+        check(dd_scene_viewport(0, 10, &invalid) == DD_INVALID &&
+              dd_scene_viewport(10, -1, &invalid) == DD_INVALID &&
+              dd_scene_viewport(std::numeric_limits<double>::infinity(), 10, &invalid) == DD_INVALID &&
+              dd_scene_viewport(10, 10, nullptr) == DD_INVALID, "invalid viewport accepted");
         if (argc==3 && std::string(argv[1])=="--standard-check") {
             auto bytes=read(argv[2]); auto data=Json::parse(bytes);
             std::unique_ptr<DD_Bundle,decltype(&dd_release_bundle)> bundle(dd_load(bytes.data(),bytes.size()),dd_release_bundle);

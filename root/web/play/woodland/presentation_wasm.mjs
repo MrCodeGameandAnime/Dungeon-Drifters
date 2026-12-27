@@ -166,7 +166,17 @@ export async function loadPresentation(base = new URL("../presentation-proof/", 
       },
     };
   }
-  return {bundle,assets,createPlan,
+  function projectViewport(width, height) {
+    const ptr = module._malloc(40);
+    if (!ptr) throw Error("Viewport allocation failed");
+    try {
+      if (module._dd_scene_viewport(width, height, ptr) !== 0) throw Error("Invalid viewport");
+      const values = new Float64Array(module.HEAPU8.buffer, ptr, 5);
+      const [left, top, widthPx, heightPx, scale] = values;
+      return {left, top, width:widthPx, height:heightPx, scale};
+    } finally { module._free(ptr); }
+  }
+  return {bundle,assets,createPlan,projectViewport,
     memoryBytes:()=>module.HEAPU8.byteLength,
     dispose() { closed=true; release(); },
   };
@@ -179,10 +189,11 @@ export function createPacketPainter(viewport, runtime, images = new Map()) {
   const layers=new Map();
   let disposed=false;
   const adjust=()=>{
-    const w=viewport.clientWidth,h=viewport.clientHeight, factor=Math.min(w/(1920*.9),h/1080);
-    const left=(w-1920*factor)/2, top=(h-1080*factor)/2;
+    const w=viewport.clientWidth,h=viewport.clientHeight;
+    if (!w || !h) return;
+    const {left,top,width,height,scale:factor}=runtime.projectViewport(w,h);
     world.style.transform=`translate(${left}px,${top}px) scale(${factor})`;
-    for (const [key,value] of Object.entries({left,top,width:1920*factor,height:1080*factor}))
+    for (const [key,value] of Object.entries({left,top,width,height}))
       viewport.style.setProperty(`--world-${key}`,value+"px");
   };
   const observer=new ResizeObserver(adjust); observer.observe(viewport); adjust();

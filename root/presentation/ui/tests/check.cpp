@@ -252,6 +252,62 @@ static void check_startup() {
     dd_ui_destroy(ui);
 }
 
+static void check_startup_responsive() {
+    for (const auto& dimensions : {std::pair<double, double>{1280, 720}, {800, 500},
+                                    {780, 350}, {390, 260}, {428, 214}}) {
+        DD_UI* ui = dd_ui_create();
+        CHECK(ui);
+        Json input = startup_snapshot();
+        input["width"] = dimensions.first;
+        input["height"] = dimensions.second;
+        input["insets"] = {12, 4, 12, 4};
+        update(ui, input);
+        const Json title = frame(ui);
+        const double start_y = node(title, "startup:start_flow").at("rect").at(1).get<double>();
+        bool logo = false;
+        for (const auto& op : title.at("draw")) {
+            if (op.at("type") != "image" || op.at("asset") != "logo") continue;
+            const auto& r = op.at("rect");
+            const double y = r.at(1).get<double>(), h = r.at(3).get<double>();
+            CHECK(y >= 4 && h > 0 && y + h <= start_y);
+            logo = true;
+        }
+        CHECK(logo);
+        for (const auto& item : title.at("nodes")) {
+            const auto& r = item.at("rect");
+            CHECK(r.at(1).get<double>() >= 4);
+            CHECK(r.at(1).get<double>() + r.at(3).get<double>() <= dimensions.second - 4);
+        }
+        CHECK(event(ui, {{"type", "activate"}, {"id", "startup:start_flow"}}) == 1);
+        startup_result(ui, "missing");
+        Json current = frame(ui);
+        int pages = 0;
+        size_t cards = 0;
+        while (true) {
+            for (const auto& item : current.at("nodes")) {
+                const auto& r = item.at("rect");
+                CHECK(r[0].get<double>() >= 12 && r[1].get<double>() >= 4);
+                CHECK(r[0].get<double>() + r[2].get<double>() <= dimensions.first - 12 + .01);
+                CHECK(r[1].get<double>() + r[3].get<double>() <= dimensions.second - 4 + .01);
+                if (item.at("id").get<std::string>().rfind("drifter:", 0) == 0) {
+                    ++cards;
+                    CHECK(event(ui, {{"type", "activate"}, {"id", item.at("id")}}) == 0);
+                    CHECK(node(frame(ui), item.at("id").get<std::string>()).at("selected") == true);
+                }
+            }
+            bool next = false;
+            for (const auto& item : current.at("nodes"))
+                if (item.at("id") == "startup:cards_next") next = item.at("enabled").get<bool>();
+            if (!next) break;
+            CHECK(++pages < 4);
+            CHECK(event(ui, {{"type", "activate"}, {"id", "startup:cards_next"}}) == 0);
+            current = frame(ui);
+        }
+        CHECK(cards == 4);
+        dd_ui_destroy(ui);
+    }
+}
+
 static void check_startup_changed_save() {
     for (const auto& action : {"continue", "confirm_new"}) {
         for (const auto& status : {"missing", "invalid"}) {
@@ -569,6 +625,7 @@ int main(int argc, char** argv) {
         return 0;
     }
     check_startup();
+    check_startup_responsive();
     check_startup_changed_save();
     check_support_screens();
     check_reference_copy();

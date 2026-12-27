@@ -317,7 +317,8 @@ void scene_layers(const DD_Plan &p, const std::vector<Layer> &layers, uint32_t t
                   std::array<DD_Picture,max_pictures> &out, size_t &n) {
     for (const auto &l:layers) {
         Pose pose; pose.id=p.clip_names[size_t(l.clip)]; pose.clip=l.clip; pose.anchor=l.anchor;
-        pose.size=l.size; pose.opacity=l.opacity; pose.time=double(time)+l.offset; pose.loop=true;
+        pose.size=l.size[0] ? l.size : p.bundle->clips[size_t(l.clip)].cell;
+        pose.opacity=l.opacity; pose.time=double(time)+l.offset; pose.loop=true;
         emit(p,pose,out,n);
     }
 }
@@ -444,6 +445,14 @@ DD_Plan *dd_prepare(const DD_Bundle *bundle, const char *json, size_t length) {
     } catch (const std::exception &e) { error_text=e.what(); return nullptr; }
 }
 const char *dd_error(void) { return error_text.c_str(); }
+int32_t dd_scene_viewport(double width, double height, DD_Viewport *output) {
+    if (!output || !std::isfinite(width) || !std::isfinite(height) || width <= 0 || height <= 0)
+        return DD_INVALID;
+    const double scale = std::min(width / (1920 * .9), height / 1080);
+    const double w = 1920 * scale, h = 1080 * scale;
+    *output = {(width - w) / 2, (height - h) / 2, w, h, scale};
+    return DD_OK;
+}
 const char *dd_clip_name(const DD_Bundle *b, uint32_t i) {
     return b && i<b->clips.size() ? b->clips[i].name.c_str() : nullptr;
 }

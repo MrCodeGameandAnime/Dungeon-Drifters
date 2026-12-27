@@ -2,8 +2,14 @@ package org.dungeondrifters.nativegame;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -17,11 +23,31 @@ public final class LauncherActivity extends Activity {
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
+        getWindow().setBackgroundDrawable(new ColorDrawable(Color.rgb(13, 27, 25)));
+        LinearLayout startup = new LinearLayout(this);
+        startup.setOrientation(LinearLayout.VERTICAL);
+        startup.setGravity(Gravity.CENTER);
+        ImageView logo = new ImageView(this);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logo.setContentDescription("Dungeon Drifters");
+        try (InputStream input = getAssets().open("dd-game/art/ui/logo.png")) {
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inSampleSize = 2;
+            logo.setImageBitmap(BitmapFactory.decodeStream(input, null, options));
+        } catch (java.io.IOException ignored) {
+            logo.setVisibility(android.view.View.GONE);
+        }
+        int logoHeight = Math.round(140 * getResources().getDisplayMetrics().density);
+        startup.addView(logo, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, logoHeight));
         TextView status = new TextView(this);
         status.setGravity(Gravity.CENTER);
         status.setText("Preparing Dungeon Drifters...");
-        status.setTextSize(20);
-        setContentView(status);
+        status.setTextColor(Color.rgb(242, 234, 213));
+        status.setTextSize(16);
+        startup.addView(status, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        setContentView(startup);
         new Thread(() -> {
             try {
                 prepare();

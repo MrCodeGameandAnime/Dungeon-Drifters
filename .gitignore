@@ -78,3 +78,5 @@ root/unused.profiles/profiles/
 
 # Native development preview binaries are distributed as release assets, not Git objects.
 /root/output/android/*.apk
+/root/output/.native-playtest-manifest.json
+/root/output/.native-playtest-sync-*/
