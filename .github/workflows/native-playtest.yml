@@ -1,0 +1,165 @@
+name: Native Playtest
+
+on:
+  push:
+    branches:
+      - native-experiments
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: native-playtest-release
+  cancel-in-progress: false
+
+jobs:
+  qualified:
+    # Only explicitly selected checkpoints are eligible for distribution.
+    if: contains(github.event.head_commit.message, '[playtest]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    outputs:
+      eligible: ${{ steps.gate.outputs.eligible }}
+    steps:
+      - name: Wait for exact-SHA Tests
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 200); do
+            head=$(gh api "repos/$REPO/git/ref/heads/native-experiments" --jq .object.sha)
+            if [[ "$head" != "$SHA" ]]; then
+              echo "eligible=false" >> "$GITHUB_OUTPUT"
+              echo "A newer branch head superseded this checkpoint."
+              exit 0
+            fi
+            run=$(gh run list --repo "$REPO" --workflow tests.yml --branch native-experiments \
+              --event push --commit "$SHA" --limit 1 --json status,conclusion --jq '.[0] // {}')
+            status=$(jq -r '.status // ""' <<< "$run")
+            conclusion=$(jq -r '.conclusion // ""' <<< "$run")
+            if [[ "$status" == completed ]]; then
+              if [[ "$conclusion" != success ]]; then
+                echo "Tests did not pass: $conclusion" >&2
+                exit 1
+              fi
+              echo "eligible=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "Timed out waiting for exact-SHA Tests." >&2
+          exit 1
+
+  build:
+    needs: qualified
+    if: needs.qualified.outputs.eligible == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0 ndk;27.0.12077973 cmake;3.22.1'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Prepare audio converter
+        shell: pwsh
+        run: |
+          if (!(Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'ffmpeg installation failed' }
+          }
+      - name: Build and verify the portable UI packages
+        shell: pwsh
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: ./root/tools/build-native-playtest.ps1 -SourceSha $env:SOURCE_SHA -RunUrl $env:RUN_URL
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-playtest-packages
+          path: |
+            root/output/desktop/windows/DungeonDrifters-Windows.zip
+            root/output/android/DungeonDrifters-Android-debug.apk
+            root/output/manifest.json
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-playtest-packages
+          path: ${{ runner.temp }}/native-playtest
+      - name: Verify and update the rolling release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OUTPUT: ${{ runner.temp }}/native-playtest
+        run: |
+          set -euo pipefail
+          head=$(gh api "repos/$REPO/git/ref/heads/native-experiments" --jq .object.sha)
+          if [[ "$head" != "$SHA" ]]; then
+            echo "A newer branch head superseded this build; not publishing."
+            exit 0
+          fi
+          cd "$OUTPUT"
+          jq -e --arg sha "$SHA" '.source_sha == $sha' manifest.json >/dev/null
+          windows=desktop/windows/DungeonDrifters-Windows.zip
+          android=android/DungeonDrifters-Android-debug.apk
+          for file in "$windows" "$android"; do
+            expected=$(jq -er --arg path "$file" '.artifacts[] | select(.path == $path) | .sha256' manifest.json)
+            [[ "$(sha256sum "$file" | cut -d' ' -f1)" == "$expected" ]]
+          done
+          cert=$(jq -er '.android_debug_certificate_sha256' manifest.json)
+          notes="$RUNNER_TEMP/native-playtest-notes.md"
+          {
+            echo "Native development playtest, not a production release."
+            echo
+            echo "Source: $SHA"
+            echo "Qualification: $RUN_URL"
+            echo
+            echo "Windows: extract the complete ZIP and run DungeonDrifters.exe."
+            echo "Android: install the debug APK on Android 8+ (arm64-v8a or x86_64)."
+            echo "Android debug certificate SHA-256: $cert"
+            echo "A different debug signer cannot update an existing installation in place."
+            echo "Uninstalling deletes that application's local saves."
+            echo
+            echo "See manifest.json for exact package hashes and source identity."
+            echo "The rolling tag is fixed; the source SHA above identifies this build."
+          } > "$notes"
+          tag=native-playtest-latest
+          if gh release view "$tag" --repo "$REPO" >/dev/null 2>&1; then
+            [[ "$(gh release view "$tag" --repo "$REPO" --json isPrerelease,isDraft --jq '(.isPrerelease or .isDraft)')" == false ]]
+          else
+            gh release create "$tag" --repo "$REPO" --target "$SHA" --latest=false \
+              --title "Dungeon Drifters | Native Playtest" --notes-file "$notes"
+          fi
+          gh release upload "$tag" "$windows" "$android" manifest.json --repo "$REPO" --clobber
+          gh release edit "$tag" --repo "$REPO" --notes-file "$notes"
