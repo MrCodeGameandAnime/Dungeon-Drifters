@@ -4,6 +4,7 @@
   let state = null;
   let drifters = [];
   let expeditionStatusRefreshInFlight = false;
+  let portableExpeditionClock = null;
   let startup = null;
   const params = new URLSearchParams(window.location.search);
   const preview = params.get("graphics");
@@ -88,7 +89,8 @@
       }
       const hud = portableHud ?? await portableLoad;
       if (!hud || state !== view || !portableOwned) return;
-      hud.mount($("route-panel"), view);
+      hud.mount($("route-panel"), portableExpeditionClock?.view === view
+        ? {...view, expedition_clock: portableExpeditionClock.clock} : view);
     } catch (error) {
       if (state === view) portableError(error);
     }
@@ -697,15 +699,25 @@
       !runtime.isReady() || !currentState || !currentState.expedition_status ||
       expeditionStatusRefreshInFlight
     ) return;
-    const statusElement = currentState.interaction_phase
+    const portableClock = portableOwned && !currentState.interaction_phase &&
+      ["main", "hub", "rest", "expeditions", "expedition_setup", "expedition_confirmation"].includes(currentState.screen);
+    const statusElement = portableClock ? null : currentState.interaction_phase
       ? $("battle-expedition-status")
       : $("expedition-live-status");
-    if (!statusElement || statusElement.hidden) return;
+    if (!portableClock && (!statusElement || statusElement.hidden)) return;
 
     expeditionStatusRefreshInFlight = true;
     try {
       const clock = await runtime.currentExpeditionClockText();
-      if (state !== currentState || statusElement.hidden || typeof clock !== "string") return;
+      if (state !== currentState || typeof clock !== "string") return;
+      if (portableClock) {
+        if (!portableOwned || !portableHud?.mounted) return;
+        if (portableExpeditionClock?.view === currentState && portableExpeditionClock.clock === clock) return;
+        portableExpeditionClock = {view: currentState, clock};
+        portableHud.mount($("route-panel"), {...currentState, expedition_clock: clock});
+        return;
+      }
+      if (statusElement.hidden) return;
       const currentText = statusElement.textContent;
       const updatedText = currentText.replace(
         /\d+:\d{2} remaining|complete; settles when the outing ends\.?/i,
@@ -720,6 +732,7 @@
   }
 
   async function presentSessionView(view) {
+    if (state !== view) portableExpeditionClock = null;
     state = view;
     if (state === "select_drifter") {
       await startup.openNewGameFlow();

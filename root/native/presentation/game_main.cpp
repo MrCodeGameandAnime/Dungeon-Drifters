@@ -2086,7 +2086,26 @@ private:
             return;
         }
         const bool startup = portable_startup();
-        const Json view = startup ? startup_projection() : shown_.at("view");
+        Json view = startup ? startup_projection() : shown_.at("view");
+        const auto screen = str(view, "screen");
+        const bool show_clock = !startup && (screen == "main" || screen == "hub" || screen == "rest" ||
+            screen == "expeditions" || screen == "expedition_setup" || screen == "expedition_confirmation") &&
+            view.contains("expedition_status") &&
+            view.at("expedition_status").is_object();
+        if (show_clock) {
+            const auto now = SDL_GetTicks();
+            if (now >= ui_next_expedition_clock_) {
+                Json response;
+                if (client_.request({{"op", "expedition_clock"}}, response) && response.value("ok", false) &&
+                    response.contains("clock") && response.at("clock").is_string())
+                    ui_expedition_clock_ = response.at("clock").get<std::string>();
+                ui_next_expedition_clock_ = now + 1000;
+            }
+            if (!ui_expedition_clock_.empty()) view["expedition_clock"] = ui_expedition_clock_;
+        } else {
+            ui_expedition_clock_.clear();
+            ui_next_expedition_clock_ = 0;
+        }
         const Json platform = startup ? Json() : platform_projection();
         if (portable_ui_.mounted() && ui_view_ == view && ui_platform_ == platform &&
             ui_battle_results_ == battle_results_) return;
@@ -3687,6 +3706,8 @@ private:
 #ifdef DD_PORTABLE_UI
     PortableUiSdl portable_ui_;
     Json ui_view_, ui_snapshot_, ui_platform_;
+    std::string ui_expedition_clock_;
+    uint64_t ui_next_expedition_clock_ = 0;
     std::map<std::string, Entry> ui_bindings_;
     std::vector<std::pair<std::string, std::string>> ui_focus_history_;
     std::string ui_pending_focus_;

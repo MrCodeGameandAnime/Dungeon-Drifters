@@ -123,6 +123,8 @@ class GameHost:
             pass
         elif self.session is None:
             raise ValueError("no session")
+        elif op == "expedition_clock":
+            return {"ok": True, "clock": self.session.current_expedition_clock_text()}
         elif op == "enter" or op == "retry":
             if request.get("acknowledge") is True:
                 action = "enter_encounter" if op == "enter" else "retry"

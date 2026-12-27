@@ -49,7 +49,7 @@ struct Snapshot {
     bool active = false, startup = false, support = false;
     double width = 0, height = 0, scale = 1;
     std::array<double, 4> insets{};
-    std::string key, command_key, text, notice;
+    std::string key, command_key, text, notice, expedition_status;
     std::vector<Command> commands;
     Json startup_data, support_data, platform_data;
 };
@@ -161,6 +161,8 @@ bool normalize_overworld(const Json& input, Json& normalized) {
         field("lead_drifter_id"), field("hub_transaction_sequence"), field("ui_state_token")});
     normalized["text"] = text;
     normalized["notice"] = notice;
+    if (screen == "main" || screen == "hub" || screen == "rest")
+        normalized["expedition_status_line"] = dd_ui_overworld::expedition_status(*raw);
     normalized["commands"] = std::move(commands);
     if (screen != "main" && screen != "hub" && screen != "rest") {
         normalized["screen"] = "support";
@@ -234,7 +236,8 @@ bool parse_snapshot(const Json& value, Snapshot& result) {
         return true;
     }
     if (!string_field(value, "text", result.text, 32768, true) ||
-        !string_field(value, "notice", result.notice, 32768, true)) return false;
+        !string_field(value, "notice", result.notice, 32768, true) ||
+        !string_field(value, "expedition_status_line", result.expedition_status, 32768, true)) return false;
     const auto key = value.find("context_key");
     result.key = key == value.end() ? "null" : key->dump();
     const auto command_key = value.find("command_context");
@@ -364,7 +367,7 @@ struct DD_UI {
     };
 
     Snapshot view;
-    std::string snapshot_identity, context_identity, context_text, context_notice;
+    std::string snapshot_identity, interaction_identity, context_identity, context_text, context_notice;
     std::string focus, hover, pressed, emitted, command_token, emitted_context;
     Json emitted_payload;
     unsigned long long command_sequence = 0;
@@ -873,6 +876,16 @@ struct DD_UI {
                 draw.panel(rail, kBorder);
                 draw.fill({rail.x, rail.y, rail.w, 3}, kRailTop);
             }
+            if (!view.expedition_status.empty()) {
+                const double x = view.insets[0] + 10, y = view.insets[1] + 10;
+                const double width = std::min(700.0, view.width - x - view.insets[2] - 10);
+                if (width > 40) {
+                    const auto block = layout_text(view.expedition_status, 13, Face::Sans, 400, 16, width - 20);
+                    const double height = std::min(64.0, static_cast<double>(block.extent.height) + 12);
+                    draw.panel({x, y, width, height}, kBorder);
+                    draw.text(block, x + 10, y + 6, kInk, y, y + height);
+                }
+            }
             for (const auto& control : controls) {
                 const auto& target = control.target;
                 Json node = {{"id", target.id}, {"rect", rect_json(target.rect)},
@@ -943,7 +956,12 @@ struct DD_UI {
                                                 (focus_visible && focus == target.id));
             Json node = {{"id", target.id}, {"rect", rect_json(target.rect)},
                          {"enabled", target.enabled}, {"role", "button"}, {"label", command.label}};
-            if (!command.reason.empty()) node["description"] = command.reason;
+            std::string description = c.detail.extent.height > 0 ? c.detail.text : "";
+            if (!command.reason.empty()) {
+                if (!description.empty()) description += " | ";
+                description += command.reason;
+            }
+            if (!description.empty()) node["description"] = description;
             if (c.card) {
                 node["selected"] = selected;
                 draw.stroke(target.rect, selected || hot ? kAccent : kBorder, 2, selected || hot ? 2 : 1);
@@ -1193,6 +1211,13 @@ struct DD_UI {
                             dd_ui_overworld::label(command.payload, "action") == "slot")
                             return activate(command.id);
                 }
+                if (dd_ui_overworld::label(view.support_data, "screen") == "equipment_confirmation") {
+                    for (const auto& command : view.commands)
+                        if (command.payload.is_object() &&
+                            dd_ui_overworld::label(command.payload, "kind") == "equipment_confirmation" &&
+                            !dd_ui_overworld::flag(command.payload, "confirmed", true))
+                            return activate(command.id);
+                }
                 for (const auto& command : view.commands)
                     if (command.payload.is_object() &&
                         (dd_ui_overworld::label(command.payload, "action") == "back" ||
@@ -1227,6 +1252,7 @@ struct DD_UI {
     void deactivate() {
         view = {};
         snapshot_identity.clear();
+        interaction_identity.clear();
         context_identity.clear();
         context_text.clear();
         context_notice.clear();
@@ -1298,9 +1324,21 @@ extern "C" int dd_ui_update(DD_UI* ui, const char* snapshot_utf8_json) {
                 ui->settings_rail = next.commands;
             }
         }
-        ui->pressed.clear();
-        ui->hover.clear();
-        ui->dragging = false;
+        // A countdown refresh changes drawing only, not the command under a held pointer.
+        std::string interaction = identity;
+        if (snapshot->contains("expedition_status_line") ||
+            (snapshot->contains("support") && snapshot->at("support").contains("expedition_clock"))) {
+            Json without_clock = *snapshot;
+            without_clock.erase("expedition_status_line");
+            if (without_clock.contains("support")) without_clock["support"].erase("expedition_clock");
+            interaction = without_clock.dump();
+        }
+        if (interaction != ui->interaction_identity) {
+            ui->pressed.clear();
+            ui->hover.clear();
+            ui->dragging = false;
+        }
+        ui->interaction_identity = std::move(interaction);
     }
     if (next.active && (!ui->have_context || next.key != ui->context_identity ||
                         next.text != ui->context_text || next.notice != ui->context_notice)) {

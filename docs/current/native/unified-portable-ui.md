@@ -389,3 +389,25 @@ NP7 qualification are not established by the focused desktop/browser checks.
   `e1bb75fe9c73b563c56ade292438cc0fd16b62f6b7bafa925d41b39f0f63926a`.
 - `git diff --check`: passed. These are focused local checks, not final
   cross-platform or physical-device qualification.
+
+### U3 corrective qualification
+
+The shared merchant rows now retain authoritative unit price, stock,
+description and inventory quantities; the same details are exposed through
+accessible controls. Equipment Back emits the same cancellation as Cancel.
+Expedition screens show energy and assignment details, and the outing view
+shows the live assignment clock. Both hosts obtain the clock from the
+read-only session query. A clock-only redraw does not cancel a held control.
+
+- The portable UI CI contract runs native C++ checks against Python-generated
+  merchant, equipment confirmation and expedition views.
+- Focused Chromium/Pyodide checks passed for the rebuilt WASM, including a
+  live clock refresh without a gameplay submission.
+- Native Python host: 16 passed. SDL smoke: 3 passed; the full journey was
+  deliberately not repeated for this correction. The portable UI CTest passed.
+- Final local WASM SHA-256:
+  `1a3a851b842ca680a9aa099d47a586202614a256aeb589a322c5a48b93f98998`.
+  Shared UI identity:
+  `5e80d0f24d788ecaf4d34e821a351d77eef51bcfff1bdc7ca7751ad59522c89f`.
+- Windows Release executable SHA-256:
+  `405b1b7499e7a60305cd602fffa0f831ba515cf762684dae06b0a796edf89d0d`.

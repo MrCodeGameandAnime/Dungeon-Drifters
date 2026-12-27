@@ -58,6 +58,24 @@ inline std::string row_detail(const Json& row) {
     return detail;
 }
 
+inline std::string expedition_clock(const Json& view) {
+    const auto clock = label(view, "expedition_clock");
+    if (!clock.empty()) return clock;
+    const auto& remaining = field(field(view, "expedition_status"), "remaining_seconds");
+    const int seconds = remaining.is_number_integer() ? remaining.get<int>() : 0;
+    if (seconds == 0) return "complete; settles when the outing ends";
+    return std::to_string(seconds / 60) + ":" + (seconds % 60 < 10 ? "0" : "") +
+           std::to_string(seconds % 60) + " remaining";
+}
+
+inline std::string expedition_status(const Json& view) {
+    const auto& status = field(view, "expedition_status");
+    if (!status.is_object()) return {};
+    return "Expedition: " + label(status, "category_label") + " at " +
+           label(status, "destination_floor_label") + " | " + expedition_clock(view) +
+           " | " + join(status, "expedition_member_names");
+}
+
 // Projects existing Python offers into shared UI rows. No gameplay is executed here.
 inline Json project(const Json& view, int selected_slot, const Json& platform) {
     const std::string screen = label(view, "screen");
@@ -282,10 +300,17 @@ inline Json project(const Json& view, int selected_slot, const Json& platform) {
             const auto id = field(item, "item_id");
             const auto name = label(item, "display_name");
             auto supply = [&](const char* operation, const char* enabled, int maximum) {
+                std::string detail;
+                if (std::string(operation) == "buy")
+                    detail = "Unit price " + label(item, "base_price") + " gold | Stock " +
+                             label(item, "stock_quantity") + " | ";
+                else if (std::string(operation) == "sell")
+                    detail = "Resale " + label(item, "resale_price") + " gold | ";
+                detail += "Stored " + label(item, "stored_quantity") + " | Carried " +
+                          label(item, "carried_quantity") + " | " + label(item, "description");
                 offer(title(operation) + " " + name, {{"kind", "hub_supply"}, {"operation", operation},
                     {"item_id", id}, {"expected_transaction_sequence", sequence}}, flag(item, enabled),
-                    {}, "Stored " + label(item, "stored_quantity") + " | Carried " +
-                    label(item, "carried_quantity"), maximum);
+                    {}, detail, maximum);
             };
             if (flag(item, "shop_stocked")) supply("buy", "can_buy", number(item, "max_buy_quantity"));
             if (flag(item, "sellable")) supply("sell", "can_sell", number(item, "max_sell_quantity"));
@@ -328,6 +353,15 @@ inline Json project(const Json& view, int selected_slot, const Json& platform) {
             offer(label(c, "display_name"), {{"kind", screen == "discovery_searchers" ?
                 "discovery_searcher" : "discovery_target"}, {"drifter_id", field(c, "drifter_id")}});
     if (screen == "discovery_confirmation") info(label(view, "discovery_reward_text"));
+    if (screen == "expeditions" || screen == "expedition_setup" || screen == "expedition_confirmation") {
+        info("Expedition energy", label(view, "expedition_energy") + "/100");
+        const auto& status = field(view, "expedition_status");
+        if (status.is_object()) {
+            info("Expedition: " + label(status, "category_label") + " at " +
+                 label(status, "destination_floor_label"),
+                 expedition_clock(view) + " | " + join(status, "expedition_member_names"));
+        }
+    }
     if (screen == "expedition_setup")
         for (const auto& c : list(view, "expedition_choices"))
             offer(label(c, "destination_floor_label") + " | " + label(c, "category_label"),

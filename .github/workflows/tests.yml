@@ -38,6 +38,7 @@ jobs:
           cmake -S root/presentation -B "$RUNNER_TEMP/dd-ui-build" -DDD_PORTABLE_UI=ON -DBUILD_TESTING=ON "-DDD_JSON_INCLUDE_DIR=$RUNNER_TEMP/dd-ui-vendor"
           cmake --build "$RUNNER_TEMP/dd-ui-build" --target dd-ui-check --parallel 2
           ctest --test-dir "$RUNNER_TEMP/dd-ui-build" -R '^portable_ui$' --output-on-failure
+          python root/tests_graphics/u3_revision_views.py | "$RUNNER_TEMP/dd-ui-build/dd-ui-check" --u3-views
 
   resource-pipeline:
     name: Resource Pipeline

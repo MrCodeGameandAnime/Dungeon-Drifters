@@ -74,7 +74,90 @@ static Json pointer(const char* type, const Json& rect) {
         {"y", rect[1].get<double>() + rect[3].get<double>() / 2}};
 }
 
-static void acknowledge(DD_UI* ui, const char* outcome = "accepted") {
+static void acknowledge(DD_UI* ui, const char* outcome = "accepted");
+
+static Json overworld_snapshot(const Json& view) {
+    return {{"screen", "overworld"}, {"width", 800}, {"height", 450}, {"scale", 1},
+            {"insets", {0, 0, 0, 0}}, {"view", view}};
+}
+
+static std::string drawn_text(const Json& frame) {
+    std::string result;
+    for (const auto& op : frame.at("draw"))
+        if (op.at("type") == "text") result += op.at("text").get<std::string>() + "\n";
+    return result;
+}
+
+static void check_u3_views(const Json& views) {
+    DD_UI* ui = dd_ui_create();
+    CHECK(ui);
+    update(ui, overworld_snapshot(views.at("merchant")));
+    Json f = frame(ui);
+    bool found = false;
+    for (int page = 0; page < 100 && !found; ++page) {
+        std::string next;
+        for (const auto& b : f.at("bindings")) {
+            const auto& command = b.at("command");
+            if (command.is_object() && command.value("kind", "") == "hub_supply" &&
+                command.value("operation", "") == "buy" && command.value("item_id", "") == "return_talisman")
+                found = true;
+            if (b.at("enabled") == true && command.is_object() &&
+                command.value("kind", "") == "portable_local" && command.value("action", "") == "page" &&
+                command.value("delta", 0) == 1) next = b.at("id").get<std::string>();
+        }
+        if (!found) {
+            CHECK(!next.empty());
+            event(ui, {{"type", "activate"}, {"id", next}});
+            f = frame(ui);
+        }
+    }
+    CHECK(found);
+    const auto merchant_text = drawn_text(f);
+    CHECK(merchant_text.find("Unit price 100 gold") != std::string::npos);
+    CHECK(merchant_text.find("Stock 1") != std::string::npos);
+    CHECK(merchant_text.find("Returns to the Hub with adjusted XP only.") != std::string::npos);
+    bool accessible_price = false;
+    for (const auto& n : f.at("nodes"))
+        if (n.value("description", "").find("Unit price 100 gold") != std::string::npos) accessible_price = true;
+    CHECK(accessible_price);
+    update(ui, overworld_snapshot(views.at("confirmation")));
+    f = frame(ui);
+    std::string cancel;
+    for (const auto& b : f.at("bindings")) {
+        const auto& command = b.at("command");
+        if (command.is_object() && command.value("kind", "") == "equipment_confirmation" &&
+            command.value("confirmed", true) == false) cancel = b.at("id").get<std::string>();
+    }
+    CHECK(!cancel.empty());
+    CHECK(event(ui, {{"type", "activate"}, {"id", cancel}}) == 1);
+    acknowledge(ui);
+    CHECK(event(ui, {{"type", "back"}}) == 1);
+    CHECK(frame(ui).at("command") == cancel);
+    acknowledge(ui);
+    update(ui, overworld_snapshot(views.at("expedition")));
+    const auto expedition_text = drawn_text(frame(ui));
+    CHECK(expedition_text.find("Expedition energy") != std::string::npos);
+    CHECK(expedition_text.find("Floor II") != std::string::npos);
+    CHECK(expedition_text.find(views.at("clock").get<std::string>()) != std::string::npos);
+    for (const auto& name : views.at("expedition").at("expedition_status").at("expedition_member_names"))
+        CHECK(expedition_text.find(name.get<std::string>()) != std::string::npos);
+    auto outing = views.at("outing");
+    update(ui, overworld_snapshot(outing));
+    f = frame(ui);
+    Json rect;
+    for (const auto& n : f.at("nodes"))
+        if (n.value("enabled", false) && n.value("role", "") == "button") { rect = n.at("rect"); break; }
+    CHECK(rect.is_array());
+    event(ui, pointer("pointer_down", rect));
+    outing["expedition_clock"] = views.at("later_clock");
+    update(ui, overworld_snapshot(outing));
+    CHECK(drawn_text(frame(ui)).find(views.at("later_clock").get<std::string>()) != std::string::npos);
+    CHECK(event(ui, pointer("pointer_up", rect)) == 1);
+    dd_ui_destroy(ui);
+    std::cout << "U3 Python-view checks passed.\n";
+}
+
+static void acknowledge(DD_UI* ui, const char* outcome) {
     const auto token = frame(ui).at("command_token");
     CHECK(event(ui, {{"type", "ack"}, {"token", token}, {"outcome", outcome}}) == 0);
     CHECK(!frame(ui).contains("command"));
@@ -478,7 +561,13 @@ static void check_raw_view() {
     dd_ui_destroy(proof_ui);
 }
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc == 2 && std::string(argv[1]) == "--u3-views") {
+        Json views;
+        std::cin >> views;
+        check_u3_views(views);
+        return 0;
+    }
     check_startup();
     check_startup_changed_save();
     check_support_screens();
