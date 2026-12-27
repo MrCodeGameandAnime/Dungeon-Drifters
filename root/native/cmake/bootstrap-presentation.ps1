@@ -12,7 +12,15 @@ $files = @(
 foreach ($file in $files) {
     $path = Join-Path $vendor $file.Name
     if (-not (Test-Path -LiteralPath $path)) {
-        Invoke-WebRequest -Uri $file.Url -OutFile $path
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                Invoke-WebRequest -Uri $file.Url -OutFile $path -ErrorAction Stop
+                break
+            } catch {
+                if ($attempt -ge 6) { throw }
+                Start-Sleep -Seconds ([Math]::Min(30, $attempt * 3))
+            }
+        }
     }
     if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $file.Hash) {
         throw "Presentation dependency hash mismatch: $path"
