@@ -11,7 +11,9 @@ if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH) {
   options.executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
 }
 const browser = await chromium.launch(options);
-const context = await browser.newContext({viewport: {width: 1280, height: 720}, hasTouch: true});
+// Set the compact viewport at creation: Windows runners can start maximized
+// and Chromium rejects resizing a maximized window mid-test.
+const context = await browser.newContext({viewport: {width: 800, height: 450}, hasTouch: true});
 const page = await context.newPage();
 const errors = [];
 page.on("pageerror", error => errors.push(String(error)));
@@ -46,7 +48,6 @@ try {
   assert.equal((await frame()).battle_stage, 2);
   await control("battle:back").press("Escape");
   assert.equal((await frame()).battle_stage, 1);
-  await page.setViewportSize({width: 800, height: 450});
   await click(target.id);
   current = await frame();
   const offer = current.bindings.find(b => b.enabled && b.command?.kind === "battle_intent");
