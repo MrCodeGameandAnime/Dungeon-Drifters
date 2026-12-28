@@ -8,6 +8,8 @@ if ($SourceSha -notmatch '^[0-9a-f]{40}$') { throw 'A full source SHA is require
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $actual = (& git -C $repo rev-parse HEAD).Trim()
 if ($LASTEXITCODE -ne 0 -or $actual -ne $SourceSha) { throw 'Source checkout mismatch' }
+if (!$env:DD_PLAYTEST_KEYSTORE_PATH -or !(Test-Path -LiteralPath $env:DD_PLAYTEST_KEYSTORE_PATH) -or
+    !$env:DD_PLAYTEST_STORE_PASSWORD) { throw 'The pinned playtest signing key is required' }
 $native = Join-Path $repo 'root/native'
 $output = Join-Path $repo 'root/output'
 $work = Join-Path $native 'out/native-playtest'
@@ -71,6 +73,8 @@ try {
         throw 'Android signature verification failed'
     }
     $cert = $Matches[1].ToLowerInvariant()
+    $signingPolicy = Get-Content -Raw (Join-Path $native 'platform/android-game/playtest-signing.json') | ConvertFrom-Json
+    if ($cert -ne $signingPolicy.certificate_sha256) { throw 'Playtest APK signer does not match the pinned identity' }
     $identity = Get-Content -Raw (Join-Path $data 'ui/identity.json') | ConvertFrom-Json
     $manifest = [ordered]@{
         schema = 1

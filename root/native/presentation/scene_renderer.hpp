@@ -102,8 +102,13 @@ private:
                         uint64_t time_ms, const Json *event, uint64_t event_ms, const std::string &target);
     bool draw_scene(const std::string &scene, const Json &combat, const std::string &preview,
                     uint64_t time_ms, const Json *event, uint64_t event_ms, const std::string &target);
+    bool draw_bleed(SDL_Texture *image, const SDL_FRect &src, const SDL_FRect &dst);
     Point projection_offset_{0, 0};
     SDL_Texture *portal_still_ = nullptr;
+    int portal_motion_mode_ = -1;
+    int portal_frames_[2] = {-1, -1};
+    bool portal_changed_[2] = {false, false};
+    bool portal_failure_logged_ = false;
 #endif
     void trim();
     bool upload_texture(const std::string &clip, SDL_Surface *surface);

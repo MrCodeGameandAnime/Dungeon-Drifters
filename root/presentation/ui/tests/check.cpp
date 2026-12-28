@@ -88,6 +88,147 @@ static std::string drawn_text(const Json& frame) {
     return result;
 }
 
+static bool battle_click(DD_UI* ui, const std::string& id) {
+    for (int page = 0; page < 64; ++page) {
+        const auto f = frame(ui);
+        bool found = false, next = false;
+        for (const auto& b : f.at("bindings")) {
+            if (b.at("id") == id && b.at("enabled") == true) found = true;
+            if (b.at("id") == "support:next" && b.at("enabled") == true) next = true;
+        }
+        if (found) { event(ui, {{"type", "activate"}, {"id", id}}); return true; }
+        if (!next) return false;
+        event(ui, {{"type", "activate"}, {"id", "support:next"}});
+    }
+    return false;
+}
+
+static void check_u4_views(const Json& views) {
+    for (const auto& battle : views) {
+        DD_UI* ui = dd_ui_create();
+        CHECK(ui);
+        Json input = {{"screen", "battle"}, {"width", 1280}, {"height", 720},
+                     {"scale", 1}, {"insets", {0, 0, 0, 0}}, {"battle", battle}};
+        update(ui, input);
+        auto f = frame(ui);
+        CHECK(f.at("backdrop") == "battle" && f.at("battle_stage") == 0);
+        CHECK(drawn_text(f).find("Turn order") != std::string::npos);
+        // Status and resource text may need a second HUD line on a narrow display.
+        Json status_input = input;
+        status_input["width"] = 800;
+        status_input["height"] = 450;
+        status_input["battle"]["combatant_states"][0]["statuses"] = Json::array({
+            "Frost, Burning, Poison, Stagger, Guard, Arcane Instability, Overcharge, Test Status"});
+        update(ui, status_input);
+        bool wrapped_status = false;
+        const auto status_frame = frame(ui);
+        for (const auto& op : status_frame.at("draw")) {
+            if (op.at("type") == "text" &&
+                op.at("text").get<std::string>().find("Test Status") != std::string::npos &&
+                op.at("rect")[3].get<double>() >= 34) wrapped_status = true;
+        }
+        CHECK(wrapped_status);
+        update(ui, input);
+        CHECK(battle_click(ui, "battle:move"));
+        CHECK(frame(ui).at("battle_stage") == 1);
+        Json chosen;
+        for (const auto& offer : battle.at("offers")) {
+            const auto& intent = offer.at("intent");
+            if (offer.at("enabled") == true && intent.at("action") == "move" &&
+                offer.at("resource_type") != "super") { chosen = intent; break; }
+        }
+        CHECK(chosen.is_object());
+        const auto target = chosen.at("target_instance_id").get<std::string>();
+        CHECK(battle_click(ui, "battle:target:" + target));
+        CHECK(frame(ui).at("battle_stage") == 2 && frame(ui).at("battle_target") == target);
+        CHECK(battle_click(ui, "battle:offer:0"));
+        f = frame(ui);
+        CHECK(f.at("command_valid") == true);
+        const auto command = binding(f, f.at("command").get<std::string>()).at("command");
+        CHECK(command.at("kind") == "battle_intent");
+        CHECK(command.at("target_instance_id") == target);
+        bool offered = false;
+        for (const auto& offer : battle.at("offers")) {
+            auto expected = offer.at("intent");
+            expected["kind"] = "battle_intent";
+            if (expected == command && offer.at("enabled") == true) offered = true;
+        }
+        CHECK(offered);
+        input["battle"]["revision"] = battle.at("revision").get<int>() + 1;
+        update(ui, input);
+        CHECK(frame(ui).at("command_valid") == false);
+        acknowledge(ui, "rejected");
+        CHECK(frame(ui).at("battle_stage") == 0);
+        input["playback"] = true;
+        input["can_skip"] = true;
+        input["feedback"] = "Goblin takes damage";
+        update(ui, input);
+        CHECK(battle_click(ui, "battle:skip"));
+        CHECK(binding(frame(ui), "battle:skip").at("command").at("kind") == "battle_playback");
+        acknowledge(ui);
+        input["playback"] = false;
+        input["recovery"] = true;
+        update(ui, input);
+        CHECK(battle_click(ui, "battle:recover"));
+        CHECK(binding(frame(ui), "battle:recover").at("command").at("kind") == "battle_recovery");
+        acknowledge(ui);
+        Json items_input = input;
+        items_input["recovery"] = false;
+        items_input["battle"]["revision"] = battle.at("revision").get<int>() + 2;
+        for (auto& offer : items_input["battle"]["offers"]) {
+            const auto action = offer.at("intent").at("action");
+            if (action == "potion" || action == "inventory" || action == "escape") offer["enabled"] = false;
+        }
+        update(ui, items_input);
+        CHECK(battle_click(ui, "battle:items"));
+        CHECK(frame(ui).at("battle_stage") == 2);
+        CHECK(drawn_text(frame(ui)).find("No items are currently available.") != std::string::npos);
+        CHECK(battle_click(ui, "battle:back"));
+        for (auto& offer : items_input["battle"]["offers"]) {
+            const auto action = offer.at("intent").at("action");
+            if (action == "potion" || action == "inventory") offer["enabled"] = true;
+        }
+        items_input["battle"]["revision"] = battle.at("revision").get<int>() + 3;
+        update(ui, items_input);
+        CHECK(battle_click(ui, "battle:items"));
+        CHECK(frame(ui).at("battle_stage") == 1);
+        CHECK(battle_click(ui, "battle:target:"));
+        CHECK(frame(ui).at("battle_stage") == 2);
+        CHECK(battle_click(ui, "battle:back"));
+        CHECK(frame(ui).at("battle_stage") == 1);
+        CHECK(battle_click(ui, "battle:back"));
+        // A Super offer still requires the separate activation gate.
+        Json super_input = input;
+        super_input["recovery"] = false;
+        super_input["battle"]["revision"] = battle.at("revision").get<int>() + 4;
+        super_input["battle"]["super_activation_offered"] = false;
+        Json super_intent;
+        for (auto& offer : super_input["battle"]["offers"]) {
+            if (offer.at("resource_type") != "super") continue;
+            offer["enabled"] = true;
+            super_intent = offer.at("intent");
+            break;
+        }
+        CHECK(super_intent.is_object());
+        update(ui, super_input);
+        CHECK(battle_click(ui, "battle:move"));
+        const auto super_target = super_intent.at("target_instance_id").get<std::string>();
+        CHECK(battle_click(ui, "battle:target:" + super_target));
+        CHECK(!battle_click(ui, "battle:super"));
+        super_input["battle"]["super_activation_offered"] = true;
+        super_input["battle"]["revision"] = battle.at("revision").get<int>() + 5;
+        update(ui, super_input);
+        CHECK(battle_click(ui, "battle:move"));
+        CHECK(battle_click(ui, "battle:target:" + super_target));
+        CHECK(battle_click(ui, "battle:super"));
+        CHECK(battle_click(ui, "battle:offer:0"));
+        f = frame(ui);
+        super_intent["kind"] = "battle_intent";
+        CHECK(binding(f, f.at("command").get<std::string>()).at("command") == super_intent);
+        dd_ui_destroy(ui);
+    }
+}
+
 static void check_u3_views(const Json& views) {
     DD_UI* ui = dd_ui_create();
     CHECK(ui);
@@ -249,6 +390,27 @@ static void check_startup() {
     input["startup"]["roster"][1]["id"] = "branoc";
     CHECK(dd_ui_update(ui, input.dump().c_str()) == 0);
     CHECK(frame(ui).at("active") == false);
+    dd_ui_destroy(ui);
+}
+
+static void check_startup_loading() {
+    DD_UI* ui = dd_ui_create();
+    CHECK(ui);
+    Json ready = startup_snapshot();
+    Json loading = ready;
+    loading["startup"]["status"] = "loading";
+    update(ui, loading);
+    const Json f = frame(ui);
+    CHECK(node(f, "startup:start_flow").at("enabled") == false);
+    CHECK(drawn_text(f).find("Preparing Dungeon Drifters") != std::string::npos);
+    bool logo = false;
+    for (const auto& op : f.at("draw"))
+        if (op.at("type") == "image" && op.at("asset") == "logo") logo = true;
+    CHECK(logo);
+    CHECK(event(ui, {{"type", "activate"}, {"id", "startup:start_flow"}}) == 0);
+    update(ui, ready);
+    CHECK(node(frame(ui), "startup:start_flow").at("enabled") == true);
+    CHECK(event(ui, {{"type", "activate"}, {"id", "startup:start_flow"}}) == 1);
     dd_ui_destroy(ui);
 }
 
@@ -618,6 +780,12 @@ static void check_raw_view() {
 }
 
 int main(int argc, char** argv) {
+    if (argc == 2 && std::string(argv[1]) == "--u4-views") {
+        Json views;
+        std::cin >> views;
+        check_u4_views(views);
+        return 0;
+    }
     if (argc == 2 && std::string(argv[1]) == "--u3-views") {
         Json views;
         std::cin >> views;
@@ -625,6 +793,7 @@ int main(int argc, char** argv) {
         return 0;
     }
     check_startup();
+    check_startup_loading();
     check_startup_responsive();
     check_startup_changed_save();
     check_support_screens();

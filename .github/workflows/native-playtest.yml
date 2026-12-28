@@ -87,12 +87,28 @@ jobs:
             choco install ffmpeg --yes --no-progress
             if ($LASTEXITCODE -ne 0) { throw 'ffmpeg installation failed' }
           }
+      - name: Prepare pinned playtest signing key
+        shell: pwsh
+        env:
+          KEYSTORE_B64: ${{ secrets.DD_PLAYTEST_KEYSTORE_B64 }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:KEYSTORE_B64)) { throw 'Playtest signing key is unavailable' }
+          $path = Join-Path $env:RUNNER_TEMP 'dd-playtest.p12'
+          if (Test-Path -LiteralPath $path) { throw 'Unexpected existing playtest key file' }
+          [IO.File]::WriteAllBytes($path, [Convert]::FromBase64String($env:KEYSTORE_B64))
       - name: Build and verify the portable UI packages
         shell: pwsh
         env:
           SOURCE_SHA: ${{ github.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          DD_PLAYTEST_KEYSTORE_PATH: ${{ runner.temp }}/dd-playtest.p12
+          DD_PLAYTEST_STORE_PASSWORD: ${{ secrets.DD_PLAYTEST_STORE_PASSWORD }}
         run: ./root/tools/build-native-playtest.ps1 -SourceSha $env:SOURCE_SHA -RunUrl $env:RUN_URL
+      - name: Remove temporary playtest signing key
+        if: always()
+        shell: pwsh
+        run: Remove-Item -LiteralPath (Join-Path $env:RUNNER_TEMP 'dd-playtest.p12') -Force -ErrorAction SilentlyContinue
       - uses: actions/upload-artifact@v4
         with:
           name: native-playtest-packages
@@ -111,6 +127,10 @@ jobs:
       contents: write
       actions: read
     steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: native-playtest-packages
@@ -157,6 +177,7 @@ jobs:
           tag=native-playtest-latest
           backup="$RUNNER_TEMP/native-playtest-backup"
           created=false
+          previous_args=()
           if gh release view "$tag" --repo "$REPO" >/dev/null 2>&1; then
             [[ "$(gh release view "$tag" --repo "$REPO" --json isPrerelease,isDraft --jq '(.isPrerelease or .isDraft)')" == false ]]
             mkdir "$backup"
@@ -169,9 +190,13 @@ jobs:
               expected=$(jq -er --arg path "$file" '.artifacts[] | select(.path == $path) | .sha256' "$backup/manifest.json")
               [[ "$(sha256sum "$backup/$name" | cut -d' ' -f1)" == "$expected" ]]
             done
+            previous_args=(--previous "$backup/manifest.json")
           else
             created=true
           fi
+          python3 "$GITHUB_WORKSPACE/root/tools/verify_playtest_signing.py" \
+            --policy "$GITHUB_WORKSPACE/root/native/platform/android-game/playtest-signing.json" \
+            --candidate "$OUTPUT/manifest.json" "${previous_args[@]}"
           head=$(gh api "repos/$REPO/git/ref/heads/native-experiments" --jq .object.sha)
           if [[ "$head" != "$SHA" ]]; then
             echo "A newer branch head superseded this playtest before upload." >&2

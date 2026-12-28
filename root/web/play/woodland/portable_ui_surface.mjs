@@ -575,6 +575,12 @@ export function createPortableSurface(core, {
     return {
       get mounted() { return Boolean(host); },
       refresh() { sync(); },
+      activateId(id) {
+        const binding = commands.get(id);
+        if (!binding?.enabled || !host || pending || suspended || failed) return false;
+        input({type: "activate", id});
+        return true;
+      },
       activateCommand(kind, action) {
         const binding = [...commands.values()].find(item => item.enabled &&
           item.command?.kind === kind && item.command?.action === action);

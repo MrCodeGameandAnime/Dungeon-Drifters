@@ -39,6 +39,62 @@ jobs:
           cmake --build "$RUNNER_TEMP/dd-ui-build" --target dd-ui-check --parallel 2
           ctest --test-dir "$RUNNER_TEMP/dd-ui-build" -R '^portable_ui$' --output-on-failure
           python root/tests_graphics/u3_revision_views.py | "$RUNNER_TEMP/dd-ui-build/dd-ui-check" --u3-views
+          python root/tests_graphics/u4_battle_views.py | "$RUNNER_TEMP/dd-ui-build/dd-ui-check" --u4-views
+
+  portable-ui-browser:
+    name: Portable UI Browser (U4)
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: root/tests_graphics/package-lock.json
+      - name: Prepare pinned presentation toolchain
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sdk = Join-Path $env:RUNNER_TEMP 'dd-emsdk'
+          $vendor = Join-Path $env:RUNNER_TEMP 'dd-ui-vendor'
+          git clone --depth 1 --branch 7.0.5 https://github.com/emscripten-core/emsdk.git $sdk
+          if ($LASTEXITCODE -ne 0) { throw 'Emsdk clone failed' }
+          $revision = git -C $sdk rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $revision -ne '5ae2b4675db7bf3f066f9b2c74f6e45837e2c0dd') { throw 'Emsdk revision mismatch' }
+          & "$sdk/emsdk.bat" install 7.0.5
+          if ($LASTEXITCODE -ne 0) { throw 'Emsdk installation failed' }
+          & "$sdk/emsdk.bat" activate 7.0.5
+          if ($LASTEXITCODE -ne 0) { throw 'Emsdk activation failed' }
+          New-Item -ItemType Directory -Force $vendor | Out-Null
+          Invoke-WebRequest 'https://raw.githubusercontent.com/nlohmann/json/55f93686c01528224f448c19128836e7df245f72/single_include/nlohmann/json.hpp' -OutFile "$vendor/json.hpp"
+      - name: Build portable UI and browser site
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sdk = Join-Path $env:RUNNER_TEMP 'dd-emsdk'
+          $vendor = Join-Path $env:RUNNER_TEMP 'dd-ui-vendor'
+          $build = Join-Path $env:RUNNER_TEMP 'dd-u4-wasm'
+          python -B root/tools/build_presentation_wasm.py --sdk $sdk --json-include $vendor --output $build --ui-only
+          if ($LASTEXITCODE -ne 0) { throw 'Portable UI build failed' }
+          python -B root/tools/build_browser_site.py --output root/web/dist --portable-ui "$build/portable-ui"
+          if ($LASTEXITCODE -ne 0) { throw 'Browser site build failed' }
+          $runtime = Join-Path $env:RUNNER_TEMP 'dd-u4-pyodide'
+          npm install --prefix $runtime --no-save --ignore-scripts --no-audit --no-fund pyodide@314.0.7
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned Pyodide installation failed' }
+          Copy-Item -Recurse "$runtime/node_modules/pyodide" root/web/dist/package
+      - name: Install browser proof dependencies
+        working-directory: root/tests_graphics
+        run: |
+          npm ci
+          if ($LASTEXITCODE -ne 0) { throw 'Browser dependencies installation failed' }
+          npx playwright install chromium
+          if ($LASTEXITCODE -ne 0) { throw 'Chromium installation failed' }
+      - name: Run U4 combat and transport recovery proof
+        run: node root/tests_graphics/portable_ui_u4_combat_proof.mjs root/web/dist
 
   resource-pipeline:
     name: Resource Pipeline

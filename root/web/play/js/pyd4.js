@@ -402,6 +402,16 @@
       if (!current()) return;
       if (module.sceneAvailable(eligibility) &&
           (eligibility.action_opportunity || view.settlement_pending)) {
+        let portableCore = null;
+        if (portableEnabled && !portableFailed) {
+          try {
+            const ui = await import("../woodland/portable_ui.mjs");
+            portableCore = await ui.loadPortableUI();
+          } catch (error) {
+            console.warn("Shared combat UI unavailable; using graphical fallback", error);
+          }
+          if (!current()) return;
+        }
         const openingBatch = await window.DDCombatOperations.getResultBatch();
         if (!current()) return;
         host.removeAttribute("aria-busy");
@@ -417,7 +427,7 @@
           render();
         };
         woodland = module.mountWoodland({
-          host, runtime, eligibility, openingBatch, view,
+          host, runtime, eligibility, openingBatch, view, portableCore,
           onView: next => { state = next; },
           onExit: next => exit(next, false),
           onClassic: next => exit(next, true),
@@ -516,14 +526,14 @@
     selectionBackdrop?.scene?.dispose();
     selectionBackdrop = null;
     host.hidden = true;
-    if (!overworldPrototype || $("selection-screen").hidden || reducedMotion.matches) return;
+    if (!overworldPrototype || $("selection-screen").hidden) return;
 
     const backdrop = {};
     selectionBackdrop = backdrop;
     try {
       const {createScene} = await import("../woodland/scene.mjs");
       if (selectionBackdrop !== backdrop) return;
-      backdrop.scene = createScene(host, [], "hub-portal");
+      backdrop.scene = createScene(host, [], "hub-portal", {reducedMotion:reducedMotion.matches});
       await backdrop.scene.start();
       if (selectionBackdrop === backdrop) host.hidden = false;
     } catch (error) {

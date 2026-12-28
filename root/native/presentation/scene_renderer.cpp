@@ -245,6 +245,10 @@ void SceneRenderer::reset() {
 #ifdef DD_PORTABLE_UI
     if (portal_still_) SDL_DestroyTexture(portal_still_);
     portal_still_ = nullptr;
+    portal_motion_mode_ = -1;
+    portal_frames_[0] = portal_frames_[1] = -1;
+    portal_changed_[0] = portal_changed_[1] = false;
+    portal_failure_logged_ = false;
 #endif
     bytes_ = 0;
     scene_.clear();
@@ -536,6 +540,9 @@ bool SceneRenderer::draw_proof(uint64_t time_ms, uint64_t beat_ms, const std::st
     ++proof_samples_;
 #endif
     markers_.clear();
+#ifdef DD_PORTABLE_UI
+    unsigned portal_drawn = 0;
+#endif
 #ifdef DD_PRESENTATION_BENCHMARK
     bool shifted = false;
     int output_width = 0, output_height = 0;
@@ -573,8 +580,27 @@ bool SceneRenderer::draw_proof(uint64_t time_ms, uint64_t beat_ms, const std::st
             shifted = true;
         }
 #endif
-        SDL_SetTextureAlphaMod(image, Uint8(255 * std::clamp(p.opacity, 0.0, 1.0)));
+        if (!SDL_SetTextureAlphaMod(image, Uint8(255 * std::clamp(p.opacity, 0.0, 1.0)))) return false;
+#ifdef DD_PORTABLE_UI
+        if (!draw_bleed(image, src, dst)) return false;
+#endif
         if (!SDL_RenderTexture(renderer_, image, &src, &dst)) return false;
+#ifdef DD_PORTABLE_UI
+        if (scene_ == "hub-portal") {
+            const int clip = SDL_strcmp(name, "portal-current") == 0 ? 0 :
+                             SDL_strcmp(name, "portal-motes") == 0 ? 1 : -1;
+            if (clip >= 0) {
+                portal_drawn |= 1u << clip;
+                if (portal_frames_[clip] < 0) {
+                    portal_frames_[clip] = int(p.frame);
+                    SDL_Log("DD_NATIVE|PORTAL_DRAW|%s|first=%d", name, int(p.frame));
+                } else if (!portal_changed_[clip] && portal_frames_[clip] != int(p.frame)) {
+                    portal_changed_[clip] = true;
+                    SDL_Log("DD_NATIVE|PORTAL_DRAW|%s|changed=%d", name, int(p.frame));
+                }
+            }
+        }
+#endif
 #if defined(DD_GAME_SMOKE) && defined(DD_RESOURCE_EXPERIMENT)
         ++draws_;
 #endif
@@ -584,6 +610,9 @@ bool SceneRenderer::draw_proof(uint64_t time_ms, uint64_t beat_ms, const std::st
             markers_.push_back({id, {x - 55, y - 24, 110, 38}});
         }
     }
+#ifdef DD_PORTABLE_UI
+    if (scene_ == "hub-portal" && portal_drawn != 3) return false;
+#endif
     for (const auto &marker : markers_) if (marker.id == target) {
         SDL_FPoint ring[33];
         const auto &r = marker.rect;
@@ -733,7 +762,10 @@ bool SceneRenderer::picture(const std::string &clip, Point anchor, uint64_t ms, 
     dst.x += projection_offset_.x;
     dst.y += projection_offset_.y;
 #endif
-    SDL_SetTextureAlphaMod(image, static_cast<Uint8>(255 * std::clamp(opacity, 0.0f, 1.0f)));
+    if (!SDL_SetTextureAlphaMod(image, static_cast<Uint8>(255 * std::clamp(opacity, 0.0f, 1.0f)))) return false;
+#ifdef DD_PORTABLE_UI
+    if (!draw_bleed(image, src, dst)) return false;
+#endif
     return SDL_RenderTexture(renderer_, image, &src, &dst);
 }
 
@@ -765,6 +797,21 @@ bool SceneRenderer::draw(const std::string &scene, const Json &combat, const std
     return draw_projected(scene, combat, preview, time_ms, event, event_ms, selected_target);
 }
 
+bool SceneRenderer::draw_bleed(SDL_Texture *image, const SDL_FRect &src, const SDL_FRect &dst) {
+    // Extend each full authored layer from its own edge. Actors and anchors are never transformed.
+    const float gap = projection_offset_.x;
+    if (gap <= 0 || dst.x != gap || dst.y != projection_offset_.y ||
+        dst.w != 1920 || dst.h != 1080) return true;
+    const float strip = std::min(gap, 1920.0f);
+    const float source_width = src.w * strip / 1920.0f;
+    const SDL_FRect left_src{src.x, src.y, source_width, src.h};
+    const SDL_FRect right_src{src.x + src.w - source_width, src.y, source_width, src.h};
+    const SDL_FRect left_dst{gap - strip, dst.y, strip, dst.h};
+    const SDL_FRect right_dst{gap + 1920, dst.y, strip, dst.h};
+    return SDL_RenderTextureRotated(renderer_, image, &left_src, &left_dst, 0, nullptr, SDL_FLIP_HORIZONTAL) &&
+           SDL_RenderTextureRotated(renderer_, image, &right_src, &right_dst, 0, nullptr, SDL_FLIP_HORIZONTAL);
+}
+
 bool SceneRenderer::draw_projected(const std::string &scene, const Json &combat, const std::string &preview,
                                    uint64_t time_ms, const Json *event, uint64_t event_ms, const std::string &target) {
     int width = 0, height = 0, logical_w = 0, logical_h = 0;
@@ -782,9 +829,17 @@ bool SceneRenderer::draw_projected(const std::string &scene, const Json &combat,
     if (scene != scene_) { reset(); scene_ = scene; }
     bool ok = SDL_SetRenderLogicalPresentation(renderer_, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED) &&
               SDL_SetRenderScale(renderer_, 1, 1);
-    // Bleed uses the same plate as the web, while the authored world remains centered.
-    SDL_Texture *plate = nullptr;
-    if (ok && scene == "hub-portal") {
+    const bool portal = scene == "hub-portal";
+    const bool still = portal && reduced_motion();
+    if (portal && portal_motion_mode_ != int(still)) {
+        portal_motion_mode_ = int(still);
+        portal_frames_[0] = portal_frames_[1] = -1;
+        portal_changed_[0] = portal_changed_[1] = false;
+        SDL_Log("DD_NATIVE|PORTAL|motion=%s", still ? "reduced-still" : "authored");
+    }
+    projection_offset_ = {float(viewport.left / viewport.scale), float(viewport.top / viewport.scale)};
+    if (ok) ok = SDL_SetRenderScale(renderer_, float(viewport.scale), float(viewport.scale));
+    if (ok && still) {
         if (!portal_still_) {
             SDL_Surface *surface = SDL_LoadPNG((root_ + "/ui/selection.png").c_str());
             if (surface) {
@@ -792,33 +847,20 @@ bool SceneRenderer::draw_projected(const std::string &scene, const Json &combat,
                 SDL_DestroySurface(surface);
             }
         }
-        plate = portal_still_;
-    } else if (ok && catalog_.at("scenes").contains(scene)) {
-        for (const auto &layer : catalog_.at("scenes").at(scene).at("before")) {
-            const auto clip = layer.at("clip").get<std::string>();
-            const auto &cell = catalog_.at("clips").at(clip).at("cell");
-            if (cell == Json::array({1920, 1080})) { plate = texture(clip); break; }
-        }
+        const SDL_FRect src{0, 0, 1920, 1080};
+        const SDL_FRect dst{projection_offset_.x, projection_offset_.y, 1920, 1080};
+        ok = portal_still_ && SDL_SetTextureAlphaMod(portal_still_, 255) &&
+             draw_bleed(portal_still_, src, dst) && SDL_RenderTexture(renderer_, portal_still_, &src, &dst);
+        markers_.clear();
+    } else if (ok) {
+        ok = draw_scene(scene, combat, preview, time_ms, event, event_ms, target);
     }
-    if (ok && plate) {
-        float w = 0, h = 0;
-        ok = SDL_SetTextureAlphaMod(plate, 255) && SDL_GetTextureSize(plate, &w, &h) && w > 0 && h > 0;
-        if (ok) {
-            const float cover = std::max(float(width) / w, float(height) / h);
-            SDL_FRect dst = {(width - w * cover) / 2, (height - h * cover) / 2, w * cover, h * cover};
-            ok = SDL_RenderTexture(renderer_, plate, nullptr, &dst) &&
-                 SDL_SetRenderDrawBlendMode(renderer_, SDL_BLENDMODE_BLEND) &&
-                 SDL_SetRenderDrawColor(renderer_, 23, 27, 22, scene == "hub-portal" ? 120 : 133) &&
-                 SDL_RenderFillRect(renderer_, nullptr);
-        }
+    if (portal && !ok && !portal_failure_logged_) {
+        portal_failure_logged_ = true;
+        SDL_Log("DD_NATIVE|PORTAL_DRAW_FAILED|mode=%s|error=%s",
+                still ? "reduced-still" : "authored", SDL_GetError());
     }
-    const bool still = scene == "hub-portal" && reduced_motion();
-    projection_offset_ = {float(viewport.left / viewport.scale), float(viewport.top / viewport.scale)};
-    if (ok && !still) {
-        ok = SDL_SetRenderScale(renderer_, float(viewport.scale), float(viewport.scale)) &&
-             draw_scene(scene, combat, preview, time_ms, event, event_ms, target);
-    } else if (still) markers_.clear();
-    if (ok && scene == "hub-portal") {
+    if (ok && portal) {
         // Match the web selection overlay across both the bleed and the scene.
         const float w = float(width), h = float(height), mid = h * 0.42f;
         const SDL_FColor top{22 / 255.f, 21 / 255.f, 14 / 255.f, 201 / 255.f};

@@ -32,15 +32,38 @@ try {
       await portal.waitFor({state:"visible"});
       await page.waitForFunction(() => document.querySelectorAll(
         "#selection-portal .woodland-layer img").length >= 2);
-      const animation = () => page.locator('#selection-portal [data-clip="portal-current"] img')
-        .evaluate(image => image.style.transform);
+      const animation = () => page.evaluate(() => ["portal-current", "portal-motes"].map(clip =>
+        document.querySelector(`#selection-portal [data-clip="${clip}"] img`)?.style.transform));
       const first = await animation();
+      assert.ok(first.every(Boolean), "both authored portal layers must be present");
       await page.screenshot({path:path.join(output, label + "-selection-a.png")});
       await page.waitForFunction(previous => {
-        const image = document.querySelector('#selection-portal [data-clip="portal-current"] img');
-        return image && image.style.transform !== previous;
+        return ["portal-current", "portal-motes"].every((clip, index) => {
+          const image = document.querySelector(`#selection-portal [data-clip="${clip}"] img`);
+          return image && image.style.transform !== previous[index];
+        });
       }, first);
       await page.screenshot({path:path.join(output, label + "-selection-b.png")});
+      if (width === 2048) {
+        const edges = await portal.locator(".woodland-bleed").evaluateAll(nodes =>
+          nodes.map(node => { const r = node.getBoundingClientRect(); return {left:r.left,right:r.right}; }));
+        const chamber = await portal.locator('[data-clip="portal-chamber"]').boundingBox();
+        const host = await portal.boundingBox();
+        assert.equal(edges.length, 2, "the full portal chamber must extend to both viewport edges");
+        assert.ok(chamber && host && Math.abs(edges[0].right - chamber.x) < 2 &&
+          Math.abs(edges[1].left - (chamber.x + chamber.width)) < 2 &&
+          Math.abs(edges[0].left - host.x) < 2 &&
+          Math.abs(edges[1].right - (host.x + host.width)) < 2, "bleed must meet the scene and viewport edges");
+        await page.emulateMedia({reducedMotion:"reduce"});
+        const still = portal.locator('[data-clip="portal-master"] img');
+        await still.waitFor({state:"visible"});
+        assert.equal(await portal.locator('[data-clip="portal-current"]').count(), 0);
+        const pose = await still.evaluate(image => image.style.transform);
+        await page.waitForTimeout(250);
+        assert.equal(await still.evaluate(image => image.style.transform), pose);
+        await page.emulateMedia({reducedMotion:"no-preference"});
+        await portal.locator('[data-clip="portal-current"] img').waitFor({state:"visible"});
+      }
       if (portable) {
         for (const id of ["branoc","azhvielle","zhaivra","joruun"]) {
           const card = control("drifter:" + id);

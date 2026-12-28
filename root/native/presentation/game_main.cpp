@@ -114,6 +114,37 @@ struct Entry {
 };
 struct Button { SDL_FRect rect; int index; };
 
+#if defined(DD_PORTABLE_UI) && defined(_WIN32)
+bool present_desktop_loading(SDL_Window *window, SDL_Renderer *renderer, const std::string &data,
+                             const std::string &capture_directory) {
+    native_ui::Artwork artwork(renderer, data);
+    PortableUiSdl ui(window, renderer, data + "/ui/fonts", artwork);
+    const Json snapshot = {{"screen", "startup"}, {"startup", {
+        {"status", "loading"}, {"error", ""}, {"roster", Json::array()},
+        {"profiles", Json::array()}, {"selected_profile", ""},
+        {"capabilities", {{"profiles", false}, {"options", false}}}}}};
+    const bool painted = SDL_SetRenderDrawColor(renderer, 15, 23, 22, 255) &&
+        SDL_RenderClear(renderer) && ui.update(snapshot) && ui.paint();
+    if (!painted) {
+        SDL_Log("DD_UI_LOADING|FAIL|%s", ui.error().c_str());
+        return false;
+    }
+    if (!capture_directory.empty()) {
+        SDL_Surface *surface = SDL_RenderReadPixels(renderer, nullptr);
+        const auto path = capture_directory + "/startup-loading.png";
+        if (!surface || !SDL_SavePNG(surface, path.c_str()))
+            SDL_Log("DD_UI_LOADING|CAPTURE_FAILED|%s", SDL_GetError());
+        if (surface) SDL_DestroySurface(surface);
+    }
+    if (!SDL_RenderPresent(renderer)) {
+        SDL_Log("DD_UI_LOADING|FAIL|%s", SDL_GetError());
+        return false;
+    }
+    SDL_Log("DD_UI_LOADING|PRESENTED");
+    return true;
+}
+#endif
+
 class Game {
 public:
     Game(SDL_Window *window, SDL_Renderer *renderer, const std::string &data,
@@ -284,6 +315,14 @@ public:
         advance_playback(now);
 #endif
         std::string target = battle_target_;
+#ifdef DD_PORTABLE_UI
+        if (portable_battle() && portable_ui_.mounted()) {
+            const auto &frame = portable_ui_.frame();
+            target = str(frame, "battle_target");
+            const auto focus = str(frame, "focus"), prefix = std::string("battle:target:");
+            if (focus.rfind(prefix, 0) == 0) target = focus.substr(prefix.size());
+        }
+#endif
         if (battle_stage_ == 1 && selected_ > 0 && size_t(selected_) < entries_.size() &&
             str(entries_[selected_].command, "local") == "battle_target")
             target = str(entries_[selected_].command, "target");
@@ -447,13 +486,17 @@ public:
         }
 #endif
         safe_bounds();
+#ifdef DD_PORTABLE_UI
+        if (selection_backdrop && !art)
+            text_.draw("Portal presentation unavailable", left_ + 18, top_ + 70, .58f, ivory);
+#endif
         std::string heading = title ? "Dungeon Drifters" : str(view, "location_label");
         if (combat.is_object()) heading = str(view, "encounter_label");
         if (heading.empty()) heading = str(view, "screen");
         if (heading.empty()) heading = "Dungeon Drifters";
         bool show_heading = !title;
 #ifdef DD_PORTABLE_UI
-        show_heading = show_heading && !portable_route();
+        show_heading = show_heading && !portable_route() && !portable_battle();
 #endif
         if (show_heading) {
             native_ui::panel(renderer_, {left_, top_, std::min(720.0f, text_.width(heading, .67f) + 54), 58});
@@ -466,7 +509,19 @@ public:
 #endif
                 draw_title();
         }
-        else if (combat.is_object()) draw_combat(view, combat);
+        else if (combat.is_object()) {
+#ifdef DD_PORTABLE_UI
+            if (portable_battle()) {
+                sync_portable_ui();
+                if (!portable_ui_.mounted() || !draw_portable_overworld(view)) {
+                    ui_battle_failed_ = true;
+                    portable_ui_.unmount();
+                    draw_combat(view, combat);
+                }
+            } else
+#endif
+                draw_combat(view, combat);
+        }
 #ifdef DD_PORTABLE_UI
         else if (portable_route()) draw_portable_overworld(view);
 #endif
@@ -911,6 +966,79 @@ public:
         return activate("startup:start_flow") && activate("drifter:" + starter, true) &&
             activate("startup:start") && shown_.contains("view") &&
             str(shown_.at("view"), "lead_drifter_id") == starter;
+    }
+    bool portable_battle_proof() {
+        auto fail = [](const char *step) {
+            SDL_Log("DD_UI_BATTLE|FAIL|%s", step);
+            return false;
+        };
+        if (!portable_journey_start("branoc")) return fail("startup");
+        auto activate = [&](const std::string &wanted, bool local) {
+            for (int page = 0; page < 64; ++page) {
+                sync_portable_ui();
+                if (!portable_ui_.mounted()) return false;
+                std::string next;
+                bool found = false;
+                for (const auto &b : portable_ui_.frame().at("bindings")) {
+                    const auto id = str(b, "id");
+                    if (!b.value("enabled", false)) continue;
+                    if (id == wanted) found = true;
+                    if (id == "support:next") next = id;
+                }
+                if (found) {
+                    const auto emitted = portable_ui_.event("activate", 0, 0, wanted.c_str());
+                    refresh_portable_bindings();
+                    if (!local && emitted.empty()) return false;
+                    if (!emitted.empty()) dispatch_portable(emitted);
+                    return true;
+                }
+                if (next.empty()) return false;
+                portable_ui_.event("activate", 0, 0, next.c_str());
+            }
+            return false;
+        };
+        if (!activate("context:enter_encounter", false)) return fail("enter");
+        if (!portable_battle()) return fail("battle-view");
+        if (playing() && (!smoke_draw() || !activate("battle:skip", false) || playing()))
+            return fail("opening-playback");
+        if (!activate("battle:move", true)) return fail("move");
+        std::string target;
+        for (const auto &actor : shown_.at("combat").at("combatants"))
+            if (str(actor, "side") == "enemy" && actor.value("alive", false)) {
+                target = str(actor, "instance_id"); break;
+            }
+        if (target.empty() || !activate("battle:target:" + target, true)) return fail("target");
+        const auto previous_batch = state_.contains("batch") ? str(state_.at("batch"), "batch_id") : "";
+        if (!activate("battle:offer:0", false)) return fail("offer");
+        if (!state_.value("accepted", true) || !state_.contains("batch") ||
+            str(state_.at("batch"), "batch_id") == previous_batch) return fail("batch");
+        if (!playing()) return fail("action-playback");
+        if (playing()) {
+            if (!smoke_draw() || !activate("battle:skip", false) || playing()) return fail("playback");
+        }
+        if (!smoke_draw() || !portable_ui_.mounted()) return fail("final-draw");
+        sync_portable_ui();
+        const auto defend = ui_bindings_.find("battle:defend");
+        if (defend == ui_bindings_.end() || !defend->second.enabled) return fail("stale-offer");
+        const Json stale = defend->second.command, old_state = state_, old_shown = shown_;
+        // Advance only the authority, leaving the displayed offer stale.
+        Json fresh;
+        if (!client_.request(stale, fresh) || !fresh.value("accepted", false) ||
+            !fresh.contains("combat") || !fresh["combat"].is_object() ||
+            fresh["combat"] == old_shown.at("combat")) return fail("advance-authority");
+        if (request(stale) || state_ != old_state || shown_ != old_shown)
+            return fail("legacy-rejection");
+        if (!activate("battle:defend", false)) return fail("stale-dispatch");
+        sync_portable_ui();
+        if (!portable_ui_.mounted() || playing() || state_.value("accepted", true) ||
+            !shown_.contains("combat") || shown_["combat"] != fresh["combat"] ||
+            !ui_view_.contains("battle") || ui_view_["battle"] != fresh["combat"])
+            return fail("stale-refresh");
+        Json current;
+        if (!client_.request({{"op", "view"}}, current) || !current.contains("combat") ||
+            current["combat"] != fresh["combat"]) return fail("no-replay");
+        SDL_Log("DD_UI_BATTLE|PASS|target|intent|playback|stale-refresh");
+        return true;
     }
     bool portable_startup_proof(const std::string &captures) {
         if (!portable_startup() || str(shown_, "profile_status") != "missing") {
@@ -2083,8 +2211,15 @@ private:
         // Story scenes and combat retain their authored presentation.
         return !screen.empty() && screen != "story_scene";
     }
-    bool portable_active() const { return portable_startup() || portable_route(); }
+    bool portable_battle() const {
+        return ready_ && !ui_battle_failed_ && shown_.contains("combat") && shown_["combat"].is_object()
+            && shown_["combat"].contains("offers");
+    }
+    bool portable_active() const { return portable_startup() || portable_route() || portable_battle(); }
     Json portable_command(const Json &semantic) const {
+        if (str(semantic, "kind") == "battle_options") return {{"local", "settings"}};
+        if (str(semantic, "kind") == "battle_playback") return {{"local", "skip"}};
+        if (str(semantic, "kind") == "battle_recovery") return {{"op", "recover"}};
         if (str(semantic, "kind") == "platform_setting")
             return {{"local", "platform_setting"}, {"action", str(semantic, "action")}};
         if (str(semantic, "kind") == "overworld_action") {
@@ -2100,6 +2235,7 @@ private:
     }
     void cancel_portable_pointer() {
         if (portable_ui_.mounted()) portable_ui_.event("pointer_cancel");
+        ui_scene_target_.clear();
         if (ui_mouse_down_) ui_swallow_mouse_up_ = true;
         if (ui_touch_active_) ui_swallow_touch_up_ = true;
         if (ui_mouse_captured_) SDL_CaptureMouse(false);
@@ -2122,6 +2258,7 @@ private:
         }
     }
     void sync_portable_ui() {
+        if (!shown_.contains("combat") || !shown_["combat"].is_object()) ui_battle_failed_ = false;
         if (!portable_active()) {
             if (portable_ui_.mounted()) {
                 cancel_portable_pointer();
@@ -2133,12 +2270,24 @@ private:
             ui_focus_history_.clear();
             ui_pending_focus_.clear();
             ui_error_reported_ = false;
+            if (!shown_.contains("combat") || !shown_["combat"].is_object()) ui_battle_failed_ = false;
             return;
         }
         const bool startup = portable_startup();
-        Json view = startup ? startup_projection() : shown_.at("view");
+        const bool battle = portable_battle();
+        std::string feedback;
+#ifdef DD_AUTHORED_PRESENTATION
+        feedback = impact_text_;
+        if (feedback.empty() && playing() && step_ < steps_.size() && shown_.contains("combat"))
+            feedback = format_feedback(steps_[step_].event, shown_["combat"]);
+#endif
+        Json view = startup ? startup_projection() : battle ? Json{
+            {"battle", shown_.at("combat")}, {"playback", playing()},
+            {"feedback", feedback},
+            {"recovery", shown_.contains("view") && shown_.at("view").value("settlement_pending", false)}}
+            : shown_.at("view");
         const auto screen = str(view, "screen");
-        const bool show_clock = !startup && (screen == "main" || screen == "hub" || screen == "rest" ||
+        const bool show_clock = !startup && !battle && (screen == "main" || screen == "hub" || screen == "rest" ||
             screen == "expeditions" || screen == "expedition_setup" || screen == "expedition_confirmation") &&
             view.contains("expedition_status") &&
             view.at("expedition_status").is_object();
@@ -2160,12 +2309,16 @@ private:
         if (portable_ui_.mounted() && ui_view_ == view && ui_platform_ == platform &&
             ui_battle_results_ == battle_results_) return;
         ui_bindings_.clear();
-        ui_snapshot_ = startup ? Json{{"screen", "startup"}, {"startup", view}}
-                               : Json{{"screen", "overworld"}, {"view", view}, {"platform", platform}};
+        ui_snapshot_ = startup ? Json{{"screen", "startup"}, {"startup", view}} :
+            battle ? Json{{"screen", "battle"}, {"battle", view.at("battle")},
+                {"playback", view.at("playback")}, {"can_skip", view.at("playback")}, {"feedback", view.at("feedback")},
+                {"recovery", view.at("recovery")}, {"platform", platform}} :
+            Json{{"screen", "overworld"}, {"view", view}, {"platform", platform}};
         if (!portable_ui_.update(ui_snapshot_)) {
             portable_ui_.unmount();
             ui_view_ = Json();
             if (startup) ui_startup_failed_ = true;
+            if (battle) ui_battle_failed_ = true;
             if (!ui_error_reported_) SDL_Log("Shared UI: %s", portable_ui_.error().c_str());
             ui_error_reported_ = true;
             return;
@@ -2273,9 +2426,10 @@ private:
         }
         return result("blocked", "Unknown startup action.");
     }
-    void draw_portable_overworld(const Json &) {
+    bool draw_portable_overworld(const Json &) {
         sync_portable_ui();
-        if (!portable_ui_.paint()) {
+        const bool painted = portable_ui_.paint();
+        if (!painted) {
             if (!ui_error_reported_) {
                 SDL_Log("Shared UI: %s", portable_ui_.error().c_str());
                 ui_error_reported_ = true;
@@ -2296,6 +2450,7 @@ private:
             }
         }
 #endif
+        return painted;
     }
     void dispatch_portable(const std::string &id) {
         if (id.empty()) return;
@@ -2333,6 +2488,9 @@ private:
         if (str(command, "local") == "settings") {
             return_focus_ = selected_; return_scroll_ = scroll_;
             settings_ = true; selected_ = 1;
+        } else if (portable_battle()) {
+            if (str(command, "local") == "skip") skip();
+            else accepted = request(command, true);
         } else if (str(command, "local") == "platform_setting") {
             const auto action = str(command, "action");
             if (action == "sound") { audio_.enabled = !audio_.enabled; audio_.update(); }
@@ -2404,6 +2562,26 @@ private:
             }
         }
     }
+    std::string portable_scene_target(float x, float y) const {
+        if (!portable_battle() || !portable_ui_.mounted() ||
+            !portable_ui_.frame().contains("battle_stage") ||
+            portable_ui_.frame().at("battle_stage") != 1) return {};
+        int ww = 0, wh = 0, pw = 0, ph = 0;
+        DD_Viewport viewport{};
+        if (!SDL_GetWindowSize(window_, &ww, &wh) || !SDL_GetWindowSizeInPixels(window_, &pw, &ph) ||
+            ww <= 0 || wh <= 0 || dd_scene_viewport(pw, ph, &viewport) != DD_OK) return {};
+        const auto actor = scenes_.target_at(float((x * pw / ww - viewport.left) / viewport.scale),
+                                             float((y * ph / wh - viewport.top) / viewport.scale));
+        const auto id = "battle:target:" + actor;
+        const auto found = ui_bindings_.find(id);
+        return !actor.empty() && found != ui_bindings_.end() && found->second.enabled ? id : "";
+    }
+    void portable_scene_activate(const std::string &id) {
+        if (id.empty()) return;
+        const auto emitted = portable_ui_.event("activate", 0, 0, id.c_str());
+        refresh_portable_bindings();
+        if (!emitted.empty()) dispatch_portable(emitted);
+    }
     bool handle_portable_event(const SDL_Event &e) {
         if (!portable_active() || settings_ || confirm_new_ || !popup_.empty()
 #ifdef DD_AUTHORED_PRESENTATION
@@ -2442,8 +2620,11 @@ private:
             }
         }
         if (e.type == SDL_EVENT_MOUSE_MOTION) {
-            if (e.motion.which != SDL_TOUCH_MOUSEID)
-                portable_event("pointer_move", portable_ui_.window_point(e.motion.x, e.motion.y));
+            if (e.motion.which != SDL_TOUCH_MOUSEID) {
+                const auto actor = portable_scene_target(e.motion.x, e.motion.y);
+                if (!actor.empty() && !ui_mouse_down_) portable_ui_.event("focus", 0, 0, actor.c_str());
+                else portable_event("pointer_move", portable_ui_.window_point(e.motion.x, e.motion.y));
+            }
             return true;
         }
         if ((e.type == SDL_EVENT_MOUSE_BUTTON_DOWN || e.type == SDL_EVENT_MOUSE_BUTTON_UP) &&
@@ -2453,20 +2634,29 @@ private:
             if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
                 ui_mouse_down_ = true;
                 ui_mouse_captured_ = SDL_CaptureMouse(true);
-                portable_event("pointer_down", point);
+                ui_scene_target_ = portable_scene_target(e.button.x, e.button.y);
+                if (ui_scene_target_.empty()) portable_event("pointer_down", point);
             } else {
                 ui_mouse_down_ = false;
                 ui_swallow_mouse_up_ = true;
                 if (ui_mouse_captured_) SDL_CaptureMouse(false);
                 ui_mouse_captured_ = false;
-                portable_event("pointer_up", point);
+                if (!ui_scene_target_.empty()) {
+                    const auto captured = std::move(ui_scene_target_);
+                    ui_scene_target_.clear();
+                    if (captured == portable_scene_target(e.button.x, e.button.y)) portable_scene_activate(captured);
+                } else portable_event("pointer_up", point);
             }
             return true;
         }
         if (e.type == SDL_EVENT_FINGER_DOWN && e.tfinger.touchID != SDL_MOUSE_TOUCHID) {
             if (!ui_touch_active_) {
                 ui_touch_active_ = true; ui_finger_ = e.tfinger.fingerID;
-                portable_event("pointer_down", portable_ui_.touch_point(e.tfinger.x, e.tfinger.y));
+                int ww = 0, wh = 0;
+                SDL_GetWindowSize(window_, &ww, &wh);
+                ui_scene_target_ = portable_scene_target(e.tfinger.x * ww, e.tfinger.y * wh);
+                if (ui_scene_target_.empty())
+                    portable_event("pointer_down", portable_ui_.touch_point(e.tfinger.x, e.tfinger.y));
             }
             return true;
         }
@@ -2475,7 +2665,17 @@ private:
             if (ui_touch_active_ && ui_finger_ == e.tfinger.fingerID) {
                 const auto point = portable_ui_.touch_point(e.tfinger.x, e.tfinger.y);
                 if (e.type != SDL_EVENT_FINGER_MOTION) ui_swallow_touch_up_ = true;
-                if (e.type == SDL_EVENT_FINGER_CANCELED) portable_event("pointer_cancel");
+                if (!ui_scene_target_.empty()) {
+                    if (e.type == SDL_EVENT_FINGER_UP || e.type == SDL_EVENT_FINGER_CANCELED) {
+                        int ww = 0, wh = 0;
+                        SDL_GetWindowSize(window_, &ww, &wh);
+                        const auto captured = std::move(ui_scene_target_);
+                        ui_scene_target_.clear();
+                        if (e.type == SDL_EVENT_FINGER_UP &&
+                            captured == portable_scene_target(e.tfinger.x * ww, e.tfinger.y * wh))
+                            portable_scene_activate(captured);
+                    }
+                } else if (e.type == SDL_EVENT_FINGER_CANCELED) portable_event("pointer_cancel");
                 else portable_event(e.type == SDL_EVENT_FINGER_UP ? "pointer_up" : "pointer_move", point);
                 if (e.type != SDL_EVENT_FINGER_MOTION) ui_touch_active_ = false;
             }
@@ -3388,7 +3588,7 @@ private:
             button(1 + row + scroll_, {x + 18, y + 67 + row * (control_height() + 8), 544, control_height()});
         if (count > rows) draw_paging(y + 23, scroll_, count, rows);
     }
-    bool request(const Json &command) {
+    bool request(const Json &command, bool refresh_rejected_battle = false) {
 #if defined(DD_GAME_SMOKE) && defined(DD_PRESENTATION_PROOF)
         ++request_count_;
 #endif
@@ -3407,6 +3607,13 @@ private:
                 (op == "enter" || op == "retry" ||
                  (op == "command" && command.contains("command") && command["command"].is_object()));
             if (acknowledged_overworld && response.value("ok", false) && response.contains("view")) {
+                state_ = response; shown_ = response;
+            }
+            const bool portable_battle_intent = refresh_rejected_battle && op == "command" &&
+                command.contains("command") && command["command"].is_object() &&
+                str(command["command"], "kind") == "battle_intent";
+            if (portable_battle_intent && response.value("ok", false) &&
+                response.contains("view") && response["view"].is_object() && response.contains("combat")) {
                 state_ = response; shown_ = response;
             }
             notice_ = str(response, "reason");
@@ -3775,11 +3982,12 @@ private:
     std::map<std::string, Entry> ui_bindings_;
     std::vector<std::pair<std::string, std::string>> ui_focus_history_;
     std::string ui_pending_focus_;
-    bool ui_battle_results_ = false, ui_error_reported_ = false, ui_startup_failed_ = false;
+    bool ui_battle_results_ = false, ui_error_reported_ = false, ui_startup_failed_ = false, ui_battle_failed_ = false;
     bool startup_replace_authorized_ = false;
     bool ui_mouse_captured_ = false, ui_mouse_down_ = false, ui_touch_active_ = false;
     bool ui_swallow_mouse_up_ = false, ui_swallow_touch_up_ = false;
     SDL_FingerID ui_finger_ = 0;
+    std::string ui_scene_target_;
 #ifdef DD_GAME_SMOKE
     std::vector<std::string> ui_smoke_ids_;
     uint64_t ui_dispatch_count_ = 0;
@@ -3861,6 +4069,7 @@ int main(int argc, char **argv) {
     std::string ui_proof_directory;
     bool ui_startup_proof = false;
     bool ui_overworld_proof = false;
+    bool ui_battle_proof = false;
 #endif
 #ifdef DD_RESOURCE_EXPERIMENT
     std::string resource_starter;
@@ -3883,6 +4092,7 @@ int main(int argc, char **argv) {
         else if (arg == "--ui-proof" && i + 1 < argc) ui_proof_directory = argv[++i];
         else if (arg == "--ui-startup-proof") ui_startup_proof = true;
         else if (arg == "--ui-overworld-proof") ui_overworld_proof = true;
+        else if (arg == "--ui-battle-proof") ui_battle_proof = true;
 #endif
 #ifdef DD_RESOURCE_EXPERIMENT
         else if (arg == "--r4-probe" && i + 1 < argc) resource_starter = argv[++i];
@@ -3895,7 +4105,7 @@ int main(int argc, char **argv) {
         else if (arg == "--fullscreen") fullscreen = true;
     }
 #if defined(DD_GAME_SMOKE) && defined(DD_PORTABLE_UI)
-    if ((ui_startup_proof || ui_overworld_proof) && profile_directory.empty()) {
+    if ((ui_startup_proof || ui_overworld_proof || ui_battle_proof) && profile_directory.empty()) {
         SDL_Log("DD_UI|FAIL|explicit isolated --profile-dir required");
         return 1;
     }
@@ -3942,6 +4152,14 @@ int main(int argc, char **argv) {
         if (window) SDL_DestroyWindow(window);
         dd_storage_release_profile_lock(); SDL_Quit(); return 1;
     }
+#if defined(DD_PORTABLE_UI) && defined(_WIN32)
+    std::string loading_capture;
+#if defined(DD_GAME_SMOKE)
+    if (ui_startup_proof) loading_capture = smoke_captures;
+#endif
+    const bool loading_presented = present_desktop_loading(window, renderer, data, loading_capture);
+    const uint64_t loading_at = SDL_GetTicks();
+#endif
     SDL_SetRenderLogicalPresentation(renderer, 1920, 1080, SDL_LOGICAL_PRESENTATION_LETTERBOX);
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
     SDL_SetRenderVSync(renderer, 1);
@@ -3952,6 +4170,18 @@ int main(int argc, char **argv) {
 #endif
         Game game(window, renderer, data, profile_directory, &stack_top);
         if (!game.ready()) result = 1;
+#if defined(DD_PORTABLE_UI) && defined(_WIN32)
+        // Keep the first presented loading frame visible even when initialization is fast.
+        while (!result && loading_presented && game.running() && SDL_GetTicks() - loading_at < 900) {
+            SDL_Event event;
+            while (SDL_PollEvent(&event)) {
+                if (event.type == SDL_EVENT_QUIT || event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED ||
+                    event.type == SDL_EVENT_GAMEPAD_ADDED || event.type == SDL_EVENT_GAMEPAD_REMOVED)
+                    game.event(event);
+            }
+            SDL_Delay(10);
+        }
+#endif
 #if defined(DD_GAME_SMOKE) && defined(DD_RESOURCE_EXPERIMENT)
         if (!result && !pacing_starter.empty()) {
             result=game.pacing_probe(pacing_starter) ? 0 : 1; game.stop();
@@ -3968,6 +4198,10 @@ int main(int argc, char **argv) {
         }
         if (!result && ui_overworld_proof) {
             result = game.portable_overworld_proof() ? 0 : 1;
+            game.stop();
+        }
+        if (!result && ui_battle_proof) {
+            result = game.portable_battle_proof() ? 0 : 1;
             game.stop();
         }
         if (!result && !ui_proof_directory.empty()) {

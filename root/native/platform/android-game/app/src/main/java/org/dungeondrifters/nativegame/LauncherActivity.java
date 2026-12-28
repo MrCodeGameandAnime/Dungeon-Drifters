@@ -6,7 +6,9 @@ import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.Gravity;
+import android.view.ViewTreeObserver;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -20,13 +22,26 @@ import java.util.Iterator;
 import org.json.JSONObject;
 
 public final class LauncherActivity extends Activity {
+    private static final long SPLASH_VISIBLE_MS = 900;
+    private ViewGroup startup;
+    private long firstFrameAt = -1;
+    private boolean resumed, prepared, launched, destroyed;
+    private final Runnable launchWhenReady = this::maybeLaunch;
+
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
+        // A second launcher intent must not replace or cover a running game.
+        if (!isTaskRoot() && Intent.ACTION_MAIN.equals(getIntent().getAction())
+                && getIntent().hasCategory(Intent.CATEGORY_LAUNCHER)) {
+            finish();
+            return;
+        }
         getWindow().setBackgroundDrawable(new ColorDrawable(Color.rgb(13, 27, 25)));
-        LinearLayout startup = new LinearLayout(this);
-        startup.setOrientation(LinearLayout.VERTICAL);
-        startup.setGravity(Gravity.CENTER);
+        LinearLayout layout = new LinearLayout(this);
+        startup = layout;
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setGravity(Gravity.CENTER);
         ImageView logo = new ImageView(this);
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         logo.setContentDescription("Dungeon Drifters");
@@ -38,32 +53,75 @@ public final class LauncherActivity extends Activity {
             logo.setVisibility(android.view.View.GONE);
         }
         int logoHeight = Math.round(140 * getResources().getDisplayMetrics().density);
-        startup.addView(logo, new LinearLayout.LayoutParams(
+        layout.addView(logo, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, logoHeight));
         TextView status = new TextView(this);
         status.setGravity(Gravity.CENTER);
         status.setText("Preparing Dungeon Drifters...");
         status.setTextColor(Color.rgb(242, 234, 213));
         status.setTextSize(16);
-        startup.addView(status, new LinearLayout.LayoutParams(
+        layout.addView(status, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        setContentView(startup);
+        layout.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override public boolean onPreDraw() {
+                layout.getViewTreeObserver().removeOnPreDrawListener(this);
+                // The next frame callback follows the first drawing traversal.
+                layout.postOnAnimation(() -> {
+                    if (destroyed || firstFrameAt >= 0) return;
+                    firstFrameAt = SystemClock.uptimeMillis();
+                    maybeLaunch();
+                });
+                return true;
+            }
+        });
+        setContentView(layout);
         new Thread(() -> {
             try {
                 prepare();
                 runOnUiThread(() -> {
-                    if (!isFinishing()) {
-                        // Reuse the running SDL activity when the launcher is opened again.
-                        Intent game = new Intent(this, GameActivity.class);
-                        game.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                        startActivity(game);
-                        finish();
-                    }
+                    prepared = true;
+                    maybeLaunch();
                 });
             } catch (Exception error) {
-                runOnUiThread(() -> status.setText("Game data could not be prepared: " + error.getMessage()));
+                runOnUiThread(() -> {
+                    if (!destroyed) status.setText("Game data could not be prepared: " + error.getMessage());
+                });
             }
         }, "dd-game-assets").start();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        resumed = true;
+        maybeLaunch();
+    }
+
+    @Override protected void onPause() {
+        resumed = false;
+        if (startup != null) startup.removeCallbacks(launchWhenReady);
+        super.onPause();
+    }
+
+    @Override protected void onDestroy() {
+        destroyed = true;
+        if (startup != null) startup.removeCallbacks(launchWhenReady);
+        super.onDestroy();
+    }
+
+    private void maybeLaunch() {
+        if (destroyed || launched || isFinishing() || !resumed || !prepared || firstFrameAt < 0 || startup == null)
+            return;
+        long remaining = SPLASH_VISIBLE_MS - (SystemClock.uptimeMillis() - firstFrameAt);
+        startup.removeCallbacks(launchWhenReady);
+        if (remaining > 0) {
+            startup.postDelayed(launchWhenReady, remaining);
+            return;
+        }
+        launched = true;
+        Intent game = new Intent(this, GameActivity.class);
+        game.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        startActivity(game);
+        finish();
     }
 
     private static String hex(byte[] bytes) {

@@ -2,6 +2,18 @@ import {catalog} from "./catalog.mjs";
 
 export const size = [1920, 1080];
 
+// Match dd_scene_viewport: crop at most five percent per side before adding bleed.
+export function sceneViewport(width, height) {
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return null;
+  const scale = Math.min(width / (size[0] * .9), height / size[1]);
+  const w = size[0] * scale, h = size[1] * scale;
+  return {left: (width - w) / 2, top: (height - h) / 2, width: w, height: h, scale};
+}
+
+export function sceneBleed(view) {
+  return view ? Math.max(0, view.left / view.scale) : 0;
+}
+
 const anchors = {
   drifter: [[[530, 829]], [[453, 851], [630, 735]], [[405,885],[590,733],[246,746],[704,869]]],
   enemy: [[[1340, 829]], [[1255, 865], [1530, 748]], [[1215,869],[1410,710],[1715,728],[1580,902]]],

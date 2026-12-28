@@ -1,5 +1,5 @@
 import {artUrl, catalog} from "./catalog.mjs";
-import {planMeleeRoute,positionOnRoute,size} from "./projection.mjs";
+import {planMeleeRoute,positionOnRoute,size,sceneViewport,sceneBleed} from "./projection.mjs";
 
 const scale = .72;
 const duration = clip => catalog.clips[clip]?.times.reduce((sum, time) => sum + time, 0) ?? 0;
@@ -39,8 +39,9 @@ function wait(ms, signal) {
   });
 }
 
-export function createScene(viewport, actors, sceneId) {
-  const scenery = catalog.scenes[sceneId];
+export function createScene(viewport, actors, sceneId, {reducedMotion = false} = {}) {
+  const still = sceneId === "hub-portal" && reducedMotion;
+  const scenery = still ? {before:[{clip:"portal-master",anchor:[0,0]}],after:[]} : catalog.scenes[sceneId];
   viewport.dataset.scene = sceneId;
   const lord = scenery.standard && actors.find(actor => actor.content_id === "goblin_lord");
   const standard = lord ? [lord.anchor[0] + 305 * scale, lord.anchor[1]] : null;
@@ -49,6 +50,8 @@ export function createScene(viewport, actors, sceneId) {
   world.setAttribute("aria-hidden","true");
   viewport.prepend(world);
   const layers = new Map();
+  const bleeds = new Map();
+  let bleedWidth = 0, started = false;
   const artwork = new Map();
   const initial = [
     ...[...scenery.before, ...scenery.after].map(({clip}) => [clip,clip]),
@@ -67,16 +70,15 @@ export function createScene(viewport, actors, sceneId) {
   const adjust = () => {
     const width = viewport.clientWidth;
     const height = viewport.clientHeight;
-    const factor = Math.min(width / (size[0] * .9), height / size[1]);
-    const projectedWidth = size[0] * factor;
-    const projectedHeight = size[1] * factor;
-    const left = (width - projectedWidth) / 2;
-    const top = (height - projectedHeight) / 2;
-    world.style.transform = `translate(${left}px,${top}px) scale(${factor})`;
-    viewport.style.setProperty("--world-left", left + "px");
-    viewport.style.setProperty("--world-top", top + "px");
-    viewport.style.setProperty("--world-width", projectedWidth + "px");
-    viewport.style.setProperty("--world-height", projectedHeight + "px");
+    const view = sceneViewport(width,height);
+    if (!view) return;
+    bleedWidth = sceneBleed(view);
+    world.style.transform = `translate(${view.left}px,${view.top}px) scale(${view.scale})`;
+    viewport.style.setProperty("--world-left", view.left + "px");
+    viewport.style.setProperty("--world-top", view.top + "px");
+    viewport.style.setProperty("--world-width", view.width + "px");
+    viewport.style.setProperty("--world-height", view.height + "px");
+    if (still && started) draw(performance.now());
   };
   const observer = new ResizeObserver(adjust);
   observer.observe(viewport);
@@ -143,6 +145,7 @@ export function createScene(viewport, actors, sceneId) {
 
   function paint(pictures) {
     const visible = new Set();
+    const visibleBleeds = new Set();
     for (const [order,{id,key,anchor,t=0,loop=false,magnify=scale,opacity=1,size:drawSize}] of pictures.entries()) {
       const image = sheet(id,key);
       if (!image) continue;
@@ -166,6 +169,27 @@ export function createScene(viewport, actors, sceneId) {
       const [px,py] = clip.pivot;
       const sx = drawSize ? drawSize[0] / w : magnify;
       const sy = drawSize ? drawSize[1] / h : magnify;
+      // Mirror the edge of each full scene layer, not a differently scaled cover plate.
+      if (bleedWidth && w === size[0] && h === size[1] && clip.columns === 1 &&
+          !clip.times.length && x === 0 && y === 0 && px === 0 && py === 0 && sx === 1 && sy === 1) {
+        visibleBleeds.add(id);
+        let edges = bleeds.get(id);
+        if (!edges) {
+          edges = [0,1].map(() => {
+            const edge = document.createElement("div");
+            edge.className = "woodland-bleed";
+            world.append(edge);
+            return edge;
+          });
+          bleeds.set(id,edges);
+        }
+        for (const [side,edge] of edges.entries()) {
+          const css = `left:${side ? size[0] : -bleedWidth}px;width:${bleedWidth}px;` +
+            `z-index:${order};opacity:${opacity};background-image:url("${image.src}");` +
+            `background-position:${side ? "right" : "left"} top;transform:scaleX(-1);`;
+          if (edge.dataset.paint !== css) {edge.style.cssText = css; edge.dataset.paint = css;}
+        }
+      }
       const css = `width:${w}px;height:${h}px;z-index:${order};opacity:${opacity};` +
         `transform:translate(${x-px*sx}px,${y-py*sy}px) scale(${sx},${sy});`;
       if (layer.dataset.paint !== css) {layer.style.cssText = css; layer.dataset.paint = css;}
@@ -173,6 +197,9 @@ export function createScene(viewport, actors, sceneId) {
       if (image.style.transform !== offset) image.style.transform = offset;
     }
     for (const [id, layer] of layers) if (!visible.has(id)) {layer.remove();layers.delete(id);}
+    for (const [id, edges] of bleeds) if (!visibleBleeds.has(id)) {
+      edges.forEach(edge => edge.remove()); bleeds.delete(id);
+    }
   }
 
   function draw(now) {
@@ -242,7 +269,7 @@ export function createScene(viewport, actors, sceneId) {
     }
     pictures.push(...scenery.after.map(layerPicture));
     paint(pictures);
-    frame = requestAnimationFrame(draw);
+    if (!still) frame = requestAnimationFrame(draw);
   }
 
   async function play(event, feedback, signal, reduced) {
@@ -319,13 +346,7 @@ export function createScene(viewport, actors, sceneId) {
     async start() {
       await load(initial);
       if (disposed) return;
-      const plate = scenery.before.find(({clip}) => {
-        const [width, height] = catalog.clips[clip].cell;
-        return width === size[0] && height === size[1];
-      });
-      // Extend the scenery using the already decoded plate; action layers keep their authored bounds.
-      const background = plate && sheet(plate.clip, plate.clip);
-      if (background) viewport.style.setProperty("--woodland-bleed", `url("${background.src}")`);
+      started = true;
       draw(performance.now());
     },
     play,
@@ -347,9 +368,9 @@ export function createScene(viewport, actors, sceneId) {
       lifetime.abort();
       cancelAnimationFrame(frame);
       observer.disconnect();
-      viewport.style.removeProperty("--woodland-bleed");
       release(new Set());
       layers.clear();
+      bleeds.clear();
       world.replaceChildren();
       world.remove();
     },

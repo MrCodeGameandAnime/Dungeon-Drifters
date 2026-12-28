@@ -1,6 +1,7 @@
 import {catalog} from "./catalog.mjs";
 import {actorLayout, labelStatus, moveOffers, orderedBatch, resultText, targetChoices} from "./projection.mjs";
 import {createClientScene as createScene} from "./presentation_client.mjs";
+import {createPortableSurface} from "./portable_ui_surface.mjs";
 
 export {sceneAvailable, routeSceneAfter, routeSceneForLocation, woodlandExploration} from "./projection.mjs";
 
@@ -42,7 +43,7 @@ export function mountRouteScene(panel, sceneId, actors = []) {
   return {dispose, ready};
 }
 
-export function mountWoodland({host, runtime, eligibility, openingBatch, view, onView, onExit, onClassic, onReady, onOptions, bindUnavailable, showUnavailable}) {
+export function mountWoodland({host, runtime, eligibility, openingBatch, view, portableCore, onView, onExit, onClassic, onReady, onOptions, bindUnavailable, showUnavailable}) {
   const actors = actorLayout(eligibility);
   const battleId = eligibility.battle_id;
   const actorIndex = new Map(actors.map(actor=>[actor.instance_id,actor]));
@@ -91,6 +92,37 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
   let notice = "";
   let gamepadFrame;
   let lastButtons = [];
+  let portable = null, portableFrame = null;
+  if (portableCore) {
+    portable = createPortableSurface(portableCore, {
+      snapshotFor: (state, surface) => ({
+        screen: "battle", ...surface, ...state, platform: {classic_available: true},
+      }),
+      async onCommand(command) {
+        if (command?.kind === "battle_options") { onOptions(); return {accepted: true}; }
+        if (command?.kind === "battle_classic") { onClassic(currentView); return {accepted: true}; }
+        if (command?.kind === "battle_playback") { playback?.abort(); return {accepted: true}; }
+        if (command?.kind === "battle_recovery") { await recover(); return {accepted: true}; }
+        if (command?.kind === "battle_intent") return await execute({enabled: true, intent: command});
+        return {accepted: false};
+      },
+      onFrame(frame) { portableFrame = frame; renderMarkers(); },
+      onError(error) {
+        console.warn("Shared combat UI unavailable", error);
+        queueMicrotask(fallbackPortable);
+      },
+    });
+    upper.remove(); controls.remove();
+    field.setAttribute("data-portable-battle", "");
+  }
+  function fallbackPortable() {
+    if (!isCurrent() || !portable) return;
+    portable.dispose(); portable = null; portableFrame = null;
+    viewport.append(upper, controls);
+    field.removeAttribute("data-portable-battle");
+    if (gamepadFrame == null) gamepadFrame = requestAnimationFrame(gamepad);
+    render();
+  }
 
   const lookup = id=>current.combatant_states.find(value=>value.instance_id===id);
   const activeName = ()=>name(current.actor_instance_id);
@@ -215,6 +247,22 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
 
   function renderMarkers() {
     markers.replaceChildren();
+    if (portable) {
+      const nodes = portableFrame?.nodes ?? [];
+      for (const {instance_id: id, anchor: [x, y]} of actors) {
+        const node = nodes.find(item => item.id === "battle:target:" + id);
+        if (!node) continue;
+        const marker = button(name(id), "sprite-" + id, () => portable?.activateId(node.id), node.enabled);
+        marker.classList.add("woodland-marker");
+        marker.classList.toggle("woodland-marked", portableFrame.focus === node.id);
+        marker.dataset.actor = id;
+        marker.tabIndex = -1;
+        marker.style.left = `${x/19.2}%`;
+        marker.style.setProperty("--woodland-marker-y", `${y/10.8}%`);
+        markers.append(marker);
+      }
+      return;
+    }
     const choices = stage==="targeting" ? contextTargets() : [];
     for (const {instance_id:id,anchor:[x,y]} of actors) {
       const candidate = choices.find(value=>value.id===id);
@@ -266,6 +314,24 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
 
   function render(focusKey) {
     if (!isCurrent()) return;
+    if (portable && stage !== "error") {
+      host.dataset.stage = stage;
+      try {
+        portable.mount(field, {
+          battle: current, playback: stage === "execution" || stage === "loading",
+          can_skip: Boolean(playback),
+          recovery: stage === "recovery",
+          feedback: stage === "loading" ? "Preparing the battlefield" : feedback.textContent,
+        });
+        renderMarkers();
+        announcements.textContent = feedback.textContent;
+        return;
+      } catch (error) {
+        console.warn("Shared combat UI mount failed", error);
+        fallbackPortable();
+        return;
+      }
+    }
     renderStatus();
     renderMarkers();
     host.dataset.stage=stage;
@@ -387,6 +453,7 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
     host.dispatchEvent(new CustomEvent("woodland-result",{detail:{
       eventId:event.event_id,contentId:event.action_content_id,sequence:event.sequence,
     }}));
+    if (portable) render();
   }
 
   async function reconcile(nextView, message, rejectedStage) {
@@ -428,7 +495,12 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
     try {await reconcile(await runtime.currentView(),message);}
     catch {
       if(!isCurrent())return;
-      busy=false;stage="error";notice=message;render();
+      busy=false;stage="error";
+      notice="The result could not be confirmed and the current state could not be refreshed. Switch to Classic or reload when connected.";
+      // The portable surface does not own the error screen. Restore the
+      // legacy controls before rendering its Classic escape.
+      if (portable) fallbackPortable();
+      else render();
     }
   }
 
@@ -452,18 +524,31 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
     }
   }
 
-  async function execute(offer) {
-    if (!offer.enabled||busy||!isCurrent()) return;
-    const previousStage = stage;
-    busy=true;stage="execution";notice="";render();
+  async function finishIntent(result, previousStage) {
     try {
-      const result=await runtime.submitBattleIntent({kind:"battle_intent",...offer.intent});
-      if(!isCurrent())return;
       if (result.accepted) await playBatch(result.result_batch);
       await reconcile(result.view, "", result.accepted ? null : previousStage);
       if (!result.accepted && isCurrent()) showUnavailable(result.rejection_reason);
     } catch {
       await recoverView("The result could not be confirmed. The current state was refreshed without retrying your action.");
+    }
+  }
+
+  async function execute(offer) {
+    if (!offer.enabled||busy||!isCurrent()) return;
+    const previousStage = stage;
+    busy=true;stage="execution";notice="";render();
+    try {
+      const result=await runtime.submitBattleIntent({...offer.intent,kind:"battle_intent"});
+      if(!isCurrent())return;
+      // Release the UI command acknowledgment before playback so Skip remains
+      // usable. The battle stays busy until its authoritative result is reconciled.
+      if (result.accepted) void finishIntent(result, previousStage);
+      else await finishIntent(result, previousStage);
+      return {accepted: result.accepted};
+    } catch {
+      await recoverView("The result could not be confirmed. The current state was refreshed without retrying your action.");
+      return {accepted: false};
     }
   }
 
@@ -474,6 +559,7 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
     focusControl(buttons[(Math.max(0,at)+delta+buttons.length)%buttons.length]);
   }
   host.addEventListener("keydown",event=>{
+    if (portable) return;
     if(event.key==="Escape"&&["targeting","abilities"].includes(stage)){event.preventDefault();goBack();}
     const keyDelta={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[event.key];
     if(keyDelta){event.preventDefault();directional(keyDelta);}
@@ -500,7 +586,7 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
   }
 
   render();
-  gamepadFrame=requestAnimationFrame(gamepad);
+  if (!portable && gamepadFrame == null) gamepadFrame=requestAnimationFrame(gamepad);
   void scene.start().then(async () => {
     if (!isCurrent()) return;
     onReady();
@@ -522,6 +608,7 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, o
     life.abort();
     playback?.abort();
     cancelAnimationFrame(gamepadFrame);
+    portable?.dispose();
     scene.dispose();
     host.replaceChildren();
     host.hidden=true;

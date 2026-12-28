@@ -65,7 +65,7 @@
   isolation: isolate;
   width: 100%;
   height: 100%;
-  background: linear-gradient(#171b1685, #171b1685), var(--woodland-bleed, none) center / cover no-repeat, #171b16;
+  background: #171b16;
   border: 1px solid var(--woodland-line);
 }
 #woodland-battle .woodland-viewport, [data-woodland-main] #route-panel { border: 0; }
@@ -96,7 +96,7 @@
   color: var(--woodland-ink);
   isolation: isolate;
   overflow: clip;
-  background: #171b16 url("../assets/woodland/Hub/areas/hub_portal.png") center / 100% 100% no-repeat;
+  background: #171b16 url("../assets/woodland/Hub/areas/hub_portal.png") center / cover no-repeat;
 }
 #selection-portal,
 [data-graphical-selection] .selection-content::before {
@@ -105,7 +105,7 @@
   pointer-events: none;
 }
 #selection-portal {
-  background: linear-gradient(#171b1678, #171b1678), var(--woodland-bleed, none) center / cover no-repeat;
+  background: #171b16;
 }
 [data-graphical-selection] .selection-content::before {
   content: "";
@@ -195,7 +195,7 @@
   }
 }
 
-.woodland-world, .woodland-layer {
+.woodland-world, .woodland-layer, .woodland-bleed {
   position: absolute;
   top: 0;
   left: 0;
@@ -204,6 +204,11 @@
 }
 .woodland-world { width: 1920px; height: 1080px; }
 .woodland-layer { overflow: hidden; }
+.woodland-bleed {
+  height: 1080px;
+  background-size: 1920px 1080px;
+  transform-origin: center;
+}
 .woodland-layer > img { display: block; max-width: none; }
 .woodland-upper {
   position: absolute;
@@ -564,6 +569,7 @@ button.graphical-options-button::before {
   box-sizing: border-box;
   touch-action: none;
 }
+[data-portable-battle] > .portable-ui-surface { pointer-events: none; }
 .portable-ui-canvas, .portable-ui-proxies {
   position: absolute;
   inset: 0;

@@ -17,6 +17,12 @@ if (!(portableSetting in ['true', 'false'])) {
 def portableUi = portableSetting == 'true'
 def portableRoot
 def portablePython
+def playtestKeystore = System.getenv('DD_PLAYTEST_KEYSTORE_PATH')
+def playtestPassword = System.getenv('DD_PLAYTEST_STORE_PASSWORD')
+if ((playtestKeystore != null) != (playtestPassword != null) ||
+    (playtestKeystore != null && (!portableUi || !file(playtestKeystore).isFile() || playtestPassword.isEmpty()))) {
+    throw new GradleException('Invalid playtest signing configuration')
+}
 if (authoredPresentation && (presentationProof || resourceExperiment)) {
     throw new GradleException('Authored presentation is independent of the proof and resource experiment')
 }
@@ -52,6 +58,22 @@ android {
     compileSdk 35
     buildToolsVersion '35.0.0'
     ndkVersion '27.0.12077973'
+    signingConfigs {
+        if (playtestKeystore != null) {
+            playtest {
+                storeFile file(playtestKeystore)
+                storePassword playtestPassword
+                keyAlias 'dd-playtest'
+                keyPassword playtestPassword
+                storeType 'PKCS12'
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            if (playtestKeystore != null) signingConfig signingConfigs.playtest
+        }
+    }
     defaultConfig {
         applicationId(portableUi ? 'org.dungeondrifters.nativegame.portableui' :
             authoredPresentation ? 'org.dungeondrifters.nativegame.authored' :

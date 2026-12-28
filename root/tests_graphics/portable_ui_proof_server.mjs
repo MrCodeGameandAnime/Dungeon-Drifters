@@ -35,8 +35,29 @@ export async function startProofServer(directory) {
   const factory = window.DDPythonRuntimeFactory;
   window.__portableUiSubmissions = [];
   window.__portableUiResults = [];
+  const faults = window.__portableUiFaults = {
+    battle: false, view: false, submissions: 0, viewFailures: 0, acceptedBeforeFailure: 0,
+  };
   window.DDPythonRuntimeFactory = () => {
     const runtime = factory();
+    const submitBattle = runtime.submitBattleIntent.bind(runtime);
+    const currentView = runtime.currentView.bind(runtime);
+    runtime.submitBattleIntent = (...args) => {
+      ++faults.submissions;
+      if (faults.battle === "after") return submitBattle(...args).then(result => {
+        if (result.accepted) ++faults.acceptedBeforeFailure;
+        throw Error("Injected lost battle response");
+      });
+      if (faults.battle) return Promise.reject(Error("Injected battle transport failure"));
+      return submitBattle(...args);
+    };
+    runtime.currentView = (...args) => {
+      if (faults.view) {
+        ++faults.viewFailures;
+        return Promise.reject(Error("Injected view transport failure"));
+      }
+      return currentView(...args);
+    };
     const submit = runtime.submit.bind(runtime);
     runtime.submit = (payload, ...args) => {
       window.__portableUiSubmissions.push(structuredClone(payload));

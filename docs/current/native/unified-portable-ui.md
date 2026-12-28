@@ -358,8 +358,9 @@ effects, save and recovery. Revision-bound submissions use the existing domain
 handlers; a command acknowledgment means admission, not transaction success.
 The browser and SDL hosts translate input and execute the same drawing output.
 They retain platform-specific settings and input services. Authored story
-scenes and combat retain their existing presentation. Combat migration is U4;
-Classic and the ordinary production defaults remain available.
+scenes and combat retain their existing presentation at U3. Combat migration
+is addressed by the U4 candidate below; Classic and the ordinary production
+defaults remain available.
 
 Disabled reasons are now visible in the shared supporting interface as well as
 available to browser accessibility. The SDL painter propagates primitive and
@@ -411,3 +412,80 @@ read-only session query. A clock-only redraw does not cancel a held control.
   `5e80d0f24d788ecaf4d34e821a351d77eef51bcfff1bdc7ca7751ad59522c89f`.
 - Windows Release executable SHA-256:
   `405b1b7499e7a60305cd602fffa0f831ba515cf762684dae06b0a796edf89d0d`.
+
+## U4 combat candidate
+
+The opt-in shared evaluator now projects combat commands, target selection,
+ability and item offers, the independent Super gate, initiative, actor
+resources and effects, playback feedback, and settlement recovery. It
+submits the complete Python-provided intent rather than resolving combat
+locally. Selection and paging are presentation state only.
+
+The browser and SDL hosts retain their existing scene animation and ordered
+result playback. The browser can return to Classic without changing the
+session. Failed shared presentation falls back to the existing client.
+Playback can be skipped without resubmitting the action; the next opportunity
+is taken from the authoritative result. Native and browser controls use the
+same shared target and offer projection.
+
+U4 is a candidate for review, not an acceptance or release declaration.
+Production defaults, gameplay, balance, save schemas and transaction policies
+remain unchanged. Physical Android interaction and final integrated product
+qualification remain separate.
+
+### Focused U4 qualification
+
+- Shared C++ contract checks passed against Python-generated projections for
+  all four starting Drifters. They cover target and ability selection,
+  independent Super gating, item navigation, wrapped HUD status text, stale
+  acknowledgment, playback skip and settlement recovery. The four presentation
+  CTests passed.
+- The focused Python battle/host/bridge regression run passed 132 tests and
+  4 subtests. The glyph and viewport Node checks passed 4 tests.
+- Chromium/Pyodide passed the opt-in combat journey: select a scene target,
+  return with Escape, choose an ability at a smaller viewport, skip playback,
+  and switch to Classic. The Windows Release SDL smoke passed target selection,
+  intent submission and playback.
+- Shared UI identity:
+  `3aca74d03a8de7e38fd57be733c7074d140025c7ba9f21972b5205791c7da40a`.
+- WASM SHA-256:
+  `b80f71248e46cdc6ad6177c1604817bd8513ab3f0e7b6f6d6326486b5cde92c2`.
+- Windows Release executable SHA-256:
+  `1a775d1c13a6f30feb23186f6c12d198c9bd2f03dcd5528c16c3761447531c9d`.
+- Android debug APK SHA-256:
+  `dfcd07ddfb6b1aa321f8038d15bab45a6c622f9d4c538680e776183cee8d9682`.
+  Both Android ABIs passed the embedded UI identity check; APK signature
+  verification passed with the Android debug certificate.
+
+These are local candidate checks. Physical Android interaction and hosted
+qualification have not been established for this candidate.
+
+### U4 failure-path correction
+
+When both a combat submission and its state refresh fail, the browser restores
+the legacy controls and exposes the Classic escape. The error does not claim
+that a refresh succeeded, and the uncertain action is not resubmitted.
+Rejected portable native battle intents consume the fresh authoritative
+projection without playing or resubmitting the action. Legacy battle rejection
+behavior remains unchanged.
+
+- The local Edge/Chromium and Pyodide proof exercises a lost response after an accepted
+  action, a failed refresh and the Classic escape. It verifies one accepted
+  submission and one refresh attempt. It is now a hosted
+  Tests job, `Portable UI Browser (U4)`, using the pinned UI toolchain and
+  Pyodide package.
+- The focused Python battle and browser bridge suite passed 74 tests.
+  The focused Node UI, glyph and viewport checks passed 22 tests.
+- The Windows SDL smoke exercises a stale portable intent against the real
+  Python authority, checks that the displayed projection refreshes, and
+  verifies no replay. It also checks that legacy rejection leaves the
+  displayed state unchanged.
+- Corrected Windows Release executable SHA-256:
+  `ec057f0b6dedc6769b926b9ae172cb51092cdf36dbf2dc822b5f8db69724c156`.
+- Corrected Android debug APK SHA-256:
+  `5119b552f7e77cea664050846732b8c8f5c3cabafcf0e99f664b09e6ac399060`.
+  APK signature verification passed with the debug certificate.
+
+These are local results; hosted qualification and physical Android acceptance,
+including the splash and portal checks, remain outstanding. The earlier
+artifact hashes above identify the prior candidate.

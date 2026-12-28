@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "certificate_sha256": "28122567124d96208740f9cf8e8902026276cdf774443bd87c2d7856d1222daa",
+  "migration_from_certificate_sha256": "df1a9c25d93a6d682efb9965a548dfd39938224e0856eb4d302dcb0cf26a61f1",
+  "migration_from_source_sha": "8b902d7f85289c1c28abc3fce1950ab6e715c829"
+}
