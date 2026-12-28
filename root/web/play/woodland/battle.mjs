@@ -1,7 +1,6 @@
 import {catalog} from "./catalog.mjs";
 import {actorLayout, labelStatus, moveOffers, orderedBatch, resultText, targetChoices} from "./projection.mjs";
 import {createClientScene as createScene} from "./presentation_client.mjs";
-import {createPortableSurface} from "./portable_ui_surface.mjs";
 
 export {sceneAvailable, routeSceneAfter, routeSceneForLocation, woodlandExploration} from "./projection.mjs";
 
@@ -43,7 +42,7 @@ export function mountRouteScene(panel, sceneId, actors = []) {
   return {dispose, ready};
 }
 
-export function mountWoodland({host, runtime, eligibility, openingBatch, view, portableCore, onView, onExit, onClassic, onReady, onOptions, bindUnavailable, showUnavailable}) {
+export function mountWoodland({host, runtime, eligibility, openingBatch, view, portableCore, portableSurface, onView, onExit, onClassic, onReady, onOptions, bindUnavailable, showUnavailable}) {
   const actors = actorLayout(eligibility);
   const battleId = eligibility.battle_id;
   const actorIndex = new Map(actors.map(actor=>[actor.instance_id,actor]));
@@ -93,8 +92,8 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, p
   let gamepadFrame;
   let lastButtons = [];
   let portable = null, portableFrame = null;
-  if (portableCore) {
-    portable = createPortableSurface(portableCore, {
+  if (portableCore && portableSurface) {
+    portable = portableSurface(portableCore, {
       snapshotFor: (state, surface) => ({
         screen: "battle", ...surface, ...state, platform: {classic_available: true},
       }),

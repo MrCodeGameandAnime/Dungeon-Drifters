@@ -402,11 +402,15 @@
       if (!current()) return;
       if (module.sceneAvailable(eligibility) &&
           (eligibility.action_opportunity || view.settlement_pending)) {
-        let portableCore = null;
+        let portableCore = null, portableSurface = null;
         if (portableEnabled && !portableFailed) {
           try {
-            const ui = await import("../woodland/portable_ui.mjs");
+            const [ui, surface] = await Promise.all([
+              import("../woodland/portable_ui.mjs"),
+              import("../woodland/portable_ui_surface.mjs"),
+            ]);
             portableCore = await ui.loadPortableUI();
+            portableSurface = surface.createPortableSurface;
           } catch (error) {
             console.warn("Shared combat UI unavailable; using graphical fallback", error);
           }
@@ -427,7 +431,7 @@
           render();
         };
         woodland = module.mountWoodland({
-          host, runtime, eligibility, openingBatch, view, portableCore,
+          host, runtime, eligibility, openingBatch, view, portableCore, portableSurface,
           onView: next => { state = next; },
           onExit: next => exit(next, false),
           onClassic: next => exit(next, true),

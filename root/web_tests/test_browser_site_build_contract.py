@@ -2,6 +2,8 @@ import importlib.util
 import json
 import os
 import re
+import shutil
+import subprocess
 import tempfile
 from pathlib import Path
 from urllib.parse import unquote
@@ -72,6 +74,15 @@ def test_site_builder_stages_only_the_static_playtest_and_runtime(tmp_path):
     manifest = json.loads((output / "woodland" / "catalog.json").read_text(encoding="utf-8"))
     assert (output / "woodland" / "battle.mjs").is_file()
     assert (output / "woodland" / "batch_projection.mjs").is_file()
+    # The standard package omits the opt-in portable UI modules. Its battle
+    # entry must still resolve all of its static imports.
+    if node := shutil.which("node"):
+        result = subprocess.run(
+            [node, "--input-type=module", "-e", "await import(process.argv[1])",
+             (output / "woodland" / "battle.mjs").as_uri()],
+            capture_output=True, text=True, check=False,
+        )
+        assert result.returncode == 0, result.stderr
     for name in ("deadline_queue.mjs", "verified_images.mjs", "select_resource_uses.mjs", "batch_preparation.mjs"):
         assert (output / "resources" / name).read_bytes() == (ROOT / "web" / "play" / "resources" / name).read_bytes()
     assert (output / "assets" / "woodland" / "map_parchment.png").read_bytes() == (
