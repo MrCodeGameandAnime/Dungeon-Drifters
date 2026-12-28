@@ -128,9 +128,13 @@ async function checkSelectionViewport(page, device) {
   await screenshot(page, device + "-drifter-selection");
   if (device === "desktop") {
     await page.emulateMedia({reducedMotion:"reduce"});
-    await portal.waitFor({state:"hidden", ...timeout});
-    assert.equal(await portal.locator(".woodland-world").count(), 0);
-    assert.match(await viewport.evaluate(frame => getComputedStyle(frame).backgroundImage), /hub_portal\.png/);
+    const still = portal.locator('[data-layer="portal-master"] img');
+    await still.waitFor(timeout);
+    assert.equal(await portal.locator('[data-layer="portal-current"], [data-layer="portal-motes"]').count(), 0);
+    assert.ok(await still.evaluate(image => image.complete && image.naturalWidth > 0));
+    const pose = await still.evaluate(image => image.style.transform);
+    await page.waitForTimeout(250);
+    assert.equal(await still.evaluate(image => image.style.transform), pose, "Reduced motion keeps the portal still");
     await page.emulateMedia({reducedMotion:"no-preference"});
     await current.waitFor(timeout);
   }
