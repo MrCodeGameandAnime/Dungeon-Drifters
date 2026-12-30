@@ -31,6 +31,23 @@ body {
     #0d1b19;
 }
 
+.portable-ui-fallback {
+  position: fixed;
+  z-index: 1000;
+  top: max(.5rem, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 2rem);
+  margin: 0;
+  padding: .35rem .7rem;
+  border: 1px solid var(--accent);
+  border-radius: .35rem;
+  background: var(--panel);
+  color: var(--accent-strong);
+  text-align: center;
+  pointer-events: none;
+}
+
 button {
   border: 1px solid var(--line);
   border-radius: .55rem;

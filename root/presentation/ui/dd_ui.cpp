@@ -430,7 +430,7 @@ struct DD_UI {
         view.commands.clear();
         startup_draw = {};
         const Json page = dd_ui_battle::project(view.battle_data, battle_context, battle_stage,
-            battle_target, battle_super, view.playback, view.feedback, view.can_skip, view.recovery,
+            battle_target, battle_super, view.playback, view.can_skip, view.recovery,
             flag(view.platform_data, "classic_available"), field(view.platform_data, "actor_labels"));
         const auto& rows = page.at("rows");
         const auto& actors = page.at("hud");
@@ -902,10 +902,6 @@ struct DD_UI {
         view.commands.clear();
         startup_draw = {};
         const Json page = settings_open ? dd_ui_overworld::project_settings(view.platform_data) :
-            view.battle ? dd_ui_battle::project(view.battle_data, battle_context, battle_stage,
-                battle_target, battle_super, view.playback, view.feedback, view.can_skip, view.recovery,
-                dd_ui_overworld::flag(view.platform_data, "classic_available"),
-                dd_ui_overworld::field(view.platform_data, "actor_labels")) :
             dd_ui_overworld::project(view.support_data, support_slot, view.platform_data);
         const auto& rows = page.at("rows");
         const double left = view.insets[0] + 10, top = view.insets[1] + 10;
@@ -914,14 +910,9 @@ struct DD_UI {
         const double width = std::min(840.0, std::max(0.0, right - left));
         const double x = (left + right - width) / 2;
         const bool compact = width < 540 || bottom - top < 430;
-        const bool combat_grid = view.battle && !settings_open;
         const double row_h = compact ? 40 : 52, gap = 4;
         const double header = compact ? 36 : 48, footer_h = compact ? 32 : 40;
-        const double body_height = std::max(row_h, (combat_grid
-            ? (bottom - top) * 0.40 : bottom - top) - header - footer_h - 16);
-        const int grid_columns = std::clamp(int((width - 28 + gap) / 145), 1, 4);
-        const double grid_height = compact ? 48 : 58;
-        const int grid_capacity = grid_columns * 2;
+        const double body_height = std::max(row_h, bottom - top - header - footer_h - 16);
         std::vector<int> body, footer;
         for (size_t i = 0; i < rows.size(); ++i) {
             if (dd_ui_overworld::flag(rows[i], "footer")) footer.push_back(static_cast<int>(i));
@@ -931,16 +922,6 @@ struct DD_UI {
         std::vector<std::vector<int>> page_rows(1);
         std::vector<double> page_heights(1, 0);
         for (int index : body) {
-            if (combat_grid) {
-                if (int(page_rows.back().size()) == grid_capacity) {
-                    page_rows.emplace_back();
-                    page_heights.push_back(0);
-                }
-                page_rows.back().push_back(index);
-                const int count = static_cast<int>(page_rows.back().size());
-                page_heights.back() = ((count + grid_columns - 1) / grid_columns) * (grid_height + gap);
-                continue;
-            }
             const auto& row = rows[index];
             const auto& maximum = dd_ui_overworld::field(row, "maximum");
             const double inset = maximum.is_number_integer() && maximum.get<int>() > 1 ? 84 : 0;
@@ -962,7 +943,7 @@ struct DD_UI {
         support_page = std::clamp(support_page, 0, pages - 1);
         const double height = std::min(std::max(0.0, bottom - top),
             header + footer_h + 16 + std::max(row_h, page_heights[support_page]));
-        const double y = view.battle && !settings_open ? bottom - height : (top + bottom - height) / 2;
+        const double y = (top + bottom - height) / 2;
         startup_draw.panel({x, y, width, height}, kBorder);
         auto text = [&](const std::string& value, Rect r, double size, Face face, int weight, const char* color) {
             if (value.empty() || r.w <= 0 || r.h <= 0) return;
@@ -971,45 +952,6 @@ struct DD_UI {
         };
         text(page.at("title").get<std::string>(), {x + 14, y + 7, width - 28, header - 10},
              compact ? 18 : 24, Face::Serif, 700, kAccent);
-        if (view.battle && !settings_open && page.contains("hud")) {
-            const double hud_w = right - left, col_w = (hud_w - 4) / 2;
-            if (hud_w > 100) {
-                const auto order = layout_text(dd_ui_overworld::label(page, "order"), compact ? 12 : 15,
-                    Face::Sans, 700, compact ? 15 : 18, hud_w - 20);
-                const double order_h = order.extent.height + 8;
-                startup_draw.panel({left, top, hud_w, order_h}, kBorder);
-                startup_draw.text(order, left + 10, top + 4, kAccent, top, top + order_h);
-                int counts[2] = {0, 0};
-                for (const auto& actor : page.at("hud"))
-                    ++counts[dd_ui_overworld::label(actor, "side") == "drifter" ? 0 : 1];
-                const double start_y = top + order_h + 3;
-                double next_y[2] = {start_y, start_y};
-                const double line_h = compact ? 13 : 17, base_h = compact ? 26 : 34;
-                for (const auto& actor : page.at("hud")) {
-                    const int side = dd_ui_overworld::label(actor, "side") == "drifter" ? 0 : 1;
-                    const double y = next_y[side];
-                    const double x = left + side * (col_w + 4);
-                    auto block = layout_text(dd_ui_overworld::label(actor, "text"), compact ? 11 : 14,
-                        Face::Sans, 700, line_h, std::max(1.0, col_w - 16));
-                    // Share the upper half among actors on each side without hiding status lines.
-                    const double max_h = ((top + bottom) / 2 - start_y - 2 * (counts[side] - 1)) / counts[side];
-                    if (max_h < line_h + 7) continue;
-                    const double row_h = std::min(max_h, std::max(base_h, double(block.extent.height) + 8));
-                    const auto lines = static_cast<size_t>(std::max(1.0, std::floor((row_h - 7) / line_h)));
-                    block = fit_lines(std::move(block), lines);
-                    startup_draw.panel({x, y, col_w, row_h}, kBorder);
-                    startup_draw.text(block, x + 8, y + 3, kInk, y, y + row_h - 4);
-                    next_y[side] += row_h + 2;
-                    const auto& hp = dd_ui_overworld::field(actor, "health");
-                    const auto& max_hp = dd_ui_overworld::field(actor, "maximum");
-                    if (hp.is_number() && max_hp.is_number() && max_hp.get<double>() > 0) {
-                        const double fraction = std::clamp(hp.get<double>() / max_hp.get<double>(), 0.0, 1.0);
-                        startup_draw.fill({x + 8, y + row_h - 5, col_w - 16, 2}, kDisabledBorder);
-                        startup_draw.fill({x + 8, y + row_h - 5, (col_w - 16) * fraction, 2}, "#A65440FF");
-                    }
-                }
-            }
-        }
         auto control = [&](std::string id, std::string label, Json payload, Rect rect, bool enabled,
                            std::string reason = {}, std::string detail = {}) {
             Command cmd;
@@ -1068,22 +1010,12 @@ struct DD_UI {
                 control("support:row:" + std::to_string(index), label + " [" + std::to_string(quantity) + "]",
                     payload, rect, enabled, dd_ui_overworld::label(row, "reason"), detail);
             } else {
-                const auto row_id = view.battle && !settings_open ? dd_ui_overworld::label(row, "id") : "";
-                control(row_id.empty() ? "support:row:" + std::to_string(index) : row_id, label, payload, rect, enabled,
+                control("support:row:" + std::to_string(index), label, payload, rect, enabled,
                     dd_ui_overworld::label(row, "reason"), detail);
             }
         };
         double cy = y + header;
-        if (combat_grid) {
-            const auto& cells = page_rows[support_page];
-            const int columns = std::max(1, std::min(grid_columns, static_cast<int>(cells.size())));
-            const double cell_w = std::max(0.0, (width - 28 - gap * (columns - 1)) / columns);
-            for (size_t i = 0; i < cells.size(); ++i) {
-                const double cell_x = x + 14 + (i % columns) * (cell_w + gap);
-                const double cell_y = cy + (i / columns) * (grid_height + gap);
-                row_control(cells[i], {cell_x, cell_y, cell_w, grid_height});
-            }
-        } else for (int index : page_rows[support_page]) {
+        for (int index : page_rows[support_page]) {
             row_control(index, {x + 14, cy, width - 28, row_heights[index]});
             cy += row_heights[index] + gap;
         }
@@ -1092,8 +1024,8 @@ struct DD_UI {
         const int count = static_cast<int>(footer.size()) + (pages > 1 ? 2 : 0);
         if (count > 0) {
             const double available_cell = std::max(0.0, (usable - gap * (count - 1)) / count);
-            const double cell = combat_grid ? std::min(200.0, available_cell) : available_cell;
-            double fx = combat_grid ? x + width - 14 - count * cell - gap * (count - 1) : x + 14;
+            const double cell = available_cell;
+            double fx = x + 14;
             if (pages > 1) {
                 control("support:previous", "Previous", {{"kind", "portable_local"}, {"action", "page"}, {"delta", -1}},
                         {fx, fy, cell, footer_h}, support_page > 0);

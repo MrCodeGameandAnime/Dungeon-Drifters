@@ -621,3 +621,82 @@ data or persistence. The old playback result rail is not drawn.
 
 The artifact-only signing workflow can produce a pinned Android APK without
 updating the rolling release. Physical acceptance remains pending.
+
+## U5 retirement candidate
+
+The candidate starts from `62536537fdad475657f4b548f70dd7e083dd42bf`.
+The shared battle layout already handles combat before the support layout is
+entered. The unreachable combat grid and HUD in `dd_ui.cpp` were removed,
+along with their unused combined text and order projections in
+`dd_battle.hpp`. Structured combat data, target binding, scene feedback and
+the shared layout remain authoritative for portable presentation.
+
+The browser no longer builds a hidden Classic battle interface while the
+portable surface owns combat. Classic is still rendered for explicit Classic
+selection and on fallback. Shared UI failures now expose a visible
+compatibility notice; the SDL host retains its existing compatibility controls
+and latches a failed route surface until the next applicable transition.
+Legacy browser renderers and SDL drawing paths remain because they serve
+Classic, unsupported screens, recovery and opt-out builds. Scene rendering,
+accessibility input and Python gameplay and persistence are not retired.
+
+### Local qualification
+
+- Root regression: 3,321 passed. Web regression: 119 passed. All 84 Node tests
+  and nine native CTests passed. Content validation and Python compilation
+  passed.
+- The Chromium/Pyodide startup, overworld and combat proofs passed, as did
+  the U5 ownership/failure proof. The latter checks that hidden Classic combat
+  is not constructed during portable ownership and that a forced shared UI
+  load failure exposes working compatibility controls without a duplicate
+  battle submission.
+- SDL startup, overworld and combat smoke passed. Matched browser/SDL captures
+  at 800x450, 1280x720 and 2048x922 are in
+  `root/native/out/u5-web-final-02/` and `root/native/out/u5-sdl-final-02/`.
+  These local build artifacts are not tracked.
+- The signed APK was exercised on an isolated API 35 emulator through title,
+  selection, Approach, targeting, ability selection and a combat result.
+  Physical Android interaction was not tested for this candidate.
+- Shared UI identity:
+  `9b65f145fa9a4ce3ce016101f1943a4509faa190f2406c6ccd8fbbda7beaf917`.
+- WASM SHA-256:
+  `1a118b28bfbd82d456512b408be901bdfd812aa8f0580161a8c6c399f3f5570e`.
+- Windows Release executable SHA-256:
+  `40a78a017fc63a09b6bd0e19d5d983fd191afec7615d48bd4ccd2e002e50b011`.
+- Android debug APK SHA-256:
+  `afb8ead86e1676185c36d40c3bed8682e3c318884845e470e2ada69bc4e840da`.
+  Both ABIs contain the shared UI identity. The APK verifies against the
+  permanent playtest certificate
+  `28122567124d96208740f9cf8e8902026276cdf774443bd87c2d7856d1222daa`.
+
+This is an uncommitted local candidate. Hosted qualification, physical
+acceptance, U6 and final NP7 qualification are not implied.
+
+### U5 compatibility handoff hardening
+
+The native host releases pointer capture before a failed shared surface is
+unmounted. If synchronization fails during an input event, that event and the
+interrupted gesture's release cannot activate compatibility controls. A new
+press can deliberately use the compatibility controls. The compatibility
+notice remains visible independently of ordinary status messages.
+
+Native failure latches are scoped to startup, combat and overworld. Startup
+clears on entering a game, combat clears after leaving combat, and overworld
+clears on leaving the supported route surface for combat, story or startup.
+A renderer-device reset also permits a fresh shared-surface attempt. Browser
+notices are scoped to the failed surface and clear when a healthy shared
+surface renders or the failed surface is exited.
+
+The disposable SDL handoff proof exercises startup and combat with mouse and
+touch, including failure during input synchronization and painting. It checks
+that interrupted gestures make no Python requests or profile changes, that
+Back remains usable and that a subsequent deliberate compatibility action
+is submitted once. The Chromium/Pyodide handoff proof exercises the equivalent
+failure paths, Classic escape, scoped notices and storage preservation.
+
+Local qualification passed the SDL handoff, startup, overworld and battle
+proofs and all nine native CTests, including legacy playback. The rebuilt
+browser passed the handoff, U5 ownership, startup, overworld and U4 combat
+proofs. All 84 Node tests and the patch whitespace check passed. The earlier
+full Python and web results above remain historical evidence; no new Android
+package or physical-device acceptance is claimed for this correction.

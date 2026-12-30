@@ -95,6 +95,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Chromium installation failed' }
       - name: Run U4 combat and transport recovery proof
         run: node root/tests_graphics/portable_ui_u4_combat_proof.mjs root/web/dist
+      - name: Run U5 presentation ownership and fallback proof
+        run: node root/tests_graphics/portable_ui_u5_ownership_proof.mjs root/web/dist
+      - name: Run U5 compatibility handoff proof
+        run: node root/tests_graphics/portable_ui_u5_handoff_proof.mjs root/web/dist
 
   resource-pipeline:
     name: Resource Pipeline

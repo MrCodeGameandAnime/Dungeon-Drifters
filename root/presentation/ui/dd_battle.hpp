@@ -44,7 +44,7 @@ inline std::string offer_name(const Json& offer) {
 // Project only the offers supplied by Python. Local choices never execute combat.
 inline Json project(const Json& battle, const std::string& context, int stage,
                     const std::string& target, bool super_mode, bool playback,
-                    const std::string& feedback, bool can_skip, bool recovery, bool classic_available,
+                    bool can_skip, bool recovery, bool classic_available,
                     const Json& actor_labels) {
     Json rows = Json::array(), hud = Json::array();
     auto row = [&](std::string id, std::string text, Json command, bool enabled = true,
@@ -60,33 +60,18 @@ inline Json project(const Json& battle, const std::string& context, int stage,
         intent["kind"] = "battle_intent";
         return intent;
     };
-    std::string order = "Turn order: ";
-    const auto& initiative = field(battle, "initiative");
-    for (const auto& id : list(initiative, "order_instance_ids")) {
-        if (!id.is_string()) continue;
-        if (order != "Turn order: ") order += " > ";
-        order += name(battle, id.get<std::string>(), actor_labels);
-    }
     for (const auto& actor : list(battle, "combatant_states")) {
-        std::string line = name(battle, label(actor, "instance_id"), actor_labels) + "  HP " +
-            label(actor, "health_current") + "/" + label(actor, "health_maximum");
-        if (label(actor, "side") == "drifter") line += "  MP " +
-            label(actor, "mana_current") + "/" + label(actor, "mana_maximum");
-        if (label(actor, "side") == "drifter" && field(actor, "super_maximum").is_number() && field(actor, "super_maximum").get<int>() > 0)
-            line += "  Super " + label(actor, "super_current") + "/" + label(actor, "super_maximum");
         auto statuses = join(actor, "statuses");
-        if (!statuses.empty()) line += " | " + statuses;
         for (const auto& effect : list(actor, "effects")) {
             const auto kind = label(effect, "kind");
             if (!kind.empty()) {
                 const auto effect_text = title(kind) + " " + label(effect, "value");
-                line += " | " + effect_text;
                 if (!statuses.empty()) statuses += " | ";
                 statuses += effect_text;
             }
         }
         hud.push_back({{"id", label(actor, "instance_id")}, {"name", name(battle, label(actor, "instance_id"), actor_labels)},
-            {"side", label(actor, "side")}, {"text", line},
+            {"side", label(actor, "side")},
             {"health", field(actor, "health_current")}, {"maximum", field(actor, "health_maximum")},
             {"mana", field(actor, "mana_current")}, {"mana_maximum", field(actor, "mana_maximum")},
             {"super", field(actor, "super_current")}, {"super_maximum", field(actor, "super_maximum")},
@@ -95,13 +80,13 @@ inline Json project(const Json& battle, const std::string& context, int stage,
     if (playback) {
         if (can_skip) row("battle:skip", "Skip playback",
             {{"kind", "battle_playback"}, {"action", "skip"}}, true, {}, true);
-        return {{"title", "Combat playback"}, {"feedback", feedback}, {"rows", rows}, {"hud", hud}, {"order", order},
+        return {{"title", "Combat playback"}, {"rows", rows}, {"hud", hud},
                 {"active", label(battle, "actor_instance_id")}};
     }
     if (recovery) {
         row("battle:recover", "Retry saving result", {{"kind", "battle_recovery"}});
         if (classic_available) row("battle:classic", "Classic view", {{"kind", "battle_classic"}}, true, {}, true);
-        return {{"title", "Result awaiting save"}, {"rows", rows}, {"hud", hud}, {"order", order},
+        return {{"title", "Result awaiting save"}, {"rows", rows}, {"hud", hud},
                 {"active", label(battle, "actor_instance_id")}};
     }
     const auto& offers = list(battle, "offers");
@@ -172,7 +157,7 @@ inline Json project(const Json& battle, const std::string& context, int stage,
     }
     return {{"title", stage == 0 ? "Commands" : stage == 1 ? "Choose a target" :
                       context == "items" ? "Items" : "Choose an ability"},
-            {"rows", rows}, {"hud", hud}, {"order", order},
+            {"rows", rows}, {"hud", hud},
             {"active", label(battle, "actor_instance_id")}};
 }
 }

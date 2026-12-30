@@ -373,6 +373,7 @@ void PortableUiSdl::unmount() {
 }
 
 bool PortableUiSdl::mounted() const { return impl_->mounted; }
+bool PortableUiSdl::healthy() const { return impl_->mounted && impl_->valid; }
 const PortableUiSdl::Json &PortableUiSdl::frame() const { return impl_->frame; }
 const PortableUiSdl::Json &PortableUiSdl::input() const { return impl_->input; }
 std::string PortableUiSdl::build_identity() const {

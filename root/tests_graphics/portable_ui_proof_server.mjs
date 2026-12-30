@@ -36,11 +36,19 @@ export async function startProofServer(directory, {battleFixture = false, u4Visu
   ${u4Visual ? "window.__u4VisualResults = [];" : ""}
   window.__portableUiSubmissions = [];
   window.__portableUiResults = [];
+  window.__portableUiWrites = [];
   const faults = window.__portableUiFaults = {
     battle: false, view: false, submissions: 0, viewFailures: 0, acceptedBeforeFailure: 0,
   };
   window.DDPythonRuntimeFactory = () => {
     const runtime = factory();
+    for (const name of ["startGame", "confirmNewGame", "continueGame", "recoverBattleSettlement"]) {
+      const original = runtime[name].bind(runtime);
+      runtime[name] = (...args) => {
+        window.__portableUiWrites.push({name, args: structuredClone(args)});
+        return original(...args);
+      };
+    }
     ${u4Visual ? "window.__u4Eligibility = () => runtime.combatEligibility();" : ""}
     const submitBattle = runtime.submitBattleIntent.bind(runtime);
     const currentView = runtime.currentView.bind(runtime);

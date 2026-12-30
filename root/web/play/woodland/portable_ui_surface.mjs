@@ -160,6 +160,7 @@ export async function createPortableHud({runtime, onView, onCommand, onOptions, 
   });
   return {
     get mounted() { return surface.mounted; },
+    get healthy() { return surface.healthy; },
     mount: (host, view) => surface.mount(host, view),
     refresh: () => surface.refresh(),
     unmount: () => surface.unmount(),
@@ -225,6 +226,7 @@ export async function createPortableStartup({
     },
   });
   return {
+    get healthy() { return surface.healthy; },
     mount(nextHost) {
       if (closed) throw Error("Portable startup is closed");
       host = nextHost;
@@ -309,6 +311,11 @@ export function createPortableSurface(core, {
       if (failed || disposed) return;
       failed = true;
       failure = error;
+      const held = pointer !== null;
+      releasePointer();
+      if (held) {
+        try { core.event({type: "pointer_cancel"}); } catch { /* The core may have failed. */ }
+      }
       surface.inert = true;
       if (activeHost === inspection) activeHost = null;
       onError(error);
@@ -557,8 +564,16 @@ export function createPortableSurface(core, {
     });
     function cancelHeldPointer() {
       if (pointer === null) return;
-      pointer = null;
+      releasePointer();
       input({type: "pointer_cancel"});
+    }
+
+    function releasePointer() {
+      if (pointer === null) return;
+      const id = pointer;
+      pointer = null;
+      try { if (surface.hasPointerCapture(id)) surface.releasePointerCapture(id); }
+      catch { /* Capture may already have been released by the browser. */ }
     }
     listen(window, "blur", cancelHeldPointer);
     listen(document, "visibilitychange", () => { if (document.hidden) cancelHeldPointer(); });
@@ -593,7 +608,7 @@ export function createPortableSurface(core, {
       ++mountEpoch;
       if (frame?.focus && (pending || surface.contains(document.activeElement))) returnFocusId = frame.focus;
       if (pointer !== null) {
-        pointer = null;
+        releasePointer();
         try { core.event({type: "pointer_cancel"}); } catch { /* The surface may have failed. */ }
       }
       observer.disconnect();
@@ -608,6 +623,7 @@ export function createPortableSurface(core, {
     }
     return {
       get mounted() { return Boolean(host); },
+      get healthy() { return Boolean(host && lastSnapshot !== null && frame?.active && !failed && !disposed); },
       refresh() { sync(); },
       activateId(id) {
         const binding = commands.get(id);

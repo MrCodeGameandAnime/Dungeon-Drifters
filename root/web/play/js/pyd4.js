@@ -60,10 +60,28 @@
     overworldRenderer.setPortableHud(owned);
   }
 
+  function showPortableFallback(area) {
+    const notice = $("portable-ui-fallback");
+    notice.dataset.area = area;
+    notice.hidden = false;
+  }
+
+  function clearPortableFallback(area) {
+    const notice = $("portable-ui-fallback");
+    if (area && notice.dataset.area !== area) return;
+    notice.hidden = true;
+    delete notice.dataset.area;
+  }
+
+  function reportPortableFallback(area, error) {
+    showPortableFallback(area);
+    console.warn(`Shared ${area} interface unavailable; using compatibility controls`, error);
+  }
+
   function portableError(error) {
     if (!portableOwned || portableFailed) return;
     portableFailed = true;
-    console.warn("Portable overworld unavailable; using the legacy presentation", error);
+    reportPortableFallback("overworld", error);
     // A core callback may still be on the stack when it reports failure.
     queueMicrotask(() => {
       disposePortableHud();
@@ -91,6 +109,7 @@
       if (!hud || state !== view || !portableOwned) return;
       hud.mount($("route-panel"), portableExpeditionClock?.view === view
         ? {...view, expedition_clock: portableExpeditionClock.clock} : view);
+      if (hud.healthy && !portableFailed) clearPortableFallback();
     } catch (error) {
       if (state === view) portableError(error);
     }
@@ -149,6 +168,7 @@
         },
         onError(error) {
           if (generation !== startupGeneration) return;
+          reportPortableFallback("startup", error);
           queueMicrotask(() => {
             if (generation !== startupGeneration) return;
             clearPortableStartup();
@@ -179,12 +199,16 @@
       portableStartupHost.append(classic);
       app.append(portableStartupHost);
       adapter.mount(portableStartupHost);
+      if (adapter.healthy) {
+        portableFailed = false;
+        clearPortableFallback();
+      }
       if (newGame) adapter.newGame();
       return true;
     } catch (error) {
       if (generation === startupGeneration) {
         clearPortableStartup();
-        console.warn("Portable startup unavailable; using Classic startup", error);
+        reportPortableFallback("startup", error);
       }
       return false;
     }
@@ -221,6 +245,7 @@
     host.hidden = true;
     host.removeAttribute("aria-busy");
     $("battle-screen").inert = false;
+    clearPortableFallback("combat");
   }
 
   function clearRouteScene() {
@@ -403,7 +428,7 @@
       if (module.sceneAvailable(eligibility) &&
           (eligibility.action_opportunity || view.settlement_pending)) {
         let portableCore = null, portableSurface = null;
-        if (portableEnabled && !portableFailed) {
+        if (portableEnabled) {
           try {
             const [ui, surface] = await Promise.all([
               import("../woodland/portable_ui.mjs"),
@@ -412,7 +437,7 @@
             portableCore = await ui.loadPortableUI();
             portableSurface = surface.createPortableSurface;
           } catch (error) {
-            console.warn("Shared combat UI unavailable; using graphical fallback", error);
+            if (current()) reportPortableFallback("combat", error);
           }
           if (!current()) return;
         }
@@ -437,6 +462,12 @@
           onClassic: next => exit(next, true),
           onReady: revealWoodland,
           onOptions: openBrowserOptions,
+          onPortableError: error => {
+            if (version === woodlandVersion) reportPortableFallback("combat", error);
+          },
+          onPortableReady: () => {
+            if (version === woodlandVersion) clearPortableFallback();
+          },
           bindUnavailable,
           showUnavailable,
         });
@@ -444,11 +475,14 @@
       }
     } catch (error) {
       if (!current()) return;
-      console.warn("Woodland Road could not start", error);
+      if (portableEnabled) reportPortableFallback("combat", error);
+      else console.warn("Woodland Road could not start", error);
     }
+    if (!current()) return;
     revealWoodland();
     host.hidden = true;
     host.removeAttribute("aria-busy");
+    battleRenderer.renderBattle(view);
     legacy.inert = false;
     legacy.hidden = false;
     classicUntilExit = true;
@@ -626,6 +660,8 @@
     if (!state) return;
     const battle = Boolean(state.interaction_phase);
     setPortableOwner(!battle && portableScope(state));
+    if (!battle && portableFailed && portableEnabled && typeof state.screen === "string" &&
+        !state.interaction_phase && state.screen !== "story_scene") showPortableFallback("overworld");
     const location = state.route_id && state.route_node_id && state.lead_drifter_id;
     const mountedLocation = exploration?.location;
     const sameLocation = $("overworld-screen").hasAttribute("data-woodland-main") &&
@@ -655,11 +691,12 @@
     if (battle) {
       clearRouteScene();
       if (handoff !== "combat") clearExploration();
-      battleRenderer.renderBattle(state);
       if (beginCombat) {
         void showWoodland(state);
       } else if (woodland) {
         $("battle-screen").hidden = true;
+      } else {
+        battleRenderer.renderBattle(state);
       }
     } else {
       if (handoff !== "overworld") clearWoodland();
@@ -691,11 +728,14 @@
     setText,
     setState: (nextState) => {
       if (!nextState) {
+        portableFailed = false;
         setWoodlandPreparing(false);
         overworldRenderer.markBattleResults(null);
         finishWoodlandHandoff();
         clearExploration();
         disposePortableHud();
+      } else {
+        clearPortableFallback("startup");
       }
       state = nextState;
     },

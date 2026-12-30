@@ -23,6 +23,7 @@ public:
     bool update(const Json &snapshot);
     void unmount();
     bool mounted() const;
+    bool healthy() const;
     bool paint();
     bool reset_device();
     std::string event(const char *type, float x = 0, float y = 0, const char *id = "");

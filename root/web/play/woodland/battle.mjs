@@ -43,7 +43,7 @@ export function mountRouteScene(panel, sceneId, actors = []) {
   return {dispose, ready};
 }
 
-export function mountWoodland({host, runtime, eligibility, openingBatch, view, portableCore, portableSurface, onView, onExit, onClassic, onReady, onOptions, bindUnavailable, showUnavailable}) {
+export function mountWoodland({host, runtime, eligibility, openingBatch, view, portableCore, portableSurface, onView, onExit, onClassic, onReady, onOptions, onPortableError, onPortableReady, bindUnavailable, showUnavailable}) {
   const actors = actorLayout(eligibility);
   const battleId = eligibility.battle_id;
   const actorIndex = new Map(actors.map(actor=>[actor.instance_id,actor]));
@@ -115,7 +115,7 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, p
       },
       onFrame(frame) { portableFrame = frame; renderMarkers(); },
       onError(error) {
-        console.warn("Shared combat UI unavailable", error);
+        onPortableError?.(error);
         queueMicrotask(fallbackPortable);
       },
     });
@@ -374,11 +374,12 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, p
           recovery: stage === "recovery",
           feedback: stage === "loading" ? "Preparing the battlefield" : "",
         });
+        if (portable.healthy) onPortableReady?.();
         renderMarkers();
         announcements.textContent = feedback.textContent;
         return;
       } catch (error) {
-        console.warn("Shared combat UI mount failed", error);
+        onPortableError?.(error);
         fallbackPortable();
         return;
       }
