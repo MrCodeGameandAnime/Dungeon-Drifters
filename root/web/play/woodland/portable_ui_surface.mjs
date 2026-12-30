@@ -286,6 +286,7 @@ export function createPortableSurface(core, {
     const inspection = Object.freeze({
       identity: core.identity,
       getFrame: () => frame ? copy(frame) : null,
+      getSnapshot: () => lastSnapshot ? JSON.parse(lastSnapshot) : null,
       subscribe(listener) {
         if (typeof listener !== "function") throw TypeError("A portable UI listener is required");
         subscribers.add(listener);

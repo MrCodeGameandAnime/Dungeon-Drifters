@@ -67,17 +67,14 @@ const checkRing = async id => {
     "The shared HUD must not redraw the ring over the panel");
 };
 const rememberBattleSnapshot = async () => {
-  await page.evaluate(async () => {
+  const snapshot = await page.evaluate(async () => {
     const {getPortableUiHost} = await import("/woodland/portable_ui_surface.mjs");
-    window.__u4StopSnapshot = getPortableUiHost().subscribe(({input}) => {
-      if (input.type === "update" && input.snapshot.screen === "battle") window.__u4Snapshot = input.snapshot;
-    });
+    window.__u4Snapshot = getPortableUiHost()?.getSnapshot();
+    return window.__u4Snapshot;
   });
-  await page.setViewportSize({width: width + 1, height});
-  await page.waitForFunction(w => window.__u4Snapshot?.width === w, width + 1);
-  await page.setViewportSize({width, height});
-  await page.waitForFunction(w => window.__u4Snapshot?.width === w, width);
-  await page.evaluate(() => { window.__u4StopSnapshot(); delete window.__u4StopSnapshot; });
+  assert.equal(snapshot?.screen, "battle");
+  assert.equal(snapshot.width, width);
+  assert.equal(snapshot.height, height);
 };
 const checkMultipleTargets = async targetId => {
   const second = await page.evaluate(async id => {
@@ -176,6 +173,16 @@ const checkLayout = (current, mode) => {
   for (const color of ["#9BB68CFF", "#82B1DCFF", "#514B3EFF"])
     assert.ok(current.draw.some(op => op.type === "fill" && op.color === color), color);
 };
+  await page.addInitScript(() => {
+    new MutationObserver(records => {
+      for (const record of records) for (const node of record.addedNodes) {
+        if (window.__u4HoldFeedback && node.nodeType === 1 && node.matches(".woodland-float")) {
+          window.__u4HoldFeedback = false;
+          node.getAnimations().forEach(animation => animation.pause());
+        }
+      }
+    }).observe(document, {childList: true, subtree: true});
+  });
   await page.goto(server.url);
   await page.waitForFunction(() => window.__DD_BROWSER_READY__, null, {timeout: 90000});
   const parity = await page.evaluate(async () => {
@@ -186,7 +193,7 @@ const checkLayout = (current, mode) => {
     const anchors = {hero:[530,829], enemy:[1340,829], second:[1715,748]};
     const hit = {event_id:"b:1", actor_instance_id:"hero", target_instance_id:"enemy",
       accepted:true, hit:true, event_type:"damage", damage:27, action_resource_type:"none"};
-    const events = [hit, {...hit, action_resource_type:"mana"}, {...hit, hit:false, damage:0},
+    const events = [hit, {...hit, action_resource_type:"mana"}, {...hit, action_resource_type:"super"}, {...hit, hit:false, damage:0},
       {...hit, target_instance_id:"second"}, {...hit, outcomes:[
         {outcome_type:"backlash_damage", target:"actor", amount:4}]},
       {...hit, damage:0, healing:6, event_type:"mana_restoration"}, {...hit, accepted:false}];
@@ -270,6 +277,7 @@ const checkLayout = (current, mode) => {
   const offer = current.bindings.find(b => b.enabled && b.command?.kind === "battle_intent");
   assert.ok(offer, "A complete authoritative intent is offered");
   await capture("abilities");
+  await page.evaluate(() => { window.__u4HoldFeedback = true; });
   await click(offer.id);
   const feedback = page.locator(".woodland-float");
   await feedback.first().waitFor({state:"attached", timeout:15000});
@@ -277,9 +285,10 @@ const checkLayout = (current, mode) => {
     eventId:node.dataset.eventId, targetId:node.dataset.targetId, kind:node.dataset.kind
   }));
   assert.ok(shown.eventId && shown.targetId, "Impact feedback identifies its result and recipient");
-  assert.ok(["damage", "mana_damage", "miss", "status"].includes(shown.kind));
+  assert.ok(["damage", "mana_damage", "super_damage", "miss", "status"].includes(shown.kind));
   assert.equal(await page.locator(".woodland-impact").count(), 0, "No dedicated result bar");
   await capture("playback-feedback");
+  await feedback.first().evaluate(node => node.getAnimations().forEach(animation => animation.play()));
   await control("battle:skip").click({timeout: 15000});
   await control("battle:move").waitFor({timeout: 90000});
   await feedback.first().waitFor({state:"detached", timeout:3000});

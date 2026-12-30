@@ -122,16 +122,22 @@ try {
   await matrix(mobile, landscapeSizes, combat);
   await mobile.setViewportSize({width:844,height:390});
   await mobile.locator(".woodland-controls").getByRole("button",{name:"Attack",exact:true}).tap(timeout);
-  const marker = mobile.locator(".woodland-markers").getByRole("button",{name:"Goblin",exact:true});
+  const targetId = await mobile.locator(".woodland-controls").getByRole("button",{name:"Goblin",exact:true})
+    .getAttribute("data-actor");
+  assert.ok(targetId, "The target rail identifies the offered Goblin");
+  const marker = mobile.locator(`.woodland-markers .woodland-target-body[data-actor="${targetId}"]`);
   await marker.waitFor(timeout);
-  assert.ok(await marker.evaluate(button => {
+  const hitGeometry = await marker.evaluate(button => {
     const viewport = button.closest(".woodland-viewport");
     const world = viewport.querySelector(".woodland-world").getBoundingClientRect();
     const pos = button.getBoundingClientRect();
     const fraction = Number.parseFloat(button.style.left) / 100;
-    return Math.abs(pos.left + pos.width / 2 - world.left - fraction * world.width) < 2
-      && button.contains(document.elementFromPoint(pos.left + pos.width / 2, pos.top + pos.height / 2));
-  }));
+    const hit = document.elementFromPoint(pos.left + pos.width / 2, pos.top + pos.height / 2);
+    return {aligned: Math.abs(pos.left - world.left - fraction * world.width) < 2,
+      reachable: button.contains(hit), hit: hit?.className,
+      rect: [pos.left, pos.top, pos.width, pos.height]};
+  });
+  assert.ok(hitGeometry.aligned && hitGeometry.reachable, JSON.stringify(hitGeometry));
   await marker.tap(timeout);
   const control = mobile.locator(".woodland-controls").getByRole("button",{name:"Activate Super",exact:true});
   await control.waitFor(timeout);

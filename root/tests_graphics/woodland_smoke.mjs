@@ -176,10 +176,25 @@ async function qualifyOpeningAndSuper() {
   evidenceLog.watch(page, "opening");
   await page.addInitScript(() => {
     window.woodlandOpeningEvents = [];
+    window.woodlandFeedbackSamples = [];
     document.addEventListener("woodland-result", event => {
       window.woodlandOpeningEvents.push(event.detail);
     }, true);
   });
+  await page.addInitScript(hold => {
+    new MutationObserver(records => {
+      for (const record of records) for (const node of record.addedNodes) {
+        if (node.nodeType !== 1 || !node.matches(".woodland-float")) continue;
+        window.woodlandFeedbackSamples.push({
+          eventId: node.dataset.eventId, targetId: node.dataset.targetId, text: node.textContent,
+        });
+        if (hold && !window.__woodlandHeldImpact && node.dataset.kind.endsWith("damage")) {
+          window.__woodlandHeldImpact = true;
+          node.getAnimations().forEach(animation => animation.pause());
+        }
+      }
+    }).observe(document, {childList: true, subtree: true});
+  }, Boolean(evidence));
   await page.route("**/python/dd_bridge.py", async route => {
     const response = await route.fetch();
     // Arrange enemy-first with a full Super gauge on this synthetic profile.
@@ -227,9 +242,16 @@ BrowserRuntime.submit_battle_intent = _g2_opening_submit
   assert.match(damage.actor_instance_id, /:enemy:1$/);
   assert.match(damage.target_instance_id, /:drifter:1$/);
 
+  await page.waitForFunction(({eventId, targetId, text}) =>
+    window.woodlandFeedbackSamples.some(sample => sample.eventId === eventId &&
+      sample.targetId === targetId && sample.text === text), {
+    eventId: damage.event_id, targetId: damage.target_instance_id, text: String(damage.damage),
+  }, timeout);
   if (evidence) {
-    await page.locator(`.woodland-impact[data-event-id="${damage.event_id}"]`).waitFor(timeout);
+    const impact = page.locator(`.woodland-float[data-event-id="${damage.event_id}"]`);
+    await impact.waitFor(timeout);
     await page.screenshot({path: path.join(evidence, "opening-impact.png")});
+    await impact.evaluate(node => node.getAnimations().forEach(animation => animation.play()));
   }
   await page.locator('#woodland-battle[data-stage="commands"]').waitFor(timeout);
   const ids = () => page.evaluate(() => window.woodlandOpeningEvents.map(event => event.eventId));
@@ -476,7 +498,9 @@ try {
   await controlsMobile.getByRole("button",{name:"Attack",exact:true}).tap();
   await checkOverlay(mobile,wide);
   // The battlefield marker must remain reachable above the contextual overlay.
-  await mobile.locator(".woodland-markers").getByRole("button",{name:"Goblin",exact:true}).tap();
+  const targetId = await controlsMobile.getByRole("button",{name:"Goblin",exact:true}).getAttribute("data-actor");
+  assert.ok(targetId, "The target rail identifies the offered Goblin");
+  await mobile.locator(`.woodland-markers .woodland-target-body[data-actor="${targetId}"]`).tap();
   await checkOverlay(mobile,wide);
   if(evidence)await mobile.screenshot({path:path.join(evidence,"mobile-abilities.png")});
   await controlsMobile.getByRole("button",{name:"Back",exact:true}).tap();
