@@ -540,6 +540,7 @@ bool SceneRenderer::draw_proof(uint64_t time_ms, uint64_t beat_ms, const std::st
     ++proof_samples_;
 #endif
     markers_.clear();
+    feedback_anchors_ = Json::object();
 #ifdef DD_PORTABLE_UI
     unsigned portal_drawn = 0;
 #endif
@@ -581,6 +582,13 @@ bool SceneRenderer::draw_proof(uint64_t time_ms, uint64_t beat_ms, const std::st
         }
 #endif
         if (!SDL_SetTextureAlphaMod(image, Uint8(255 * std::clamp(p.opacity, 0.0, 1.0)))) return false;
+        if (combat && proof_->actor(id)) {
+            const float x = float(p.x) + spec.at("pivot").at(0).get<float>() * logical.w / w;
+            const float y = float(p.y) + spec.at("pivot").at(1).get<float>() * logical.h / h;
+            feedback_anchors_[id] = {x, y};
+            if (!proof_->playing())
+                markers_.push_back({id, {x - 90, y - 200, 180, 220}, {x, y}});
+        }
 #ifdef DD_PORTABLE_UI
         if (!draw_bleed(image, src, dst)) return false;
 #endif
@@ -604,15 +612,11 @@ bool SceneRenderer::draw_proof(uint64_t time_ms, uint64_t beat_ms, const std::st
 #if defined(DD_GAME_SMOKE) && defined(DD_RESOURCE_EXPERIMENT)
         ++draws_;
 #endif
-        if (combat && !proof_->playing() && proof_->actor(id)) {
-            const float x = float(p.x) + spec.at("pivot").at(0).get<float>() * logical.w / w;
-            const float y = float(p.y) + spec.at("pivot").at(1).get<float>() * logical.h / h;
-            markers_.push_back({id, {x - 55, y - 24, 110, 38}});
-        }
     }
 #ifdef DD_PORTABLE_UI
     if (scene_ == "hub-portal" && portal_drawn != 3) return false;
 #endif
+#ifndef DD_PORTABLE_UI
     for (const auto &marker : markers_) if (marker.id == target) {
         SDL_FPoint ring[33];
         const auto &r = marker.rect;
@@ -628,9 +632,66 @@ bool SceneRenderer::draw_proof(uint64_t time_ms, uint64_t beat_ms, const std::st
         SDL_SetRenderDrawColor(renderer_, 232, 193, 115, 255);
         SDL_RenderLines(renderer_, ring, 33);
     }
+#endif
     return true;
 }
 #endif
+
+#ifdef DD_PORTABLE_UI
+void SceneRenderer::set_target_ring(const Json &ring, float pixel_scale) {
+    ring_id_.clear();
+    ring_logical_ = {};
+#ifdef DD_GAME_SMOKE
+    drawn_ring_id_.clear();
+#endif
+    if (!ring.is_object() || !ring.contains("id") || !ring["id"].is_string() ||
+        !ring.contains("rect") || !ring["rect"].is_array() || ring["rect"].size() != 4 ||
+        !std::isfinite(pixel_scale) || pixel_scale <= 0) return;
+    for (const auto &value : ring["rect"]) if (!value.is_number() || !std::isfinite(value.get<double>())) return;
+    const auto &r = ring["rect"];
+    if (r[2].get<double>() <= 0 || r[3].get<double>() <= 0) return;
+    ring_id_ = ring["id"].get<std::string>();
+    ring_logical_ = {r[0].get<float>(), r[1].get<float>(), r[2].get<float>(), r[3].get<float>()};
+    ring_pixel_scale_ = pixel_scale;
+}
+
+void SceneRenderer::draw_target_ring(const std::string &id, SDL_FPoint anchor) {
+    if (id != ring_id_ || ring_scene_.w <= 0 || ring_scene_.h <= 0) return;
+    const float cx = ring_scene_.x + ring_scene_.w / 2, cy = ring_scene_.y + ring_scene_.h / 2;
+    // An anchor can change between the last UI projection and this scene sample.
+    if (std::abs(cx - anchor.x) > 1.5f || std::abs(cy - anchor.y - 5) > 1.5f) return;
+    SDL_Vertex ring[66];
+    int indices[32 * 6];
+    const SDL_FColor gold{232 / 255.f, 193 / 255.f, 115 / 255.f, 1.f};
+    for (int i = 0; i <= 32; ++i) {
+        const double angle = i * (6.283185307179586 / 32);
+        const float dx = float(std::cos(angle)), dy = float(std::sin(angle));
+        for (int edge = 0; edge < 2; ++edge) {
+            const float stroke = edge ? -1.5f : 1.5f;
+            ring[2 * i + edge] = {{cx + dx * (ring_scene_.w / 2 + stroke) + projection_offset_.x,
+                                  cy + dy * (ring_scene_.h / 2 + stroke) + projection_offset_.y}, gold, {}};
+        }
+        if (i < 32) {
+            const int a = 2 * i;
+            const int quad[] = {a, a + 1, a + 2, a + 1, a + 3, a + 2};
+            std::copy(std::begin(quad), std::end(quad), indices + 6 * i);
+        }
+    }
+    const bool drawn = SDL_RenderGeometry(renderer_, nullptr, ring, 66, indices, 32 * 6);
+#ifdef DD_GAME_SMOKE
+    if (drawn) drawn_ring_id_ = id;
+#else
+    (void)drawn;
+#endif
+}
+#endif
+
+Json SceneRenderer::actor_anchors() const {
+    Json anchors = Json::object();
+    for (const auto &marker : markers_)
+        anchors[marker.id] = {marker.anchor.x, marker.anchor.y};
+    return anchors;
+}
 
 std::string SceneRenderer::target_at(float x, float y) const {
     const SDL_FPoint p = {x, y};
@@ -838,6 +899,10 @@ bool SceneRenderer::draw_projected(const std::string &scene, const Json &combat,
         SDL_Log("DD_NATIVE|PORTAL|motion=%s", still ? "reduced-still" : "authored");
     }
     projection_offset_ = {float(viewport.left / viewport.scale), float(viewport.top / viewport.scale)};
+    ring_scene_ = {float((ring_logical_.x * ring_pixel_scale_ - viewport.left) / viewport.scale),
+                   float((ring_logical_.y * ring_pixel_scale_ - viewport.top) / viewport.scale),
+                   float(ring_logical_.w * ring_pixel_scale_ / viewport.scale),
+                   float(ring_logical_.h * ring_pixel_scale_ / viewport.scale)};
     if (ok) ok = SDL_SetRenderScale(renderer_, float(viewport.scale), float(viewport.scale));
     if (ok && still) {
         if (!portal_still_) {
@@ -854,6 +919,11 @@ bool SceneRenderer::draw_projected(const std::string &scene, const Json &combat,
         markers_.clear();
     } else if (ok) {
         ok = draw_scene(scene, combat, preview, time_ms, event, event_ms, target);
+        // Draw the scene decal after authored foreground layers, before the UI.
+        if (ok && !ring_id_.empty()) {
+            for (const auto &marker : markers_)
+                if (marker.id == ring_id_) draw_target_ring(marker.id, marker.anchor);
+        }
     }
     if (portal && !ok && !portal_failure_logged_) {
         portal_failure_logged_ = true;
@@ -989,7 +1059,8 @@ bool SceneRenderer::draw_scene(const std::string &scene, const Json &combat, con
             anchor.x = std::clamp(anchor.x, left, std::max(left, right));
         }
         if (combat.is_object() && actor.alive) {
-            markers_.push_back({actor.id, {anchor.x - 90, anchor.y - 200, 180, 220}});
+            markers_.push_back({actor.id, {anchor.x - 90, anchor.y - 200, 180, 220}, anchor});
+#ifndef DD_PORTABLE_UI
             if (actor.id == selected_target) {
                 SDL_FPoint ring[33];
                 for (int i = 0; i <= 32; ++i) {
@@ -1000,6 +1071,7 @@ bool SceneRenderer::draw_scene(const std::string &scene, const Json &combat, con
                 SDL_SetRenderDrawColor(renderer_, 232, 193, 115, 255);
                 SDL_RenderLines(renderer_, ring, 33);
             }
+#endif
         }
         ok = picture(clip, {anchor.x, anchor.y}, animation, loop, scale) && ok;
     }

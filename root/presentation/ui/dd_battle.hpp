@@ -6,10 +6,12 @@
 namespace dd_ui_battle {
 using namespace dd_ui_overworld;
 
-inline std::string name(const Json& battle, const std::string& id) {
+inline std::string name(const Json& battle, const std::string& id, const Json& labels) {
     for (const auto& actor : list(battle, "combatants")) {
         if (label(actor, "instance_id") != id) continue;
-        auto result = title(label(actor, "content_id"));
+        const auto content = label(actor, "content_id");
+        auto result = label(labels, content.c_str());
+        if (result.empty()) result = title(content);
         int count = 0;
         for (const auto& other : list(battle, "combatants"))
             if (label(other, "content_id") == label(actor, "content_id")) ++count;
@@ -42,7 +44,8 @@ inline std::string offer_name(const Json& offer) {
 // Project only the offers supplied by Python. Local choices never execute combat.
 inline Json project(const Json& battle, const std::string& context, int stage,
                     const std::string& target, bool super_mode, bool playback,
-                    const std::string& feedback, bool can_skip, bool recovery, bool classic_available) {
+                    const std::string& feedback, bool can_skip, bool recovery, bool classic_available,
+                    const Json& actor_labels) {
     Json rows = Json::array(), hud = Json::array();
     auto row = [&](std::string id, std::string text, Json command, bool enabled = true,
                    std::string reason = {}, bool footer = false) {
@@ -62,35 +65,44 @@ inline Json project(const Json& battle, const std::string& context, int stage,
     for (const auto& id : list(initiative, "order_instance_ids")) {
         if (!id.is_string()) continue;
         if (order != "Turn order: ") order += " > ";
-        order += name(battle, id.get<std::string>());
+        order += name(battle, id.get<std::string>(), actor_labels);
     }
-    if (flag(battle, "momentum_enabled")) order += " | Momentum " + label(battle, "momentum_position") + "/10";
     for (const auto& actor : list(battle, "combatant_states")) {
-        std::string line = name(battle, label(actor, "instance_id")) + "  HP " +
+        std::string line = name(battle, label(actor, "instance_id"), actor_labels) + "  HP " +
             label(actor, "health_current") + "/" + label(actor, "health_maximum");
         if (label(actor, "side") == "drifter") line += "  MP " +
             label(actor, "mana_current") + "/" + label(actor, "mana_maximum");
         if (label(actor, "side") == "drifter" && field(actor, "super_maximum").is_number() && field(actor, "super_maximum").get<int>() > 0)
             line += "  Super " + label(actor, "super_current") + "/" + label(actor, "super_maximum");
-        const auto statuses = join(actor, "statuses");
+        auto statuses = join(actor, "statuses");
         if (!statuses.empty()) line += " | " + statuses;
         for (const auto& effect : list(actor, "effects")) {
             const auto kind = label(effect, "kind");
-            if (!kind.empty()) line += " | " + title(kind) + " " + label(effect, "value");
+            if (!kind.empty()) {
+                const auto effect_text = title(kind) + " " + label(effect, "value");
+                line += " | " + effect_text;
+                if (!statuses.empty()) statuses += " | ";
+                statuses += effect_text;
+            }
         }
-        hud.push_back({{"side", label(actor, "side")}, {"text", line},
-            {"health", field(actor, "health_current")}, {"maximum", field(actor, "health_maximum")}});
+        hud.push_back({{"id", label(actor, "instance_id")}, {"name", name(battle, label(actor, "instance_id"), actor_labels)},
+            {"side", label(actor, "side")}, {"text", line},
+            {"health", field(actor, "health_current")}, {"maximum", field(actor, "health_maximum")},
+            {"mana", field(actor, "mana_current")}, {"mana_maximum", field(actor, "mana_maximum")},
+            {"super", field(actor, "super_current")}, {"super_maximum", field(actor, "super_maximum")},
+            {"statuses", statuses}, {"effects", field(actor, "effects")}});
     }
     if (playback) {
-        rows.push_back({{"label", "Action result"}, {"detail", feedback}, {"command", nullptr}});
         if (can_skip) row("battle:skip", "Skip playback",
             {{"kind", "battle_playback"}, {"action", "skip"}}, true, {}, true);
-        return {{"title", "Combat playback"}, {"rows", rows}, {"hud", hud}, {"order", order}};
+        return {{"title", "Combat playback"}, {"feedback", feedback}, {"rows", rows}, {"hud", hud}, {"order", order},
+                {"active", label(battle, "actor_instance_id")}};
     }
     if (recovery) {
         row("battle:recover", "Retry saving result", {{"kind", "battle_recovery"}});
         if (classic_available) row("battle:classic", "Classic view", {{"kind", "battle_classic"}}, true, {}, true);
-        return {{"title", "Result awaiting save"}, {"rows", rows}, {"hud", hud}, {"order", order}};
+        return {{"title", "Result awaiting save"}, {"rows", rows}, {"hud", hud}, {"order", order},
+                {"active", label(battle, "actor_instance_id")}};
     }
     const auto& offers = list(battle, "offers");
     if (stage == 0) {
@@ -129,7 +141,7 @@ inline Json project(const Json& battle, const std::string& context, int stage,
             }
             Json command = local("battle_target");
             command["target"] = id;
-            row("battle:target:" + id, id.empty() ? "Other items" : name(battle, id), command, enabled, reason);
+            row("battle:target:" + id, id.empty() ? "Other items" : name(battle, id, actor_labels), command, enabled, reason);
         }
     } else {
         int index = 0;
@@ -154,9 +166,13 @@ inline Json project(const Json& battle, const std::string& context, int stage,
         if (index == 0) rows.push_back({{"label", context == "items" ? "No items are currently available." :
             "No abilities are currently available."}, {"command", nullptr}});
     }
-    if (stage != 0) row("battle:back", "Back", local("battle_back"), true, {}, true);
+    if (stage != 0) {
+        row("battle:back", "Back", local("battle_back"), true, {}, true);
+        row("battle:options", "Options", {{"kind", "battle_options"}}, true, {}, true);
+    }
     return {{"title", stage == 0 ? "Commands" : stage == 1 ? "Choose a target" :
                       context == "items" ? "Items" : "Choose an ability"},
-            {"rows", rows}, {"hud", hud}, {"order", order}};
+            {"rows", rows}, {"hud", hud}, {"order", order},
+            {"active", label(battle, "actor_instance_id")}};
 }
 }

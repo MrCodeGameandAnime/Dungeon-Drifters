@@ -97,7 +97,7 @@ export function createStartupOperations(runtime) {
 }
 
 export function createPortableBridge(module) {
-  const required = ["_malloc", "_free", "_dd_ui_create", "_dd_ui_destroy", "_dd_ui_update", "_dd_ui_event", "_dd_ui_frame", "UTF8ToString"];
+  const required = ["_malloc", "_free", "_dd_ui_create", "_dd_ui_destroy", "_dd_ui_update", "_dd_ui_event", "_dd_ui_frame", "_dd_ui_feedback", "UTF8ToString"];
   for (const name of required) {
     if (typeof module[name] !== "function") throw Error(`Portable UI export is missing: ${name}`);
   }
@@ -141,6 +141,8 @@ export function createPortableBridge(module) {
       }
     },
     event: value => withJSON(value, (h, ptr) => module._dd_ui_event(h, ptr)),
+    feedback: (event, anchors) => withJSON({event, anchors}, (h, ptr) =>
+      JSON.parse(module.UTF8ToString(module._dd_ui_feedback(h, ptr)))),
     frame,
     dispose() {
       if (!handle) return;

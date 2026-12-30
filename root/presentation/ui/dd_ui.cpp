@@ -1,6 +1,7 @@
 #include "dd_ui.h"
 #include "core.hpp"
 #include "dd_battle.hpp"
+#include "dd_feedback.hpp"
 #include "dd_overworld.hpp"
 #include "font_layout.hpp"
 #include "json.hpp"
@@ -32,6 +33,7 @@ constexpr const char* kInk = "#FFF0CDFF";
 constexpr const char* kAccent = "#DBB97BFF";
 constexpr const char* kBorder = "#746247FF";
 constexpr const char* kRailTop = "#B89660FF";
+constexpr const char* kCurrentTurn = "#FFE49AFF";
 constexpr const char* kButton = "#353027FF";
 constexpr const char* kButtonHot = "#3A321FFF";
 constexpr const char* kDisabledInk = "#C4B9A2BF";
@@ -382,6 +384,7 @@ struct DD_UI {
         TextBlock text;
         TextBlock detail;
         bool card = false;
+        bool icon = false;
     };
     struct CopyBlock {
         TextBlock text;
@@ -416,10 +419,484 @@ struct DD_UI {
     std::map<int, int> support_quantities;
     std::map<std::string, int> support_pages;
     DrawList startup_draw;
+    Json battle_layout;
     std::vector<Control> controls;
-    std::vector<Target> targets;
+    std::vector<Target> targets, hit_aliases;
     std::vector<CopyBlock> copy_blocks;
-    std::string frame;
+    std::string frame, feedback_frame;
+
+    void arrange_battle() {
+        using namespace dd_ui_overworld;
+        view.commands.clear();
+        startup_draw = {};
+        const Json page = dd_ui_battle::project(view.battle_data, battle_context, battle_stage,
+            battle_target, battle_super, view.playback, view.feedback, view.can_skip, view.recovery,
+            flag(view.platform_data, "classic_available"), field(view.platform_data, "actor_labels"));
+        const auto& rows = page.at("rows");
+        const auto& actors = page.at("hud");
+        const double margin = std::clamp(view.width * .01, 4.0, 14.0);
+        const double left = std::max(margin, view.insets[0]), top = std::max(margin, view.insets[1]);
+        const double right = view.width - std::max(margin, view.insets[2]);
+        const double bottom = view.height - std::max(margin, view.insets[3]);
+        const double w = std::max(0.0, right - left), h = std::max(0.0, bottom - top);
+        const bool compact = h < 540;
+        const double gap = 4.8, pad = 4.8, button_h = 44;
+        // Match the graphical overlay's viewport-based width and ability height.
+        const double rail_w = std::min(w, std::clamp(view.width * .82, 976.0, 1680.0));
+        const double x = (left + right - rail_w) / 2;
+        const bool empty_items = battle_stage == 2 && battle_context == "items" &&
+            std::none_of(rows.begin(), rows.end(), [](const Json& row) {
+                return label(row, "id").rfind("battle:offer:", 0) == 0;
+            });
+        const bool expanded = battle_stage == 2 && !empty_items && !view.playback && !view.recovery;
+        const double ability_h = std::min(std::max(0.0, h - button_h - gap - 2 * pad - 4),
+                                          std::max(96.0, view.height * .27));
+        const double playback_skip_w = view.can_skip ? std::min(140.0, rail_w * .27) : 0;
+        const double rail_h = view.playback ? std::min(h, button_h + 2 * pad) :
+                              expanded ? ability_h + 2 * pad + 4 :
+                              std::min(h, button_h + 2 * pad + 4 + (empty_items ? 3.4 : 0));
+        const Rect rail_rect{x, bottom - rail_h, rail_w, rail_h};
+        const Rect heading = view.playback ? Rect{} :
+            Rect{x + pad, std::max(top, rail_rect.y - button_h - gap),
+                 std::max(0.0, rail_w - 2 * pad), button_h};
+        battle_layout = {{"mode", view.playback ? "playback" : view.recovery ? "recovery" :
+            battle_stage == 0 ? "commands" : battle_stage == 1 ? "targeting" : "abilities"},
+            {"rail", rect_json(rail_rect)}, {"heading", rect_json(heading)}};
+
+        auto text = [&](const std::string& value, Rect r, double size, Face face, int weight,
+                        const char* color) {
+            if (value.empty() || r.w <= 0 || r.h <= 0) return;
+            const double line = q(size * 1.2);
+            auto block = layout_text(value, size, face, weight, line, r.w);
+            const auto lines = static_cast<size_t>(std::max(1.0, std::floor(r.h / line)));
+            block = fit_lines(std::move(block), lines);
+            startup_draw.text(block, r.x, r.y, color, r.y, r.y + r.h);
+        };
+        auto gauge = [&](Rect r, const Json& current, const Json& maximum, const char* color) {
+            if (!current.is_number() || !maximum.is_number() || maximum.get<double>() <= 0) return;
+            const double fraction = std::clamp(current.get<double>() / maximum.get<double>(), 0.0, 1.0);
+            startup_draw.fill(r, "#514B3EFF");
+            startup_draw.fill({r.x, r.y, r.w * fraction, r.h}, color);
+        };
+        auto actor = [&](const std::string& id) -> const Json* {
+            for (const auto& a : actors) if (label(a, "id") == id) return &a;
+            return nullptr;
+        };
+        auto control = [&](const std::string& id, const std::string& caption, const Json& payload,
+                           Rect r, bool enabled, const std::string& reason, bool icon = false) {
+            Command cmd;
+            cmd.id = id; cmd.label = caption; cmd.payload = payload; cmd.enabled = enabled; cmd.reason = reason;
+            Control c;
+            c.command_index = static_cast<int>(view.commands.size());
+            c.target = {id, r, enabled}; c.icon = icon;
+            if (!icon) {
+                const double size = compact ? 14 : 16, line = q(size * 1.2);
+                c.text = layout_text(caption, size, Face::Serif, 700, line, std::max(1.0, r.w - 14),
+                                     dd::ui::font::Alignment::Center);
+                if (c.text.extent.height > r.h - 6)
+                    c.text = fit_lines(std::move(c.text), 2);
+                if (!enabled && !reason.empty() && r.h >= 40 && id != "battle:super") {
+                    c.text = layout_text(caption, compact ? 12 : 14, Face::Serif, 700, compact ? 14 : 16,
+                        std::max(1.0, r.w - 14), dd::ui::font::Alignment::Center);
+                    c.text = fit_lines(std::move(c.text), 1);
+                    c.detail = layout_text(title(reason), compact ? 10 : 12, Face::Sans, 400,
+                        compact ? 12 : 14, std::max(1.0, r.w - 14), dd::ui::font::Alignment::Center);
+                    c.detail = fit_lines(std::move(c.detail), 1);
+                }
+            }
+            view.commands.push_back(std::move(cmd));
+            controls.push_back(std::move(c));
+        };
+        auto row_control = [&](int i, Rect r, bool icon = false) {
+            if (i < 0) return;
+            const auto& row = rows[i];
+            control(label(row, "id"), label(row, "label"), field(row, "command"), r,
+                flag(row, "enabled"), label(row, "reason"), icon);
+        };
+        auto find_row = [&](const std::string& id) {
+            for (size_t i = 0; i < rows.size(); ++i) if (label(rows[i], "id") == id) return int(i);
+            return -1;
+        };
+        auto page_button = [&](int delta, Rect r, bool enabled) {
+            control(delta < 0 ? "support:previous" : "support:next", delta < 0 ? "Previous" : "Next",
+                {{"kind", "portable_local"}, {"action", "page"}, {"delta", delta}}, r, enabled, {});
+        };
+
+        // The upper HUD uses natural widths within the two equal side tracks.
+        const double hud_size = std::clamp(view.width * .027, 9.28, 16.0);
+        const double hud_line = q(hud_size * 1.2), hud_pad = 7;
+        auto measure = [&](const std::string& value, double size, int weight) {
+            return double(layout_text(value, size, Face::Sans, weight, q(size * 1.2), 100000).extent.width);
+        };
+        const auto& initiative = field(view.battle_data, "initiative");
+        const auto current_turn = label(initiative, "current_actor_instance_id");
+        std::vector<std::pair<std::string, bool>> order;
+        double order_width = 0;
+        const double order_gap = q(hud_size * .4);
+        for (const auto& id : list(initiative, "order_instance_ids")) {
+            if (!id.is_string()) continue;
+            const auto* a = actor(id.get<std::string>());
+            if (!a) continue;
+            const auto name = label(*a, "name");
+            if (name.empty()) continue;
+            const bool current = id.get<std::string>() == current_turn;
+            if (!order.empty()) order_width += order_gap;
+            order_width += measure(name, hud_size, current ? 700 : 400);
+            order.emplace_back(name, current);
+        }
+        std::vector<const Json*> party_actors;
+        for (const auto& a : actors) if (label(a, "side") == "drifter") party_actors.push_back(&a);
+        const bool momentum = flag(view.battle_data, "momentum_enabled");
+        const auto position = label(view.battle_data, "momentum_position");
+        const std::string momentum_text = position.empty() || position == "0" ? "Neutral" : position;
+        const double mid_w = momentum ? std::min(w * .22, 2 * hud_pad +
+            std::max(measure("Momentum", hud_size, 700), measure(momentum_text, hud_size, 400))) : 0;
+        const double hud_left = std::max(4.0, view.insets[0]);
+        const double hud_right = view.width - std::max(4.0, view.insets[2]);
+        const double side_cap = std::max(0.0, (hud_right - hud_left - mid_w - (momentum ? 2 * gap : 0)) / 2);
+        const double turn_w = std::min(side_cap, 2 * hud_pad +
+            std::max(measure("Turn Order", hud_size, 700), order_width));
+        double party_natural = std::max(96.0, measure("Party", hud_size, 700) + 2 * hud_pad);
+        for (const auto* a : party_actors) {
+            const auto hp = "HP " + label(*a, "health") + "/" + label(*a, "maximum");
+            party_natural = std::max(party_natural, 2 * hud_pad + std::max(
+                measure(label(*a, "name"), hud_size, 700), measure(hp, hud_size * .82, 400) + 16));
+        }
+        const double party_w = std::min(side_cap, party_natural);
+        const double hud_y = std::max(4.0, view.insets[1]);
+        Rect turn{hud_left, hud_y, turn_w, 0}, party{hud_right - party_w, hud_y, party_w, 0};
+        const size_t turn_lines = static_cast<size_t>(std::max(1.0, std::min(4.0,
+            (h * .30 - 2 * hud_pad - hud_line) / hud_line)));
+        struct TurnRun { TextBlock block; double x, width; size_t line; bool current; };
+        std::vector<TurnRun> turn_runs;
+        const double order_space = std::max(1.0, turn.w - 2 * hud_pad);
+        double pen = 0;
+        size_t line = 0, used_lines = 1;
+        for (const auto& entry : order) {
+            auto block = layout_text(entry.first, hud_size, Face::Sans, entry.second ? 700 : 400,
+                                     hud_line, order_space);
+            double width = std::min(order_space, double(block.extent.width));
+            if (pen > 0 && pen + width > order_space + .01) { ++line; pen = 0; }
+            if (line >= turn_lines) break;
+            block = fit_lines(std::move(block), turn_lines - line);
+            const size_t lines = std::max(size_t(1), block.extent.lines);
+            width = std::min(order_space, double(block.extent.width));
+            turn_runs.push_back({std::move(block), pen, width, line, entry.second});
+            used_lines = std::max(used_lines, line + lines);
+            line += lines - 1;
+            pen = lines > 1 ? order_space : pen + width + order_gap;
+        }
+        turn.h = 2 * hud_pad + hud_line + used_lines * hud_line;
+        startup_draw.fill(turn, "#191915EB"); startup_draw.stroke(turn, kBorder, 4);
+        text("Turn Order", {turn.x + hud_pad, turn.y + hud_pad, turn.w - 2 * hud_pad, hud_line},
+             hud_size, Face::Sans, 700, kAccent);
+        const double order_x = turn.x + hud_pad, order_y = turn.y + hud_pad + hud_line;
+        if (turn_runs.empty()) text("-", {order_x, order_y, order_space, hud_line},
+                                    hud_size, Face::Sans, 400, kInk);
+        for (const auto& run : turn_runs) {
+            const double y = order_y + run.line * hud_line;
+            startup_draw.text(run.block, order_x + run.x, y, run.current ? kCurrentTurn : kInk,
+                              y, turn.y + turn.h);
+            if (run.current)
+                for (size_t i = 0; i < run.block.extent.lines; ++i)
+                    startup_draw.fill({order_x + run.x, y + (i + 1) * hud_line - 2, run.width, 1}, kCurrentTurn);
+        }
+        if (momentum && mid_w > 2 * hud_pad) {
+            Rect mid{(hud_left + hud_right - mid_w) / 2, hud_y, mid_w, 2 * (hud_pad + hud_line)};
+            startup_draw.fill(mid, "#191915EB"); startup_draw.stroke(mid, kBorder, 4);
+            text("Momentum", {mid.x + hud_pad, mid.y + hud_pad, mid.w - 2 * hud_pad, hud_line},
+                 hud_size, Face::Sans, 700, kAccent);
+            text(momentum_text, {mid.x + hud_pad, mid.y + hud_pad + hud_line, mid.w - 2 * hud_pad, hud_line},
+                 hud_size, Face::Sans, 400, kInk);
+            battle_layout["momentum"] = rect_json(mid);
+        }
+        const double resource_line = q(hud_size * .82 * 1.2);
+        std::vector<double> name_heights;
+        party.h = 2 * hud_pad + hud_line;
+        for (const auto* a : party_actors) {
+            const auto name = layout_text(label(*a, "name"), hud_size, Face::Sans, 700, hud_line,
+                                          std::max(1.0, party.w - 2 * hud_pad));
+            const double name_h = std::min(2 * hud_line, std::max(hud_line, double(name.extent.height)));
+            name_heights.push_back(name_h);
+            party.h += name_h + resource_line + 2;
+        }
+        startup_draw.fill(party, "#191915EB"); startup_draw.stroke(party, kBorder, 4);
+        text("Party", {party.x + hud_pad, party.y + hud_pad, party.w - 2 * hud_pad, hud_line},
+             hud_size, Face::Sans, 700, kAccent);
+        double party_y = party.y + hud_pad + hud_line;
+        for (size_t i = 0; i < party_actors.size(); ++i) {
+            const auto& a = *party_actors[i];
+            text(label(a, "name"), {party.x + hud_pad, party_y, party.w - 2 * hud_pad, name_heights[i]},
+                 hud_size, Face::Sans, label(a, "id") == label(page, "active") ? 700 : 400, kInk);
+            party_y += name_heights[i];
+            const auto hp = "HP " + label(a, "health") + "/" + label(a, "maximum");
+            const double hp_w = std::min(party.w - 2 * hud_pad, measure(hp, hud_size * .82, 400) + 3);
+            text(hp, {party.x + hud_pad, party_y, hp_w, resource_line}, hud_size * .82, Face::Sans, 400, kInk);
+            gauge({party.x + hud_pad + hp_w, party_y + (resource_line - 5) / 2,
+                   party.w - 2 * hud_pad - hp_w, 5}, field(a, "health"), field(a, "maximum"), "#9BB68CFF");
+            party_y += resource_line + 2;
+        }
+        battle_layout["turn"] = rect_json(turn); battle_layout["party"] = rect_json(party);
+        if (view.playback) {
+            // Results live in the scene; only the playback control remains here.
+            if (view.can_skip) {
+                const int skip = find_row("battle:skip");
+                if (skip >= 0) row_control(skip, {rail_rect.x + rail_rect.w - pad - playback_skip_w,
+                                                  rail_rect.cy() - button_h / 2, playback_skip_w, button_h});
+            }
+            battle_layout["playback"] = {{"scene_feedback", true}};
+        } else {
+        if ((battle_stage == 1 || expanded) && !view.playback && !view.recovery) {
+            const auto& anchors = field(view.platform_data, "actor_anchors");
+            const double scene_scale = std::min(view.width / (1920 * .9), view.height / 1080);
+            auto project_anchor = [&](const std::string& id, double& x, double& y) {
+                const auto& anchor = field(anchors, id.c_str());
+                if (!actor(id) || !anchor.is_array() || anchor.size() != 2 ||
+                    !anchor[0].is_number() || !anchor[1].is_number()) return false;
+                x = (view.width - 1920 * scene_scale) / 2 + anchor[0].get<double>() * scene_scale;
+                y = (view.height - 1080 * scene_scale) / 2 + anchor[1].get<double>() * scene_scale;
+                return std::isfinite(x) && std::isfinite(y);
+            };
+            std::string marker_focus = focus;
+            if (battle_stage == 1) {
+                bool valid_focus = false;
+                for (const auto& row : rows)
+                    valid_focus |= label(row, "id") == marker_focus && flag(row, "enabled");
+                if (!valid_focus) marker_focus.clear();
+            }
+            if (battle_stage == 1 && marker_focus.empty()) {
+                for (const auto& a : actors) {
+                    if (label(a, "side") != "enemy") continue;
+                    const auto id = "battle:target:" + label(a, "id");
+                    for (const auto& row : rows) if (label(row, "id") == id && flag(row, "enabled")) {
+                        marker_focus = id;
+                        break;
+                    }
+                    if (!marker_focus.empty()) break;
+                }
+            }
+            const std::string target_prefix = "battle:target:";
+            std::string ring_id;
+            if (battle_stage == 1 && marker_focus.rfind(target_prefix, 0) == 0) {
+                const int row = find_row(marker_focus);
+                if (row >= 0 && flag(rows[row], "enabled")) ring_id = marker_focus.substr(target_prefix.size());
+            } else if (expanded && !battle_target.empty()) {
+                for (const auto& offer : list(view.battle_data, "offers"))
+                    if (dd_ui_battle::target_offer(view.battle_data, offer, battle_context) &&
+                        flag(offer, "enabled") &&
+                        label(field(offer, "intent"), "target_instance_id") == battle_target) {
+                        ring_id = battle_target;
+                        break;
+                    }
+            }
+            double ring_x = 0, ring_y = 0;
+            if (!ring_id.empty() && project_anchor(ring_id, ring_x, ring_y)) {
+                // The native scene ring is centered five source pixels below the actor anchor.
+                const Rect target_ring_rect{ring_x - 78 * scene_scale, ring_y + (5 - 20) * scene_scale,
+                                            156 * scene_scale, 40 * scene_scale};
+                battle_layout["target_ring"] = {{"id", ring_id}, {"rect", rect_json(target_ring_rect)}};
+            }
+            auto marker_for = [&](const std::string& id) {
+                double cx = 0, cy = 0;
+                if (!project_anchor(id, cx, cy)) return;
+                const Rect body{cx - 90 * scene_scale, cy - 200 * scene_scale,
+                                180 * scene_scale, 220 * scene_scale};
+                battle_layout["target_markers"][id] = {
+                    {"body_rect", rect_json(body)}, {"selected", id == ring_id}};
+            };
+            if (expanded && !battle_target.empty()) marker_for(battle_target);
+            else if (battle_stage == 1) {
+                for (const auto& row : rows) {
+                    const auto key = label(row, "id"), prefix = std::string("battle:target:");
+                    if (key.rfind(prefix, 0) == 0 && key.size() > prefix.size()) marker_for(key.substr(prefix.size()));
+                }
+                // Frontmost actor bodies win overlaps.
+                std::vector<Target> bodies;
+                for (const auto& a : actors) {
+                    const auto id = label(a, "id"), key = target_prefix + id;
+                    const int row = find_row(key);
+                    double cx = 0, cy = 0;
+                    if (row < 0 || !project_anchor(id, cx, cy)) continue;
+                    bodies.push_back({key, {cx - 90 * scene_scale, cy - 200 * scene_scale,
+                                           180 * scene_scale, 220 * scene_scale}, flag(rows[row], "enabled")});
+                }
+                std::stable_sort(bodies.begin(), bodies.end(),
+                    [](const Target& a, const Target& b) { return a.rect.y < b.rect.y; });
+                hit_aliases = std::move(bodies);
+            }
+        }
+        startup_draw.panel(rail_rect, kBorder);
+        startup_draw.fill({rail_rect.x, rail_rect.y, rail_rect.w, 3}, kRailTop);
+
+        std::string heading_text = label(page, "title");
+        if (!view.playback && !view.recovery && battle_stage == 0) {
+            const auto* active = actor(label(page, "active"));
+            if (active) heading_text = label(*active, "name");
+        }
+        double hx = heading.x + heading.w;
+        const int back = find_row("battle:back"), classic = find_row("battle:classic");
+        const int options = find_row("battle:options"), super = find_row("battle:super");
+        auto header_button = [&](int index, double width, bool icon = false) {
+            if (index < 0) return;
+            hx -= width;
+            row_control(index, {hx, heading.y, width, button_h}, icon);
+            hx -= gap;
+        };
+        header_button(back, 90);
+        header_button(classic, 110);
+        const double title_size = std::clamp(view.width * .02, 16.0, 24.0);
+        const auto title_measure = layout_text(heading_text, title_size, Face::Serif, 700,
+                                               q(title_size * 1.2), 10000);
+        const double title_w = std::min(std::max(0.0, hx - heading.x), title_measure.extent.width + 12.0);
+        startup_draw.fill({heading.x, heading.y + 4, title_w, button_h - 8}, "#191915EB", 3);
+        text(heading_text, {heading.x + 6, heading.y + 5, title_w - 12, button_h - 10},
+             title_size, Face::Serif, 700, kAccent);
+
+        std::vector<int> body;
+        for (size_t i = 0; i < rows.size(); ++i) {
+            const auto id = label(rows[i], "id");
+            if (id == "battle:back" || id == "battle:classic" || id == "battle:options" ||
+                id == "battle:super") continue;
+            body.push_back(static_cast<int>(i));
+        }
+        const Rect inner{rail_rect.x + pad, rail_rect.y + pad, rail_rect.w - 2 * pad, rail_rect.h - 2 * pad};
+        if (expanded) {
+            const bool items = battle_context == "items";
+            const bool has_offers = std::any_of(rows.begin(), rows.end(), [](const Json& row) {
+                return label(row, "id").rfind("battle:offer:", 0) == 0;
+            });
+            const bool show_details = !items || has_offers;
+            const double work_w = std::max(0.0, inner.w - (options >= 0 ? button_h + gap : 0));
+            const double offer_w = show_details ? work_w * .60 : work_w;
+            const Rect offers{inner.x, inner.y, offer_w, inner.h};
+            const Rect details{offers.x + offers.w, inner.y, work_w - offers.w, inner.h};
+            battle_layout["offers"] = rect_json(offers);
+            if (show_details) battle_layout["details"] = rect_json(details);
+            const auto* active = actor(label(page, "active"));
+            const auto* target = actor(battle_target);
+            const bool super_reason = super >= 0 && !flag(rows[super], "enabled") &&
+                !label(rows[super], "reason").empty();
+            const double super_h = !items && super >= 0 ? button_h + gap : 0;
+            if (super_h) {
+                const Rect strip{details.x + 4, details.y + 2, details.w - 8, super_h - 4};
+                const double button_w = super >= 0 ? std::min(150.0, strip.w * .48) : 0;
+                const double gauge_w = std::max(0.0, strip.w - button_w - (button_w ? gap : 0));
+                if (active) {
+                    text("Super " + label(*active, "super") + "/" + label(*active, "super_maximum"),
+                         {strip.x + 2, strip.y, gauge_w - 4, 17}, compact ? 11 : 13, Face::Sans, 700, kAccent);
+                    gauge({strip.x + 2, strip.y + 18, gauge_w - 4, 5}, field(*active, "super"),
+                          field(*active, "super_maximum"), "#DDBB61FF");
+                }
+                if (super >= 0) row_control(super, {strip.x + strip.w - button_w, strip.y, button_w, button_h - 4});
+                if (super_reason)
+                    text(label(rows[super], "reason"), {strip.x + 2, strip.y + 25, gauge_w - 4, 15},
+                         compact ? 10 : 11, Face::Sans, 400, kInk);
+                battle_layout["super"] = rect_json(strip);
+            }
+            const double card_y = details.y + super_h + 3;
+            const double card_h = std::max(0.0, details.y + details.h - card_y - 3);
+            const double card_w = (details.w - 12) / 2;
+            auto card = [&](const char* heading_text, const Json* a, Rect r) {
+                const double s = compact ? 11 : 13, line = q(s * 1.2);
+                if (!a) {
+                    text(heading_text, {r.x + 4, r.y + 2, r.w - 8, line}, s, Face::Serif, 700, kAccent);
+                    text("No target", {r.x + 4, r.y + line + 4, r.w - 8, line}, s, Face::Sans, 400, kInk);
+                    return;
+                }
+                int metrics = 0;
+                for (const auto* maximum : {"maximum", "mana_maximum"})
+                    if (field(*a, maximum).is_number() && field(*a, maximum).get<double>() > 0) ++metrics;
+                const auto caption = std::string(heading_text) + " - " + label(*a, "name");
+                const auto name_block = layout_text(caption, s, Face::Sans, 700, line, std::max(1.0, r.w - 8));
+                const double name_h = std::min({2 * line, std::max(line, double(name_block.extent.height)),
+                    std::max(line, r.h - 4 - metrics * (line + 2))});
+                text(caption, {r.x + 4, r.y + 2, r.w - 8, name_h}, s, Face::Sans, 700, kAccent);
+                double y = r.y + name_h + 4;
+                for (const auto& metric : {std::pair<const char*, const char*>{"health", "HP"}, {"mana", "MP"}}) {
+                    const std::string maximum = std::string(metric.first) == "health" ? "maximum" : "mana_maximum";
+                    if (!field(*a, maximum.c_str()).is_number() || field(*a, maximum.c_str()).get<double>() <= 0) continue;
+                    const double label_w = (r.w - 8) * .58;
+                    text(std::string(metric.second) + " " + label(*a, metric.first) + "/" + label(*a, maximum.c_str()),
+                         {r.x + 4, y, label_w, line}, s, Face::Sans, 400, kInk);
+                    gauge({r.x + 4 + label_w, y + line / 2, r.w - 8 - label_w, 4}, field(*a, metric.first), field(*a, maximum.c_str()),
+                          std::string(metric.first) == "health" ? "#9BB68CFF" : "#82B1DCFF");
+                    y += line + 2;
+                }
+                const auto status = label(*a, "statuses");
+                if (y + line <= r.y + r.h && !status.empty())
+                    text(status, {r.x + 4, y, r.w - 8, r.y + r.h - y}, s, Face::Sans, 400, kAccent);
+            };
+            const Rect active_card{details.x + 4, card_y, card_w, card_h};
+            const Rect target_card{active_card.x + card_w + 4, card_y, card_w, card_h};
+            if (show_details) {
+                startup_draw.fill({target_card.x - 2, card_y, 1, card_h}, kBorder);
+                card("Active", active, active_card); card("Target", target, target_card);
+                battle_layout["active_card"] = rect_json(active_card);
+                battle_layout["target_card"] = rect_json(target_card);
+            }
+            if (options >= 0) row_control(options, {inner.x + inner.w - button_h, inner.y + inner.h - button_h,
+                                                   button_h, button_h}, true);
+            const int cols = offers.w >= 250 ? 2 : 1;
+            const int max_rows = std::max(1, int((offers.h + gap) / (button_h + gap)));
+            int capacity = cols * max_rows;
+            const bool paging = int(body.size()) > capacity;
+            const int usable_rows = paging ? std::max(1, int((offers.h - button_h + gap) / (button_h + gap))) : max_rows;
+            capacity = cols * usable_rows;
+            const int pages = std::max(1, (int(body.size()) + capacity - 1) / capacity);
+            support_page = std::clamp(support_page, 0, pages - 1);
+            const double cell_w = (offers.w - gap * (cols - 1)) / cols;
+            for (int n = 0; n < capacity && support_page * capacity + n < int(body.size()); ++n) {
+                const int index = body[support_page * capacity + n];
+                const Rect r{offers.x + (n % cols) * (cell_w + gap),
+                             offers.y + (n / cols) * (button_h + gap), cell_w, button_h};
+                if (field(rows[index], "command").is_object()) row_control(index, r);
+                else text(label(rows[index], "label"), r, compact ? 13 : 16, Face::Sans, 400, kInk);
+            }
+            if (pages > 1) {
+                const double py = offers.y + offers.h - button_h;
+                const double pw = std::min(90.0, (offers.w - gap) / 2);
+                page_button(-1, {offers.x, py, pw, button_h}, support_page > 0);
+                page_button(1, {offers.x + pw + gap, py, pw, button_h}, support_page + 1 < pages);
+            }
+        } else {
+            const double options_w = options >= 0 ? button_h + gap : 0;
+            const double body_w = inner.w - options_w;
+            const bool paging = battle_stage != 1 && int(body.size()) > std::max(1, int((body_w + gap) / 100));
+            const double pager_w = paging ? 2 * (button_h + gap) : 0;
+            const int capacity = battle_stage == 1 ? std::max(1, int(body.size())) :
+                std::max(1, int((body_w - pager_w + gap) / 100));
+            const int pages = std::max(1, (int(body.size()) + capacity - 1) / capacity);
+            support_page = std::clamp(support_page, 0, pages - 1);
+            const int count = std::min(capacity, int(body.size()) - support_page * capacity);
+            const double cell_w = count > 0 ? (body_w - pager_w - gap * (count - 1)) / count : 0;
+            for (int n = 0; n < count; ++n) {
+                const int index = body[support_page * capacity + n];
+                const Rect r{inner.x + n * (cell_w + gap), inner.y, cell_w, inner.h};
+                if (field(rows[index], "command").is_object()) row_control(index, r);
+                else text(label(rows[index], "label") + " " + label(rows[index], "detail"),
+                          r, compact ? 13 : 16, Face::Sans, 400, kInk);
+            }
+            if (pages > 1) {
+                const double px = inner.x + body_w - pager_w;
+                page_button(-1, {px, inner.y, button_h, inner.h}, support_page > 0);
+                page_button(1, {px + button_h + gap, inner.y, button_h, inner.h}, support_page + 1 < pages);
+            }
+            if (options >= 0) row_control(options, {inner.x + inner.w - button_h, inner.y, button_h, inner.h}, true);
+        }
+        }
+        for (const auto& c : controls) targets.push_back(c.target);
+        if (!focus.empty()) {
+            const auto* t = find_target(targets, focus);
+            if (!t || !t->enabled) focus.clear();
+        }
+        if (battle_stage == 1 && focus.empty()) {
+            for (const auto& a : actors) {
+                const auto id = "battle:target:" + label(a, "id");
+                const auto* t = find_target(targets, id);
+                if (label(a, "side") == "enemy" && t && t->enabled) { focus = id; break; }
+            }
+        }
+    }
 
     void arrange_support() {
         view.commands.clear();
@@ -427,7 +904,8 @@ struct DD_UI {
         const Json page = settings_open ? dd_ui_overworld::project_settings(view.platform_data) :
             view.battle ? dd_ui_battle::project(view.battle_data, battle_context, battle_stage,
                 battle_target, battle_super, view.playback, view.feedback, view.can_skip, view.recovery,
-                dd_ui_overworld::flag(view.platform_data, "classic_available")) :
+                dd_ui_overworld::flag(view.platform_data, "classic_available"),
+                dd_ui_overworld::field(view.platform_data, "actor_labels")) :
             dd_ui_overworld::project(view.support_data, support_slot, view.platform_data);
         const auto& rows = page.at("rows");
         const double left = view.insets[0] + 10, top = view.insets[1] + 10;
@@ -887,11 +1365,13 @@ struct DD_UI {
     void arrange() {
         controls.clear();
         targets.clear();
+        hit_aliases.clear();
         copy_blocks.clear();
         rail = panel = copy = {};
         scroll_max = 0;
         if (!view.active) return;
         if (view.startup) { arrange_startup(); return; }
+        if (view.battle && !settings_open) { arrange_battle(); return; }
         if (view.support || view.battle || settings_open) { arrange_support(); return; }
 
         const double overlay = std::clamp(view.width * 0.01, 4.0, 14.0);
@@ -1162,13 +1642,20 @@ struct DD_UI {
             } else {
                 draw.fill(target.rect, !target.enabled ? kDisabledButton : hot ? kButtonHot : kButton, 3.84);
                 draw.stroke(target.rect, !target.enabled ? kDisabledBorder : hot ? kAccent : kBorder, 3.84);
-                const bool detail = (view.support || view.battle || settings_open) && c.detail.extent.height > 0;
-                draw.text(c.text, target.rect.x + 7,
-                          detail ? target.rect.y + 3 : target.rect.cy() - c.text.extent.height / 2,
-                          target.enabled ? kInk : kDisabledInk, target.rect.y, target.rect.y + target.rect.h);
-                if (detail)
-                    draw.text(c.detail, target.rect.x + 7, target.rect.y + 3 + c.text.extent.height,
-                              target.enabled ? kAccent : kDisabledInk, target.rect.y, target.rect.y + target.rect.h);
+                if (c.icon) {
+                    const double width = std::min(16.0, target.rect.w / 2);
+                    for (double dy : {-5.0, -1.0, 3.0})
+                        draw.fill({target.rect.cx() - width / 2, target.rect.cy() + dy, width, 2},
+                                  target.enabled ? kInk : kDisabledInk);
+                } else {
+                    const bool detail = (view.support || view.battle || settings_open) && c.detail.extent.height > 0;
+                    draw.text(c.text, target.rect.x + 7,
+                              detail ? target.rect.y + 3 : target.rect.cy() - c.text.extent.height / 2,
+                              target.enabled ? kInk : kDisabledInk, target.rect.y, target.rect.y + target.rect.h);
+                    if (detail)
+                        draw.text(c.detail, target.rect.x + 7, target.rect.y + 3 + c.text.extent.height,
+                                  target.enabled ? kAccent : kDisabledInk, target.rect.y, target.rect.y + target.rect.h);
+                }
             }
             if (focus_visible && focus == target.id && target.enabled)
                 draw.stroke(target.rect.inset(3), kAccent, 2, 2);
@@ -1183,6 +1670,7 @@ struct DD_UI {
         if (view.battle && !settings_open) {
             out["battle_stage"] = battle_stage;
             out["battle_target"] = battle_target;
+            out["battle_layout"] = battle_layout;
         }
         if (!emitted.empty()) {
             out["command"] = emitted;
@@ -1362,6 +1850,15 @@ struct DD_UI {
         return 0;
     }
 
+    const Target* pointer_target(double x, double y) const {
+        if (x < 0 || y < 0 || x >= view.width || y >= view.height) return nullptr;
+        if (const auto* target = hit_test(targets, x, y)) return target;
+        const auto* alias = hit_test(hit_aliases, x, y);
+        if (!alias) return nullptr;
+        const auto* target = find_target(targets, alias->id);
+        return target && target->enabled ? target : nullptr;
+    }
+
     int event(const Json& input) {
         std::string type, id;
         if (!string_field(input, "type", type, 32) ||
@@ -1374,7 +1871,7 @@ struct DD_UI {
         double x = 0, y = 0;
         if (pointer && (!number_field(input, "x", x) || !number_field(input, "y", y)))
             return 0;
-        const auto* hit = pointer ? hit_test(targets, x, y) : nullptr;
+        const auto* hit = pointer ? pointer_target(x, y) : nullptr;
         if (type == "pointer_down") {
             pressed.clear();
             dragging = false;
@@ -1549,6 +2046,8 @@ extern "C" int dd_ui_update(DD_UI* ui, const char* snapshot_utf8_json) {
     const bool changed = identity != ui->snapshot_identity;
     ui->validate_command(next);
     if (changed) {
+        if (next.battle && ui->view.battle && (next.playback != ui->view.playback ||
+            (next.playback && next.feedback != ui->view.feedback))) ui->support_page = 0;
         if (next.battle && (!ui->view.battle ||
             dd_ui_overworld::field(next.battle_data, "battle_id") != dd_ui_overworld::field(ui->view.battle_data, "battle_id") ||
             dd_ui_overworld::field(next.battle_data, "revision") != dd_ui_overworld::field(ui->view.battle_data, "revision"))) {
@@ -1630,6 +2129,8 @@ extern "C" int dd_ui_event(DD_UI* ui, const char* event_utf8_json) {
         if (input.contains("type") && input.at("type") == "ack") ui->acknowledge(input);
         else if (ui->view.active) result = ui->event(input);
     }
+    if (old_focus != ui->focus && ui->view.battle && !ui->settings_open && ui->battle_stage == 1)
+        ui->arrange();
     if (old_focus != ui->focus || old_hover != ui->hover || old_pressed != ui->pressed ||
         old_emitted != ui->emitted || old_visible != ui->focus_visible ||
         old_expanded != ui->expanded || old_scroll != ui->scroll ||
@@ -1640,4 +2141,14 @@ extern "C" int dd_ui_event(DD_UI* ui, const char* event_utf8_json) {
 
 extern "C" const char* dd_ui_frame(DD_UI* ui) {
     return ui ? ui->frame.c_str() : nullptr;
+}
+
+extern "C" const char* dd_ui_feedback(DD_UI* ui, const char* input) {
+    if (!ui) return nullptr;
+    Json value;
+    if (!read_json(input, value) || !value.contains("event") || !value.contains("anchors"))
+        ui->feedback_frame = "[]";
+    else
+        ui->feedback_frame = dd_feedback::project(value["event"], value["anchors"]).dump();
+    return ui->feedback_frame.c_str();
 }

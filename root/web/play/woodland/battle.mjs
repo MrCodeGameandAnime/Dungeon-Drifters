@@ -1,6 +1,7 @@
 import {catalog} from "./catalog.mjs";
-import {actorLayout, labelStatus, moveOffers, orderedBatch, resultText, targetChoices} from "./projection.mjs";
+import {actorLayout, labelStatus, moveOffers, orderedBatch, resultText, sceneViewport, targetChoices} from "./projection.mjs";
 import {createClientScene as createScene} from "./presentation_client.mjs";
+import {createSceneFeedback, legacyFeedback} from "./scene_feedback.mjs";
 
 export {sceneAvailable, routeSceneAfter, routeSceneForLocation, woodlandExploration} from "./projection.mjs";
 
@@ -55,6 +56,7 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, p
   const viewport = el("div","woodland-viewport");
   const upper = el("div","woodland-upper");
   const markers = el("div","woodland-markers");
+  markers.setAttribute("aria-hidden", "true");
   const feedback = el("p","woodland-impact");
   feedback.setAttribute("aria-hidden","true");
   const controls = el("div","woodland-overlay woodland-controls");
@@ -77,13 +79,17 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, p
 
   const sceneId = catalog.battleScenes[eligibility.route_node_id];
   const scene = createScene(viewport, actors, sceneId);
+  let targetRing = null;
   const life = new AbortController();
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const sceneFeedback = createSceneFeedback(viewport, actors,
+    portableCore?.feedback ?? legacyFeedback, () => reduced.matches);
   let stage = "loading";
   let current = eligibility;
   let currentView = view;
   let context = null;
   let selected = null;
+  let legacyTarget = null;
   let superMode = false;
   const seenBatches = new Set();
   let busy = false;
@@ -95,7 +101,9 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, p
   if (portableCore && portableSurface) {
     portable = portableSurface(portableCore, {
       snapshotFor: (state, surface) => ({
-        screen: "battle", ...surface, ...state, platform: {classic_available: true},
+        screen: "battle", ...surface, ...state, platform: {classic_available: true,
+          actor_labels: Object.fromEntries(actors.map(actor => [actor.content_id, catalog.actors[actor.content_id].label])),
+          actor_anchors: Object.fromEntries(actors.map(actor => [actor.instance_id, actor.anchor]))},
       }),
       async onCommand(command) {
         if (command?.kind === "battle_options") { onOptions(); return {accepted: true}; }
@@ -213,7 +221,7 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, p
   }
 
   function enter(action) {
-    context=action;selected=null;
+    context=action;selected=null;legacyTarget=null;
     const offers = contextOffers();
     if (action==="defend"||action==="heal") {
       const offer=offers.find(value=>value.enabled);
@@ -226,6 +234,7 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, p
 
   function chooseTarget(id) {
     if (busy || stage!=="targeting") return;
+    legacyTarget=null;
     selected=id;
     stage="abilities";
     render();
@@ -233,6 +242,7 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, p
 
   function goBack() {
     if(busy)return;
+    legacyTarget=null;
     if (stage==="abilities" && contextTargets().length) {
       const previous=selected;
       selected=null;stage="targeting";
@@ -244,37 +254,79 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, p
     render(from);
   }
 
-  function renderMarkers() {
-    markers.replaceChildren();
-    if (portable) {
-      const nodes = portableFrame?.nodes ?? [];
-      for (const {instance_id: id, anchor: [x, y]} of actors) {
-        const node = nodes.find(item => item.id === "battle:target:" + id);
-        if (!node) continue;
-        const marker = button(name(id), "sprite-" + id, () => portable?.activateId(node.id), node.enabled);
-        marker.classList.add("woodland-marker");
-        marker.classList.toggle("woodland-marked", portableFrame.focus === node.id);
-        marker.dataset.actor = id;
-        marker.tabIndex = -1;
-        marker.style.left = `${x/19.2}%`;
-        marker.style.setProperty("--woodland-marker-y", `${y/10.8}%`);
-        markers.append(marker);
-      }
+  function renderTargetRing() {
+    const ring = portable ? portableFrame?.battle_layout?.target_ring : null;
+    const choices = !portable && stage === "targeting" ? contextTargets().filter(target => target.enabled) : [];
+    const fallback = choices.find(target => actorIndex.get(target.id)?.side === "enemy") ?? choices[0];
+    const id = portable ? ring?.id : stage === "targeting" ? legacyTarget ?? fallback?.id
+      : stage === "abilities" ? selected : null;
+    const world = viewport.querySelector(".woodland-world");
+    const layer = id && world && [...world.children].find(node => node.dataset.layer === id);
+    const projection = sceneViewport(viewport.clientWidth, viewport.clientHeight);
+    const anchor = actorIndex.get(id)?.anchor;
+    if (!layer || !projection || !anchor) {
+      targetRing?.remove();
+      targetRing = null;
       return;
     }
-    const choices = stage==="targeting" ? contextTargets() : [];
-    for (const {instance_id:id,anchor:[x,y]} of actors) {
-      const candidate = choices.find(value=>value.id===id);
-      if (!candidate && selected!==id) continue;
-      const marker = candidate
-        ? button(name(id),"sprite-"+id,()=>chooseTarget(id),candidate.enabled,
-          candidate.enabled ? null : targetReason(id))
-        : el("span","woodland-button",name(id));
-      marker.classList.add("woodland-marker");
-      marker.dataset.actor=id;
-      marker.style.left=`${x/19.2}%`;
-      marker.style.setProperty("--woodland-marker-y", `${y/10.8}%`);
-      markers.append(marker);
+    if (!targetRing) {
+      const ns = "http://www.w3.org/2000/svg";
+      targetRing = document.createElementNS(ns, "svg");
+      targetRing.classList.add("woodland-target-ring");
+      targetRing.setAttribute("viewBox", "0 0 156 40");
+      targetRing.setAttribute("aria-hidden", "true");
+      const line = document.createElementNS(ns, "polyline");
+      const points = Array.from({length: 33}, (_, i) => {
+        const angle = i * 2 * Math.PI / 32;
+        return `${78 + 78 * Math.cos(angle)},${20 + 20 * Math.sin(angle)}`;
+      });
+      line.setAttribute("points", points.join(" "));
+      line.setAttribute("fill", "none");
+      line.setAttribute("stroke", "#e8c173");
+      line.setAttribute("stroke-width", "3");
+      targetRing.append(line);
+    }
+    const {left, top, scale} = projection;
+    const rect = ring
+      ? [(ring.rect[0] - left) / scale, (ring.rect[1] - top) / scale,
+        ring.rect[2] / scale, ring.rect[3] / scale]
+      : [anchor[0] - 78, anchor[1] - 15, 156, 40];
+    const [x, y, w, h] = rect;
+    Object.assign(targetRing.style, {
+      left: `${x}px`, top: `${y}px`,
+      width: `${w}px`, height: `${h}px`, zIndex: layer.style.zIndex,
+    });
+    // Match the scene's actor depth: the ring is painted immediately behind it.
+    if (targetRing.nextSibling !== layer) world.insertBefore(targetRing, layer);
+    targetRing.dataset.actor = id;
+  }
+
+  function focusLegacyTarget(id) {
+    if (stage !== "targeting") return;
+    legacyTarget = id;
+    renderTargetRing();
+  }
+
+  function renderMarkers() {
+    markers.replaceChildren();
+    renderTargetRing();
+    if (portable) return;
+    if (stage !== "targeting") return;
+    const choices = contextTargets();
+    const ordered = [...actors].sort((a, b) => a.anchor[1] - b.anchor[1]);
+    for (const [depth, {instance_id:id, anchor:[x,y]}] of ordered.entries()) {
+      const candidate = choices.find(value => value.id === id);
+      if (!candidate) continue;
+      const body = el("div", "woodland-target-body");
+      body.dataset.actor = id;
+      Object.assign(body.style, {left: `${(x - 90) / 19.2}%`, top: `${(y - 200) / 10.8}%`,
+        width: `${180 / 19.2}%`, height: `${220 / 10.8}%`, zIndex: depth + 1});
+      if (candidate.enabled) {
+        body.addEventListener("pointerenter", () => focusLegacyTarget(id));
+        body.addEventListener("pointerdown", () => focusLegacyTarget(id));
+        body.addEventListener("click", () => chooseTarget(id));
+      }
+      markers.append(body);
     }
   }
 
@@ -320,7 +372,7 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, p
           battle: current, playback: stage === "execution" || stage === "loading",
           can_skip: Boolean(playback),
           recovery: stage === "recovery",
-          feedback: stage === "loading" ? "Preparing the battlefield" : feedback.textContent,
+          feedback: stage === "loading" ? "Preparing the battlefield" : "",
         });
         renderMarkers();
         announcements.textContent = feedback.textContent;
@@ -343,7 +395,6 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, p
         feedback.textContent = "Resolving action…";
         announcements.textContent = feedback.textContent;
       }
-      commandContent.append(feedback);
       controls.append(commandPanel);
       if (playback) {
         const skip = button("Skip playback","skip",()=>playback?.abort());
@@ -376,6 +427,10 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, p
         const target = button(name(option.id),option.id,()=>chooseTarget(option.id),option.enabled,
           option.enabled ? null : targetReason(option.id));
         target.dataset.actor=option.id;
+        if (option.enabled) {
+          target.addEventListener("focus", () => focusLegacyTarget(option.id));
+          target.addEventListener("pointerenter", () => focusLegacyTarget(option.id));
+        }
         choices.append(target);
       }
       if(context==="items"&&contextOffers().some(({intent})=>intent.target_instance_id==null)) {
@@ -448,6 +503,7 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, p
       ...event.statuses_applied.map(pretty),...event.outcomes.map(outcome=>pretty(outcome.outcome_type))];
     feedback.textContent=[affected,message,...details].filter(Boolean).join(" · ");
     feedback.dataset.eventId=event.event_id;
+    sceneFeedback.show(event);
     announcements.textContent=feedback.textContent;
     host.dispatchEvent(new CustomEvent("woodland-result",{detail:{
       eventId:event.event_id,contentId:event.action_content_id,sequence:event.sequence,
@@ -507,6 +563,7 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, p
     const events = orderedBatch(batch, battleId);
     if (!events.length || seenBatches.has(batch.batch_id) || !isCurrent()) return;
     seenBatches.add(batch.batch_id);
+    sceneFeedback.clear();
     playback = new AbortController();
     const {signal} = playback;
     stage = "execution";
@@ -519,6 +576,7 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, p
       }
     } finally {
       scene.cancelBatch?.();
+      if (signal.aborted || !isCurrent()) sceneFeedback.clear();
       playback = null;
     }
   }
@@ -608,6 +666,7 @@ export function mountWoodland({host, runtime, eligibility, openingBatch, view, p
     playback?.abort();
     cancelAnimationFrame(gamepadFrame);
     portable?.dispose();
+    sceneFeedback.dispose();
     scene.dispose();
     host.replaceChildren();
     host.hidden=true;

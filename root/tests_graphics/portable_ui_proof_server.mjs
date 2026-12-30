@@ -16,7 +16,7 @@ const pinned = {
   "python_stdlib.zip":"fa1957e5777068fc4f7437f96d860ae2fbe9c19732ba06c84e004ec16dd7dd7a",
 };
 
-export async function startProofServer(directory) {
+export async function startProofServer(directory, {battleFixture = false, u4Visual = false} = {}) {
   const root = path.resolve(directory);
   const pkg = JSON.parse(await readFile(path.join(root, "package/package.json"), "utf8"));
   if (pkg.version !== "314.0.7") throw Error("Proof requires the pinned Pyodide 314.0.7 package");
@@ -33,6 +33,7 @@ export async function startProofServer(directory) {
   const hook = `
 ;(() => {
   const factory = window.DDPythonRuntimeFactory;
+  ${u4Visual ? "window.__u4VisualResults = [];" : ""}
   window.__portableUiSubmissions = [];
   window.__portableUiResults = [];
   const faults = window.__portableUiFaults = {
@@ -40,6 +41,7 @@ export async function startProofServer(directory) {
   };
   window.DDPythonRuntimeFactory = () => {
     const runtime = factory();
+    ${u4Visual ? "window.__u4Eligibility = () => runtime.combatEligibility();" : ""}
     const submitBattle = runtime.submitBattleIntent.bind(runtime);
     const currentView = runtime.currentView.bind(runtime);
     runtime.submitBattleIntent = (...args) => {
@@ -49,7 +51,12 @@ export async function startProofServer(directory) {
         throw Error("Injected lost battle response");
       });
       if (faults.battle) return Promise.reject(Error("Injected battle transport failure"));
-      return submitBattle(...args);
+      const result = submitBattle(...args);
+      ${u4Visual ? `return result.then(value => {
+        window.__u4VisualResults.push({intent:structuredClone(args[0]), accepted:value.accepted,
+          batch:structuredClone(value.result_batch ?? null)});
+        return value;
+      });` : "return result;"}
     };
     runtime.currentView = (...args) => {
       if (faults.view) {
@@ -89,6 +96,33 @@ export async function startProofServer(directory) {
       response.setHeader("Cache-Control", "no-store");
       if (relative === "index.html") return response.end(html.replace(cdn, "/package/"));
       if (relative === "js/pyd4_runtime.js") return response.end(runtime.replace(index, "/package/") + hook);
+      if (u4Visual && relative === "woodland/scene.mjs") {
+        const scene = await readFile(filename, "utf8");
+        const draw = "function draw(now) {";
+        const impact = "if (!disposed && !signal.aborted) feedback();";
+        const terminal = "await wait(Math.max(420,...Array.from(ready.values(),duration)),signal);";
+        if (!scene.includes(draw) || !scene.includes(impact) || !scene.includes(terminal))
+          throw Error("Unexpected U4 scene capture hooks");
+        return response.end(scene.replace(draw, `${draw}\n    now = globalThis.__u4FrozenSceneTime ?? now;`)
+          .replace(impact, `${impact}\n    if (!disposed && !signal.aborted) await globalThis.__u4HoldPlayback?.(event, signal);`)
+          .replace(terminal, `await globalThis.__u4HoldPlayback?.(event, signal);\n      ${terminal}`));
+      }
+      if ((battleFixture || u4Visual) && relative === "python/dd_bridge.py") {
+        // Normalize the isolated U4 witness after opening actions have resolved.
+        const bridge = await readFile(filename, "utf8");
+        return response.end(bridge + `\n_u4_initialize_battle = OverworldSession._initialize_active_battle_view\n` +
+          `def _u4_initialize_fixture(self, battle):\n` +
+          `    view = _u4_initialize_battle(self, battle)\n` +
+          `    if (self.game_state.player_state.drifter_id == "branoc"\n` +
+          `            and not getattr(self, "_u4_normalized", False)):\n` +
+          `        self._u4_normalized = True\n` +
+          `        health = self.game_state.player_state.health\n` +
+          `        health.current = health.maximum - 1\n` +
+          `        view = self.current_view()\n` +
+          `    return view\n` +
+          `OverworldSession._initialize_active_battle_view = _u4_initialize_fixture\n` +
+          (u4Visual ? `\nimport random as _u4_random\n_u4_random.seed(431)\n` : ""));
+      }
       if (!(await stat(filename)).isFile()) throw Error("Not a file");
       createReadStream(filename).on("error", () => response.destroy()).pipe(response);
     } catch {

@@ -103,7 +103,407 @@ static bool battle_click(DD_UI* ui, const std::string& id) {
     return false;
 }
 
+static void check_battle_layout(const Json& battle) {
+    for (const auto& size : {std::pair<int, int>{1280, 720}, {800, 450}, {2048, 922}}) {
+        DD_UI* ui = dd_ui_create();
+        CHECK(ui);
+        Json input = {{"screen", "battle"}, {"width", size.first}, {"height", size.second},
+            {"scale", 1}, {"insets", {0, 0, 0, 0}}, {"platform", {{"classic_available", true}}},
+            {"battle", battle}};
+        update(ui, input);
+        auto f = frame(ui);
+        auto layout = f.at("battle_layout");
+        auto r = [](const Json& rect, int i) { return rect.at(i).get<double>(); };
+        auto inside = [&](const Json& outer, const Json& inner) {
+            return r(inner, 0) >= r(outer, 0) - .1 && r(inner, 1) >= r(outer, 1) - .1 &&
+                r(inner, 0) + r(inner, 2) <= r(outer, 0) + r(outer, 2) + .1 &&
+                r(inner, 1) + r(inner, 3) <= r(outer, 1) + r(outer, 3) + .1;
+        };
+        CHECK(layout.at("mode") == "commands");
+        const double margin = std::clamp(size.first * .01, 4.0, 14.0);
+        const double expected_width = std::min(size.first - 2 * margin,
+            std::clamp(size.first * .82, 976.0, 1680.0));
+        CHECK(near(r(layout.at("rail"), 2), expected_width));
+        CHECK(near(r(layout.at("rail"), 3), 57.6));
+        CHECK(r(layout.at("party"), 2) < size.first * .25);
+        CHECK(near(r(layout.at("turn"), 0), 4));
+        CHECK(near(r(layout.at("turn"), 1), 4));
+        CHECK(near(r(layout.at("party"), 0) + r(layout.at("party"), 2), size.first - 4));
+        CHECK(r(layout.at("turn"), 0) + r(layout.at("turn"), 2) <= size.first / 2);
+        CHECK(r(layout.at("party"), 0) >= size.first / 2);
+        CHECK(r(layout.at("rail"), 3) <= 60);
+        CHECK(r(layout.at("heading"), 1) + r(layout.at("heading"), 3) < r(layout.at("rail"), 1));
+        CHECK(r(layout.at("rail"), 2) < size.first);
+        CHECK(binding(f, "battle:options").at("enabled") == true);
+        CHECK(binding(f, "battle:classic").at("enabled") == true);
+        CHECK(drawn_text(f).find("Turn Order") != std::string::npos);
+        CHECK(drawn_text(f).find("Party") != std::string::npos);
+        CHECK(battle_click(ui, "battle:move"));
+        f = frame(ui); layout = f.at("battle_layout");
+        CHECK(layout.at("mode") == "targeting" && r(layout.at("rail"), 3) <= 60);
+        CHECK(binding(f, "battle:back").at("enabled") == true);
+        CHECK(binding(f, "battle:options").at("enabled") == true);
+        std::string target;
+        for (const auto& offer : battle.at("offers")) {
+            const auto& intent = offer.at("intent");
+            const auto id = intent.at("target_instance_id").get<std::string>();
+            if (offer.at("enabled") == true && intent.at("action") == "move" &&
+                offer.at("resource_type") != "super" && id.find(":enemy:") != std::string::npos) {
+                target = id; break;
+            }
+        }
+        CHECK(!target.empty());
+        CHECK(battle_click(ui, "battle:target:" + target));
+        f = frame(ui); layout = f.at("battle_layout");
+        CHECK(layout.at("mode") == "abilities" && f.at("battle_target") == target);
+        CHECK(near(r(layout.at("rail"), 3), std::max(96.0, size.second * .27) + 13.6));
+        CHECK(inside(layout.at("rail"), layout.at("offers")));
+        CHECK(inside(layout.at("rail"), layout.at("details")));
+        CHECK(r(layout.at("offers"), 0) + r(layout.at("offers"), 2) <= r(layout.at("details"), 0));
+        CHECK(near(r(layout.at("offers"), 2) /
+            (r(layout.at("offers"), 2) + r(layout.at("details"), 2)), .60));
+        CHECK(inside(layout.at("details"), layout.at("active_card")));
+        CHECK(inside(layout.at("details"), layout.at("target_card")));
+        CHECK(inside(layout.at("details"), layout.at("super")));
+        const auto& options_rect = node(f, "battle:options").at("rect");
+        CHECK(inside(layout.at("rail"), options_rect));
+        const auto& back_rect = node(f, "battle:back").at("rect");
+        CHECK(near(r(back_rect, 0) + r(back_rect, 2),
+                   r(layout.at("heading"), 0) + r(layout.at("heading"), 2)));
+        const auto words = drawn_text(f);
+        for (const auto* word : {"Active", "Target", "HP ", "MP ", "Super "})
+            CHECK(words.find(word) != std::string::npos);
+        for (const auto* color : {"#9BB68CFF", "#82B1DCFF", "#514B3EFF"}) {
+            bool found = false;
+            for (const auto& op : f.at("draw"))
+                if (op.value("type", "") == "fill" && op.value("color", "") == color) found = true;
+            CHECK(found);
+        }
+        CHECK(battle_click(ui, "battle:back"));
+        CHECK(frame(ui).at("battle_stage") == 1);
+        CHECK(battle_click(ui, "battle:back"));
+        CHECK(frame(ui).at("battle_stage") == 0);
+        CHECK(battle_click(ui, "battle:items"));
+        f = frame(ui); layout = f.at("battle_layout");
+        CHECK(!layout.contains("details") && !layout.contains("super"));
+        CHECK(r(layout.at("rail"), 3) < 65);
+        CHECK(drawn_text(f).find("No items are currently available.") != std::string::npos);
+        CHECK(binding(f, "battle:back").at("enabled") == true);
+        CHECK(battle_click(ui, "battle:back"));
+        CHECK(frame(ui).at("battle_stage") == 0);
+        dd_ui_destroy(ui);
+    }
+}
+
+static void check_battle_target_aliases(Json input, const std::string& enemy,
+                                        const std::string& second) {
+    input["width"] = 1600;
+    input["height"] = 720;
+    const Json original = input;
+    DD_UI* ui = dd_ui_create();
+    CHECK(ui);
+    update(ui, input);
+    CHECK(!frame(ui).at("battle_layout").contains("target_ring"));
+    CHECK(battle_click(ui, "battle:move"));
+    auto check_ring = [&](const Json& f, const std::string& id, double ax, double ay) {
+        const auto& ring = f.at("battle_layout").at("target_ring");
+        CHECK(ring.at("id") == id);
+        const double scale = 720.0 / 1080;
+        const double ox = (1600 - 1920 * scale) / 2;
+        const double oy = (720 - 1080 * scale) / 2;
+        check_rect(ring.at("rect"), ox + (ax - 78) * scale,
+                   oy + (ay + 5 - 20) * scale, 156 * scale, 40 * scale);
+    };
+    auto check_scene_ring = [&](const Json& f) {
+        for (const auto& op : f.at("draw")) CHECK(op.at("type") != "ellipse_stroke");
+    };
+    check_scene_ring(frame(ui));
+    event(ui, {{"type", "focus"}, {"id", "battle:target:" + enemy}});
+    Json f = frame(ui);
+    check_ring(f, enemy, 1340, 729);
+    check_scene_ring(f);
+    const auto& markers = f.at("battle_layout").at("target_markers");
+    CHECK(!markers.at(enemy).contains("rect") && !markers.at(second).contains("rect"));
+    CHECK(!f.at("battle_layout").contains("marker"));
+    const Json first_body = markers.at(enemy).at("body_rect");
+    const Json second_body = markers.at(second).at("body_rect");
+    const double scale = 720.0 / 1080;
+    check_rect(second_body, (1600 - 1920 * scale) / 2 + (1500 - 90) * scale,
+               (729 - 200) * scale, 180 * scale, 220 * scale);
+    int target_nodes = 0;
+    for (const auto& n : f.at("nodes"))
+        if (n.at("id") == "battle:target:" + second) ++target_nodes;
+    CHECK(target_nodes == 1);
+
+    // Body capture follows the same target binding, including cancellation.
+    event(ui, pointer("pointer_down", second_body));
+    f = frame(ui);
+    CHECK(f.at("focus") == "battle:target:" + second);
+    check_ring(f, second, 1500, 729);
+    event(ui, {{"type", "pointer_cancel"}});
+    event(ui, pointer("pointer_up", second_body));
+    CHECK(frame(ui).at("battle_stage") == 1);
+    event(ui, pointer("pointer_down", second_body));
+    event(ui, pointer("pointer_up", first_body));
+    CHECK(frame(ui).at("battle_stage") == 1);
+    event(ui, {{"type", "focus"}, {"id", "battle:back"}});
+    CHECK(!frame(ui).at("battle_layout").contains("target_ring"));
+    event(ui, {{"type", "focus"}, {"id", "battle:target:" + enemy}});
+    check_ring(frame(ui), enemy, 1340, 729);
+
+    for (auto& offer : input["battle"]["offers"]) {
+        const auto& intent = offer.at("intent");
+        if (intent.at("action") == "move" && intent.at("target_instance_id") == second)
+            offer["enabled"] = false;
+    }
+    update(ui, input);
+    f = frame(ui);
+    CHECK(binding(f, "battle:target:" + second).at("enabled") == false);
+    CHECK(f.at("battle_layout").at("target_markers").contains(second));
+    event(ui, pointer("pointer_down", second_body));
+    event(ui, pointer("pointer_up", second_body));
+    // A disabled front actor must not activate an enabled body behind it.
+    const double ox = (1600 - 1920 * scale) / 2;
+    const Json overlap = {ox + 1420 * scale - .5, 629 * scale - .5, 1, 1};
+    event(ui, pointer("pointer_down", overlap));
+    event(ui, pointer("pointer_up", overlap));
+    CHECK(frame(ui).at("battle_stage") == 1);
+    check_ring(frame(ui), enemy, 1340, 729);
+
+    update(ui, original);
+    event(ui, pointer("pointer_down", second_body));
+    event(ui, pointer("pointer_up", second_body));
+    f = frame(ui);
+    CHECK(f.at("battle_stage") == 2 && f.at("battle_target") == second);
+    check_ring(f, second, 1500, 729);
+    check_scene_ring(f);
+    Json intersecting = original;
+    intersecting["platform"]["actor_anchors"][second] = {1500, 780};
+    update(ui, intersecting);
+    check_ring(frame(ui), second, 1500, 780);
+    check_scene_ring(frame(ui));
+    Json separated = original;
+    separated["platform"]["actor_anchors"][second] = {1500, 400};
+    update(ui, separated);
+    CHECK(frame(ui).at("battle_layout").contains("target_ring"));
+    check_scene_ring(frame(ui));
+    update(ui, intersecting);
+    check_scene_ring(frame(ui));
+    update(ui, input);
+    CHECK(!frame(ui).at("battle_layout").contains("target_ring"));
+    check_scene_ring(frame(ui));
+    update(ui, original);
+    check_ring(frame(ui), second, 1500, 729);
+    check_scene_ring(frame(ui));
+    CHECK(battle_click(ui, "battle:back"));
+    CHECK(frame(ui).at("battle_stage") == 1);
+    check_scene_ring(frame(ui));
+    for (const auto* mode : {"playback", "recovery"}) {
+        input = original;
+        input[mode] = true;
+        update(ui, input);
+        CHECK(!frame(ui).at("battle_layout").contains("target_ring"));
+        CHECK(!frame(ui).at("battle_layout").contains("target_markers"));
+        check_scene_ring(frame(ui));
+        update(ui, original);
+    }
+    CHECK(battle_click(ui, "battle:back"));
+    CHECK(frame(ui).at("battle_stage") == 0);
+    CHECK(!frame(ui).at("battle_layout").contains("target_ring"));
+    check_scene_ring(frame(ui));
+    dd_ui_destroy(ui);
+}
+
+static void check_battle_initiative(const Json& battle) {
+    DD_UI* ui = dd_ui_create();
+    CHECK(ui);
+    Json input = {{"screen", "battle"}, {"width", 800}, {"height", 450},
+                  {"scale", 1}, {"insets", {0, 0, 0, 0}}, {"battle", battle}};
+    const auto& order = battle.at("initiative").at("order_instance_ids");
+    CHECK(order.size() >= 2);
+    for (size_t index = 0; index < 2; ++index) {
+        const auto id = order[index].get<std::string>();
+        input["battle"]["initiative"]["current_actor_instance_id"] = id;
+        std::string name;
+        for (const auto& actor : battle.at("combatants")) if (actor.at("instance_id") == id)
+            name = actor.at("content_id").get<std::string>();
+        CHECK(!name.empty());
+        const auto caption = "Initiative Test " + std::to_string(index);
+        input["platform"]["actor_labels"][name] = caption;
+        update(ui, input);
+        const auto f = frame(ui);
+        int highlighted = 0, underline = 0;
+        const auto turn = f.at("battle_layout").at("turn");
+        for (const auto& op : f.at("draw")) {
+            if (op.value("color", "") != "#FFE49AFF") continue;
+            if (op.at("type") == "text") {
+                CHECK(op.at("text") == caption && op.at("weight") == 700);
+                ++highlighted;
+            } else if (op.at("type") == "fill") {
+                const auto& r = op.at("rect");
+                CHECK(r[0].get<double>() >= turn[0].get<double>());
+                CHECK(r[1].get<double>() >= turn[1].get<double>());
+                CHECK(r[0].get<double>() + r[2].get<double>() <=
+                      turn[0].get<double>() + turn[2].get<double>() + .04);
+                ++underline;
+            }
+        }
+        CHECK(highlighted == 1 && underline == 1);
+        input["platform"]["actor_labels"] = Json::object();
+    }
+    input["battle"]["initiative"]["current_actor_instance_id"] = nullptr;
+    update(ui, input);
+    const Json no_current = frame(ui);
+    for (const auto& op : no_current.at("draw")) CHECK(op.value("color", "") != "#FFE49AFF");
+    dd_ui_destroy(ui);
+}
+
+static void check_battle_layout_stress(const Json& battle) {
+    // Stress the projection with a second enemy and a long, unavailable offer.
+    Json stress = battle;
+    std::string enemy, content;
+    for (const auto& a : stress["combatants"]) if (a.at("side") == "enemy") {
+        enemy = a.at("instance_id").get<std::string>();
+        content = a.at("content_id").get<std::string>();
+        break;
+    }
+    CHECK(!enemy.empty());
+    const std::string second = enemy + "-second";
+    Json actor, state;
+    for (auto& a : stress["combatants"]) if (a.at("instance_id") == enemy) {
+        a["ordinal"] = 1;
+        actor = a;
+    }
+    for (auto& a : stress["combatant_states"]) {
+        if (a.at("instance_id") == enemy) state = a;
+        if (a.at("side") == "drifter") a["statuses"] = {"Frost"};
+    }
+    CHECK(actor.is_object() && state.is_object());
+    actor["instance_id"] = second; actor["ordinal"] = 2;
+    state["instance_id"] = second;
+    stress["combatants"].push_back(actor);
+    stress["combatant_states"].push_back(state);
+    Json extra = Json::array();
+    bool disabled = false;
+    for (auto& offer : stress["offers"]) {
+        auto& intent = offer["intent"];
+        if (intent["action"] != "move" || intent["target_instance_id"] != enemy ||
+            offer["resource_type"] == "super") continue;
+        Json copy = offer;
+        copy["intent"]["target_instance_id"] = second;
+        extra.push_back(copy);
+        if (!disabled) {
+            offer["enabled"] = false;
+            offer["disabled_reason"] = "Not enough Mana";
+            offer["intent"]["move_key"] = "An Unusually Long Named Technique";
+            disabled = true;
+        }
+    }
+    CHECK(disabled && !extra.empty());
+    for (const auto& offer : extra) stress["offers"].push_back(offer);
+    for (int n = 3; n <= 4; ++n) {
+        const auto id = enemy + "-" + std::to_string(n);
+        actor["instance_id"] = id; actor["ordinal"] = n;
+        state["instance_id"] = id;
+        stress["combatants"].push_back(actor);
+        stress["combatant_states"].push_back(state);
+        for (auto offer : extra) {
+            offer["intent"]["target_instance_id"] = id;
+            stress["offers"].push_back(offer);
+        }
+    }
+    DD_UI* ui = dd_ui_create();
+    CHECK(ui);
+    Json input = {{"screen", "battle"}, {"width", 800}, {"height", 450}, {"scale", 1},
+        {"insets", {0, 0, 0, 0}}, {"battle", stress},
+        {"platform", {{"actor_labels", {{content, "Canonical Enemy"}}}}}};
+    input["platform"]["actor_anchors"][enemy] = {1340, 729};
+    input["platform"]["actor_anchors"][second] = {1500, 729};
+    check_battle_target_aliases(input, enemy, second);
+    update(ui, input);
+    CHECK(battle_click(ui, "battle:move"));
+    CHECK(binding(frame(ui), "battle:target:" + enemy + "-4").at("label") == "Canonical Enemy 4");
+    event(ui, {{"type", "focus"}, {"id", "battle:target:" + second}});
+    auto markers = frame(ui).at("battle_layout").at("target_markers");
+    CHECK(markers.at(second).at("selected") == true && markers.at(enemy).at("selected") == false);
+    event(ui, {{"type", "focus"}, {"id", "battle:target:" + enemy}});
+    markers = frame(ui).at("battle_layout").at("target_markers");
+    CHECK(markers.at(enemy).at("selected") == true && markers.at(second).at("selected") == false);
+    CHECK(battle_click(ui, "battle:target:" + second));
+    CHECK(frame(ui).at("battle_target") == second);
+    CHECK(battle_click(ui, "battle:back"));
+    CHECK(battle_click(ui, "battle:target:" + enemy));
+    const auto f = frame(ui);
+    CHECK(binding(f, "battle:offer:0").at("enabled") == false);
+    CHECK(binding(f, "battle:offer:0").at("reason") == "Not enough Mana");
+    CHECK(drawn_text(f).find("Frost") != std::string::npos);
+    CHECK(drawn_text(f).find("Not enough Mana") != std::string::npos);
+    CHECK(battle_click(ui, "battle:back"));
+    dd_ui_destroy(ui);
+}
+
+static void check_battle_playback(const Json& battle) {
+    const Json anchors = {{"hero", {530, 829}}, {"enemy", {1340, 829}}, {"other", {1715, 748}}};
+    for (const auto& size : {std::pair<int, int>{1280, 720}, {800, 450}, {2048, 922}}) {
+        DD_UI* ui = dd_ui_create();
+        CHECK(ui);
+        Json input = {{"screen", "battle"}, {"width", size.first}, {"height", size.second},
+            {"scale", 1}, {"insets", {0, 0, 0, 0}}, {"battle", battle},
+            {"playback", true}, {"can_skip", true}, {"feedback", "Old result bar"}};
+        update(ui, input);
+        auto f = frame(ui);
+        CHECK(f.at("battle_layout").at("playback").at("scene_feedback") == true);
+        CHECK(binding(f, "battle:skip").at("enabled") == true);
+        for (const auto& op : f.at("draw")) if (op.at("type") == "text")
+            CHECK(op.at("text") != "Old result bar");
+        const Json base = {{"event_id", "b:1"}, {"actor_instance_id", "hero"},
+            {"target_instance_id", "enemy"}, {"accepted", true}, {"hit", true},
+            {"event_type", "damage"}, {"damage", 27}, {"action_resource_type", "none"}};
+        auto project = [&](const Json& value) {
+            const auto request = Json{{"event", value}, {"anchors", anchors}}.dump();
+            return Json::parse(dd_ui_feedback(ui, request.c_str()));
+        };
+        auto labels = project(base);
+        CHECK(labels.size() == 1 && labels[0].at("text") == "27");
+        CHECK(labels[0].at("target_id") == "enemy" && labels[0].at("color") == "#FFFFFF");
+        CHECK(labels[0].at("x") == 1570.0);
+        auto mana = base; mana["action_resource_type"] = "mana";
+        labels = project(mana);
+        CHECK(labels.size() == 1 && labels[0].at("color") == "#69B8FF");
+        auto super = base; super["action_resource_type"] = "super";
+        labels = project(super);
+        CHECK(labels.size() == 1 && labels[0].at("kind") == "super_damage" && labels[0].at("color") == "#FFD84D");
+        auto miss = base; miss["hit"] = false; miss["damage"] = 0;
+        labels = project(miss);
+        CHECK(labels.size() == 1 && labels[0].at("text") == "MISS");
+        miss["action_resource_type"] = "super";
+        CHECK(project(miss)[0].at("color") == "#FFFFFF");
+        auto multi = base;
+        multi["outcomes"] = Json::array({{{"outcome_type", "backlash_damage"}, {"amount", 4}, {"target", "actor"}}});
+        labels = project(multi);
+        CHECK(labels.size() == 2 && labels[0].at("target_id") == "enemy" && labels[1].at("target_id") == "hero");
+        auto second = mana; second["target_instance_id"] = "other";
+        CHECK(project(second)[0].at("target_id") == "other");
+        CHECK(project(second)[0].at("x") == 1715.0 && project(second)[0].at("y") == 328.0);
+        auto rejected = base; rejected["accepted"] = false;
+        CHECK(project(rejected).empty());
+        CHECK(event(ui, {{"type", "activate"}, {"id", "battle:skip"}}) == 1);
+        acknowledge(ui);
+        input["can_skip"] = false;
+        update(ui, input);
+        f = frame(ui);
+        for (const auto& b : f.at("bindings")) CHECK(b.at("id") != "battle:skip");
+        dd_ui_destroy(ui);
+    }
+}
+
 static void check_u4_views(const Json& views) {
+    if (!views.empty()) {
+        check_battle_layout(views.front());
+        check_battle_initiative(views.front());
+        check_battle_layout_stress(views.front());
+        check_battle_playback(views.front());
+    }
     for (const auto& battle : views) {
         DD_UI* ui = dd_ui_create();
         CHECK(ui);
@@ -112,22 +512,7 @@ static void check_u4_views(const Json& views) {
         update(ui, input);
         auto f = frame(ui);
         CHECK(f.at("backdrop") == "battle" && f.at("battle_stage") == 0);
-        CHECK(drawn_text(f).find("Turn order") != std::string::npos);
-        // Status and resource text may need a second HUD line on a narrow display.
-        Json status_input = input;
-        status_input["width"] = 800;
-        status_input["height"] = 450;
-        status_input["battle"]["combatant_states"][0]["statuses"] = Json::array({
-            "Frost, Burning, Poison, Stagger, Guard, Arcane Instability, Overcharge, Test Status"});
-        update(ui, status_input);
-        bool wrapped_status = false;
-        const auto status_frame = frame(ui);
-        for (const auto& op : status_frame.at("draw")) {
-            if (op.at("type") == "text" &&
-                op.at("text").get<std::string>().find("Test Status") != std::string::npos &&
-                op.at("rect")[3].get<double>() >= 34) wrapped_status = true;
-        }
-        CHECK(wrapped_status);
+        CHECK(drawn_text(f).find("Turn Order") != std::string::npos);
         update(ui, input);
         CHECK(battle_click(ui, "battle:move"));
         CHECK(frame(ui).at("battle_stage") == 1);

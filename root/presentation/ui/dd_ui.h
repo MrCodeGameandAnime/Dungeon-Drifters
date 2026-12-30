@@ -27,6 +27,10 @@ int dd_ui_update(DD_UI* ui, const char* snapshot_utf8_json);
 int dd_ui_event(DD_UI* ui, const char* event_utf8_json);
 const char* dd_ui_frame(DD_UI* ui);
 
+/* Projects one authoritative result event into scene-space feedback.
+   The returned JSON array is borrowed until the next feedback call or destroy. */
+const char* dd_ui_feedback(DD_UI* ui, const char* event_and_anchors_utf8_json);
+
 #ifdef __cplusplus
 }
 #endif

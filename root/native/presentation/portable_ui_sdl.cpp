@@ -56,7 +56,7 @@ bool rect(const Json &j, SDL_FRect &r) {
 
 struct Quad { SDL_FRect src, dst; };
 struct Op {
-    enum class Type { Fill, Stroke, Text, Image } type;
+    enum class Type { Fill, Stroke, EllipseStroke, Text, Image } type;
     SDL_FRect box{};
     SDL_Color color{};
     float radius = 0, thickness = 1;
@@ -153,6 +153,19 @@ bool rounded(SDL_Renderer *renderer, const Op &op) {
         return SDL_RenderGeometry(renderer, nullptr, vertices.data(), perimeter_count + 1,
                                   indices.data(), perimeter_count * 3);
     }
+}
+
+bool ellipse_stroke(SDL_Renderer *renderer, const Op &op) {
+    const auto &r = op.box;
+    if (r.w <= 0 || r.h <= 0) return true;
+    SDL_FPoint points[33];
+    for (int i = 0; i <= 32; ++i) {
+        const double angle = i * (6.283185307179586 / 32);
+        points[i] = {r.x + r.w / 2 + float(std::cos(angle)) * r.w / 2,
+                     r.y + r.h / 2 + float(std::sin(angle)) * r.h / 2};
+    }
+    return SDL_SetRenderDrawColor(renderer, op.color.r, op.color.g, op.color.b, op.color.a) &&
+        SDL_RenderLines(renderer, points, 33);
 }
 } // namespace
 
@@ -251,8 +264,9 @@ struct PortableUiSdl::Impl {
                 if (op.asset.empty() || !draw.contains("rect") || !rect(draw["rect"], op.box)) {
                     error = "Invalid shared UI image."; return valid = false;
                 }
-            } else if (type == "fill" || type == "stroke") {
-                op.type = type == "fill" ? Op::Type::Fill : Op::Type::Stroke;
+            } else if (type == "fill" || type == "stroke" || type == "ellipse_stroke") {
+                op.type = type == "fill" ? Op::Type::Fill :
+                    type == "stroke" ? Op::Type::Stroke : Op::Type::EllipseStroke;
                 if (!draw.contains("rect") || !rect(draw["rect"], op.box)) {
                     error = "Invalid shared UI rectangle."; return valid = false;
                 }
@@ -445,6 +459,13 @@ bool PortableUiSdl::paint() {
                 p.error = "Could not draw shared UI image: " + op.asset;
                 painted = false;
                 break;
+            }
+            continue;
+        }
+        if (op.type == Op::Type::EllipseStroke) {
+            if (!ellipse_stroke(p.renderer, op)) {
+                p.error = std::string("Could not draw shared UI ellipse: ") + SDL_GetError();
+                painted = false;
             }
             continue;
         }

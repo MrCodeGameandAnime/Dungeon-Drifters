@@ -23,7 +23,7 @@ EXPORTS = ("malloc", "free", "dd_load", "dd_prepare", "dd_error", "dd_clip_name"
            "dd_scene_viewport",
            "dd_release_plan", "dd_release_bundle")
 UI_EXPORTS = ("malloc", "free", "dd_ui_create", "dd_ui_destroy", "dd_ui_update", "dd_ui_event",
-              "dd_ui_frame", "dd_ui_build_identity", "dd_ui_build_abi")
+              "dd_ui_frame", "dd_ui_feedback", "dd_ui_build_identity", "dd_ui_build_abi")
 
 
 def sha(path):

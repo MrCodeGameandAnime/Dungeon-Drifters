@@ -16,7 +16,8 @@ UI_SCHEMA = 1
 UI_JSON_SHA = "aaf127c04cb31c406e5b04a63f1ae89369fccde6d8fa7cdda1ed4f32dfc5de63"
 UI_FEATURES = ("overworld-rail-u1", "startup-selection-u2", "overworld-support-u3", "combat-u4")
 UI_SOURCES = ("ui/dd_ui.cpp",)
-UI_HEADERS = ("ui/dd_ui.h", "ui/core.hpp", "ui/font_layout.hpp", "ui/dd_overworld.hpp", "ui/dd_battle.hpp")
+UI_HEADERS = ("ui/dd_ui.h", "ui/core.hpp", "ui/font_layout.hpp", "ui/dd_overworld.hpp", "ui/dd_battle.hpp",
+              "ui/dd_feedback.hpp")
 UI_FACES = ("gelasio_regular", "gelasio_bold", "noto_sans_regular", "noto_sans_bold")
 UI_FONT_BUILD_FILES = ("font_metrics.h", "font_types.h", "text_layout.h", "generate.py",
                        "Gelasio-Variable.ttf", "NotoSans-Variable.ttf")

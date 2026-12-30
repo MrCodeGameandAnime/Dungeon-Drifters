@@ -9,6 +9,10 @@
 #include "dd_present.h"
 #endif
 #include "scene_renderer.hpp"
+#ifdef DD_AUTHORED_PRESENTATION
+#include "../../presentation/ui/dd_feedback.hpp"
+#include "dd_present.h"
+#endif
 #include "text_renderer.hpp"
 #include "ui_focus.hpp"
 #include "dd_vm.h"
@@ -183,6 +187,9 @@ public:
         if (suspended) paused_at_ = SDL_GetTicks();
         else {
             if (playback_start_) playback_start_ += SDL_GetTicks() - paused_at_;
+#ifdef DD_AUTHORED_PRESENTATION
+            for (auto &entry : scene_feedback_) entry.second += SDL_GetTicks() - paused_at_;
+#endif
 #ifdef DD_RESOURCE_EXPERIMENT
             if (resource_wait_started_) resource_wait_started_ += SDL_GetTicks() - paused_at_;
 #endif
@@ -441,7 +448,7 @@ public:
             }
         }
         if (scenes_.resource_mode()) {
-            if (proof_playback_ && terminal_presented_ && !suspended_) { skip(); draw(now); return; }
+            if (proof_playback_ && terminal_presented_ && !suspended_) { skip(true); draw(now); return; }
             const bool was_playing=playing();
             if (!proof_wait_ && !proof_hold_ && !suspended_) {
                 if (proof_playback_ && now>=playback_start_ &&
@@ -459,6 +466,19 @@ public:
         has_frame_=true;
 #endif
         const Json *event = steps_.empty() ? nullptr : &steps_[step_].event;
+#ifdef DD_PORTABLE_UI
+        Json ring;
+        if (portable_battle()) {
+            // Refresh the shared projection before drawing, including after a resize.
+            sync_portable_ui();
+            if (portable_ui_.mounted() && portable_ui_.update(ui_snapshot_)) {
+                const auto &frame = portable_ui_.frame();
+                if (frame.contains("battle_layout") && frame.at("battle_layout").contains("target_ring"))
+                    ring = frame.at("battle_layout").at("target_ring");
+            }
+        }
+        scenes_.set_target_ring(ring, SDL_GetWindowDisplayScale(window_));
+#endif
         bool art = !scene.empty() &&
 #ifdef DD_RESOURCE_EXPERIMENT
             !resource_error_ &&
@@ -484,6 +504,9 @@ public:
                                                       scenes_.proof_duration()));
             if (last_elapsed_==scenes_.proof_duration()) terminal_presented_=true;
         }
+#endif
+#ifdef DD_AUTHORED_PRESENTATION
+        if (art && !scene_feedback_.empty()) draw_scene_feedback(now);
 #endif
         safe_bounds();
 #ifdef DD_PORTABLE_UI
@@ -528,19 +551,6 @@ public:
         else draw_overworld(view);
 #ifdef DD_PORTABLE_UI
         sync_portable_ui();
-#endif
-#ifdef DD_AUTHORED_PRESENTATION
-        if (proof_playback_ && !impact_text_.empty()) {
-            const float width = std::min(850.0f, right_ - left_);
-            const float x = (left_ + right_ - width) / 2;
-            const auto lines = feedback_lines(impact_text_, width - 32, .52f);
-            const size_t count = std::min<size_t>(6, lines.size());
-            const float height = 22 + float(count) * 28;
-            const float y = bottom_ - 245 - height;
-            native_ui::panel(renderer_, {x, y, width, height});
-            for (size_t i = 0; i < count; ++i)
-                text_.draw(i == 5 && lines.size() > count ? "..." : lines[i], x + 16, y + 6 + float(i) * 28, .52f, ivory);
-        }
 #endif
         if (settings_ || confirm_new_ || !popup_.empty()) {
             entries_.clear(); buttons_.clear(); entries_.push_back({"", Json(), false, ""});
@@ -967,7 +977,265 @@ public:
             activate("startup:start") && shown_.contains("view") &&
             str(shown_.at("view"), "lead_drifter_id") == starter;
     }
-    bool portable_battle_proof() {
+    bool portable_target_fixture_proof() {
+        if (!portable_ui_.mounted() || portable_ui_.frame().value("battle_stage", -1) != 1) return false;
+        const Json original = ui_snapshot_, source = portable_ui_.input();
+        const Json original_state = state_;
+        const auto original_focus = str(portable_ui_.frame(), "focus");
+        const auto dispatches = ui_dispatch_count_;
+        if (!source.contains("battle") || !source.contains("platform")) return false;
+        Json enabled = source;
+        auto &battle = enabled["battle"];
+        if (!battle.contains("combatants") || !battle.contains("combatant_states") ||
+            !battle.contains("offers") || !enabled["platform"].contains("actor_anchors")) return false;
+        std::string first;
+        for (const auto &offer : battle["offers"]) {
+            if (!offer.contains("intent") || !offer["intent"].is_object() || !offer.value("enabled", false) ||
+                str(offer, "resource_type") == "super" || str(offer["intent"], "action") != "move") continue;
+            const auto target = str(offer["intent"], "target_instance_id");
+            for (const auto &actor : battle["combatants"])
+                if (str(actor, "instance_id") == target && str(actor, "side") == "enemy") first = target;
+            if (!first.empty()) break;
+        }
+        if (first.empty()) return false;
+        const std::string second = first + "-u4-fixture-second";
+        Json actor, actor_state, offers = Json::array();
+        for (const auto &a : battle["combatants"]) {
+            if (str(a, "instance_id") == second) return false;
+            if (str(a, "instance_id") == first) actor = a;
+        }
+        for (const auto &a : battle["combatant_states"]) if (str(a, "instance_id") == first) actor_state = a;
+        if (!actor.is_object() || !actor_state.is_object()) return false;
+        for (const auto &offer : battle["offers"])
+            if (offer.contains("intent") && str(offer["intent"], "action") == "move" &&
+                str(offer["intent"], "target_instance_id") == first) {
+                Json copy = offer;
+                copy["intent"]["target_instance_id"] = second;
+                offers.push_back(std::move(copy));
+            }
+        if (offers.empty()) return false;
+        actor["instance_id"] = second; actor["ordinal"] = 2;
+        actor_state["instance_id"] = second;
+        battle["combatants"].push_back(actor);
+        battle["combatant_states"].push_back(actor_state);
+        for (const auto &offer : offers) battle["offers"].push_back(offer);
+        auto &anchors = enabled["platform"]["actor_anchors"];
+        anchors[first] = {1240, 720}; anchors[second] = {1570, 820};
+        Json disabled = enabled;
+        for (auto &offer : disabled["battle"]["offers"])
+            if (offer.contains("intent") && str(offer["intent"], "target_instance_id") == second) {
+                offer["enabled"] = false; offer["disabled_reason"] = "Fixture unavailable";
+            }
+
+        const auto unit = portable_ui_.window_point(1, 1);
+        int ww = 0, wh = 0;
+        if (unit.x <= 0 || unit.y <= 0 || !SDL_GetWindowSize(window_, &ww, &wh) || ww <= 0 || wh <= 0)
+            return false;
+        auto send = [&](Uint32 type, SDL_FPoint p, bool touch) {
+            SDL_Event e{}; e.type = type;
+            if (touch) {
+                e.tfinger.touchID = 1; e.tfinger.fingerID = 1;
+                e.tfinger.x = p.x / unit.x / ww; e.tfinger.y = p.y / unit.y / wh;
+            } else {
+                e.button.button = SDL_BUTTON_LEFT;
+                e.button.x = p.x / unit.x; e.button.y = p.y / unit.y;
+            }
+            const bool previous = ui_test_input_;
+            ui_test_input_ = true; event(e); ui_test_input_ = previous;
+        };
+        auto points = [&](const Json &frame, std::array<SDL_FPoint, 2> &out) {
+            if (!frame.contains("battle_layout") || !frame.at("battle_layout").contains("target_markers") ||
+                !frame.at("battle_layout").at("target_markers").contains(second) || !frame.contains("nodes")) return false;
+            const auto &marker = frame.at("battle_layout").at("target_markers").at(second);
+            const Json *rail = nullptr;
+            for (const auto &node : frame.at("nodes"))
+                if (str(node, "id") == "battle:target:" + second && node.contains("rect")) { rail = &node.at("rect"); break; }
+            if (marker.contains("rect") || !marker.contains("body_rect") || !rail) return false;
+            auto center = [](const Json &r) {
+                return SDL_FPoint{r.at(0).get<float>() + r.at(2).get<float>() / 2,
+                                  r.at(1).get<float>() + r.at(3).get<float>() / 2};
+            };
+            out = {center(marker.at("body_rect")), center(*rail)};
+            return true;
+        };
+        auto stage_is = [&](int stage, const std::string &target) {
+            const auto &f = portable_ui_.frame();
+            return f.value("battle_stage", -1) == stage && str(f, "battle_target") == target &&
+                state_ == original_state && ui_dispatch_count_ == dispatches && !ui_target_fixture_emitted_;
+        };
+        ui_target_fixture_ = true; ui_target_fixture_emitted_ = false;
+        const bool passed = [&]() {
+            for (const bool available : {false, true}) {
+                if (!portable_ui_.update(available ? enabled : disabled) || !stage_is(1, "")) return false;
+                refresh_portable_bindings();
+                const auto binding = ui_bindings_.find("battle:target:" + second);
+                if (binding == ui_bindings_.end() || binding->second.enabled != available) return false;
+                portable_ui_.event("focus", 0, 0, ("battle:target:" + first).c_str());
+                const auto &layout = portable_ui_.frame().at("battle_layout");
+                if (!layout.contains("target_ring") || str(layout.at("target_ring"), "id") != first) return false;
+                std::array<SDL_FPoint, 2> locations{};
+                if (!points(portable_ui_.frame(), locations)) return false;
+                for (size_t path = 0; path < locations.size(); ++path) {
+                    const bool touch = path == 0;
+                    send(touch ? SDL_EVENT_FINGER_DOWN : SDL_EVENT_MOUSE_BUTTON_DOWN, locations[path], touch);
+                    if (available) {
+                        const auto &f = portable_ui_.frame();
+                        if (!f.at("battle_layout").contains("target_ring") ||
+                            str(f.at("battle_layout").at("target_ring"), "id") != second) return false;
+                    }
+                    send(touch ? SDL_EVENT_FINGER_UP : SDL_EVENT_MOUSE_BUTTON_UP, locations[path], touch);
+                    if (!stage_is(available ? 2 : 1, available ? second : "")) return false;
+                    send(touch ? SDL_EVENT_FINGER_UP : SDL_EVENT_MOUSE_BUTTON_UP, locations[path], touch);
+                    if (!stage_is(available ? 2 : 1, available ? second : "")) return false;
+                    if (available) {
+                        if (!portable_ui_.event("activate", 0, 0, "battle:back").empty() || !stage_is(1, ""))
+                            return false;
+                        refresh_portable_bindings();
+                    }
+                }
+            }
+            return true;
+        }();
+        // Restore the live snapshot and its local targeting state on every exit.
+        cancel_portable_pointer();
+        if (portable_ui_.frame().value("battle_stage", -1) == 2)
+            portable_ui_.event("activate", 0, 0, "battle:back");
+        const bool restored = portable_ui_.update(original);
+        if (restored && portable_ui_.frame().value("battle_stage", -1) == 0)
+            portable_ui_.event("activate", 0, 0, "battle:move");
+        if (restored && !original_focus.empty()) portable_ui_.event("focus", 0, 0, original_focus.c_str());
+        refresh_portable_bindings();
+        const bool clean = restored && stage_is(1, "");
+        ui_target_fixture_ = false;
+        SDL_Log("DD_UI_BATTLE|SYNTHETIC_TARGETS|%s|%s", passed && clean ? "PASS" : "FAIL", second.c_str());
+        return passed && clean;
+    }
+    bool portable_target_pointer_proof() {
+        if (!smoke_draw() || !portable_ui_.mounted()) return false;
+        const auto unit = portable_ui_.window_point(1, 1);
+        int ww = 0, wh = 0;
+        if (unit.x <= 0 || unit.y <= 0 || !SDL_GetWindowSize(window_, &ww, &wh) || ww <= 0 || wh <= 0)
+            return false;
+        const Json original_state = state_;
+        const Json frame = portable_ui_.frame();
+        if (frame.value("battle_stage", -1) != 1 || !frame.contains("battle_layout") ||
+            !frame.at("battle_layout").contains("target_markers") || !frame.contains("nodes")) return false;
+        const auto &markers = frame.at("battle_layout").at("target_markers");
+        auto center = [](const Json &r) {
+            return SDL_FPoint{r.at(0).get<float>() + r.at(2).get<float>() / 2,
+                              r.at(1).get<float>() + r.at(3).get<float>() / 2};
+        };
+        auto send = [&](Uint32 type, SDL_FPoint p) {
+            SDL_Event e{};
+            e.type = type;
+            if (type == SDL_EVENT_FINGER_DOWN || type == SDL_EVENT_FINGER_UP || type == SDL_EVENT_FINGER_CANCELED) {
+                e.tfinger.touchID = 1; e.tfinger.fingerID = 1;
+                e.tfinger.x = p.x / unit.x / ww; e.tfinger.y = p.y / unit.y / wh;
+            } else {
+                e.button.button = SDL_BUTTON_LEFT;
+                e.button.x = p.x / unit.x; e.button.y = p.y / unit.y;
+            }
+            const bool previous = ui_test_input_;
+            ui_test_input_ = true; event(e); ui_test_input_ = previous;
+        };
+        auto stage_is = [&](int stage, const std::string &id) {
+            const auto &f = portable_ui_.frame();
+            return f.value("battle_stage", -1) == stage && str(f, "battle_target") == id && state_ == original_state;
+        };
+        auto ring_is = [&](const std::string &id) {
+            const auto &f = portable_ui_.frame();
+            return f.contains("battle_layout") && f.at("battle_layout").contains("target_ring") &&
+                str(f.at("battle_layout").at("target_ring"), "id") == id &&
+                smoke_draw() && scenes_.drawn_target_ring() == id;
+        };
+        auto back = [&]() {
+            portable_ui_.event("activate", 0, 0, "battle:back");
+            refresh_portable_bindings();
+            return stage_is(1, "");
+        };
+        int enabled = 0, disabled = 0;
+        for (auto it = markers.begin(); it != markers.end(); ++it) {
+            const auto id = it.key(), binding = "battle:target:" + id;
+            const auto found = ui_bindings_.find(binding);
+            if (found == ui_bindings_.end() || !it.value().contains("body_rect")) continue;
+            const Json *rail = nullptr;
+            for (const auto &node : frame.at("nodes"))
+                if (str(node, "id") == binding && node.contains("rect")) { rail = &node.at("rect"); break; }
+            if (!rail) return false;
+            const auto body_center = center(it.value().at("body_rect"));
+            if (!found->second.enabled) {
+                ++disabled;
+                const auto p = center(*rail);
+                send(SDL_EVENT_MOUSE_BUTTON_DOWN, p); send(SDL_EVENT_MOUSE_BUTTON_UP, p);
+                if (!stage_is(1, "")) return false;
+                send(SDL_EVENT_MOUSE_BUTTON_DOWN, body_center); send(SDL_EVENT_MOUSE_BUTTON_UP, body_center);
+                if (!stage_is(1, "")) return false;
+                continue;
+            }
+            ++enabled;
+            // Find a visible point on this body, excluding shared controls and other actors.
+            const auto &body = it.value().at("body_rect");
+            SDL_FPoint body_point{}; bool body_found = false;
+            for (float dy : {.5f, .25f, .75f}) for (float dx : {.5f, .25f, .75f}) {
+                SDL_FPoint p{body.at(0).get<float>() + dx * body.at(2).get<float>(),
+                             body.at(1).get<float>() + dy * body.at(3).get<float>()};
+                if (!body_found) {
+                    portable_ui_.event("focus", 0, 0, "battle:back");
+                    portable_ui_.event("pointer_down", p.x, p.y);
+                    const bool matches = str(portable_ui_.frame(), "focus") == binding;
+                    portable_ui_.event("pointer_cancel");
+                    if (matches) { body_point = p; body_found = true; }
+                }
+            }
+            if (!body_found) return false;
+            // Cancellation must not select, and a later release must not activate.
+            send(SDL_EVENT_FINGER_DOWN, body_point);
+            if (!ring_is(id)) return false;
+            send(SDL_EVENT_FINGER_CANCELED, body_point); send(SDL_EVENT_FINGER_UP, body_point);
+            if (!stage_is(1, "")) return false;
+            for (const auto &point : {body_point, center(*rail)}) {
+                const bool touch = point.x == body_point.x && point.y == body_point.y;
+                send(touch ? SDL_EVENT_FINGER_DOWN : SDL_EVENT_MOUSE_BUTTON_DOWN, point);
+                send(touch ? SDL_EVENT_FINGER_UP : SDL_EVENT_MOUSE_BUTTON_UP, point);
+                if (!stage_is(2, id)) return false;
+                send(touch ? SDL_EVENT_FINGER_UP : SDL_EVENT_MOUSE_BUTTON_UP, point);
+                if (!stage_is(2, id) || !back()) return false;
+            }
+        }
+        SDL_Log("DD_UI_BATTLE|POINTER|enabled=%d|disabled=%d|body,rail,cancel", enabled, disabled);
+        return enabled > 0;
+    }
+    bool visible_target_ring(const Json &ring) {
+        const auto &r = ring.at("rect");
+        const float scale = SDL_GetWindowDisplayScale(window_);
+        int logical_w = 0, logical_h = 0;
+        float scale_x = 1, scale_y = 1;
+        SDL_RendererLogicalPresentation mode = SDL_LOGICAL_PRESENTATION_DISABLED;
+        SDL_GetRenderLogicalPresentation(renderer_, &logical_w, &logical_h, &mode);
+        SDL_GetRenderScale(renderer_, &scale_x, &scale_y);
+        if (!SDL_SetRenderLogicalPresentation(renderer_, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED) ||
+            !SDL_SetRenderScale(renderer_, 1, 1)) return false;
+        SDL_Surface *surface = SDL_RenderReadPixels(renderer_, nullptr);
+        int gold_pixels = 0;
+        if (surface && scale > 0) {
+            const int left = std::max(0, int(std::floor(r[0].get<double>() * scale)) - 2);
+            const int top = std::max(0, int(std::floor(r[1].get<double>() * scale)) - 2);
+            const int right = std::min(surface->w, int(std::ceil((r[0].get<double>() + r[2].get<double>()) * scale)) + 2);
+            const int bottom = std::min(surface->h, int(std::ceil((r[1].get<double>() + r[3].get<double>()) * scale)) + 2);
+            for (int y = top; y < bottom; ++y) for (int x = left; x < right; ++x) {
+                Uint8 red, green, blue, alpha;
+                if (SDL_ReadSurfacePixel(surface, x, y, &red, &green, &blue, &alpha) &&
+                    std::abs(int(red) - 232) <= 15 && std::abs(int(green) - 193) <= 15 &&
+                    std::abs(int(blue) - 115) <= 15) ++gold_pixels;
+            }
+        }
+        if (surface) SDL_DestroySurface(surface);
+        SDL_SetRenderScale(renderer_, scale_x, scale_y);
+        SDL_SetRenderLogicalPresentation(renderer_, logical_w, logical_h, mode);
+        if (gold_pixels < 8) SDL_Log("DD_UI_BATTLE|RING_PIXELS|FAIL|count=%d", gold_pixels);
+        return gold_pixels >= 8;
+    }
+    bool portable_battle_proof(const std::string &captures) {
         auto fail = [](const char *step) {
             SDL_Log("DD_UI_BATTLE|FAIL|%s", step);
             return false;
@@ -1001,20 +1269,94 @@ public:
         if (!portable_battle()) return fail("battle-view");
         if (playing() && (!smoke_draw() || !activate("battle:skip", false) || playing()))
             return fail("opening-playback");
+        auto capture = [&](const char *mode, const char *name) {
+            const bool targeting = std::string(mode) == "targeting";
+            if (captures.empty() && !targeting) return true;
+            int original_w = 0, original_h = 0;
+            if (!SDL_GetWindowSize(window_, &original_w, &original_h)) return false;
+            for (const auto &size : {std::pair<int, int>{1280, 720}, {800, 450}, {2048, 922}}) {
+                const auto unit = portable_ui_.window_point(1, 1);
+                if (unit.x <= 0 || unit.y <= 0 ||
+                    !SDL_SetWindowSize(window_, int(std::lround(size.first / unit.x)),
+                                       int(std::lround(size.second / unit.y))) ||
+                    !SDL_SyncWindow(window_)) return false;
+                SDL_PumpEvents();
+                uint64_t sample_time = 0;
+#ifdef DD_AUTHORED_PRESENTATION
+                if (std::string(mode) == "playback") sample_time = playback_start_ + authored_cursor_;
+#endif
+                if (!smoke_draw(sample_time) || !portable_ui_.mounted()) return false;
+                const auto &layout = portable_ui_.frame().at("battle_layout");
+                if (str(layout, "mode") != mode) return false;
+                const double rail_h = layout.at("rail").at(3).get<double>();
+                if (std::string(mode) == "abilities" && rail_h <= 60) return false;
+                if ((std::string(mode) == "commands" || std::string(mode) == "targeting") && rail_h > 60)
+                    return false;
+                if (std::string(mode) == "playback") {
+                    if (layout.contains("target_ring") || !ui_bindings_.count("battle:skip")) return false;
+                }
+                if (std::string(name) == "abilities" &&
+                    (layout.contains("marker") || !layout.contains("target_ring"))) return false;
+                if (targeting || std::string(name) == "abilities") {
+                    const auto ring_id = layout.contains("target_ring") ? str(layout.at("target_ring"), "id") : "";
+                    if (ring_id.empty() || scenes_.drawn_target_ring() != ring_id) {
+                        SDL_Log("DD_UI_BATTLE|RING_MISSING|%s|%dx%d|expected=%s|drawn=%s",
+                                name, size.first, size.second, ring_id.c_str(), scenes_.drawn_target_ring().c_str());
+                        return false;
+                    }
+                    // The expanded panel may cover the scene decal; targeting must expose it.
+                    if (targeting && !visible_target_ring(layout.at("target_ring"))) return false;
+                }
+                const auto path = captures + "/native-" + name + "-" +
+                    std::to_string(size.first) + "x" + std::to_string(size.second) + ".png";
+                // Match the browser's logical viewport even on a high-DPI desktop.
+                if (!captures.empty() && !capture_ui(path, true, size.first, size.second)) return false;
+                if (targeting && (!portable_target_pointer_proof() || !portable_target_fixture_proof())) return false;
+            }
+            return SDL_SetWindowSize(window_, original_w, original_h) && SDL_SyncWindow(window_) && smoke_draw();
+        };
+        if (!capture("commands", "commands")) return fail("commands-layout");
+        if (!activate("battle:items", true) || !capture("abilities", "items") ||
+            !activate("battle:back", true)) return fail("items-layout");
         if (!activate("battle:move", true)) return fail("move");
+        if (!capture("targeting", "targeting")) return fail("targeting-layout");
+        if (!activate("battle:back", true) || !smoke_draw() || !scenes_.drawn_target_ring().empty() ||
+            !activate("battle:move", true)) return fail("target-ring-clear");
         std::string target;
         for (const auto &actor : shown_.at("combat").at("combatants"))
             if (str(actor, "side") == "enemy" && actor.value("alive", false)) {
                 target = str(actor, "instance_id"); break;
             }
         if (target.empty() || !activate("battle:target:" + target, true)) return fail("target");
+        if (!capture("abilities", "abilities")) return fail("abilities-layout");
         const auto previous_batch = state_.contains("batch") ? str(state_.at("batch"), "batch_id") : "";
         if (!activate("battle:offer:0", false)) return fail("offer");
         if (!state_.value("accepted", true) || !state_.contains("batch") ||
             str(state_.at("batch"), "batch_id") == previous_batch) return fail("batch");
         if (!playing()) return fail("action-playback");
         if (playing()) {
+#ifdef DD_AUTHORED_PRESENTATION
+            if (proof_playback_) {
+                const auto start = playback_start_;
+                for (uint32_t ms = 0; ms < scenes_.proof_duration() && playing() && impact_text_.empty(); ms += 16)
+                    advance_playback(start + ms);
+                if (!playing() || impact_text_.empty()) return fail("playback-feedback");
+            }
+#endif
+            if (!capture("playback", "playback")) return fail("playback-layout");
+#ifdef DD_AUTHORED_PRESENTATION
+            const auto active_feedback = scene_feedback_;
+#endif
             if (!smoke_draw() || !activate("battle:skip", false) || playing()) return fail("playback");
+#ifdef DD_AUTHORED_PRESENTATION
+            if (!scene_feedback_.empty()) return fail("skip-feedback-clear");
+            // A natural completion in the same battle may finish the fade.
+            scene_feedback_ = active_feedback;
+            skip(true);
+            if (scene_feedback_.empty()) return fail("completion-feedback-fade");
+            skip();
+            if (!scene_feedback_.empty()) return fail("completion-feedback-clear");
+#endif
         }
         if (!smoke_draw() || !portable_ui_.mounted()) return fail("final-draw");
         sync_portable_ui();
@@ -1543,7 +1885,7 @@ public:
         return count == 4;
     }
 
-    bool capture_ui(const std::string &path, bool full_output = false) {
+    bool capture_ui(const std::string &path, bool full_output = false, int output_w = 0, int output_h = 0) {
         if (path.empty()) return true;
         int logical_w = 0, logical_h = 0;
         float scale_x = 1, scale_y = 1;
@@ -1555,7 +1897,19 @@ public:
                 !SDL_SetRenderScale(renderer_, 1, 1)) return false;
         }
         SDL_Surface *surface = SDL_RenderReadPixels(renderer_, nullptr);
-        const bool saved = surface && SDL_SavePNG(surface, path.c_str());
+        SDL_Surface *normalized = nullptr;
+        if (surface && output_w > 0 && output_h > 0 &&
+            (surface->w != output_w || surface->h != output_h)) {
+            normalized = SDL_CreateSurface(output_w, output_h, surface->format);
+            if (!normalized || !SDL_BlitSurfaceScaled(surface, nullptr, normalized, nullptr, SDL_SCALEMODE_LINEAR)) {
+                if (normalized) SDL_DestroySurface(normalized);
+                normalized = nullptr;
+                SDL_DestroySurface(surface);
+                surface = nullptr;
+            }
+        }
+        const bool saved = surface && SDL_SavePNG(normalized ? normalized : surface, path.c_str());
+        if (normalized) SDL_DestroySurface(normalized);
         if (surface) SDL_DestroySurface(surface);
         if (full_output) {
             SDL_SetRenderScale(renderer_, scale_x, scale_y);
@@ -2235,7 +2589,6 @@ private:
     }
     void cancel_portable_pointer() {
         if (portable_ui_.mounted()) portable_ui_.event("pointer_cancel");
-        ui_scene_target_.clear();
         if (ui_mouse_down_) ui_swallow_mouse_up_ = true;
         if (ui_touch_active_) ui_swallow_touch_up_ = true;
         if (ui_mouse_captured_) SDL_CaptureMouse(false);
@@ -2305,7 +2658,17 @@ private:
             ui_expedition_clock_.clear();
             ui_next_expedition_clock_ = 0;
         }
-        const Json platform = startup ? Json() : platform_projection();
+        Json platform = startup ? Json() : platform_projection();
+        if (battle) {
+            auto& labels = platform["actor_labels"] = Json::object();
+            platform["actor_anchors"] = scenes_.actor_anchors();
+            const auto &catalog = scenes_.catalog();
+            if (catalog.contains("actors")) for (const auto &actor : view.at("battle").at("combatants")) {
+                const auto id = str(actor, "content_id");
+                const auto &actors = catalog.at("actors");
+                if (actors.contains(id)) labels[id] = str(actors.at(id), "label");
+            }
+        }
         if (portable_ui_.mounted() && ui_view_ == view && ui_platform_ == platform &&
             ui_battle_results_ == battle_results_) return;
         ui_bindings_.clear();
@@ -2454,6 +2817,13 @@ private:
     }
     void dispatch_portable(const std::string &id) {
         if (id.empty()) return;
+#ifdef DD_GAME_SMOKE
+        if (ui_target_fixture_) {
+            ui_target_fixture_emitted_ = true;
+            portable_ui_.acknowledge(false);
+            return;
+        }
+#endif
         if (!portable_active() || settings_ || confirm_new_ || !popup_.empty()) {
             portable_ui_.acknowledge(false);
             return;
@@ -2562,26 +2932,6 @@ private:
             }
         }
     }
-    std::string portable_scene_target(float x, float y) const {
-        if (!portable_battle() || !portable_ui_.mounted() ||
-            !portable_ui_.frame().contains("battle_stage") ||
-            portable_ui_.frame().at("battle_stage") != 1) return {};
-        int ww = 0, wh = 0, pw = 0, ph = 0;
-        DD_Viewport viewport{};
-        if (!SDL_GetWindowSize(window_, &ww, &wh) || !SDL_GetWindowSizeInPixels(window_, &pw, &ph) ||
-            ww <= 0 || wh <= 0 || dd_scene_viewport(pw, ph, &viewport) != DD_OK) return {};
-        const auto actor = scenes_.target_at(float((x * pw / ww - viewport.left) / viewport.scale),
-                                             float((y * ph / wh - viewport.top) / viewport.scale));
-        const auto id = "battle:target:" + actor;
-        const auto found = ui_bindings_.find(id);
-        return !actor.empty() && found != ui_bindings_.end() && found->second.enabled ? id : "";
-    }
-    void portable_scene_activate(const std::string &id) {
-        if (id.empty()) return;
-        const auto emitted = portable_ui_.event("activate", 0, 0, id.c_str());
-        refresh_portable_bindings();
-        if (!emitted.empty()) dispatch_portable(emitted);
-    }
     bool handle_portable_event(const SDL_Event &e) {
         if (!portable_active() || settings_ || confirm_new_ || !popup_.empty()
 #ifdef DD_AUTHORED_PRESENTATION
@@ -2621,9 +2971,7 @@ private:
         }
         if (e.type == SDL_EVENT_MOUSE_MOTION) {
             if (e.motion.which != SDL_TOUCH_MOUSEID) {
-                const auto actor = portable_scene_target(e.motion.x, e.motion.y);
-                if (!actor.empty() && !ui_mouse_down_) portable_ui_.event("focus", 0, 0, actor.c_str());
-                else portable_event("pointer_move", portable_ui_.window_point(e.motion.x, e.motion.y));
+                portable_event("pointer_move", portable_ui_.window_point(e.motion.x, e.motion.y));
             }
             return true;
         }
@@ -2633,30 +2981,25 @@ private:
             const auto point = portable_ui_.window_point(e.button.x, e.button.y);
             if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
                 ui_mouse_down_ = true;
-                ui_mouse_captured_ = SDL_CaptureMouse(true);
-                ui_scene_target_ = portable_scene_target(e.button.x, e.button.y);
-                if (ui_scene_target_.empty()) portable_event("pointer_down", point);
+                bool capture = true;
+#ifdef DD_GAME_SMOKE
+                capture = !ui_test_input_;
+#endif
+                ui_mouse_captured_ = capture && SDL_CaptureMouse(true);
+                portable_event("pointer_down", point);
             } else {
                 ui_mouse_down_ = false;
                 ui_swallow_mouse_up_ = true;
                 if (ui_mouse_captured_) SDL_CaptureMouse(false);
                 ui_mouse_captured_ = false;
-                if (!ui_scene_target_.empty()) {
-                    const auto captured = std::move(ui_scene_target_);
-                    ui_scene_target_.clear();
-                    if (captured == portable_scene_target(e.button.x, e.button.y)) portable_scene_activate(captured);
-                } else portable_event("pointer_up", point);
+                portable_event("pointer_up", point);
             }
             return true;
         }
         if (e.type == SDL_EVENT_FINGER_DOWN && e.tfinger.touchID != SDL_MOUSE_TOUCHID) {
             if (!ui_touch_active_) {
                 ui_touch_active_ = true; ui_finger_ = e.tfinger.fingerID;
-                int ww = 0, wh = 0;
-                SDL_GetWindowSize(window_, &ww, &wh);
-                ui_scene_target_ = portable_scene_target(e.tfinger.x * ww, e.tfinger.y * wh);
-                if (ui_scene_target_.empty())
-                    portable_event("pointer_down", portable_ui_.touch_point(e.tfinger.x, e.tfinger.y));
+                portable_event("pointer_down", portable_ui_.touch_point(e.tfinger.x, e.tfinger.y));
             }
             return true;
         }
@@ -2665,17 +3008,7 @@ private:
             if (ui_touch_active_ && ui_finger_ == e.tfinger.fingerID) {
                 const auto point = portable_ui_.touch_point(e.tfinger.x, e.tfinger.y);
                 if (e.type != SDL_EVENT_FINGER_MOTION) ui_swallow_touch_up_ = true;
-                if (!ui_scene_target_.empty()) {
-                    if (e.type == SDL_EVENT_FINGER_UP || e.type == SDL_EVENT_FINGER_CANCELED) {
-                        int ww = 0, wh = 0;
-                        SDL_GetWindowSize(window_, &ww, &wh);
-                        const auto captured = std::move(ui_scene_target_);
-                        ui_scene_target_.clear();
-                        if (e.type == SDL_EVENT_FINGER_UP &&
-                            captured == portable_scene_target(e.tfinger.x * ww, e.tfinger.y * wh))
-                            portable_scene_activate(captured);
-                    }
-                } else if (e.type == SDL_EVENT_FINGER_CANCELED) portable_event("pointer_cancel");
+                if (e.type == SDL_EVENT_FINGER_CANCELED) portable_event("pointer_cancel");
                 else portable_event(e.type == SDL_EVENT_FINGER_UP ? "pointer_up" : "pointer_move", point);
                 if (e.type != SDL_EVENT_FINGER_MOTION) ui_touch_active_ = false;
             }
@@ -2729,6 +3062,48 @@ private:
         button(close, {x + 30, y + 214, 620, 66});
     }
 #ifdef DD_AUTHORED_PRESENTATION
+    void draw_scene_feedback(uint64_t now) {
+        scene_feedback_.erase(std::remove_if(scene_feedback_.begin(), scene_feedback_.end(),
+            [now](const auto &entry) {
+                return now >= entry.second && now - entry.second >= dd_feedback::duration_ms;
+            }), scene_feedback_.end());
+        if (scene_feedback_.empty()) return;
+        const Json &anchors = scenes_.feedback_anchors();
+        int width = 0, height = 0, logical_w = 0, logical_h = 0;
+        float sx = 1, sy = 1;
+        SDL_RendererLogicalPresentation mode = SDL_LOGICAL_PRESENTATION_DISABLED;
+        DD_Viewport viewport{};
+        if (!SDL_GetRenderOutputSize(renderer_, &width, &height) ||
+            dd_scene_viewport(width, height, &viewport) != DD_OK) return;
+        SDL_GetRenderLogicalPresentation(renderer_, &logical_w, &logical_h, &mode);
+        SDL_GetRenderScale(renderer_, &sx, &sy);
+        if (!SDL_SetRenderLogicalPresentation(renderer_, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED) ||
+            !SDL_SetRenderScale(renderer_, float(viewport.scale), float(viewport.scale))) return;
+        const float ox = float(viewport.left / viewport.scale), oy = float(viewport.top / viewport.scale);
+        for (const auto &entry : scene_feedback_) {
+            const double age = now >= entry.second ? double(now - entry.second) : 0;
+            const auto alpha = Uint8(std::round(255 * dd_feedback::opacity(age)));
+            for (const auto &label : dd_feedback::project(entry.first, anchors)) {
+                const auto copy = label.at("text").get<std::string>();
+                unsigned int rgb = 0xffffff;
+                const auto &color_hex = label.at("color").get_ref<const std::string&>();
+                rgb = unsigned(std::stoul(color_hex.substr(1), nullptr, 16));
+                constexpr float font_scale = 1.2f;
+                const float x = ox + float(label.at("x").get<double>()) - text_.width(copy, font_scale) / 2;
+                const float y = oy + float(label.at("y").get<double>() -
+                    dd_feedback::rise * dd_feedback::progress(age)) - 29;
+                const SDL_Color shadow{12, 15, 15, alpha};
+                const SDL_Color color{Uint8(rgb >> 16), Uint8(rgb >> 8), Uint8(rgb), alpha};
+                for (const auto &offset : {SDL_FPoint{-2, 0}, SDL_FPoint{2, 0},
+                                            SDL_FPoint{0, -2}, SDL_FPoint{0, 2}})
+                    text_.draw(copy, x + offset.x, y + offset.y, font_scale, shadow);
+                text_.draw(copy, x, y, font_scale, color);
+                text_.draw(copy, x + 1, y, font_scale, color);
+            }
+        }
+        SDL_SetRenderScale(renderer_, sx, sy);
+        SDL_SetRenderLogicalPresentation(renderer_, logical_w, logical_h, mode);
+    }
     std::string format_feedback(const Json &event, const Json &combat) const {
         const auto who = combat_name(combat, str(event, "target_instance_id"));
         auto action = str(event, "action_name");
@@ -3625,6 +4000,7 @@ private:
         selected_ = 1; scroll_ = 0; notice_.clear(); steps_.clear(); step_ = 0;
 #ifdef DD_AUTHORED_PRESENTATION
         impact_text_.clear(); authored_terminal_frame_ = false;
+        scene_feedback_.clear(); feedback_seen_.clear();
         authored_cursor_ = 0;
         feedback_open_ = false; feedback_page_ = 0; feedback_events_.clear();
 #endif
@@ -3723,9 +4099,10 @@ private:
                     if (str(event, "event_id") != id) continue;
                     const auto &combat = shown_["combat"];
                     impact_text_ = format_feedback(event, combat);
+                    if (feedback_seen_.insert(id).second) scene_feedback_.push_back({event, now});
                 }
             }
-            if (elapsed >= scenes_.proof_duration() && authored_terminal_frame_) skip();
+            if (elapsed >= scenes_.proof_duration() && authored_terminal_frame_) skip(true);
 #else
             scenes_.advance_proof(elapsed, false);
             if (elapsed >= scenes_.proof_duration()) skip();
@@ -3745,7 +4122,14 @@ private:
 #endif
         return !steps_.empty();
     }
-    void skip() {
+    void skip(bool natural_completion = false) {
+#ifdef DD_AUTHORED_PRESENTATION
+        const auto prior_battle = shown_.contains("combat") ? str(shown_["combat"], "battle_id") : "";
+        const auto next_battle = state_.contains("combat") ? str(state_["combat"], "battle_id") : "";
+        const bool finish_feedback = natural_completion && !prior_battle.empty() && prior_battle == next_battle;
+#else
+        (void)natural_completion;
+#endif
 #ifdef DD_RESOURCE_EXPERIMENT
         proof_wait_=false; proof_hold_=false; terminal_presented_=false;
         blocked_elapsed_=last_elapsed_=0; resource_wait_started_=0;
@@ -3759,6 +4143,8 @@ private:
         steps_.clear(); step_ = 0; playback_start_ = 0; shown_ = state_; selected_ = 1;
 #ifdef DD_AUTHORED_PRESENTATION
         impact_text_.clear(); authored_terminal_frame_ = false;
+        if (!finish_feedback) scene_feedback_.clear();
+        feedback_seen_.clear();
         authored_cursor_ = 0;
 #endif
     }
@@ -3987,7 +4373,6 @@ private:
     bool ui_mouse_captured_ = false, ui_mouse_down_ = false, ui_touch_active_ = false;
     bool ui_swallow_mouse_up_ = false, ui_swallow_touch_up_ = false;
     SDL_FingerID ui_finger_ = 0;
-    std::string ui_scene_target_;
 #ifdef DD_GAME_SMOKE
     std::vector<std::string> ui_smoke_ids_;
     uint64_t ui_dispatch_count_ = 0;
@@ -4010,6 +4395,9 @@ private:
 #endif
 #ifdef DD_GAME_SMOKE
     bool ui_probe_ = false, ui_test_input_ = false;
+#ifdef DD_PORTABLE_UI
+    bool ui_target_fixture_ = false, ui_target_fixture_emitted_ = false;
+#endif
 #endif
     int skill_slot_ = -1, battle_stage_ = 0;
     std::string battle_context_, battle_target_;
@@ -4023,6 +4411,8 @@ private:
     bool authored_terminal_frame_ = false, authored_reported_ = false;
     uint32_t authored_cursor_ = 0;
     std::string impact_text_, battle_result_text_;
+    std::vector<std::pair<Json, uint64_t>> scene_feedback_;
+    std::set<std::string> feedback_seen_;
     std::vector<std::string> feedback_events_;
     size_t feedback_page_ = 0, feedback_pages_ = 1;
     bool feedback_open_ = false;
@@ -4201,7 +4591,7 @@ int main(int argc, char **argv) {
             game.stop();
         }
         if (!result && ui_battle_proof) {
-            result = game.portable_battle_proof() ? 0 : 1;
+            result = game.portable_battle_proof(smoke_captures) ? 0 : 1;
             game.stop();
         }
         if (!result && !ui_proof_directory.empty()) {

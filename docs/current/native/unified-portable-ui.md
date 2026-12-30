@@ -489,3 +489,135 @@ behavior remains unchanged.
 These are local results; hosted qualification and physical Android acceptance,
 including the splash and portal checks, remain outstanding. The earlier
 artifact hashes above identify the prior candidate.
+
+### U4 combat visual parity refinement
+
+The shared combat composition uses compact, safe-edge initiative and party
+cards, a short command/target rail, and a viewport-relative expanded ability
+panel. Empty Items uses the short rail. Ability details retain separate HP,
+Mana and Super indicators; target markers and the ground ring use the existing
+shared geometry. Playback uses one wrapping, paginated result rail with Skip
+and no duplicate native feedback overlay. Python offers and acknowledgments
+remain authoritative.
+
+The local visual proof compares the existing graphical web reference with the
+portable browser UI at 1280x720, 800x450 and 2048x922 using the same seeded
+encounter and resolved action. It asserts rail dimensions, HUD edges, target
+ring state and the expanded detail panels. The SDL smoke captures the same
+five presentation states and exercises nameplate, body and rail activation,
+cancellation, playback and stale-intent recovery.
+
+- Local screenshot pairs: `root/native/out/u4-visual-evidence/u4-parity-pairs-02/`
+  (web left, SDL right). Individual browser captures and measured layout data
+  are in `u4-parity-web-02/`; SDL captures are in `u4-parity-native-02/`.
+- Local root regression: 3,321 passed and 121 subtests passed. The separate
+  web run passed 119 tests; the JavaScript run passed 83 tests. These counts
+  are not combined.
+- All four presentation CTests, content validation, Python compilation,
+  browser build, U4 browser interaction/recovery proof, and SDL smoke passed.
+  The visual proof passed for both browser presentations at all three sizes.
+- Shared UI identity:
+  `bcf7e11956f1b7805d04656cf18b9c692269b8968d0ed0be775e5aa27dc3b4f2`.
+- WASM SHA-256:
+  `a0aa755cb52859fa9c103857ddd0f2b2dc7f7b1744ba9f6d5210bf628ff5bc10`.
+- Windows Release executable SHA-256:
+  `0442f60bbf55652c81298ec6eb1d3d5801438af2fdeee4193cb4eb5d8d905698`.
+- Android debug APK SHA-256:
+  `e4ee92fb5bb2d867d182ba387f7306d8ec62f0f300e711773e710ea768139c92`.
+  Both ABIs passed the embedded UI identity check. The APK verifies with the
+  existing playtest certificate
+  `28122567124d96208740f9cf8e8902026276cdf774443bd87c2d7856d1222daa`.
+
+This is a local, uncommitted candidate. Physical Android acceptance and hosted
+qualification remain outstanding; no U5 or publication is implied.
+
+### U4 scene-ring and initiative correction
+
+The target ring is drawn only in the scene, behind the selected actor and
+below the HUD. The shared projection still supplies the same target identity
+and geometry. The current initiative actor is highlighted in gold, bold and
+underlined from the authoritative current-actor ID; other actors retain their
+ordinary styling.
+
+- The focused C++ checks cover intersecting HUD/ring geometry and changing or
+  clearing the current actor. All four CTests and the 18 focused Node tests
+  passed.
+- The browser visual proof passed at 1280x720, 800x450 and 2048x922. The
+  browser interaction/recovery proof and SDL target, intent, playback and
+  stale-refresh smoke also passed.
+- Matched screenshots are in
+  `root/native/out/u4-visual-evidence/u4-parity-pairs-03/` (web left, SDL
+  right). Individual captures are in `u4-parity-web-03/` and
+  `u4-parity-native-03/` under the same evidence directory.
+- Shared UI identity: `347d4c4dcdac879f6b62c41623cecb631e643fe946482a7934e8258b08bdd862`.
+- WASM SHA-256: `fe8421dabb450c0cff4316fa06408e6de16ce08121f7b435d0614f03f8fa24b9`.
+- Windows Release executable SHA-256:
+  `0a51da3d16ea37102cafdf82c90cb2c023ba3462f437a03aa947167a91870ad9`.
+- Android debug APK SHA-256:
+  `59d2329345cbe8dca36ac5a14f3c0becaeeafc13f57e336fc30d1a3182fdb221`.
+  Both ABIs passed the embedded UI identity check. The APK verifies with
+  the existing playtest certificate
+  `28122567124d96208740f9cf8e8902026276cdf774443bd87c2d7856d1222daa`.
+
+The earlier full regression results above remain historical evidence; the
+correction does not change Python gameplay or persistence. Physical Android
+acceptance remains pending. This candidate is not committed or published.
+
+### U4 floating nameplate removal
+
+Combat no longer draws floating actor labels. The target rail and detail
+panels retain names, and body hit regions still use the shared target binding.
+The gold ring is the only scene selection cue; it follows targeting focus or
+the selected ability target and clears when leaving those stages.
+
+The native ring is drawn after scene layers and below the HUD using a thin
+geometry outline, so it remains visible at small viewport scales. The SDL
+proof checks rendered gold pixels during Targeting as well as target identity,
+body and rail activation, cancellation, playback and stale-intent recovery.
+The expanded panel may cover the scene decal; the ring is not painted over HUD
+text.
+
+- Browser visual proofs passed for both graphical paths at 1280x720, 800x450
+  and 2048x922. Captures are in
+  `root/native/out/u4-visual-evidence/u4-no-nameplates-web-08/` and
+  `u4-no-nameplates-native-08/`.
+- The focused portable UI suite passed 18 tests. The four presentation CTests
+  and the earlier full regression results remain recorded above.
+- Android native compilation passed for arm64-v8a and x86_64. This check did
+  not package or sign a new APK.
+- This is a local correction. Physical Android acceptance and publication
+  remain pending; earlier APK hashes do not identify this revised scene code.
+
+### U4 scene damage feedback
+
+Playback projects ordered result events into short-lived scene labels at the
+recipient's anchor. Ordinary damage is white, Mana damage is blue, Super
+damage is yellow and misses show MISS. Separate recipients retain separate labels.
+The labels rise and
+fade, while the compact Skip control, scene selection ring and initiative HUD
+remain available. The browser's non-portable compatibility projection is
+checked against the shared C++ projection.
+
+The result projection carries the authored move's resource classification,
+including zero-cost Mana moves. It does not change combat resolution, save
+data or persistence. The old playback result rail is not drawn.
+
+- Local paired browser/SDL captures: `root/native/out/u4-feedback-pairs-03/`
+  at 800x450, 1280x720 and 2048x922. Individual captures are in
+  `u4-feedback-visual-web-02/` and `u4-feedback-native-captures-04/` under
+  `root/native/out/`.
+- Full root regression: 3,249 passed and 3 subtests passed. The focused
+  battle-operation tests, 19 Node tests, four CTests, SDL playback smoke and
+  browser combat/recovery proof also passed.
+- Windows Release executable SHA-256:
+  `01df67224558fb2351c99f3c25ed4b96549f38ddbb12a049f507e2717405a759`.
+- Android compiled both ABIs and passed the packaged UI identity check.
+  The unsigned APK SHA-256 is
+  `d345ad47af8f92c5d438d4ad2f98109fa99cd7a1a7f5215eeddfbd6b9bbcc834`.
+  Signature verification confirms it is unsigned.
+- Android packaging requires the permanent playtest signing key. The local
+  build environment did not provide that key; no replacement signer or
+  publication was used. Physical acceptance remains pending.
+
+The artifact-only signing workflow can produce a pinned Android APK without
+updating the rolling release. Physical acceptance remains pending.

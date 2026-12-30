@@ -31,9 +31,17 @@ public:
     ~SceneRenderer();
     bool load();
     const Json &catalog() const { return catalog_; }
+    Json actor_anchors() const;
+    const Json& feedback_anchors() const { return feedback_anchors_; }
     std::string scene_for(const Json &view, const Json &combat) const;
     bool draw(const std::string &scene, const Json &combat, const std::string &preview,
               uint64_t time_ms, const Json *event, uint64_t event_ms, const std::string &target = "");
+#ifdef DD_PORTABLE_UI
+    void set_target_ring(const Json &ring, float pixel_scale);
+#ifdef DD_GAME_SMOKE
+    const std::string &drawn_target_ring() const { return drawn_ring_id_; }
+#endif
+#endif
     std::string target_at(float x, float y) const;
 #if defined(DD_AUTHORED_PRESENTATION) && defined(DD_GAME_SMOKE)
     bool has_explorer() const;
@@ -103,6 +111,13 @@ private:
     bool draw_scene(const std::string &scene, const Json &combat, const std::string &preview,
                     uint64_t time_ms, const Json *event, uint64_t event_ms, const std::string &target);
     bool draw_bleed(SDL_Texture *image, const SDL_FRect &src, const SDL_FRect &dst);
+    void draw_target_ring(const std::string &id, SDL_FPoint anchor);
+    std::string ring_id_;
+    SDL_FRect ring_logical_{}, ring_scene_{};
+    float ring_pixel_scale_ = 1;
+#ifdef DD_GAME_SMOKE
+    std::string drawn_ring_id_;
+#endif
     Point projection_offset_{0, 0};
     SDL_Texture *portal_still_ = nullptr;
     int portal_motion_mode_ = -1;
@@ -119,7 +134,8 @@ private:
     std::unordered_map<std::string, Texture> textures_;
     uint64_t frame_ = 0, bytes_ = 0;
     double max_upload_ms_ = 0;
-    struct Marker { std::string id; SDL_FRect rect; };
+    struct Marker { std::string id; SDL_FRect rect; SDL_FPoint anchor; };
+    Json feedback_anchors_ = Json::object();
     std::vector<Marker> markers_;
 #ifdef DD_PRESENTATION_PROOF
     bool prepare_proof_textures();

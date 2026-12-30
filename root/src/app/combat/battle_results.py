@@ -172,6 +172,7 @@ class BattleResultEvent(_ImmutableValue):
         "initiative_order",
         "action_name",
         "action_content_id",
+        "action_resource_type",
     )
 
     def __init__(
@@ -194,11 +195,13 @@ class BattleResultEvent(_ImmutableValue):
         initiative_order=(),
         action_name=None,
         action_content_id=None,
+        action_resource_type=None,
     ):
         if action_name is not None and action_name != action_key:
             _nonempty("action_name", action_name)
             object.__setattr__(self, "_resolved_action_name", action_name)
         object.__setattr__(self, "action_content_id", action_content_id)
+        object.__setattr__(self, "action_resource_type", action_resource_type)
         self._initialize(
             (
                 event_id,
@@ -236,6 +239,7 @@ class BattleResultEvent(_ImmutableValue):
             "action_key",
             "action_name",
             "action_content_id",
+            "action_resource_type",
         ):
             value = getattr(self, name)
             if value is not None:
@@ -386,6 +390,9 @@ def build_result_batch(battle):
     for sequence, recorded in enumerate(state[2], start=1):
         actor = recorded[1]
         target = recorded[2]
+        move = first_or_none(
+            (move for move in actor.combat_moves if move.name == recorded[3]),
+        ) if actor is not None and recorded[3] is not None else None
         actor_id = combatant_instance_id(battle, actor) if actor is not None else None
         target_id = combatant_instance_id(battle, target) if target is not None else None
         resource_changes = tuple(
@@ -417,6 +424,7 @@ def build_result_batch(battle):
                     if actor is not None and recorded[3] is not None
                     else None
                 ),
+                action_resource_type=move.resource_type.value if move is not None else None,
             )
         )
     return BattleResultBatch(

@@ -577,6 +577,7 @@ def test_o3_lightning_storm_result_preserves_authored_move_and_mana_spend():
     assert event.action_key == "Lightning Palm"
     assert event.action_name == "Lightning Storm"
     assert event.action_content_id == "joruun_starting_lightning_palm"
+    assert event.action_resource_type == "mana"
     assert event.resource_spent == 7
     assert any(
         change.combatant_instance_id == combatant_instance_id(battle, player)
@@ -588,6 +589,7 @@ def test_o3_lightning_storm_result_preserves_authored_move_and_mana_spend():
     projected_event = project(event)
     assert projected_event["action_key"] == "Lightning Palm"
     assert projected_event["action_name"] == "Lightning Storm"
+    assert projected_event["action_resource_type"] == "mana"
 
 
 @pytest.mark.parametrize("case", ("battle", "revision", "actor", "move", "target"))

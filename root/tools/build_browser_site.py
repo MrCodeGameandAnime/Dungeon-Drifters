@@ -209,7 +209,7 @@ def build_site(source_root, output_root, shell_root=None, bridge_path=None, port
     woodland_modules = (
         "catalog.mjs", "projection.mjs", "scene.mjs", "presentation_client.mjs",
         "presentation_delivery.mjs", "presentation_wasm.mjs", "deadline_schedule.mjs", "verified_images.mjs",
-        "battle.mjs", "batch_projection.mjs", "woodland.css",
+        "battle.mjs", "batch_projection.mjs", "scene_feedback.mjs", "woodland.css",
     )
     resource_modules = ("deadline_queue.mjs", "verified_images.mjs", "select_resource_uses.mjs", "batch_preparation.mjs")
     resources = shell_root / "resources"

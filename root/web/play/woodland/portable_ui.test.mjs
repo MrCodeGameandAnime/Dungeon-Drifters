@@ -212,6 +212,14 @@ function fakeModule() {
       calls.push(["event", handle, JSON.parse(module.UTF8ToString(ptr))]);
       return 0;
     },
+    _dd_ui_feedback(handle, ptr) {
+      calls.push(["feedback", handle, JSON.parse(module.UTF8ToString(ptr))]);
+      const output = encoder.encode("[]");
+      const result = module._malloc(output.length + 1);
+      module.HEAPU8.set(output, result);
+      module.HEAPU8[result + output.length] = 0;
+      return result;
+    },
     _dd_ui_frame() {
       const bytes = encoder.encode(JSON.stringify(frame));
       const ptr = module._malloc(bytes.length + 1);
@@ -229,6 +237,7 @@ test("bridge copies UTF-8, refreshes grown heaps and reuses unchanged frames", (
   bridge.update(snapshot);
   assert.deepEqual(fake.calls[0], ["update", 7, snapshot]);
   assert.equal(bridge.event({type: "focus", id: "option:map"}), 0);
+  assert.deepEqual(bridge.feedback({event_id: "event-1"}, {enemy: [1300, 820]}), []);
   const first = bridge.frame();
   assert.equal(bridge.frame(), first);
   fake.setFrame({abi: 1, active: true, draw: [], nodes: [], focus: "option:map"});
@@ -375,6 +384,10 @@ test("retains the originating focus through a legacy screen and a suspended over
       }
     }
     append(...items) { for (const item of items) { item.parent = this; this.children.push(item); } }
+    replaceChildren(...items) {
+      for (const child of [...this.children]) child.remove();
+      this.append(...items);
+    }
     insertBefore(item, before) {
       if (item.parent) item.remove();
       item.parent = this;

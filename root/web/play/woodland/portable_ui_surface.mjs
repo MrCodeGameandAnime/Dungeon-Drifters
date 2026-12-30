@@ -106,6 +106,20 @@ export function paintPortableFrame(ctx, frame, width, height, pixelWidth, pixelH
         const src = rectOf(glyph.src), dst = rectOf(glyph.rect);
         if (src[2] && src[3] && dst[2] && dst[3]) ctx.drawImage(atlas, ...src, ...dst);
       }
+    } else if (op.type === "ellipse_stroke") {
+      const [x, y, w, h] = rectOf(op.rect);
+      if (!w || !h) continue;
+      const cx = x + w / 2, cy = y + h / 2;
+      ctx.beginPath();
+      ctx.moveTo(x + w, cy);
+      for (let i = 1; i <= 32; ++i) {
+        const angle = i * (6.283185307179586 / 32);
+        ctx.lineTo(cx + Math.cos(angle) * w / 2, cy + Math.sin(angle) * h / 2);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = op.color;
+      ctx.lineWidth = 1;
+      ctx.stroke();
     } else if (op.type === "fill" || op.type === "stroke") {
       let [x, y, w, h] = rectOf(op.rect);
       if (op.type === "fill") {
@@ -255,7 +269,10 @@ export function createPortableSurface(core, {
     if (!ctx) throw Error("Canvas 2D is unavailable");
     const proxies = document.createElement("div");
     proxies.className = "portable-ui-proxies";
-    surface.append(canvas, proxies);
+    const hitRegions = document.createElement("div");
+    hitRegions.className = "portable-ui-hit-regions";
+    hitRegions.setAttribute("aria-hidden", "true");
+    surface.append(canvas, proxies, hitRegions);
 
     let host = null, view = null, env = null, frame = null, commands = new Map();
     let nodes = new Map(), pointer = null, suspended = false, restoreId = null, returnFocusId = null;
@@ -353,6 +370,22 @@ export function createPortableSurface(core, {
       }
       for (const [id, button] of nodes) if (!next.has(id)) button.remove();
       nodes = next;
+      // These are pointer surfaces, not additional focusable commands. Events
+      // bubble to the same captured-pointer reducer as the visible rail.
+      const regions = [];
+      if (frame.battle_stage === 1) {
+        for (const [id, marker] of Object.entries(frame.battle_layout?.target_markers ?? {})) {
+          if (!marker.body_rect) continue;
+          const [x, y, w, h] = rectOf(marker.body_rect);
+          const region = document.createElement("div");
+          region.className = "portable-ui-hit-region";
+          region.dataset.targetId = id;
+          region.dataset.hitKind = "body";
+          Object.assign(region.style, {left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px`});
+          regions.push(region);
+        }
+      }
+      hitRegions.replaceChildren(...regions);
       if (forceFocus || hadFocus) focusProxy(frame.focus);
     }
 
