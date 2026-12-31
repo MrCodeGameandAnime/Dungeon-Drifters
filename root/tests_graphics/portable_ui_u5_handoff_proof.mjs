@@ -34,12 +34,21 @@ try {
     assert.ok(box, "Control has a visible hit area");
     return {x: box.x + box.width / 2, y: box.y + box.height / 2};
   };
-  const interrupt = async (pressed, fallback, area, width) => {
+  const interrupt = async (pressed, fallback, area) => {
     const p = await center(pressed);
     await page.mouse.move(p.x, p.y);
     await page.mouse.down();
-    await page.evaluate(() => { window.__u5FailPaint = true; });
-    await page.setViewportSize({width, height: 720});
+    // Change only the surface snapshot. Real window resizing can be rejected
+    // by Chromium when the host window is maximized or fullscreen.
+    await pressed.evaluate(button => {
+      const surface = button.closest(".portable-ui-surface");
+      if (!surface) throw Error("Portable surface is unavailable");
+      const inset = parseFloat(getComputedStyle(surface).paddingLeft) || 0;
+      window.__u5FailPaint = true;
+      surface.style.paddingLeft = `${inset + 1}px`;
+      window.dispatchEvent(new Event("resize"));
+      if (window.__u5FailPaint) throw Error("Shared surface did not repaint");
+    });
     const notice = page.locator("#portable-ui-fallback");
     await notice.waitFor({state: "visible", timeout: 15000});
     assert.equal(await notice.getAttribute("data-area"), area);
@@ -51,7 +60,7 @@ try {
   await page.goto(server.url);
   await page.waitForFunction(() => window.__DD_BROWSER_READY__, null, {timeout: 90000});
   const beforeStartup = await snapshot();
-  await interrupt(page.locator(control("startup:start_flow")), page.locator("#start"), "startup", 1270);
+  await interrupt(page.locator(control("startup:start_flow")), page.locator("#start"), "startup");
   assert.deepEqual(await snapshot(), beforeStartup, "Interrupted startup must not submit or change a profile");
   assert.equal(await page.locator("#start-screen").isVisible(), true);
   await page.locator("#start").click();
@@ -63,7 +72,7 @@ try {
   await page.locator(control("battle:move")).waitFor({timeout: 45000});
   const beforeBattle = await snapshot();
   const legacy = key => page.locator(`#woodland-battle [data-choice="${key}"]`);
-  await interrupt(page.locator(control("battle:move")), legacy("defend"), "combat", 1260);
+  await interrupt(page.locator(control("battle:move")), legacy("defend"), "combat");
   assert.deepEqual(await snapshot(), beforeBattle, "Interrupted combat must not submit or change a profile");
   await legacy("move").click();
   await legacy("back").click();
