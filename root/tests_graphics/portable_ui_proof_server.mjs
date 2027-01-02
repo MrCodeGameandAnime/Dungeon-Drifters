@@ -16,7 +16,7 @@ const pinned = {
   "python_stdlib.zip":"fa1957e5777068fc4f7437f96d860ae2fbe9c19732ba06c84e004ec16dd7dd7a",
 };
 
-export async function startProofServer(directory, {battleFixture = false, u4Visual = false} = {}) {
+export async function startProofServer(directory, {battleFixture = false, u4Visual = false, storyFixture = false} = {}) {
   const root = path.resolve(directory);
   const pkg = JSON.parse(await readFile(path.join(root, "package/package.json"), "utf8"));
   if (pkg.version !== "314.0.7") throw Error("Proof requires the pinned Pyodide 314.0.7 package");
@@ -42,6 +42,7 @@ export async function startProofServer(directory, {battleFixture = false, u4Visu
   };
   window.DDPythonRuntimeFactory = () => {
     const runtime = factory();
+    ${storyFixture ? 'const startGame = runtime.startGame.bind(runtime); runtime.startGame = id => id === "joruun" ? runtime.loadScenario("H01B") : startGame(id);' : ""}
     for (const name of ["startGame", "confirmNewGame", "continueGame", "recoverBattleSettlement"]) {
       const original = runtime[name].bind(runtime);
       runtime[name] = (...args) => {
@@ -115,10 +116,20 @@ export async function startProofServer(directory, {battleFixture = false, u4Visu
           .replace(impact, `${impact}\n    if (!disposed && !signal.aborted) await globalThis.__u4HoldPlayback?.(event, signal);`)
           .replace(terminal, `await globalThis.__u4HoldPlayback?.(event, signal);\n      ${terminal}`));
       }
-      if ((battleFixture || u4Visual) && relative === "python/dd_bridge.py") {
+      if ((battleFixture || u4Visual || storyFixture) && relative === "python/dd_bridge.py") {
         // Normalize the isolated U4 witness after opening actions have resolved.
         const bridge = await readFile(filename, "utf8");
-        return response.end(bridge + `\n_u4_initialize_battle = OverworldSession._initialize_active_battle_view\n` +
+        const storyHook = storyFixture ? [
+          "",
+          "_story_load_scenario = BrowserRuntime.load_scenario",
+          "def _story_fixture_load(self, code):",
+          "    _story_load_scenario(self, code)",
+          '    self._game.story_state.complete_event("m8_story_reliquary_echo")',
+          "    return self.current_view()",
+          "BrowserRuntime.load_scenario = _story_fixture_load",
+          "",
+        ].join("\n") : "";
+        return response.end(bridge + storyHook + `\n_u4_initialize_battle = OverworldSession._initialize_active_battle_view\n` +
           `def _u4_initialize_fixture(self, battle):\n` +
           `    view = _u4_initialize_battle(self, battle)\n` +
           `    if (self.game_state.player_state.drifter_id == "branoc"\n` +

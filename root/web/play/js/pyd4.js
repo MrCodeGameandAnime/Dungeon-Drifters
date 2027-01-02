@@ -40,9 +40,13 @@
   let startupGeneration = 0;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  function portableScope(view) {
-    return portableEnabled && !portableFailed && Boolean(view && typeof view.screen === "string" &&
+  function portableOverworldScreen(view) {
+    return Boolean(view && typeof view.screen === "string" &&
       !view.interaction_phase && view.screen !== "story_scene");
+  }
+
+  function portableScope(view) {
+    return portableEnabled && !portableFailed && portableOverworldScreen(view);
   }
 
   function setPortableOwner(owned) {
@@ -121,6 +125,7 @@
     portableHud?.dispose();
     portableHud = null;
     portableLoad = null;
+    clearPortableFallback("overworld");
   }
 
   function clearPortableStartup() {
@@ -660,8 +665,8 @@
     if (!state) return;
     const battle = Boolean(state.interaction_phase);
     setPortableOwner(!battle && portableScope(state));
-    if (!battle && portableFailed && portableEnabled && typeof state.screen === "string" &&
-        !state.interaction_phase && state.screen !== "story_scene") showPortableFallback("overworld");
+    if (portableEnabled && portableFailed && portableOverworldScreen(state)) showPortableFallback("overworld");
+    else clearPortableFallback("overworld");
     const location = state.route_id && state.route_node_id && state.lead_drifter_id;
     const mountedLocation = exploration?.location;
     const sameLocation = $("overworld-screen").hasAttribute("data-woodland-main") &&

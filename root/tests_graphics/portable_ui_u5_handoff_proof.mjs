@@ -4,7 +4,7 @@ import {startProofServer} from "./portable_ui_proof_server.mjs";
 
 const [site] = process.argv.slice(2);
 assert.ok(site, "Usage: node portable_ui_u5_handoff_proof.mjs <built-site>");
-const server = await startProofServer(site, {battleFixture: true});
+const server = await startProofServer(site, {battleFixture: true, storyFixture: true});
 const options = {headless: true};
 if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH) {
   options.executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
@@ -12,8 +12,8 @@ if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH) {
 const browser = await chromium.launch(options);
 const control = id => `[data-portable-ui-id="${id}"]`;
 try {
-  const page = await browser.newPage({viewport: {width: 1280, height: 720}});
-  await page.addInitScript(() => {
+  let page = await browser.newPage({viewport: {width: 1280, height: 720}});
+  const installFault = page => page.addInitScript(() => {
     const clear = CanvasRenderingContext2D.prototype.clearRect;
     CanvasRenderingContext2D.prototype.clearRect = function (...args) {
       if (window.__u5FailPaint && this.canvas.classList.contains("portable-ui-canvas")) {
@@ -23,6 +23,7 @@ try {
       return clear.apply(this, args);
     };
   });
+  await installFault(page);
   const snapshot = () => page.evaluate(() => ({
     submissions: window.__portableUiSubmissions.length,
     battle: window.__portableUiFaults.submissions,
@@ -53,6 +54,7 @@ try {
     await notice.waitFor({state: "visible", timeout: 15000});
     assert.equal(await notice.getAttribute("data-area"), area);
     await fallback.waitFor({state: "visible"});
+    await fallback.scrollIntoViewIfNeeded();
     const q = await center(fallback);
     await page.mouse.move(q.x, q.y);
     await page.mouse.up();
@@ -90,7 +92,36 @@ try {
   assert.equal(await page.locator("#portable-ui-fallback").isVisible(), false,
     "Leaving the failed combat surface clears its notice");
   assert.equal((await snapshot()).battle, beforeBattle.battle + 1);
-  console.log("DD_UI|U5_HANDOFF|PASS|startup,combat|pointer,notice,profile,exact-once,classic");
+
+  // Joruun starts the isolated Hub fixture with an available authored story.
+  page = await browser.newPage({viewport: {width: 1280, height: 720}});
+  await installFault(page);
+  await page.goto(server.url);
+  await page.waitForFunction(() => window.__DD_BROWSER_READY__, null, {timeout: 90000});
+  await page.locator(control("startup:start_flow")).click();
+  await page.locator(control("drifter:joruun")).click();
+  await page.locator(control("startup:start")).click();
+  const hub = page.locator("#route-panel .portable-ui-surface");
+  await hub.waitFor({state: "visible", timeout: 45000});
+  const story = page.locator('#overworld-options button[data-command*="open_reliquary_echo"]');
+  const beforeHub = await snapshot();
+  await interrupt(hub.locator("button:not([disabled])").first(), story, "overworld");
+  assert.deepEqual(await snapshot(), beforeHub, "Interrupted overworld gesture must not submit");
+  await story.click();
+  const leave = page.getByRole("button", {name: "Leave Scene", exact: true});
+  await leave.waitFor({state: "visible", timeout: 15000});
+  assert.equal(await page.locator("#portable-ui-fallback").isVisible(), false,
+    "An intentional story renderer must not show an overworld failure notice");
+  await leave.click();
+  await story.waitFor({state: "visible", timeout: 15000});
+  const notice = page.locator("#portable-ui-fallback");
+  await notice.waitFor({state: "visible", timeout: 15000});
+  assert.equal(await notice.getAttribute("data-area"), "overworld",
+    "Returning to the still-latched fallback restores its notice");
+  const afterStory = await snapshot();
+  assert.deepEqual(afterStory.writes, beforeHub.writes);
+  assert.deepEqual(afterStory.storage, beforeHub.storage);
+  console.log("DD_UI|U5_HANDOFF|PASS|startup,combat,story|pointer,notice,profile,exact-once,classic");
 } finally {
   await browser.close();
   await server.close();
